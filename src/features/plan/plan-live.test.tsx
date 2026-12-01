@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BillingPayment, MyBilling } from "./plan.actions";
 
@@ -111,6 +111,15 @@ const goLive = async (b: MyBilling = billing()) => {
     await connectPlan("u1", "token-1");
   });
 };
+
+beforeAll(() => {
+  // The "?" tip opens a Radix popover, which needs ResizeObserver; jsdom lacks it.
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+});
 
 let assign: ReturnType<typeof vi.fn>;
 beforeEach(() => {
@@ -236,7 +245,7 @@ describe("Your plan, live", () => {
     expect(screen.queryByRole("button", { name: "Reset preview" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Change plan" }));
     const dialog = within(screen.getByRole("dialog"));
-    fireEvent.click(dialog.getByRole("radio", { name: /Normal/ }));
+    fireEvent.click(dialog.getByRole("radio", { name: /Pro/ }));
     fireEvent.click(dialog.getByRole("button", { name: "Continue to payment" }));
     expect(screen.queryByText("Pay with")).toBeNull();
     server.startCheckoutFn.mockResolvedValue({ ok: false, message: "That plan isn't offered." });
@@ -254,6 +263,8 @@ describe("Your plan, live", () => {
   it("usage comes from the database, across every household", async () => {
     await goLive();
     render(<MyPlanPage />);
+    // The explanation sits behind the "?" next to the title.
+    fireEvent.click(screen.getByRole("button", { name: "About what you're using" }));
     expect(screen.getByText(/Across every household you own/)).toBeTruthy();
     expect(screen.getByText("5 of 1")).toBeTruthy();
   });
@@ -531,7 +542,7 @@ describe("Your plan, live", () => {
 describe("plan changes while a paid period runs, live", () => {
   const NOW = Date.parse("2026-11-08T00:00:00.000Z");
   const DAY = 86_400_000;
-  // Normal monthly (₱250 in this catalog) with 20 of 30 days left, renewing Nov 28.
+  // Pro monthly (₱250 in this catalog) with 20 of 30 days left, renewing Nov 28.
   const runningSub = (change: Partial<MyBilling["subscription"]> = {}) => ({
     ...billing().subscription,
     planId: "normal",
@@ -615,7 +626,7 @@ describe("plan changes while a paid period runs, live", () => {
     render(<MyPlanPage />);
     expect(screen.getByText("Renews Nov 28, 2026.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel plan" }));
-    expect(dialog().getByText(/You keep everything on Normal until Nov 28, 2026/)).toBeTruthy();
+    expect(dialog().getByText(/You keep everything on Pro until Nov 28, 2026/)).toBeTruthy();
     server.getMyBillingFn.mockResolvedValue({
       missing: false,
       billing: billing({ subscription: runningSub({ cancelAtPeriodEnd: true }) }),
@@ -634,7 +645,7 @@ describe("plan changes while a paid period runs, live", () => {
     await goLive(billing({ subscription: runningSub() }));
     render(<MyPlanPage />);
     fireEvent.click(screen.getByRole("button", { name: "Cancel plan" }));
-    fireEvent.click(dialog().getByRole("button", { name: "Keep Normal" }));
+    fireEvent.click(dialog().getByRole("button", { name: "Keep Pro" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(server.cancelPlanFn).not.toHaveBeenCalled();
   });
@@ -704,7 +715,7 @@ describe("free trials, live", () => {
     await goLive(billing({ trialAvailable: true }));
     server.startTrialFn.mockResolvedValue({ ok: true });
     render(<MyPlanPage />);
-    openOn(/Normal/);
+    openOn(/Pro/);
     const trialEnd = new Date(Date.now() + 14 * DAY).toISOString();
     server.getMyBillingFn.mockResolvedValue({
       missing: false,
@@ -718,7 +729,7 @@ describe("free trials, live", () => {
       }),
     });
     await act(async () => {
-      fireEvent.click(dialog().getByRole("button", { name: "Try Normal free for 14 days" }));
+      fireEvent.click(dialog().getByRole("button", { name: "Try Pro free for 14 days" }));
     });
     expect(server.startTrialFn).toHaveBeenCalledTimes(1);
     expect(server.startTrialFn).toHaveBeenCalledWith({
@@ -764,9 +775,9 @@ describe("free trials, live", () => {
       message: "You've already had a free trial.",
     });
     render(<MyPlanPage />);
-    openOn(/Normal/);
+    openOn(/Pro/);
     await act(async () => {
-      fireEvent.click(dialog().getByRole("button", { name: "Try Normal free for 14 days" }));
+      fireEvent.click(dialog().getByRole("button", { name: "Try Pro free for 14 days" }));
     });
     expect(dialog().getByRole("alert").textContent).toBe("You've already had a free trial.");
     expect(getPlanState().subscription.planId).toBe("free");
@@ -775,7 +786,7 @@ describe("free trials, live", () => {
   it("no trial button when one isn't available, on Free, or for a co-manager", async () => {
     await goLive(billing({ trialAvailable: false }));
     const first = render(<MyPlanPage />);
-    openOn(/Normal/);
+    openOn(/Pro/);
     expect(dialog().queryByRole("button", { name: /free for/ })).toBeNull();
     first.unmount();
     await goLive(billing({ trialAvailable: true }));
@@ -800,7 +811,7 @@ describe("free trials, live", () => {
       }),
     );
     render(<MyPlanPage />);
-    openOn(/Normal/);
+    openOn(/Pro/);
     expect(dialog().getByText(/Oct 25, 2026 to Nov 25, 2026/)).toBeTruthy();
     expect(dialog().queryByText("The new plan starts once it's paid.")).toBeNull();
   });

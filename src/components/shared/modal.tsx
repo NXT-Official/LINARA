@@ -65,23 +65,30 @@ export function Modal({
 
   if (typeof document === "undefined") return null;
 
-  const width = size === "lg" ? "max-w-lg" : "max-w-md";
+  const width = size === "lg" ? "sm:max-w-lg" : "sm:max-w-[30rem]";
+  const EASE = "ease-[cubic-bezier(0.2,0.8,0.2,1)]";
   const panelCls = bare
     ? "max-h-full outline-none"
     : [
-        // Phone: a sheet flush to the bottom edge, home-indicator space inside
-        // its padding. From sm: a centred card.
-        "w-full rounded-t-3xl border border-border bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lift outline-none",
-        "sm:rounded-3xl sm:p-6",
+        // Phone: a sheet flush to the bottom edge with rounded top corners,
+        // home-indicator space inside its padding (as the drawn sheets). From
+        // sm: a centred card. Transform and opacity only.
+        "w-full max-w-[30rem] rounded-t-[20px] bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lift outline-none",
+        "sm:rounded-[20px] sm:pb-4",
         width,
+        "animate-in fade-in-0 slide-in-from-bottom duration-[240ms] sm:slide-in-from-bottom-2",
+        EASE,
+        "motion-reduce:animate-none",
         "max-h-[calc(100dvh-0.75rem)] sm:max-h-[calc(100dvh-1.5rem)]",
         scroll === "panel" ? "overflow-y-auto overscroll-contain" : "flex flex-col overflow-hidden",
       ].join(" ");
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex justify-center backdrop-blur-sm ${
-        bare ? "items-center bg-ink/70 p-4" : "items-end bg-ink/40 pt-3 sm:items-center sm:p-3"
+      className={`fixed inset-0 z-50 flex animate-in fade-in-0 justify-center duration-200 motion-reduce:animate-none ${
+        bare
+          ? "items-center bg-foreground/70 p-4"
+          : "items-end bg-foreground/45 pt-3 sm:items-center sm:p-3"
       }`}
       onMouseDown={(e) => {
         if (closeOnBackdrop && e.target === e.currentTarget) onClose();

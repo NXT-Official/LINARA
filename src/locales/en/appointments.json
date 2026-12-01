@@ -1,6 +1,6 @@
 {
   "appointments": {
-    "fixedEventsPrepTasksLand": "Fixed events. Prep tasks land on the board automatically.",
+    "fixedEventsPrepTasksLand": "Fixed events. Prep tasks are added to Schedule automatically.",
     "eGFlightOnFriday": "e.g. Flight on Friday at 8am, pack bags 12h before",
     "noUpcomingAppointmentsAddOne": "No upcoming appointments. Add one to schedule its prep automatically.",
     "edit": "Edit",
@@ -34,6 +34,7 @@
     "failedToParseAndSchedule": "Couldn't read and schedule that. Please try again.",
     "hindiNaSaveAngAppointment": "The appointment wasn't saved.",
     "hindiNaDeleteAngAppointment": "The appointment wasn't deleted.",
-    "hindiNaRescheduleAngAppointment": "The appointment wasn't rescheduled."
+    "hindiNaRescheduleAngAppointment": "The appointment wasn't rescheduled.",
+    "aboutAppointments": "About Appointments"
   }
 }

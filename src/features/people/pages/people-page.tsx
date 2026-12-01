@@ -41,9 +41,9 @@ export const PEOPLE_TABS = [
 export type PeopleTab = (typeof PEOPLE_TABS)[number]["key"];
 
 /**
- * The household roster, in three tabs: Staff (managers, helpers and pending
+ * The household roster, in three tabs: Members (managers, members and pending
  * invites, shared staff, past staff), Stations & teams (with places), and Leave (the rules and
- * each helper's balance). Your account sits under every tab. One page of six
+ * each member's balance). Your account sits under every tab. One page of six
  * sections ran past 3,800px on a phone (UX review 2026-10-07).
  */
 export function PeoplePage({
@@ -74,15 +74,14 @@ export function PeoplePage({
   const shown: PeopleTab = tabs.some((t) => t.key === tab) ? tab : "staff";
   const { currentAdmin, adminType } = session;
   const canInvite = adminType === "primary" || adminType === "co";
-  const authorName = currentAdmin?.name ?? "Manager";
+  const authorName = currentAdmin?.name ?? currentT()("common.manager");
 
   const current = invites.invites.filter((i) => i.status !== "ended");
   const past = invites.invites.filter((i) => i.status === "ended");
 
   return (
-    <>
-      <h1 className="sr-only">{t("people.people")}</h1>
-      <div className="-mx-1 overflow-x-auto px-1">
+    <div className="flex flex-col gap-2">
+      <div className="-mx-1 overflow-x-auto px-1 py-1">
         <Segmented
           label={t("people.peopleSection")}
           options={tabs}
@@ -93,10 +92,10 @@ export function PeoplePage({
 
       {shown === "staff" && (
         <>
-          <div className="mt-6">
+          <div>
             <ManagersSection />
           </div>
-          <div className="mt-6">
+          <div>
             <PeopleSection
               invites={current}
               canInvite={canInvite}
@@ -129,10 +128,10 @@ export function PeoplePage({
               }}
             />
           </div>
-          <div className="mt-6 empty:hidden">
+          <div className="empty:hidden">
             <SharedStaffSection canEdit={canInvite} />
           </div>
-          <div className="mt-6">
+          <div>
             <PastStaffSection
               pastStaff={past}
               helpers={helpers}
@@ -152,22 +151,22 @@ export function PeoplePage({
 
       {shown === "teams" && (
         <>
-          <div className="mt-6">
+          <div>
             <StationsSection canEdit={canInvite} />
           </div>
           {teams.available && (
-            <div className="mt-6">
+            <div>
               <TeamsLabelsSection canEdit={canInvite} />
             </div>
           )}
-          <div className="mt-6 empty:hidden">
+          <div className="empty:hidden">
             <PlacesSection canEdit={canInvite} />
           </div>
         </>
       )}
 
       {shown === "leave" && (
-        <div className="mt-6">
+        <div>
           <LeaveSection
             helpers={employedHelpers}
             leave={timeOff.leave}
@@ -192,17 +191,17 @@ export function PeoplePage({
         </div>
       )}
 
-      <div className="mt-6">
+      <div>
         <PlanSummary />
       </div>
 
-      <div className="mt-6">
+      <div>
         <AccountSection
           token={session.token}
           activeHelperCount={employedHelpers.length}
           confirmName={session.currentAdmin?.name ?? ""}
         />
       </div>
-    </>
+    </div>
   );
 }

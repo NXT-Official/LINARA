@@ -12,7 +12,7 @@
     "remove": "Remove",
     "keep": "Keep",
     "pantry": "Pantry",
-    "sharedWithYourStaffWhat": "Shared with your staff. What runs low goes on the grocery list.",
+    "sharedWithYourStaffWhat": "Shared with your household. What runs low goes on the grocery list.",
     "searchPantry": "Search pantry",
     "nothingInThePantryYet": "Nothing in the pantry yet.",
     "addWhatYourHomeKeeps": "Add what your home keeps, like rice, oil and soap.",
@@ -43,6 +43,7 @@
     "other": "Other",
     "giveName": "Give it a name.",
     "numberZeroOrMore": "A number, 0 or more.",
-    "runningLowLabel": "Running low"
+    "runningLowLabel": "Running low",
+    "addAnItemPlaceholder": "Add an item…"
   }
 }

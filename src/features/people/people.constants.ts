@@ -47,11 +47,11 @@ export const managerRoleType: Record<ManagerRole, AdminType> = {
 // progress bars. The five a household starts with keep theirs; any other
 // station gets one from EXTRA_TONES, picked by its name so it stays the same.
 const STATION_TONE: Record<string, string> = {
-  Yaya: "bg-terracotta-soft/60 text-pine-deep",
+  Yaya: "bg-apricot-tint text-apricot-deep",
   Cook: "bg-[oklch(0.92_0.05_140)] text-[oklch(0.35_0.08_140)]",
   Laundry: "bg-[oklch(0.92_0.04_240)] text-[oklch(0.35_0.08_240)]",
   Driver: "bg-[oklch(0.92_0.05_60)] text-accent-foreground",
-  House: "bg-secondary text-pine-deep",
+  House: "bg-grey-chip text-header-green-deep",
 };
 const EXTRA_TONES = [
   "bg-[oklch(0.92_0.05_300)] text-[oklch(0.38_0.08_300)]",

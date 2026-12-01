@@ -1,8 +1,8 @@
 {
   "shifts": {
     "shifts": "Shifts",
-    "oneShiftWindowAndRest": "One shift window and rest day per helper. Tap a row to edit.",
-    "noActiveHelpersYet": "No active helpers yet.",
+    "oneShiftWindowAndRest": "One shift window and rest day per member. Tap a row to edit.",
+    "noActiveHelpersYet": "No active members yet.",
     "shiftStart": "Shift start",
     "shiftEnd": "Shift end",
     "restDay": "Rest day",
@@ -11,7 +11,7 @@
     "cancel": "Cancel",
     "saving": "Saving...",
     "rest": "{station} · {value} · Rest: {value2}",
-    "helpers": "{el1} {length} helpers",
+    "helpers": "{el1} {length} members",
     "close": "Close",
     "edit": "Edit",
     "noOneCovers": "No one covers {day}",
@@ -32,6 +32,7 @@
     "leaveRecorded": "Leave recorded. They'll be asked to confirm it.",
     "errRecordLeave": "Couldn't record that leave.",
     "leaveCancelled": "Leave cancelled.",
-    "errCancelLeave": "Couldn't cancel that leave."
+    "errCancelLeave": "Couldn't cancel that leave.",
+    "aboutShifts": "About Shifts"
   }
 }

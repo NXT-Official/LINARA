@@ -2,7 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { AlertStrip } from "@/components/shared/alert-strip";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { inMobileApp } from "@/lib/mobile-app";
+import { cn } from "@/lib/utils";
 
 import {
   addonFor,
@@ -32,16 +36,13 @@ export function PlanGate({ feature, children }: { feature: FeatureKey; children:
   const from = cheapestPlanWith(feature);
   const canUpgrade = !!from && owner && paymentsOpen && !inMobileApp();
   return (
-    <section
-      role="status"
-      className="flex items-start gap-3 rounded-3xl border border-dashed border-border bg-card/40 p-5 sm:p-7"
-    >
-      <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-foreground">
+    <Card role="status" className="flex items-start gap-3">
+      <Lock className="mt-0.5 size-4 shrink-0 text-muted-ink" aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className="text-card-title font-semibold break-words text-foreground">
           {t("plan.isntOnYourPlan", { name: f?.name ?? t("plan.thisFeature") })}
         </p>
-        <p className="mt-0.5 text-sm text-muted-foreground">
+        <p className="mt-0.5 text-body break-words text-muted-ink">
           {from
             ? t("plan.includedFromSavedStays", { plan: from.name })
             : t("plan.anythingSavedStays")}
@@ -49,12 +50,15 @@ export function PlanGate({ feature, children }: { feature: FeatureKey; children:
         <Link
           to="/manager/plan"
           search={canUpgrade && from ? { upgrade: from.id } : undefined}
-          className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            buttonVariants({ variant: canUpgrade && from ? "default" : "outline" }),
+            "mt-3 whitespace-normal text-center",
+          )}
         >
           {canUpgrade && from ? t("plan.upgradeTo", { plan: from.name }) : t("plan.seeYourPlan")}
         </Link>
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -70,12 +74,9 @@ export function LimitNotice({ check, className = "" }: { check: AddCheck; classN
   const addon = check.reason === "limit" && check.limitKey ? addonFor(check.limitKey) : undefined;
   const canBuy = !!addon && paymentsOpen && !addonsBlocked(subscription) && !inMobileApp();
   const link =
-    "font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+    "font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2";
   return (
-    <p
-      role="status"
-      className={`rounded-xl px-3 py-2 text-sm ${check.reason === "restricted" ? "bg-status-late-soft text-status-late-ink" : "bg-terracotta-soft text-hearth-ink"} ${className}`}
-    >
+    <AlertStrip tone={check.reason === "restricted" ? "rose" : "apricot"} className={className}>
       {check.message}{" "}
       {canBuy && addon ? (
         <Link to="/manager/plan" search={{ addon: addon.id }} className={link}>
@@ -86,6 +87,6 @@ export function LimitNotice({ check, className = "" }: { check: AddCheck; classN
           {t("plan.seeYourPlan")}
         </Link>
       )}
-    </p>
+    </AlertStrip>
   );
 }

@@ -1,7 +1,11 @@
-import { Check, Layers, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { HelpTip } from "@/components/shared/help-tip";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { PlanGate } from "@/features/plan/components/plan-gate";
 
@@ -57,23 +61,22 @@ export function TeamsLabelsSection({ canEdit }: { canEdit: boolean }) {
   const empty = teams.teams.length === 0 && teams.labels.length === 0;
 
   return (
-    <section className="rounded-3xl bg-card p-5 shadow-soft ring-1 ring-border/20 sm:p-6">
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <h2 className="font-display text-xl text-foreground">{t("teams.teamsAndLabels")}</h2>
-          <p className="text-xs text-muted-foreground">{t("teams.aTeamIsThePart")}</p>
-        </div>
-        <Layers className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-      </div>
+    <Card>
+      <CardTitle className="flex min-w-0 items-center gap-2">
+        <h2 className="min-w-0 truncate">{t("teams.teamsAndLabels")}</h2>
+        <HelpTip
+          title={t("teams.aboutTeamsAndLabels")}
+          body={t("teams.teamsAndLabelsHelp")}
+          label={t("teams.aboutTeamsAndLabels")}
+        />
+      </CardTitle>
 
-      {empty && (
-        <p className="mb-3 text-sm text-muted-foreground">{t("teams.noTeamsOrLabelsYet")}</p>
-      )}
+      {empty && <p className="mt-2 text-body text-muted-ink">{t("teams.noTeamsOrLabelsYet")}</p>}
 
       {teams.teams.length > 0 && (
-        <div className="mb-4">
-          <h3 className="mb-1 text-xs font-semibold text-muted-foreground">{t("teams.teams")}</h3>
-          <ul className="divide-y divide-border/70">
+        <div className="mt-2">
+          <h3 className="text-small font-semibold text-muted-ink">{t("teams.teams")}</h3>
+          <ul className="divide-y divide-neutral-tint">
             {teams.teams.map((t) => (
               <TeamRow
                 key={t.id}
@@ -90,9 +93,9 @@ export function TeamsLabelsSection({ canEdit }: { canEdit: boolean }) {
       )}
 
       {teams.labels.length > 0 && (
-        <div className="mb-4">
-          <h3 className="mb-1 text-xs font-semibold text-muted-foreground">{t("teams.labels")}</h3>
-          <ul className="divide-y divide-border/70">
+        <div className="mt-2">
+          <h3 className="text-small font-semibold text-muted-ink">{t("teams.labels")}</h3>
+          <ul className="divide-y divide-neutral-tint">
             {teams.labels.map((l) => (
               <LabelRow
                 key={l.id}
@@ -110,8 +113,8 @@ export function TeamsLabelsSection({ canEdit }: { canEdit: boolean }) {
 
       {canEdit &&
         (adding ? (
-          <div className="flex items-center gap-2">
-            <input
+          <div className="mt-3 flex items-center gap-2">
+            <Input
               autoFocus
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -122,54 +125,62 @@ export function TeamsLabelsSection({ canEdit }: { canEdit: boolean }) {
               maxLength={adding === "team" ? 40 : 30}
               placeholder={adding === "team" ? t("teams.egKitchen") : t("teams.egNightShift")}
               aria-label={adding === "team" ? t("teams.newTeamSName") : t("teams.newLabelSName")}
-              className="min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              className="min-w-0 flex-1"
             />
-            <button
+            <Button
               type="button"
               onClick={add}
               disabled={!draft.trim() || busy}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground shadow-soft disabled:opacity-50"
+              className="shrink-0"
             >
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t("teams.add")}
-            </button>
-            <button
+              {busy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+              ) : (
+                t("teams.add")
+              )}
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => setAdding(null)}
-              className="shrink-0 rounded-lg px-2 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+              className="shrink-0"
             >
               {t("teams.cancel")}
-            </button>
+            </Button>
           </div>
         ) : (
-          <div className="flex flex-wrap gap-2">
-            <button
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button
               type="button"
+              variant="outline"
               onClick={() => {
                 setDraft("");
                 setAdding("team");
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-card px-3 py-2 text-xs font-semibold text-primary shadow-soft hover:bg-primary/5"
             >
-              <Plus className="h-3.5 w-3.5" /> {t("teams.newTeam2")}
-            </button>
-            <button
+              <Plus aria-hidden /> {t("teams.newTeam2")}
+            </Button>
+            <Button
               type="button"
+              variant="outline"
               onClick={() => {
                 setDraft("");
                 setAdding("label");
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-card px-3 py-2 text-xs font-semibold text-primary shadow-soft hover:bg-primary/5"
             >
-              <Plus className="h-3.5 w-3.5" /> {t("teams.newLabel")}
-            </button>
+              <Plus aria-hidden /> {t("teams.newLabel")}
+            </Button>
           </div>
         ))}
-    </section>
+    </Card>
   );
 }
 
 const iconBtn =
-  "grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground disabled:opacity-50";
+  "grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted-ink transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-grey-chip hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100";
+
+const textBtn =
+  "inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-button px-2 text-body font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 function TeamRow({
   team,
@@ -193,14 +204,14 @@ function TeamRow({
 
   if (editing) {
     return (
-      <li className="flex items-center gap-2 py-2.5">
-        <input
+      <li className="flex items-center gap-2 py-1.5">
+        <Input
           autoFocus
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={40}
           aria-label={t("teams.renameItem", { name: team.name })}
-          className="min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+          className="min-w-0 flex-1"
         />
         <button
           type="button"
@@ -229,17 +240,17 @@ function TeamRow({
   }
 
   return (
-    <li className="flex items-center gap-2 py-2.5">
-      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+    <li className="flex min-h-11 flex-wrap items-center gap-x-2 py-1">
+      <span className="min-w-0 flex-1 truncate text-item font-semibold text-foreground">
         {team.name}
       </span>
-      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+      <span className="shrink-0 text-small text-muted-ink tabular-nums">
         {t("teams.helperCount", { count })}
       </span>
       {canEdit &&
         (confirming ? (
-          <span className="flex shrink-0 items-center gap-2">
-            <span className="text-xs text-muted-foreground">
+          <span className="flex w-full shrink-0 flex-wrap items-center justify-end gap-x-2 sm:w-auto">
+            <span className="text-small text-muted-ink">
               {t("teams.removeTeamConfirm", {
                 extra: count > 0 ? t("teams.goToNoTeam", { count }) : "",
               })}
@@ -248,14 +259,14 @@ function TeamRow({
               type="button"
               disabled={busy}
               onClick={onDelete}
-              className="rounded-lg bg-destructive px-2.5 py-1 text-xs font-semibold text-destructive-foreground disabled:opacity-50"
+              className={`${textBtn} bg-destructive text-destructive-foreground hover:bg-destructive/90`}
             >
               {t("teams.remove")}
             </button>
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className="text-xs font-semibold text-muted-foreground"
+              className={`${textBtn} text-header-green hover:bg-grey-chip`}
             >
               {t("teams.keep")}
             </button>
@@ -307,15 +318,15 @@ function LabelRow({
 
   if (editing) {
     return (
-      <li className="space-y-2 py-2.5">
+      <li className="space-y-1 py-1.5">
         <div className="flex items-center gap-2">
-          <input
+          <Input
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={30}
             aria-label={t("teams.renameItem", { name: label.name })}
-            className="min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+            className="min-w-0 flex-1"
           />
           <button
             type="button"
@@ -341,7 +352,11 @@ function LabelRow({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="flex items-center gap-2" role="radiogroup" aria-label={t("teams.colour")}>
+        <div
+          className="flex flex-wrap items-center"
+          role="radiogroup"
+          aria-label={t("teams.colour")}
+        >
           {LABEL_TONES.map((t) => (
             <button
               key={t}
@@ -350,11 +365,15 @@ function LabelRow({
               aria-checked={tone === t}
               aria-label={t}
               onClick={() => setTone(t)}
-              className={`h-7 w-7 rounded-full ring-offset-2 ring-offset-card transition ${
-                tone === t ? "ring-2 ring-primary" : "ring-1 ring-border"
-              }`}
-              style={{ backgroundColor: labelToneSwatch[t] }}
-            />
+              className="group grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+            >
+              <span
+                className={`block h-7 w-7 rounded-full ring-offset-2 ring-offset-card transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100 ${
+                  tone === t ? "ring-2 ring-header-green" : "ring-1 ring-neutral-tint"
+                }`}
+                style={{ backgroundColor: labelToneSwatch[t] }}
+              />
+            </button>
           ))}
         </div>
       </li>
@@ -362,29 +381,29 @@ function LabelRow({
   }
 
   return (
-    <li className="flex items-center gap-2 py-2.5">
-      <span className="min-w-0 flex-1">
+    <li className="flex min-h-11 flex-wrap items-center gap-x-2 py-1">
+      <span className="flex min-w-0 flex-1">
         <LabelChip label={label} />
       </span>
-      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+      <span className="shrink-0 text-small text-muted-ink tabular-nums">
         {t("teams.helperCount", { count })}
       </span>
       {canEdit &&
         (confirming ? (
-          <span className="flex shrink-0 items-center gap-2">
-            <span className="text-xs text-muted-foreground">{t("teams.removeFromEveryone")}</span>
+          <span className="flex w-full shrink-0 flex-wrap items-center justify-end gap-x-2 sm:w-auto">
+            <span className="text-small text-muted-ink">{t("teams.removeFromEveryone")}</span>
             <button
               type="button"
               disabled={busy}
               onClick={onDelete}
-              className="rounded-lg bg-destructive px-2.5 py-1 text-xs font-semibold text-destructive-foreground disabled:opacity-50"
+              className={`${textBtn} bg-destructive text-destructive-foreground hover:bg-destructive/90`}
             >
               {t("teams.remove")}
             </button>
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className="text-xs font-semibold text-muted-foreground"
+              className={`${textBtn} text-header-green hover:bg-grey-chip`}
             >
               {t("teams.keep")}
             </button>

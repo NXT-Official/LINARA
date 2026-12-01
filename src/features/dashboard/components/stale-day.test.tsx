@@ -40,7 +40,7 @@ describe("the notice on the Pass when the board is far behind", () => {
   it("says which day the board is on and which day it is", () => {
     render(<StaleDayNotice from={from} today="2026-10-29" onMove={vi.fn()} />);
     expect(screen.getByRole("status").textContent).toMatch(
-      /still on Friday, October 9\. Today is Thursday, October 29\./,
+      /still looking at Friday, October 9\. Today is Thursday, October 29\./,
     );
     expect(screen.getByText(/Unfinished tasks come along as past due/)).toBeTruthy();
   });
@@ -63,7 +63,7 @@ describe("the notice on the Pass when the board is far behind", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Move to today" }));
     });
-    expect(screen.getByRole("alert").textContent).toMatch(/Couldn't move the board/);
+    expect(screen.getByRole("alert").textContent).toMatch(/Couldn't move to today/);
     expect(
       (screen.getByRole("button", { name: "Move to today" }) as HTMLButtonElement).disabled,
     ).toBe(false);

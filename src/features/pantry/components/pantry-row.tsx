@@ -1,15 +1,22 @@
 import { Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import type { PantryItem } from "../pantry.types";
-import { STOCK_LABEL, stockState, unitFor } from "../pantry.utils";
+import { StatusChip } from "@/components/shared/status-chip";
+import { ListRow } from "@/components/shared/list-row";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
+import type { PantryItem } from "../pantry.types";
+import { STOCK_LABEL, stockState, unitFor } from "../pantry.utils";
+
 /**
- * One line of the pantry: a row in a hairline-divided list, never its own
- * box (DESIGN.md: rows inside a card are split by dividers). The name wraps
- * rather than truncating, and on a phone the count drops under it.
+ * One line of the pantry: a list row (name, small "keep at least" line, a
+ * rose chip when it is low or out) with the count controls under it. Rows
+ * inside the card are split by dividers, never boxed. The name truncates;
+ * the count controls sit on their own line so a long or CJK name never
+ * pushes them off a phone.
  */
 export function PantryRow({
   item,
@@ -40,50 +47,43 @@ export function PantryRow({
     setEditing(false);
   };
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-      <div className="min-w-[10rem] flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+    <div className="py-1">
+      <ListRow
+        title={
           <button
             type="button"
             onClick={() => onEdit(item)}
-            className="group inline-flex min-w-0 items-center gap-1 text-left"
+            className="group -my-2 inline-flex max-w-full min-h-11 items-center gap-1 rounded-field text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
             aria-label={t("pantry.editItem", { name: item.name })}
           >
-            <span className="text-sm font-semibold text-foreground group-hover:underline">
-              {item.name}
-            </span>
-            <Pencil className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" />
+            <span className="truncate group-hover:underline">{item.name}</span>
+            <Pencil
+              aria-hidden
+              className="size-3 shrink-0 text-faint opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+            />
           </button>
-          {state !== "ok" && (
-            <span
-              className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
-                state === "out"
-                  ? "bg-terracotta text-accent-foreground"
-                  : "bg-terracotta-soft text-accent-foreground"
-              }`}
-            >
-              {STOCK_LABEL[state]}
-            </span>
-          )}
-        </div>
-        <div className="mt-0.5 text-xs text-muted-foreground">
-          {richText(t("pantry.keepAtLeast2"), {
-            par: item.par,
-            value: unitFor(item.par, item.unit),
-          })}
-        </div>
-      </div>
-      <div className="ml-auto flex shrink-0 items-center gap-1.5">
-        <button
+        }
+        meta={richText(t("pantry.keepAtLeast2"), {
+          par: item.par,
+          value: unitFor(item.par, item.unit),
+        })}
+        trailing={
+          state !== "ok" ? <StatusChip status="onhold">{STOCK_LABEL[state]}</StatusChip> : null
+        }
+      />
+      <div className="flex items-center justify-end gap-1">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
           onClick={() => onAdjust(item.id, -1)}
           disabled={item.qty <= 0}
-          className="grid h-8 w-8 place-items-center rounded-full border border-border bg-card text-muted-foreground shadow-soft transition hover:border-primary/40 hover:text-foreground disabled:opacity-40"
           aria-label={t("pantry.oneLess", { name: item.name })}
         >
-          <Minus className="h-3.5 w-3.5" />
-        </button>
+          <Minus />
+        </Button>
         {editing ? (
-          <input
+          <Input
             autoFocus
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -96,50 +96,62 @@ export function PantryRow({
               }
             }}
             aria-label={`${item.name} on hand`}
-            className="w-16 rounded-lg border border-input bg-background px-2 py-1 text-center text-sm tabular-nums outline-none focus:border-primary"
+            className="w-20 px-2 text-center tabular-nums"
           />
         ) : (
           <button
+            type="button"
             onClick={() => setEditing(true)}
-            className="min-w-[64px] rounded-lg px-2 py-1 text-center text-sm font-semibold tabular-nums text-foreground hover:bg-secondary"
+            className="min-h-11 min-w-16 rounded-field px-2 text-center text-item font-semibold tabular-nums text-foreground transition-colors duration-200 hover:bg-background active:bg-grey-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none"
             aria-label={t("pantry.editOnHand", { name: item.name })}
           >
             {item.qty}{" "}
-            <span className="text-xs font-normal text-muted-foreground">
+            <span className="text-small font-normal text-muted-ink">
               {unitFor(item.qty, item.unit)}
             </span>
           </button>
         )}
-        <button
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
           onClick={() => onAdjust(item.id, 1)}
-          className="grid h-8 w-8 place-items-center rounded-full border border-border bg-card text-muted-foreground shadow-soft transition hover:border-primary/40 hover:text-foreground"
           aria-label={t("pantry.oneMore", { name: item.name })}
         >
-          <Plus className="h-3.5 w-3.5" />
-        </button>
+          <Plus />
+        </Button>
         {confirmingRemove ? (
-          <span className="ml-1 inline-flex items-center gap-1 text-xs">
-            <button
+          <span className="ml-1 inline-flex items-center gap-1">
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              className="min-h-11"
               onClick={() => onRemove(item.id)}
-              className="rounded-lg bg-destructive px-2 py-1 font-semibold text-destructive-foreground hover:bg-destructive/90"
             >
               {t("pantry.remove")}
-            </button>
-            <button
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="min-h-11"
               onClick={() => setConfirmingRemove(false)}
-              className="rounded-lg px-2 py-1 font-semibold text-muted-foreground hover:text-foreground"
             >
               {t("pantry.keep")}
-            </button>
+            </Button>
           </span>
         ) : (
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="text-muted-ink"
             onClick={() => setConfirmingRemove(true)}
-            className="ml-1 grid h-8 w-8 place-items-center rounded-full text-muted-foreground/70 hover:bg-secondary hover:text-foreground"
             aria-label={t("pantry.removeItem", { name: item.name })}
           >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
+            <Trash2 />
+          </Button>
         )}
       </div>
     </div>

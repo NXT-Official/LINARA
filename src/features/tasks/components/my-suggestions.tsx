@@ -1,4 +1,9 @@
-import { HelpCircle, X } from "lucide-react";
+import { X } from "lucide-react";
+
+import { HelpTip } from "@/components/shared/help-tip";
+import { ListRows } from "@/components/shared/list-row";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
 
 import type { Helper } from "@/features/people/people.types";
 import { findHelper } from "@/features/people/people.utils";
@@ -23,49 +28,48 @@ export function MySuggestions({
   const mine = suggestions.filter((t) => (t.createdBy ?? "") === adminName);
   const others = suggestions.filter((t) => (t.createdBy ?? "") !== adminName);
   if (mine.length === 0 && others.length === 0) return null;
+  const title = t("tasks.waitingOnTheOnSite");
   return (
-    <section className="rounded-3xl ring-1 ring-border/20 bg-card/70 p-4 shadow-soft sm:p-5">
-      <div className="mb-2 flex items-center gap-2">
-        <div className="grid h-8 w-8 place-items-center rounded-full bg-secondary text-pine-deep">
-          <HelpCircle className="h-4 w-4" />
-        </div>
-        <div>
-          <div className="text-sm font-semibold text-foreground">
-            {t("tasks.waitingOnTheOnSite")}
-          </div>
-          <div className="text-xs text-muted-foreground">
-            {t("tasks.yourSuggestionsSitHereUntil")}
-          </div>
-        </div>
-      </div>
+    <Card>
+      <CardTitle className="mb-1 flex items-center gap-2">
+        <h2>{title}</h2>
+        <HelpTip
+          title={title}
+          body={t("tasks.yourSuggestionsSitHereUntil")}
+          label={t("tasks.aboutSection", { title })}
+        />
+      </CardTitle>
       {mine.length === 0 && (
-        <p className="py-2 text-sm text-muted-foreground">
-          {t("tasks.nothingPendingFromYouRight")}
-        </p>
+        <p className="py-2 text-body text-muted-ink">{t("tasks.nothingPendingFromYouRight")}</p>
       )}
-      <div className="divide-y divide-border/70">
+      <ListRows>
         {mine.map((task) => {
           const helper = findHelper(task.helperId, helpers);
           return (
-            <div key={task.id} className="py-3 first:pt-0 last:pb-0">
-              <div className="flex items-start justify-between gap-2">
+            <div key={task.id} className="py-3">
+              <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <h4 className="text-sm font-semibold text-foreground">{task.title}</h4>
-                  <div className="mt-0.5 text-xs text-muted-foreground">
+                  <h3 className="break-words text-item font-semibold text-foreground">
+                    {task.title}
+                  </h3>
+                  <div className="mt-0.5 text-small text-muted-ink">
                     {richText(t("tasks.for"), { short: helper.short, time: task.time })}
                   </div>
                 </div>
-                <button
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
                   onClick={() => onWithdraw(task.id)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
                 >
-                  <X className="h-3 w-3" /> {t("tasks.withdraw")}
-                </button>
+                  <X /> {t("tasks.withdraw")}
+                </Button>
               </div>
             </div>
           );
         })}
-      </div>
-    </section>
+      </ListRows>
+    </Card>
   );
 }

@@ -40,10 +40,10 @@ export function PlannerMonth({
 }) {
   const t = useT();
   return (
-    <div className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-border/20">
-      <div className="grid grid-cols-7 border-b border-border/60" aria-hidden>
+    <div className="overflow-hidden rounded-card bg-card shadow-soft ring-1 ring-neutral-tint">
+      <div className="grid grid-cols-7 border-b border-neutral-tint" aria-hidden>
         {WEEKDAYS.map((d) => (
-          <div key={d} className="py-2 text-center text-xs font-semibold text-muted-foreground">
+          <div key={d} className="py-2 text-center text-small font-semibold text-muted-ink">
             {weekdayName(d)}
           </div>
         ))}
@@ -92,17 +92,17 @@ export function PlannerMonth({
               onClick={() => onOpenDay(day)}
               aria-label={summary}
               {...(drag && !isPast ? drag.dropTarget(iso) : {})}
-              className={`flex min-h-16 min-w-0 flex-col items-stretch gap-1 border-b border-r border-border/60 p-1 text-left transition-colors [&:nth-child(7n)]:border-r-0 [&:nth-last-child(-n+7)]:border-b-0 hover:bg-secondary/40 focus-visible:bg-secondary/40 focus-visible:outline-none sm:min-h-28 sm:p-1.5 ${
-                inMonth ? "" : "bg-secondary/25"
-              } ${isOver ? "bg-primary/10 ring-2 ring-inset ring-primary" : ""}`}
+              className={`flex min-h-16 min-w-0 flex-col items-stretch gap-1 border-b border-r border-neutral-tint p-1 text-left transition-colors [&:nth-child(7n)]:border-r-0 [&:nth-last-child(-n+7)]:border-b-0 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green sm:min-h-28 sm:p-1.5 ${
+                inMonth ? "" : "bg-grey-chip"
+              } ${isOver ? "bg-sage-tint ring-2 ring-inset ring-header-green" : ""}`}
             >
               <span
-                className={`grid h-7 w-7 shrink-0 place-items-center self-center rounded-full text-sm font-semibold tabular-nums sm:self-start ${
+                className={`grid h-7 w-7 shrink-0 place-items-center self-center rounded-full text-body font-semibold tabular-nums sm:self-start ${
                   isToday
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-header-green text-white"
                     : inMonth && !isPast
                       ? "text-foreground"
-                      : "text-muted-foreground"
+                      : "text-muted-ink"
                 }`}
               >
                 {day.getDate()}
@@ -117,7 +117,7 @@ export function PlannerMonth({
                       appt ? (
                         <span
                           key={key}
-                          className="h-1.5 w-1.5 rounded-full ring-1 ring-terracotta-ink"
+                          className="h-1.5 w-1.5 rounded-full ring-1 ring-apricot-deep"
                         />
                       ) : (
                         <span
@@ -133,19 +133,19 @@ export function PlannerMonth({
               <span className="hidden min-w-0 flex-col gap-0.5 sm:flex" aria-hidden>
                 {items.slice(0, SHOWN_PER_DAY).map(({ key, appt, task }) =>
                   appt ? (
-                    <span key={key} className="flex min-w-0 items-center gap-1 text-xs">
-                      <CalendarClock className="h-3 w-3 shrink-0 text-terracotta-ink" />
+                    <span key={key} className="flex min-w-0 items-center gap-1 text-small">
+                      <CalendarClock className="h-3 w-3 shrink-0 text-apricot-deep" />
                       <span className="truncate text-foreground">{appt.title}</span>
                     </span>
                   ) : task ? (
-                    <span key={key} className="flex min-w-0 items-center gap-1 text-xs">
+                    <span key={key} className="flex min-w-0 items-center gap-1 text-small">
                       <span
                         className={`h-1.5 w-1.5 shrink-0 rounded-full ${TONE_DOT[taskTone(task, nowTs)]}`}
                       />
                       <span
                         className={`truncate ${
                           task.status === "done" || task.status === "cancelled"
-                            ? "text-muted-foreground line-through"
+                            ? "text-muted-ink line-through"
                             : "text-foreground"
                         }`}
                       >
@@ -155,7 +155,7 @@ export function PlannerMonth({
                   ) : null,
                 )}
                 {extra > 0 && (
-                  <span className="text-xs font-semibold text-muted-foreground">
+                  <span className="text-small font-semibold text-muted-ink">
                     {richText(t("tasks.more"), { extra: extra })}
                   </span>
                 )}

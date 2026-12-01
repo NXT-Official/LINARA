@@ -5,6 +5,9 @@
       "label": "Language"
     },
     "primary": "Primary",
+    "close": "Close",
+    "manager": "Manager",
+    "saved": "Saved.",
     "search": "Search…",
     "clearSearch": "Clear search",
     "filter": "Filter",
@@ -25,10 +28,10 @@
       "profileNotFound": "Unauthorized: Profile not found",
       "signInToUse": "Sign in to use this.",
       "sessionExpired": "Session expired",
-      "unknownHelper": "Unknown helper",
-      "helperNotFound": "Helper not found",
+      "unknownHelper": "Unknown member",
+      "helperNotFound": "Member not found",
       "noHousehold": "No household",
-      "loginFailed": "Login failed",
+      "loginFailed": "Sign-in failed",
       "browserPhotos": "This browser can't process photos.",
       "readPhoto": "Couldn't read that photo."
     }

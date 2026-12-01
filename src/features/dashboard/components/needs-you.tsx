@@ -18,17 +18,26 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
 import { CappedList } from "@/components/shared/capped-list";
+import { HelpTip } from "@/components/shared/help-tip";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
 import { LEAVE_KIND_LABEL, LEAVE_REASON_LABEL } from "@/features/leave/leave.constants";
 import type { LeaveRequest } from "@/features/leave/leave.types";
 import type { ValeRequest } from "@/features/ledger/ledger.types";
 import type { Payslip } from "@/features/pay/pay.types";
-import { stationTone } from "@/features/people/people.constants";
 import type { Helper, Invite } from "@/features/people/people.types";
 import { findHelper, initialsOf } from "@/features/people/people.utils";
 import type { Task } from "@/features/tasks/task.types";
 import { householdTimeZone, parseISODate } from "@/lib/time";
 import { taskWhen } from "@/features/tasks/task.utils";
 import { useIntlLocale, useT } from "@/lib/i18n/locale-context";
+
+import { needsYouTotal } from "./needs-you.logic";
+
+const MAIN_BTN = buttonVariants({ className: "px-4" });
+const OUTLINE_BTN = buttonVariants({ variant: "outline", className: "px-4" });
+const DANGER_BTN = buttonVariants({ variant: "destructive", className: "px-4" });
+const GHOST_BTN = buttonVariants({ variant: "ghost", className: "px-4" });
 
 /** What a helper can flag (LINARA_MOBILE's claim screen and My Record), plus the invite-time wage check. */
 const FLAG_LABEL: Record<string, string> = lazyMessages({
@@ -59,7 +68,10 @@ export function NeedsYou({
   pendingLeave = [],
   leaveTaskCounts = {},
   onDecideLeave,
+  id,
 }: {
+  /** For the summary card's "see details" button to point at. */
+  id?: string;
   blocked: Task[];
   /** Still To-do past their planned time (isPastDue). */
   pastDue: Task[];
@@ -97,49 +109,36 @@ export function NeedsYou({
   const [keepTasks, setKeepTasks] = useState<Record<string, boolean>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
-  const flagsCount = flaggedInvites.reduce((s, i) => s + i.flags.length, 0);
   // Two groups, each capped (CappedList): a bad day's stuck tasks can't bury
   // a missed payment, and years of history can't grow the box without end.
   const taskCount = blocked.length + pastDue.length;
-  const requestCount =
-    disputedPayments.length +
-    notices.length +
-    owedPay.length +
-    pendingVales.length +
-    pendingLeave.length +
-    flagsCount;
-  const total = taskCount + requestCount;
+  const total = needsYouTotal({
+    blocked,
+    pastDue,
+    pendingVales,
+    helpers,
+    flaggedInvites,
+    owedPay,
+    disputedPayments,
+    notices,
+    pendingLeave,
+  });
+  const requestCount = total - taskCount;
 
-  if (total === 0) {
-    return (
-      <section className="rounded-3xl border border-dashed border-border bg-card/40 p-4 sm:p-5">
-        <div className="flex items-center gap-2">
-          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-secondary text-pine-deep">
-            <Check className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="text-sm font-semibold text-foreground">{t("dashboard.needsYou")}</div>
-            <div className="text-xs text-muted-foreground">{t("dashboard.allClearNoOneIs")}</div>
-          </div>
-        </div>
-      </section>
-    );
-  }
+  // Nothing waits: the summary card on Today says so, so there is no card here.
+  if (total === 0) return null;
 
   return (
-    <section className="rounded-3xl border border-terracotta/40 bg-terracotta-soft/40 p-4 shadow-soft sm:p-5">
-      <div className="mb-3 flex items-center gap-2">
-        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
-          <AlertCircle className="h-4 w-4" />
-        </div>
-        <div>
-          <div className="text-sm font-semibold text-foreground">
-            {t("dashboard.needsYouCount", { count: total })}
-          </div>
-          <div className="text-xs text-muted-foreground">{t("dashboard.stuckOrPastDueTasks")}</div>
-        </div>
-      </div>
-      <div className="space-y-3">
+    <Card id={id}>
+      <CardTitle className="flex items-center gap-2">
+        {t("dashboard.needsYou")}
+        <HelpTip
+          title={t("dashboard.needsYou")}
+          body={t("dashboard.stuckOrPastDueTasks")}
+          label={t("dashboard.aboutScreen", { title: t("dashboard.needsYou") })}
+        />
+      </CardTitle>
+      <div className="mt-2 space-y-2">
         {taskCount > 0 && (
           <NeedsYouGroup
             id="tasks"
@@ -156,28 +155,26 @@ export function NeedsYou({
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <Avatar initials={helper.initials} />
-                        <span className="text-xs font-semibold text-foreground">
+                        <span className="text-small font-semibold text-foreground">
                           {helper.short}
                         </span>
-                        <span className="text-xs text-muted-foreground">
-                          · {taskWhen(task, nowTs)}
-                        </span>
+                        <span className="text-small text-muted-ink">· {taskWhen(task, nowTs)}</span>
                       </div>
-                      <h4 className="mt-1.5 text-sm font-semibold text-foreground">{task.title}</h4>
-                      <p className="mt-1 rounded-xl bg-secondary/70 px-2.5 py-1.5 text-xs italic text-pine-deep">
+                      <h4 className="mt-1.5 text-item font-semibold text-foreground">
+                        {task.title}
+                      </h4>
+                      <p className="mt-1 rounded-field bg-background px-2.5 py-1.5 text-small italic text-muted-ink">
                         "{task.blockReason}"
                       </p>
                     </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${task.helperId ? stationTone(task.station) : "bg-secondary text-muted-foreground"}`}
-                    >
+                    <span className="shrink-0 rounded-full bg-grey-chip px-2.5 py-1 text-chip font-semibold text-muted-ink">
                       {task.helperId ? task.station : t("dashboard.unassigned")}
                     </span>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <button
                       onClick={() => setReplyId(isReplying ? null : task.id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-card px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/5"
+                      className={OUTLINE_BTN}
                     >
                       <MessageCircle className="h-3.5 w-3.5" /> {t("dashboard.reply")}
                     </button>
@@ -186,28 +183,25 @@ export function NeedsYou({
                         onReschedule(task.id);
                         setReplyId(null);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep"
+                      className={MAIN_BTN}
                     >
                       <RotateCcw className="h-3.5 w-3.5" /> {t("dashboard.reschedule")}
                     </button>
                   </div>
                   {isReplying && (
-                    <div className="mt-3 rounded-xl border border-border bg-background p-2">
+                    <div className="mt-3 rounded-field border border-neutral-tint bg-background p-2">
                       <textarea
                         value={drafts[task.id] ?? ""}
                         onChange={(e) => setDrafts((d) => ({ ...d, [task.id]: e.target.value }))}
                         rows={2}
                         placeholder={t("dashboard.messageHelper", { name: helper.short })}
-                        className="w-full resize-none bg-transparent px-1.5 py-1 text-sm outline-none placeholder:text-muted-foreground"
+                        className="w-full resize-none bg-transparent px-1.5 py-1 text-item outline-none placeholder:text-muted-ink"
                       />
                       <div className="mt-1 flex items-center justify-between px-1">
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-small text-muted-ink">
                           {t("dashboard.mockOnlyNotSent")}
                         </span>
-                        <button
-                          onClick={() => setReplyId(null)}
-                          className="rounded-lg px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
-                        >
+                        <button onClick={() => setReplyId(null)} className={GHOST_BTN}>
                           {t("dashboard.close")}
                         </button>
                       </div>
@@ -224,23 +218,23 @@ export function NeedsYou({
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <Avatar initials={helper.initials} />
-                        <span className="text-xs font-semibold text-foreground">
+                        <span className="text-small font-semibold text-foreground">
                           {helper.short}
                         </span>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-small text-muted-ink">
                           {t("dashboard.plannedAt", { when: taskWhen(task, nowTs) })}
                         </span>
                       </div>
-                      <h4 className="mt-1.5 text-sm font-semibold text-foreground">{task.title}</h4>
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <h4 className="mt-1.5 text-item font-semibold text-foreground">
+                        {task.title}
+                      </h4>
+                      <p className="mt-1 text-small text-muted-ink">
                         {task.routineId
                           ? t("dashboard.notStartedRoutine")
                           : t("dashboard.notStartedYet")}
                       </p>
                     </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${task.helperId ? stationTone(task.station) : "bg-secondary text-muted-foreground"}`}
-                    >
+                    <span className="shrink-0 rounded-full bg-grey-chip px-2.5 py-1 text-chip font-semibold text-muted-ink">
                       {task.helperId ? task.station : t("dashboard.unassigned")}
                     </span>
                   </div>
@@ -248,13 +242,10 @@ export function NeedsYou({
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       {confirmCancelId === task.id ? (
                         <>
-                          <span className="text-xs text-foreground">
+                          <span className="text-small text-foreground">
                             {t("dashboard.cancelItItStaysOn")}
                           </span>
-                          <button
-                            onClick={() => setConfirmCancelId(null)}
-                            className="rounded-lg px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
-                          >
+                          <button onClick={() => setConfirmCancelId(null)} className={GHOST_BTN}>
                             {t("dashboard.keepIt")}
                           </button>
                           <button
@@ -262,22 +253,19 @@ export function NeedsYou({
                               onCancelTask(task.id);
                               setConfirmCancelId(null);
                             }}
-                            className="rounded-lg bg-destructive px-3 py-1.5 text-xs font-semibold text-destructive-foreground shadow-soft hover:bg-destructive/90"
+                            className={DANGER_BTN}
                           >
                             {t("dashboard.yesCancelIt")}
                           </button>
                         </>
                       ) : (
                         <>
-                          <button
-                            onClick={() => onEditTask(task)}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep"
-                          >
+                          <button onClick={() => onEditTask(task)} className={MAIN_BTN}>
                             <Pencil className="h-3.5 w-3.5" /> {t("dashboard.edit")}
                           </button>
                           <button
                             onClick={() => setConfirmCancelId(task.id)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-destructive"
+                            className={OUTLINE_BTN}
                           >
                             <Ban className="h-3.5 w-3.5" /> {t("dashboard.cancelTask")}
                           </button>
@@ -301,12 +289,12 @@ export function NeedsYou({
               <div key={`disputed-${payslip.id}`} className="py-3.5 first:pt-0 last:pb-0">
                 <div className="flex items-center gap-2">
                   <Avatar initials={initialsOf(name)} />
-                  <span className="text-xs font-semibold text-foreground">{name}</span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">
+                  <span className="text-small font-semibold text-foreground">{name}</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-chip px-2.5 py-1 text-chip font-semibold text-rose-ink">
                     <AlertCircle className="h-3 w-3" /> {t("dashboard.saysItDidnTArrive")}
                   </span>
                 </div>
-                <h4 className="mt-1.5 text-sm font-semibold text-foreground">
+                <h4 className="mt-1.5 text-item font-semibold text-foreground">
                   {payslip.kind === "thirteenth_month"
                     ? t("dashboard.thirteenthMonthYear", { year: payslip.cutoffEnd.slice(0, 4) })
                     : t("dashboard.payForRange", {
@@ -316,7 +304,7 @@ export function NeedsYou({
                   {t("dashboard.recordedOutside")}
                 </h4>
                 {payslip.helperAckNote && (
-                  <p className="mt-1 rounded-xl bg-secondary/70 px-2.5 py-1.5 text-xs italic text-pine-deep">
+                  <p className="mt-1 rounded-field bg-background px-2.5 py-1.5 text-small italic text-muted-ink">
                     "{payslip.helperAckNote}"
                   </p>
                 )}
@@ -325,11 +313,11 @@ export function NeedsYou({
                     {...(left
                       ? { to: "/manager/people" as const }
                       : { to: "/manager/money" as const, search: { helper: payslip.helperId } })}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep"
+                    className={MAIN_BTN}
                   >
                     {t("dashboard.reviewThePayment")}
                   </Link>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-small text-muted-ink">
                     {t("dashboard.talkItThrough", { name })}
                   </span>
                 </div>
@@ -341,12 +329,12 @@ export function NeedsYou({
                 <div key={`notice-${inv.id}`} className="py-3.5 first:pt-0 last:pb-0">
                   <div className="flex items-center gap-2">
                     <Avatar initials={initialsOf(displayName)} />
-                    <span className="text-xs font-semibold text-foreground">{displayName}</span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-terracotta-ink">
+                    <span className="text-small font-semibold text-foreground">{displayName}</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-apricot-tint px-2.5 py-1 text-chip font-semibold text-apricot-deep">
                       {t("dashboard.gaveNotice")}
                     </span>
                   </div>
-                  <h4 className="mt-1.5 text-sm font-semibold text-foreground">
+                  <h4 className="mt-1.5 text-item font-semibold text-foreground">
                     {t("dashboard.lastDay")}{" "}
                     {inv.noticeLastDay
                       ? new Date(`${inv.noticeLastDay}T00:00:00`).toLocaleDateString(intl, {
@@ -357,18 +345,15 @@ export function NeedsYou({
                       : "—"}
                   </h4>
                   {inv.noticeNote && (
-                    <p className="mt-1 rounded-xl bg-secondary/70 px-2.5 py-1.5 text-xs italic text-pine-deep">
+                    <p className="mt-1 rounded-field bg-background px-2.5 py-1.5 text-small italic text-muted-ink">
                       "{inv.noticeNote}"
                     </p>
                   )}
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <Link
-                      to="/manager/people"
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep"
-                    >
+                    <Link to="/manager/people" className={MAIN_BTN}>
                       {t("dashboard.endEmploymentOnThatDay")}
                     </Link>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-small text-muted-ink">
                       {t("dashboard.inPeopleFinalPayAnd")}
                     </span>
                   </div>
@@ -382,13 +367,13 @@ export function NeedsYou({
                 <div key={`owed-${inv.id}`} className="py-3.5 first:pt-0 last:pb-0">
                   <div className="flex items-center gap-2">
                     <Avatar initials={initialsOf(displayName)} />
-                    <span className="text-xs font-semibold text-foreground">{displayName}</span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-terracotta/20 px-2 py-0.5 text-xs font-semibold text-accent-foreground">
+                    <span className="text-small font-semibold text-foreground">{displayName}</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-chip px-2.5 py-1 text-chip font-semibold text-rose-ink">
                       <Coins className="h-3 w-3" />{" "}
                       {left ? t("dashboard.leftStillOwed") : t("dashboard.unpaidPeriod")}
                     </span>
                   </div>
-                  <h4 className="mt-1.5 text-sm font-semibold text-foreground">
+                  <h4 className="mt-1.5 text-item font-semibold text-foreground">
                     {t("dashboard.periodsNoPayment", { count })}
                   </h4>
                   <div className="mt-3">
@@ -398,7 +383,7 @@ export function NeedsYou({
                       {...(left
                         ? { to: "/manager/people" as const }
                         : { to: "/manager/money" as const, search: { helper: inv.id } })}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep"
+                      className={MAIN_BTN}
                     >
                       <Smartphone className="h-3.5 w-3.5" /> {t("dashboard.payByGcashOrMaya")}
                     </Link>
@@ -414,32 +399,26 @@ export function NeedsYou({
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <Avatar initials={helper.initials} />
-                        <span className="text-xs font-semibold text-foreground">
+                        <span className="text-small font-semibold text-foreground">
                           {helper.short}
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-accent/20 px-2 py-0.5 text-xs font-semibold text-accent-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-apricot-tint px-2.5 py-1 text-chip font-semibold text-apricot-deep">
                           <Coins className="h-3 w-3" /> {t("dashboard.valeRequest")}
                         </span>
                       </div>
-                      <h4 className="mt-1.5 font-display text-lg text-foreground">
+                      <h4 className="mt-1.5 text-date-line text-foreground">
                         ₱{v.amount.toLocaleString()}
                       </h4>
-                      <p className="mt-1 rounded-xl bg-secondary/70 px-2.5 py-1.5 text-xs italic text-pine-deep">
+                      <p className="mt-1 rounded-field bg-background px-2.5 py-1.5 text-small italic text-muted-ink">
                         "{v.reason}"
                       </p>
                     </div>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <button
-                      onClick={() => onDecideVale(v.id, "approved")}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep"
-                    >
+                    <button onClick={() => onDecideVale(v.id, "approved")} className={MAIN_BTN}>
                       <Check className="h-3.5 w-3.5" /> {t("dashboard.approve")}
                     </button>
-                    <button
-                      onClick={() => onDecideVale(v.id, "declined")}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
-                    >
+                    <button onClick={() => onDecideVale(v.id, "declined")} className={OUTLINE_BTN}>
                       <X className="h-3.5 w-3.5" /> {t("dashboard.decline")}
                     </button>
                   </div>
@@ -454,27 +433,27 @@ export function NeedsYou({
                 <div key={l.id} className="py-3.5 first:pt-0 last:pb-0">
                   <div className="flex items-center gap-2">
                     <Avatar initials={helper.initials} />
-                    <span className="text-xs font-semibold text-foreground">{helper.short}</span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-accent/20 px-2 py-0.5 text-xs font-semibold text-accent-foreground">
+                    <span className="text-small font-semibold text-foreground">{helper.short}</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-apricot-tint px-2.5 py-1 text-chip font-semibold text-apricot-deep">
                       <CalendarOff className="h-3 w-3" /> {LEAVE_KIND_LABEL[l.kind]}
                     </span>
                   </div>
-                  <h4 className="mt-1.5 text-sm font-semibold text-foreground">
+                  <h4 className="mt-1.5 text-item font-semibold text-foreground">
                     {t("dashboard.leaveDays", { dates: leaveDates(l), count: l.days })}
                   </h4>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-small text-muted-ink">
                     {LEAVE_REASON_LABEL[l.reason]}
                     {l.note ? ` · "${l.note}"` : ""}
                   </p>
                   {onDecideLeave && taskCount > 0 && (
-                    <label className="mt-2 flex cursor-pointer items-start gap-2 text-xs text-muted-foreground">
+                    <label className="mt-2 flex cursor-pointer items-start gap-2 text-small text-muted-ink">
                       <input
                         type="checkbox"
                         checked={unassignTasks}
                         onChange={(e) =>
                           setKeepTasks((prev) => ({ ...prev, [l.id]: !e.target.checked }))
                         }
-                        className="mt-0.5 h-4 w-4 accent-primary"
+                        className="mt-0.5 h-4 w-4 accent-header-green"
                       />
                       <span>
                         <span className="font-semibold text-foreground">
@@ -491,13 +470,13 @@ export function NeedsYou({
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <button
                         onClick={() => onDecideLeave(l.id, "approved", { unassignTasks })}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep"
+                        className={MAIN_BTN}
                       >
                         <Check className="h-3.5 w-3.5" /> {t("dashboard.approve")}
                       </button>
                       <button
                         onClick={() => onDecideLeave(l.id, "declined", { unassignTasks: false })}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                        className={OUTLINE_BTN}
                       >
                         <X className="h-3.5 w-3.5" /> {t("dashboard.decline")}
                       </button>
@@ -517,25 +496,25 @@ export function NeedsYou({
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <Avatar initials={initials} />
-                          <span className="text-xs font-semibold text-foreground">
+                          <span className="text-small font-semibold text-foreground">
                             {displayName}
                           </span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-terracotta/20 px-2 py-0.5 text-xs font-semibold text-accent-foreground">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-chip px-2.5 py-1 text-chip font-semibold text-rose-ink">
                             <AlertCircle className="h-3 w-3" />{" "}
                             {isSystemCheck
                               ? t("dashboard.complianceCheck")
                               : t("dashboard.flaggedDetail")}
                           </span>
                         </div>
-                        <h4 className="mt-1.5 text-sm font-semibold text-foreground">
+                        <h4 className="mt-1.5 text-item font-semibold text-foreground">
                           {FLAG_LABEL[f.field] ?? f.field}
                         </h4>
                         {f.note && (
-                          <p className="mt-1 rounded-xl bg-secondary/70 px-2.5 py-1.5 text-xs italic text-pine-deep">
+                          <p className="mt-1 rounded-field bg-background px-2.5 py-1.5 text-small italic text-muted-ink">
                             "{f.note}"
                           </p>
                         )}
-                        <p className="mt-1 text-xs text-muted-foreground">
+                        <p className="mt-1 text-small text-muted-ink">
                           {isSystemCheck
                             ? t("dashboard.checkedAtInvite")
                             : t("dashboard.raisedBy", { name: displayName })}{" "}
@@ -549,13 +528,10 @@ export function NeedsYou({
                       </div>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <button
-                        onClick={() => onResolveFlag(inv.id, f.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep"
-                      >
+                      <button onClick={() => onResolveFlag(inv.id, f.id)} className={MAIN_BTN}>
                         <Check className="h-3.5 w-3.5" /> {t("dashboard.markResolved")}
                       </button>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-small text-muted-ink">
                         {t("dashboard.updateTheHouseholdRecordIn")}
                       </span>
                     </div>
@@ -566,7 +542,7 @@ export function NeedsYou({
           </NeedsYouGroup>
         )}
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -612,24 +588,24 @@ function NeedsYouGroup({
 
   const panelId = `needs-you-${id}`;
   return (
-    <div className="rounded-2xl bg-card/85 ring-1 ring-border/40">
+    <div className="rounded-field border border-neutral-tint">
       <button
         type="button"
         onClick={toggle}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex w-full items-center gap-2 rounded-2xl px-4 py-3 text-left font-sans outline-none hover:bg-card focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-11 w-full items-center gap-2 rounded-field px-3 text-left outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
       >
-        <span className="text-sm font-semibold text-foreground">{label}</span>
-        <span className="text-sm tabular-nums text-muted-foreground">{count}</span>
+        <span className="text-item font-semibold text-foreground">{label}</span>
+        <span className="text-item tabular-nums text-muted-ink">{count}</span>
         <ChevronDown
-          className={`ml-auto h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+          className={`ml-auto h-4 w-4 text-muted-ink transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
           aria-hidden
         />
       </button>
       {open && (
-        <div id={panelId} className="border-t border-border/50 px-4 py-3.5">
-          <CappedList noun={noun} className="divide-y divide-border/70">
+        <div id={panelId} className="border-t border-neutral-tint px-3 py-3">
+          <CappedList noun={noun} className="divide-y divide-neutral-tint">
             {children}
           </CappedList>
         </div>

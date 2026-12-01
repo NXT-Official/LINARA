@@ -1,8 +1,14 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { AlertCircle, Check, Plus } from "lucide-react";
+import { AlertCircle, Check } from "lucide-react";
 import { useState } from "react";
 
+import { HelpTip } from "@/components/shared/help-tip";
 import { ListFilter } from "@/components/shared/list-filter";
+import { ListRows } from "@/components/shared/list-row";
+import { StatusChip } from "@/components/shared/status-chip";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { FILTER_FROM, matchesQuery } from "@/components/shared/list-filter.utils";
 
 import type { PantryStore } from "../hooks/use-pantry";
@@ -31,6 +37,8 @@ export function PantrySection({ pantry }: { pantry: PantryStore }) {
     remove: onRemove,
   } = pantry;
   const [adding, setAdding] = useState(false);
+  // What was typed in the card's "Add an item…" field; the form opens with it.
+  const [newName, setNewName] = useState("");
   const [editing, setEditing] = useState<PantryItem | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<PantryFilter>("all");
@@ -62,79 +70,62 @@ export function PantrySection({ pantry }: { pantry: PantryStore }) {
       .sort((a, b) => (needsBuying(a) ? -1 : 1) - (needsBuying(b) ? -1 : 1)),
   })).filter((g) => g.items.length > 0);
 
+  const openAdd = () => setAdding(true);
+
   return (
-    <section className="rounded-3xl ring-1 ring-border/20 bg-card p-5 shadow-soft sm:p-6">
+    <Card className="space-y-3">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-display text-xl text-foreground">{t("pantry.pantry")}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t("pantry.sharedWithYourStaffWhat")}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          {items.length === 0 ? null : lowCount > 0 ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-terracotta-soft px-2.5 py-1 text-xs font-semibold text-accent-foreground">
-              {richText(t("pantry.runningLow"), {
-                el1: <AlertCircle className="h-3 w-3" />,
-                lowCount: lowCount,
-              })}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-pine-deep">
-              <Check className="h-3 w-3" /> {t("pantry.allStocked")}
-            </span>
-          )}
-          {/* Empty, the card's own Add item says it. */}
-          {items.length > 0 && (
-            <button
-              onClick={() => setAdding(true)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-primary/30 bg-card px-3 text-xs font-semibold text-primary shadow-soft transition hover:bg-primary/5"
-            >
-              <Plus className="h-3.5 w-3.5" /> {t("pantry.addItem")}
-            </button>
-          )}
-        </div>
+        <CardTitle className="flex min-w-0 items-center gap-2">
+          <h2 className="min-w-0 break-words">{t("pantry.pantry")}</h2>
+          <HelpTip
+            title={t("pantry.pantry")}
+            body={t("pantry.sharedWithYourStaffWhat")}
+            label={t("dashboard.aboutScreen", { title: t("pantry.pantry") })}
+          />
+        </CardTitle>
+        {items.length === 0 ? null : lowCount > 0 ? (
+          <StatusChip status="onhold">
+            {richText(t("pantry.runningLow"), {
+              el1: <AlertCircle aria-hidden className="mr-1 inline size-3 align-[-2px]" />,
+              lowCount: lowCount,
+            })}
+          </StatusChip>
+        ) : (
+          <StatusChip status="done">
+            <Check aria-hidden className="mr-1 size-3" /> {t("pantry.allStocked")}
+          </StatusChip>
+        )}
       </div>
 
       {showFilter && (
-        <div className="mt-4">
-          <ListFilter
-            query={query}
-            onQuery={setQuery}
-            chips={chips}
-            active={activeFilter}
-            onChip={setFilter}
-            label={t("pantry.searchPantry")}
-          />
-        </div>
+        <ListFilter
+          query={query}
+          onQuery={setQuery}
+          chips={chips}
+          active={activeFilter}
+          onChip={setFilter}
+          label={t("pantry.searchPantry")}
+        />
       )}
 
-      <div className="mt-4 space-y-4">
+      <div className="space-y-3">
         {/* Empty until the house adds its own; no pre-ticked starter list
             (user, 2026-10-07: it couldn't be dismissed, and empty is fine). */}
         {items.length === 0 && (
-          <div className="rounded-2xl bg-background/60 px-4 py-6 text-center">
-            <p className="text-sm text-foreground">{t("pantry.nothingInThePantryYet")}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t("pantry.addWhatYourHomeKeeps")}</p>
-            <button
-              onClick={() => setAdding(true)}
-              className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-soft transition hover:bg-pine-deep"
-            >
-              <Plus className="h-3.5 w-3.5" /> {t("pantry.addItem")}
-            </button>
+          <div className="py-2 text-center">
+            <p className="text-item font-semibold text-foreground">
+              {t("pantry.nothingInThePantryYet")}
+            </p>
+            <p className="mt-1 text-body text-muted-ink">{t("pantry.addWhatYourHomeKeeps")}</p>
           </div>
         )}
         {items.length > 0 && grouped.length === 0 && (
-          <p className="py-4 text-center text-sm text-muted-foreground">
-            {t("pantry.nothingMatches")}
-          </p>
+          <p className="py-4 text-center text-body text-muted-ink">{t("pantry.nothingMatches")}</p>
         )}
         {grouped.map((g) => (
           <div key={g.cat}>
-            <div className="px-1 text-xs font-semibold text-muted-foreground">
-              {CATEGORY_LABEL[g.cat]}
-            </div>
-            <div className="divide-y divide-border/60">
+            <div className="text-small font-semibold text-muted-ink">{CATEGORY_LABEL[g.cat]}</div>
+            <ListRows>
               {g.items.map((i) => (
                 <PantryRow
                   key={i.id}
@@ -145,17 +136,38 @@ export function PantrySection({ pantry }: { pantry: PantryStore }) {
                   onRemove={onRemove}
                 />
               ))}
-            </div>
+            </ListRows>
           </div>
         ))}
       </div>
 
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          openAdd();
+        }}
+      >
+        <Input
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          placeholder={t("pantry.addAnItemPlaceholder")}
+          aria-label={t("pantry.addItem")}
+          className="min-w-0 flex-1"
+        />
+        <Button type="submit" className="shrink-0">
+          {t("pantry.addItem")}
+        </Button>
+      </form>
+
       {adding && (
         <PantryItemModal
+          defaultName={newName}
           onClose={() => setAdding(false)}
           onSave={(item) => {
             onAdd(item);
             setAdding(false);
+            setNewName("");
           }}
         />
       )}
@@ -174,6 +186,6 @@ export function PantrySection({ pantry }: { pantry: PantryStore }) {
           }}
         />
       )}
-    </section>
+    </Card>
   );
 }

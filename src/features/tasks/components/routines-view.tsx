@@ -1,14 +1,17 @@
-import { Plus, Repeat } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
-import { stationTone } from "@/features/people/people.constants";
+import { HelpTip } from "@/components/shared/help-tip";
+import { ListRows } from "@/components/shared/list-row";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
 import type { Helper } from "@/features/people/people.types";
+import { useT } from "@/lib/i18n/locale-context";
 
-import type { Routine } from "../task.types";
+import type { Routine, Status } from "../task.types";
 import { NewRoutineModal } from "./new-routine-modal";
 import { RoutineRow } from "./routine-row";
-import { useT } from "@/lib/i18n/locale-context";
 
 export function RoutinesView({
   routines,
@@ -16,12 +19,25 @@ export function RoutinesView({
   activeHelpers,
   onAdd,
   onRemove,
+  bare = false,
+  statusFor,
+  onToggle,
 }: {
   routines: Routine[];
   token: string | null;
   activeHelpers: Helper[];
   onAdd: (r: Omit<Routine, "id" | "station">) => void;
   onRemove: (id: string) => void;
+  /**
+   * Render only the inside of a card (rows and the add button): no outer
+   * card, no title. For a page that already draws the card and its title.
+   * Default false keeps the old callers working.
+   */
+  bare?: boolean;
+  /** Today's state of a routine's task. With it, rows get the check and chip. */
+  statusFor?: (r: Routine) => Status | undefined;
+  /** Tap on a row's check, for routines the caller lets be ticked today. */
+  onToggle?: (r: Routine) => void;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -34,84 +50,61 @@ export function RoutinesView({
     (r) => !r.helperId || !activeHelpers.some((h) => h.id === r.helperId),
   );
 
-  return (
-    <div className="space-y-6">
-      <section className="rounded-3xl ring-1 ring-border/20 bg-card p-5 shadow-soft sm:p-7">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="font-display text-2xl leading-tight text-foreground">
-              {t("tasks.routines")}
-            </h2>
-            <p className="mt-2 max-w-lg text-sm text-muted-foreground">
-              {t("tasks.recurringTasksLiveHereIncluding")}
-            </p>
-          </div>
-          <button
-            onClick={() => setOpen(true)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-soft transition hover:bg-pine-deep"
-          >
-            <Plus className="h-4 w-4" /> {t("tasks.newRoutine")}
-          </button>
-        </div>
-      </section>
+  const row = (r: Routine) => (
+    <RoutineRow
+      key={r.id}
+      routine={r}
+      onRemove={() => onRemove(r.id)}
+      status={statusFor?.(r)}
+      onToggle={onToggle ? () => onToggle(r) : undefined}
+    />
+  );
 
+  const content = (
+    <>
       {routines.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-border bg-card/40 p-10 text-center">
-          <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-secondary text-pine-deep">
-            <Repeat className="h-5 w-5" />
-          </div>
-          <p className="mt-3 text-sm text-muted-foreground">{t("tasks.noRoutinesYetAddOne")}</p>
-        </div>
+        <p className="py-3 text-body text-muted-ink">{t("tasks.noRoutinesYetAddOne")}</p>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-3">
           {byHelper.map(({ helper, items }) => {
             if (items.length === 0) return null;
             return (
-              <section
-                key={helper.id}
-                className="rounded-3xl ring-1 ring-border/20 bg-card/60 p-4 sm:p-5"
-              >
-                <div className="mb-3 flex items-center justify-between px-1">
-                  <div className="flex items-center gap-2.5">
-                    <Avatar initials={helper.initials} />
-                    <div>
-                      <div className="text-sm font-semibold text-foreground">{helper.name}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {helper.station} · {helper.shift}
-                      </div>
+              <section key={helper.id} aria-label={helper.name}>
+                <div className="mb-1 flex items-center gap-2.5">
+                  <Avatar initials={helper.initials} colorKey={helper.id} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-item font-semibold text-foreground">
+                      {helper.name}
+                    </div>
+                    <div className="truncate text-small text-muted-ink">
+                      {helper.station} · {helper.shift}
                     </div>
                   </div>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${stationTone(helper.station)}`}
-                  >
+                  <span className="shrink-0 text-small text-muted-ink">
                     {t("tasks.routineCount", { count: items.length })}
                   </span>
                 </div>
-                <div className="divide-y divide-border/70">
-                  {items.map((r) => (
-                    <RoutineRow key={r.id} routine={r} onRemove={() => onRemove(r.id)} />
-                  ))}
-                </div>
+                <ListRows>{items.map(row)}</ListRows>
               </section>
             );
           })}
           {unassigned.length > 0 && (
-            <section className="rounded-3xl ring-1 ring-border/20 bg-card/60 p-4 sm:p-5">
-              <div className="mb-3 px-1">
-                <div className="text-sm font-semibold text-foreground">{t("tasks.unassigned")}</div>
-                <div className="text-xs text-muted-foreground">
-                  {t("tasks.landsOnYourBoardFor")}
+            <section aria-label={t("tasks.unassigned")}>
+              <div className="mb-1">
+                <div className="text-item font-semibold text-foreground">
+                  {t("tasks.unassigned")}
                 </div>
+                <div className="text-small text-muted-ink">{t("tasks.landsOnYourBoardFor")}</div>
               </div>
-              <div className="divide-y divide-border/70">
-                {unassigned.map((r) => (
-                  <RoutineRow key={r.id} routine={r} onRemove={() => onRemove(r.id)} />
-                ))}
-              </div>
+              <ListRows>{unassigned.map(row)}</ListRows>
             </section>
           )}
         </div>
       )}
+
+      <Button className="mt-3 w-full" onClick={() => setOpen(true)}>
+        <Plus /> {t("tasks.newRoutine")}
+      </Button>
 
       {open && (
         <NewRoutineModal
@@ -124,6 +117,21 @@ export function RoutinesView({
           }}
         />
       )}
-    </div>
+    </>
+  );
+
+  if (bare) return <div>{content}</div>;
+  return (
+    <Card>
+      <CardTitle className="mb-1 flex items-center gap-2">
+        <h2>{t("tasks.routines")}</h2>
+        <HelpTip
+          title={t("tasks.routines")}
+          body={t("tasks.routinesTip")}
+          label={t("tasks.aboutSection", { title: t("tasks.routines") })}
+        />
+      </CardTitle>
+      {content}
+    </Card>
   );
 }

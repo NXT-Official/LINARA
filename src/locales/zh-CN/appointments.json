@@ -1,6 +1,6 @@
 {
   "appointments": {
-    "fixedEventsPrepTasksLand": "固定日程。准备任务会自动出现在任务板上。",
+    "fixedEventsPrepTasksLand": "固定日程。准备任务会自动添加到日程中。",
     "eGFlightOnFriday": "例如：周五早上 8 点的航班，提前 12 小时打包行李",
     "noUpcomingAppointmentsAddOne": "暂无即将到来的日程预约。添加一个即可自动安排准备任务。",
     "edit": "编辑",
@@ -34,6 +34,7 @@
     "failedToParseAndSchedule": "无法识别并安排。请重试。",
     "hindiNaSaveAngAppointment": "预约未保存。",
     "hindiNaDeleteAngAppointment": "预约未删除。",
-    "hindiNaRescheduleAngAppointment": "预约未改期。"
+    "hindiNaRescheduleAngAppointment": "预约未改期。",
+    "aboutAppointments": "关于日程预约"
   }
 }

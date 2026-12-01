@@ -1,17 +1,17 @@
-import { CalendarClock, Camera, Check, GripVertical, Plus, Repeat } from "lucide-react";
+import { CalendarClock, Camera, GripVertical, Plus, Repeat } from "lucide-react";
 import type { DragEvent } from "react";
 
 import type { Appointment } from "@/features/appointments/appointment.types";
-import { stationHex, UNASSIGNED_HEX } from "@/features/people/people.constants";
+import { Avatar } from "@/components/shared/avatar";
+import { StatusChip } from "@/components/shared/status-chip";
 import type { Helper } from "@/features/people/people.types";
 import { findHelper } from "@/features/people/people.utils";
 
 import type { Task } from "../task.types";
 import { TripChip } from "@/features/sharing/components/trip-chip";
-import { isMovable, taskTone, type RoutineGhost } from "../planner.utils";
+import { isMovable, type RoutineGhost } from "../planner.utils";
 import { isPastDue, timeSpan } from "../task.utils";
 import { CommentBadge } from "./comment-badge";
-import { TONE_EDGE } from "./planner-tone";
 import { useListText, useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -38,58 +38,44 @@ export type PlannerDrag = {
   };
 };
 
-/** The one status word a task needs, if any. Pills are for status only. */
+/** The one status chip a task needs, if any. */
 function StatusTag({ task, nowTs }: { task: Task; nowTs: number }) {
   const t = useT();
-  if (task.suggested)
-    return (
-      <span className="rounded-full bg-secondary px-1.5 text-xs font-semibold text-pine-deep">
-        {t("tasks.suggested")}
-      </span>
-    );
+  if (task.suggested) return <StatusChip status="todo">{t("tasks.suggested")}</StatusChip>;
   if (task.status === "done")
     return (
-      <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-muted-foreground">
-        <Check className="h-3.5 w-3.5" /> {t("tasks.doneTag")}
+      <span className="inline-flex items-center gap-1">
         {task.photo && (
-          <Camera className="ml-1 h-3.5 w-3.5" aria-label={t("tasks.photoAttached")} role="img" />
+          <Camera
+            className="size-3.5 text-muted-ink"
+            aria-label={t("tasks.photoAttached")}
+            role="img"
+          />
         )}
+        <StatusChip status="done">{t("tasks.doneTag")}</StatusChip>
       </span>
     );
   if (task.status === "cancelled")
     return (
       <span
-        className="text-xs font-semibold text-muted-foreground"
         title={
           task.cancelledBy ? t("tasks.cancelledByName", { name: task.cancelledBy }) : undefined
         }
       >
-        {t("tasks.cancelled")}
+        <StatusChip status="todo">{t("tasks.cancelled")}</StatusChip>
       </span>
     );
   if (task.status === "in_progress")
-    return (
-      <span className="rounded-full bg-accent/20 px-1.5 text-xs font-bold text-accent-foreground">
-        {t("tasks.doing")}
-      </span>
-    );
+    return <StatusChip status="onit">{t("tasks.doing")}</StatusChip>;
   if (task.status === "blocked")
-    return <span className="text-xs font-semibold text-terracotta-ink">{t("tasks.onHold")}</span>;
+    return <StatusChip status="onhold">{t("tasks.onHold")}</StatusChip>;
   if (task.queued)
     return (
-      <span
-        className="text-xs font-semibold text-muted-foreground"
-        title={t("tasks.addedAfterTheBoardClosed")}
-      >
-        {t("tasks.queued")}
+      <span title={t("tasks.addedAfterTheBoardClosed")}>
+        <StatusChip status="todo">{t("tasks.queued")}</StatusChip>
       </span>
     );
-  if (isPastDue(task, nowTs))
-    return (
-      <span className="rounded-full bg-status-late-soft px-1.5 text-xs font-bold text-status-late-ink">
-        {t("tasks.late")}
-      </span>
-    );
+  if (isPastDue(task, nowTs)) return <StatusChip status="onhold">{t("tasks.late")}</StatusChip>;
   return null;
 }
 
@@ -115,7 +101,6 @@ export function PlannerTaskRow({
 }) {
   const t = useT();
   const helper = findHelper(task.helperId, helpers);
-  const color = task.helperId ? stationHex(task.station) : UNASSIGNED_HEX;
   const cancelled = task.status === "cancelled";
   // Done and cancelled both read as settled: muted and struck through.
   const done = task.status === "done" || cancelled;
@@ -126,7 +111,7 @@ export function PlannerTaskRow({
   const body = (
     <>
       <span className="flex flex-wrap items-center justify-between gap-x-2">
-        <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-muted-foreground">
+        <span className="whitespace-nowrap text-small font-semibold tabular-nums text-muted-ink">
           {timeSpan(task)}
         </span>
         <span className="flex items-center gap-1">
@@ -135,8 +120,8 @@ export function PlannerTaskRow({
         </span>
       </span>
       <span
-        className={`mt-0.5 line-clamp-2 text-sm font-semibold ${
-          done ? "text-muted-foreground line-through" : "text-foreground"
+        className={`mt-0.5 line-clamp-2 break-words text-item font-semibold ${
+          done ? "text-faint line-through" : "text-foreground"
         }`}
       >
         {task.title}
@@ -147,12 +132,12 @@ export function PlannerTaskRow({
         </span>
       )}
       {cancelled && task.cancelledBy && (
-        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+        <span className="mt-0.5 block truncate text-small text-muted-ink">
           {richText(t("tasks.by"), { cancelledBy: task.cancelledBy })}
         </span>
       )}
       {task.appointmentTitle && (
-        <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-terracotta-ink">
+        <span className="mt-0.5 flex min-w-0 items-center gap-1 text-small text-apricot-deep">
           <CalendarClock className="h-3 w-3 shrink-0" aria-hidden />
           <span className="truncate">
             {richText(t("tasks.for2"), { appointmentTitle: task.appointmentTitle })}
@@ -160,21 +145,19 @@ export function PlannerTaskRow({
         </span>
       )}
       {(!hideWho || off) && (
-        <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+        <span className="mt-1 flex min-w-0 items-center gap-1.5 text-small text-muted-ink">
           {!hideWho && (
             <>
-              <span
-                className="h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: color.solid }}
-                aria-hidden
-              />
+              {task.helperId && (
+                <Avatar size="sm" initials={helper.initials} colorKey={task.helperId} />
+              )}
               <span className="truncate">
                 {task.helperId ? helper.short : t("tasks.unassigned")}
               </span>
             </>
           )}
           {off && (
-            <span className="shrink-0 font-semibold text-terracotta-ink">
+            <span className="shrink-0 font-semibold text-apricot-deep">
               {hideWho ? off.charAt(0).toUpperCase() + off.slice(1) : `· ${off}`}
             </span>
           )}
@@ -188,7 +171,7 @@ export function PlannerTaskRow({
       draggable={movable}
       onDragStart={movable ? (e) => drag.start(task, e) : undefined}
       onDragEnd={movable ? drag.end : undefined}
-      className={`group relative border-l-[3px] transition-opacity ${TONE_EDGE[taskTone(task, nowTs)]} ${
+      className={`group relative transition-opacity motion-reduce:transition-none ${
         dragging ? "opacity-40" : ""
       } ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
     >
@@ -196,7 +179,7 @@ export function PlannerTaskRow({
         <button
           type="button"
           onClick={onOpen}
-          className="block w-full px-3 py-2.5 text-left transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
+          className="block w-full px-3 py-2.5 text-left transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
         >
           {body}
         </button>
@@ -206,7 +189,7 @@ export function PlannerTaskRow({
       {movable && (
         <GripVertical
           aria-hidden
-          className="pointer-events-none absolute right-1 bottom-2.5 hidden h-4 w-4 text-muted-foreground/60 group-hover:block"
+          className="pointer-events-none absolute right-1 bottom-2.5 hidden h-4 w-4 text-faint group-hover:block"
         />
       )}
     </li>
@@ -228,23 +211,21 @@ export function RoutineGhostRow({
   return (
     <li className="px-3 py-2.5 opacity-70" title={t("tasks.fromARoutineItBecomes")}>
       <span className="flex flex-wrap items-center justify-between gap-x-2">
-        <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-muted-foreground">
+        <span className="whitespace-nowrap text-small font-semibold tabular-nums text-muted-ink">
           {routine.time}
         </span>
-        <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-muted-foreground">
+        <span className="inline-flex items-center gap-0.5 text-small font-semibold text-muted-ink">
           <Repeat className="h-3 w-3" aria-hidden /> {t("tasks.routine")}
         </span>
       </span>
-      <span className="mt-0.5 line-clamp-2 block text-sm text-muted-foreground">
-        {routine.title}
-      </span>
+      <span className="mt-0.5 line-clamp-2 block text-body text-muted-ink">{routine.title}</span>
       {!hideWho && (
-        <span className="mt-1 block truncate text-xs text-muted-foreground">
+        <span className="mt-1 block truncate text-small text-muted-ink">
           {ghost.helperId ? findHelper(ghost.helperId, helpers).short : t("tasks.unassigned")}
         </span>
       )}
       {!ghost.helperId && (
-        <span className="mt-0.5 block text-xs text-muted-foreground">
+        <span className="mt-0.5 block text-small text-muted-ink">
           {richText(t("tasks.isOffThen"), { short: findHelper(routine.helperId, helpers).short })}
         </span>
       )}
@@ -265,14 +246,12 @@ export function PlannerAppointmentRow({
   const t = useT();
   const body = (
     <>
-      <CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-terracotta-ink" />
-      <span className="min-w-0 text-xs">
-        <span className="block font-semibold tabular-nums text-muted-foreground">{a.time}</span>
-        <span className="block text-sm text-foreground">{a.title}</span>
+      <CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-apricot-deep" />
+      <span className="min-w-0 text-small">
+        <span className="block font-semibold tabular-nums text-muted-ink">{a.time}</span>
+        <span className="block text-body text-foreground">{a.title}</span>
         {prepCount > 0 && (
-          <span className="block text-muted-foreground">
-            {t("tasks.prepTasks", { count: prepCount })}
-          </span>
+          <span className="block text-muted-ink">{t("tasks.prepTasks", { count: prepCount })}</span>
         )}
       </span>
     </>
@@ -283,7 +262,7 @@ export function PlannerAppointmentRow({
         <button
           type="button"
           onClick={onOpen}
-          className="flex w-full items-start gap-1.5 px-3 py-2.5 text-left transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none"
+          className="flex w-full items-start gap-1.5 px-3 py-2.5 text-left transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
         >
           {body}
         </button>
@@ -359,35 +338,37 @@ export function PlannerDayColumn({
           : t("tasks.dayLabel", { weekday, label })
       }
       {...(drag && !isPast ? drag.dropTarget(dayIso) : {})}
-      className={`${className} min-w-0 flex-col rounded-2xl bg-card shadow-soft ring-1 transition-shadow ${
-        isOver ? "ring-2 ring-primary" : isToday ? "ring-primary/40" : "ring-border/20"
+      className={`${className} min-w-0 flex-col rounded-card bg-card shadow-soft ring-1 transition-shadow ${
+        isOver ? "ring-2 ring-header-green" : isToday ? "ring-header-green/40" : "ring-neutral-tint"
       }`}
     >
-      <header className="flex items-baseline gap-2 border-b border-border/60 px-3 pt-2.5 pb-2">
+      <header className="flex items-baseline gap-2 border-b border-neutral-tint px-3 pt-2.5 pb-2">
         <span
-          className={`text-xs font-semibold ${isToday ? "text-primary" : "text-muted-foreground"}`}
+          className={`text-small font-semibold ${isToday ? "text-header-green" : "text-muted-ink"}`}
         >
           {weekday}
         </span>
         <span
-          className={`font-display text-lg leading-none tabular-nums ${
-            isPast ? "text-muted-foreground" : "text-foreground"
+          className={`text-card-title font-semibold leading-none tabular-nums ${
+            isPast ? "text-muted-ink" : "text-foreground"
           }`}
         >
           {label}
         </span>
         {isToday && (
-          <span className="ml-auto text-xs font-semibold text-primary">{t("tasks.today")}</span>
+          <span className="ml-auto text-small font-semibold text-header-green">
+            {t("tasks.today")}
+          </span>
         )}
       </header>
 
       {offToday.length > 0 && (
-        <p className="px-3 pt-2 text-xs text-muted-foreground">
+        <p className="px-3 pt-2 text-small text-muted-ink">
           {t("tasks.dayOffList", { names: listText(offToday) })}
         </p>
       )}
       {timeOffNotes.map((note) => (
-        <p key={note} className="px-3 pt-2 text-xs text-muted-foreground">
+        <p key={note} className="px-3 pt-2 text-small text-muted-ink">
           {note}
         </p>
       ))}
@@ -396,12 +377,12 @@ export function PlannerDayColumn({
         // Said once, on today and past days; an empty day ahead is just its
         // header and Add task, so a week of them reads as one quiet list.
         isToday || isPast ? (
-          <p className="px-3 py-3 text-sm text-muted-foreground">
+          <p className="px-3 py-3 text-body text-muted-ink">
             {isPast ? t("tasks.nothingWasPlanned") : t("tasks.nothingPlannedYet")}
           </p>
         ) : null
       ) : (
-        <ul className="divide-y divide-border/60">
+        <ul className="divide-y divide-neutral-tint">
           {appointments.map((a) => (
             <PlannerAppointmentRow
               key={a.id}
@@ -431,7 +412,7 @@ export function PlannerDayColumn({
         <button
           type="button"
           onClick={onAdd}
-          className="mt-auto flex min-h-11 items-center gap-1.5 border-t border-border/60 px-3 py-2.5 text-xs font-semibold text-primary transition-colors hover:bg-secondary/50"
+          className="mt-auto flex min-h-11 items-center gap-1.5 border-t border-neutral-tint px-3 py-2.5 text-small font-semibold text-header-green transition-colors duration-200 motion-reduce:transition-none hover:bg-background active:bg-grey-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
         >
           <Plus className="h-3.5 w-3.5" /> {t("tasks.addTask")}
         </button>

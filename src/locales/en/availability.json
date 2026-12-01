@@ -6,7 +6,7 @@
     "cancel": "Cancel",
     "sending": "Sending {kindLabel}",
     "overridesSOffStatusFlagged": "Overrides {helperName}'s Off status. Flagged, logged, and counted as rest owed.",
-    "reachingOffHoursIsReserved": "Reaching {helperName} off-hours is reserved for on-site admins (Primary or Co-manager). As a remote admin you can queue this for {helperName2}'s next shift.",
+    "reachingOffHoursIsReserved": "Reaching {helperName} off-hours is reserved for on-site managers (Primary or Co-manager). As a remote manager you can queue this for {helperName2}'s next shift.",
     "until": "· until {value}",
     "letItWait": "Let it wait",
     "queueForNextShift": "Queue for next shift",
@@ -19,7 +19,7 @@
     "statusOnShift": "On shift",
     "statusAvailable": "Available",
     "statusOff": "Off",
-    "kindUtos": "quick utos",
+    "kindUtos": "quick request",
     "kindTask": "task",
     "headQuiet": "It's quiet hours for {name}.",
     "headTimeOff": "{name} has this time off.",
@@ -30,6 +30,6 @@
     "bodyRestDay": "It's {name}'s rest day. Time spent on this is logged as rest owed.",
     "bodyOffShift": "{name} is off-shift. Time spent on this is logged as rest owed.",
     "queueUtos": "Sits as waiting. No ping. {name} sees it when back on.",
-    "queueTask": "Added quietly. Appears on {name}'s board next working period."
+    "queueTask": "Added quietly. Appears on {name}'s list in their next working period."
   }
 }

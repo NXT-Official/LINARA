@@ -10,12 +10,14 @@
     "employedByAnotherOfYour": "Naka-employ sa isa pa sa mga sambahayan mo. Nandoon pa rin ang sahod at record nila.",
     "from": "Mula sa",
     "to": "Papunta sa",
-    "savePlacesLikeSchoolOr": "Mag-save ng mga lugar tulad ng Paaralan o Opisina sa ilalim ng Mga lugar sa People.",
+    "savePlacesLikeSchoolOr": "Mag-save ng mga lugar tulad ng Paaralan o Opisina sa ilalim ng Mga lugar sa Mga tao.",
     "newPlace": "Bagong lugar",
     "teamLabels": "Team at mga label",
     "rest": "{shift} · Pahinga: {restDay}",
     "itSATrip": "{input}Isa itong lakad{value}",
     "yourOtherHouses": "Iba mo pang bahay: {houses}",
+    "houses": "Mga bahay",
+    "houseThis": "{name} (bahay na ito)",
     "add": "Idagdag",
     "employedBy": "Naka-employ sa {house}",
     "employedByTeamHere": "Naka-employ sa {house} · {team} dito",
@@ -31,6 +33,8 @@
     "errNameIt": "Bigyan ito ng pangalan",
     "errKeepTo": "Hanggang {max} character lang",
     "errPlaceExists": "May lugar nang may ganoong pangalan",
-    "errAddPlace": "Hindi maidagdag ang lugar"
+    "errAddPlace": "Hindi maidagdag ang lugar",
+    "aboutPlaces": "Tungkol sa Mga lugar",
+    "aboutAlsoWorkingHere": "Tungkol sa mga ibinahaging miyembro"
   }
 }

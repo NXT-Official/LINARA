@@ -1,9 +1,9 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { LogoMark } from "@/components/shared/logo";
+import { Button } from "@/components/ui/button";
+import { AuthButton, AuthFrame } from "@/features/people/components/auth-frame";
 import { useT } from "@/lib/i18n/locale-context";
 
 type Who = "helper" | "manager";
@@ -41,53 +41,37 @@ function EmailConfirmed() {
   }, []);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-lift">
-        <LogoMark className="h-10 w-10" />
-        {expired ? (
-          <>
-            <h1 className="mt-4 flex items-center gap-2 font-display text-2xl text-foreground">
-              <AlertCircle className="h-6 w-6 text-terracotta-ink" />{" "}
-              {t("pages.thisLinkHasExpired")}
-            </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {who === "helper" ? t("pages.expiredHelper") : t("pages.expiredManager")}
-            </p>
-          </>
-        ) : (
-          <>
-            <h1 className="mt-4 flex items-center gap-2 font-display text-2xl text-foreground">
-              <CheckCircle2 className="h-6 w-6 text-primary" /> {t("pages.emailConfirmed")}
-            </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {who === "helper" ? t("pages.confirmedHelper") : t("pages.confirmedManager")}
-            </p>
-          </>
-        )}
-
-        <div className="mt-5 space-y-2">
-          {(who === "helper" || onPhone) && (
-            <a
-              href={APP_SIGN_IN}
-              className="flex w-full items-center justify-center rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90"
-            >
+    <AuthFrame
+      title={expired ? t("pages.thisLinkHasExpired") : t("pages.emailConfirmed")}
+      hint={
+        expired
+          ? who === "helper"
+            ? t("pages.expiredHelper")
+            : t("pages.expiredManager")
+          : who === "helper"
+            ? t("pages.confirmedHelper")
+            : t("pages.confirmedManager")
+      }
+    >
+      <div className="mt-6 space-y-2 pb-1">
+        {(who === "helper" || onPhone) && (
+          <AuthButton asChild className="mt-0">
+            <a href={APP_SIGN_IN}>
               {who === "helper" ? t("pages.openAppHelper") : t("pages.openAppManager")}
             </a>
-          )}
-          {who === "manager" && (
-            <Link
-              to="/login"
-              className={`flex w-full items-center justify-center rounded-lg px-4 py-3 text-sm font-semibold transition ${
-                onPhone
-                  ? "border border-border bg-card text-foreground hover:bg-secondary"
-                  : "bg-primary text-primary-foreground shadow-soft hover:bg-primary/90"
-              }`}
-            >
-              {onPhone ? t("pages.continueInBrowser") : t("pages.signIn")}
-            </Link>
-          )}
-        </div>
+          </AuthButton>
+        )}
+        {who === "manager" &&
+          (onPhone ? (
+            <Button asChild variant="outline" className="w-full">
+              <Link to="/login">{t("pages.continueInBrowser")}</Link>
+            </Button>
+          ) : (
+            <AuthButton asChild className="mt-0">
+              <Link to="/login">{t("pages.signIn")}</Link>
+            </AuthButton>
+          ))}
       </div>
-    </div>
+    </AuthFrame>
   );
 }

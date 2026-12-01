@@ -1,7 +1,11 @@
-import { Loader2, MapPin, Plus, Trash2 } from "lucide-react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { HelpTip } from "@/components/shared/help-tip";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
@@ -34,17 +38,18 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
   };
 
   return (
-    <section className="rounded-3xl bg-card p-5 shadow-soft ring-1 ring-border/20 sm:p-6">
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <h2 className="font-display text-xl text-foreground">{t("sharing.places")}</h2>
-          <p className="text-xs text-muted-foreground">{t("sharing.whereATripCanStart")}</p>
-        </div>
-        <MapPin className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-      </div>
+    <Card>
+      <CardTitle className="flex min-w-0 items-center gap-2">
+        <h2 className="min-w-0 truncate">{t("sharing.places")}</h2>
+        <HelpTip
+          title={t("sharing.aboutPlaces")}
+          body={t("sharing.whereATripCanStart")}
+          label={t("sharing.aboutPlaces")}
+        />
+      </CardTitle>
 
       {houses.length > 0 && (
-        <p className="mb-3 text-xs text-muted-foreground">
+        <p className="mt-2 text-small text-muted-ink">
           {richText(t("sharing.yourOtherHouses"), {
             houses: (
               <span className="font-semibold text-foreground">
@@ -56,12 +61,12 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
       )}
 
       {sharing.places.length === 0 ? (
-        <p className="mb-3 text-sm text-muted-foreground">{t("sharing.noSavedPlacesYet")}</p>
+        <p className="mt-2 text-body text-muted-ink">{t("sharing.noSavedPlacesYet")}</p>
       ) : (
-        <ul className="mb-3 divide-y divide-border/70">
+        <ul className="mt-1 divide-y divide-neutral-tint">
           {sharing.places.map((p) => (
-            <li key={p.id} className="flex items-center gap-2 py-2.5">
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+            <li key={p.id} className="flex min-h-11 items-center gap-2 py-1">
+              <span className="min-w-0 flex-1 truncate text-item font-semibold text-foreground">
                 {p.name}
               </span>
               {canEdit && (
@@ -77,7 +82,7 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
                         ),
                       )
                   }
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+                  className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted-ink transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-grey-chip hover:text-foreground active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -89,16 +94,12 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
 
       {canEdit &&
         (draft === null ? (
-          <button
-            type="button"
-            onClick={() => setDraft("")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-card px-3 py-2 text-xs font-semibold text-primary shadow-soft hover:bg-primary/5"
-          >
-            <Plus className="h-3.5 w-3.5" /> {t("sharing.newPlace")}
-          </button>
+          <Button type="button" variant="outline" className="mt-3" onClick={() => setDraft("")}>
+            <Plus aria-hidden /> {t("sharing.newPlace")}
+          </Button>
         ) : (
-          <div className="flex items-center gap-2">
-            <input
+          <div className="mt-3 flex items-center gap-2">
+            <Input
               autoFocus
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -109,25 +110,30 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
               maxLength={40}
               placeholder={t("sharing.eGSchoolOfficeLola")}
               aria-label={t("sharing.newPlaceSName")}
-              className="min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              className="min-w-0 flex-1"
             />
-            <button
+            <Button
               type="button"
               onClick={add}
               disabled={!draft.trim() || busy}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground shadow-soft disabled:opacity-50"
+              className="shrink-0"
             >
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t("sharing.add")}
-            </button>
-            <button
+              {busy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+              ) : (
+                t("sharing.add")
+              )}
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => setDraft(null)}
-              className="shrink-0 rounded-lg px-2 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+              className="shrink-0"
             >
               {t("sharing.cancel")}
-            </button>
+            </Button>
           </div>
         ))}
-    </section>
+    </Card>
   );
 }

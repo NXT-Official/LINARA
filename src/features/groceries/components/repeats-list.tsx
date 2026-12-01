@@ -4,7 +4,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Field } from "@/components/shared/field";
+import { LearnMore } from "@/components/shared/help-tip";
+import { ListRow, ListRows } from "@/components/shared/list-row";
 import { Modal } from "@/components/shared/modal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { parseAmount } from "@/features/pantry/pantry.utils";
 import { HelperPicker } from "@/features/teams/components/helper-picker";
@@ -41,21 +45,17 @@ export function RepeatsList({ onStarted }: { onStarted: (runId: string) => void 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">{t("groceries.theRunsYouMakeEvery")}</p>
-        <button
-          type="button"
-          onClick={() => setEditing("new")}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-primary ring-1 ring-primary/30 hover:bg-primary/5"
-        >
-          <Plus className="h-3.5 w-3.5" /> {t("groceries.newRepeat")}
-        </button>
+        <LearnMore linkLabel={t("groceries.learnMore")} body={t("groceries.theRunsYouMakeEvery")} />
+        <Button type="button" onClick={() => setEditing("new")}>
+          <Plus /> {t("groceries.newRepeat")}
+        </Button>
       </div>
       {ctx.templates.length === 0 ? (
-        <p className="py-4 text-center text-sm text-muted-foreground">
+        <p className="py-4 text-center text-body text-muted-ink">
           {t("groceries.noRepeatsYetMakeOne")}
         </p>
       ) : (
-        <ul className="divide-y divide-border/70">
+        <ListRows>
           {ctx.templates.map((item) => {
             const meta = [
               item.weekday === null
@@ -66,35 +66,37 @@ export function RepeatsList({ onStarted }: { onStarted: (runId: string) => void 
               item.cashDefault !== null && `${fmtPeso(item.cashDefault)} cash`,
             ].filter(Boolean);
             return (
-              <li key={item.id} className="flex items-center gap-3 py-3">
-                <Repeat className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <button
-                  type="button"
-                  onClick={() => setEditing(item)}
-                  className="min-w-0 flex-1 text-left"
-                  aria-label={t("groceries.editItem", { name: item.title })}
-                >
-                  <span className="block truncate text-sm font-semibold text-foreground hover:underline">
+              <ListRow
+                key={item.id}
+                leading={<Repeat aria-hidden className="size-4 text-muted-ink" />}
+                title={
+                  <button
+                    type="button"
+                    onClick={() => setEditing(item)}
+                    className="-my-2 block min-h-11 max-w-full truncate rounded-field text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+                    aria-label={t("groceries.editItem", { name: item.title })}
+                  >
                     {item.title}
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {meta.join(" · ")}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  disabled={starting !== null}
-                  onClick={() => void start(item)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-primary ring-1 ring-primary/30 hover:bg-primary/5 disabled:opacity-50"
-                >
-                  {richText(t("groceries.start"), {
-                    value: starting === item.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />,
-                  })}
-                </button>
-              </li>
+                  </button>
+                }
+                meta={meta.join(" · ")}
+                trailing={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={starting !== null}
+                    onClick={() => void start(item)}
+                  >
+                    {richText(t("groceries.start"), {
+                      value: starting === item.id && <Loader2 className="animate-spin" />,
+                    })}
+                  </Button>
+                }
+              />
             );
           })}
-        </ul>
+        </ListRows>
       )}
       {editing && (
         <TemplateModal
@@ -107,7 +109,7 @@ export function RepeatsList({ onStarted }: { onStarted: (runId: string) => void 
 }
 
 const FIELD =
-  "w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary";
+  "flex h-11 w-full rounded-field border-[1.5px] border-neutral-tint bg-white px-3 text-item text-foreground focus-visible:border-header-green focus-visible:outline-none";
 
 function TemplateModal({ template, onClose }: { template?: GroceryTemplate; onClose: () => void }) {
   const t = useT();
@@ -134,7 +136,8 @@ function TemplateModal({ template, onClose }: { template?: GroceryTemplate; onCl
 
   const set = <K extends keyof TemplateDraft>(key: K, value: TemplateDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
-  const helperName = (id: string) => activeHelpers.find((h) => h.id === id)?.name ?? "Someone";
+  const helperName = (id: string) =>
+    activeHelpers.find((h) => h.id === id)?.name ?? currentT()("tasks.someone");
   // Someone who no longer works here stays listed only until this is saved.
   const shoppers = draft.shopperIds.filter((id) => activeHelpers.some((h) => h.id === id));
 
@@ -199,26 +202,28 @@ function TemplateModal({ template, onClose }: { template?: GroceryTemplate; onCl
   return (
     <Modal onClose={onClose} size="lg">
       <div className="flex items-start justify-between gap-3">
-        <h3 className="font-display text-xl text-foreground">
+        <h3 className="min-w-0 break-words text-card-title font-semibold text-foreground">
           {template ? template.title : t("groceries.newRepeat")}
         </h3>
-        <button
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="-mr-2 -mt-2 shrink-0 text-muted-ink"
           onClick={onClose}
           aria-label={t("groceries.close")}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
         >
-          <X className="h-4 w-4" />
-        </button>
+          <X />
+        </Button>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Field label={t("groceries.name")}>
-            <input
+            <Input
               value={draft.title}
               onChange={(e) => set("title", e.target.value)}
               placeholder={t("groceries.eGWeeklyPalengke")}
               maxLength={60}
-              className={FIELD}
             />
           </Field>
         </div>
@@ -237,12 +242,11 @@ function TemplateModal({ template, onClose }: { template?: GroceryTemplate; onCl
           </select>
         </Field>
         <Field label={t("groceries.usualCash")}>
-          <input
+          <Input
             value={cash}
             onChange={(e) => setCash(e.target.value)}
             inputMode="decimal"
             placeholder={t("groceries.none")}
-            className={FIELD}
           />
         </Field>
         {teams.available && teams.teams.length > 0 && (
@@ -262,15 +266,17 @@ function TemplateModal({ template, onClose }: { template?: GroceryTemplate; onCl
           </Field>
         )}
         <div className="sm:col-span-2" role="group" aria-label={t("groceries.whoUsuallyGoes")}>
-          <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">
+          <span className="mb-1.5 block text-small font-semibold text-muted-ink">
             {t("groceries.whoUsuallyGoes")}
           </span>
           {shoppers.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
               {shoppers.map((id) => (
-                <button
+                <Button
                   key={id}
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() =>
                     set(
                       "shopperIds",
@@ -278,10 +284,9 @@ function TemplateModal({ template, onClose }: { template?: GroceryTemplate; onCl
                     )
                   }
                   aria-label={t("groceries.takeOffRepeat", { name: helperName(id) })}
-                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-semibold text-foreground hover:border-primary"
                 >
-                  {helperName(id)} <X className="h-3 w-3 text-muted-foreground" />
-                </button>
+                  {helperName(id)} <X className="text-muted-ink" />
+                </Button>
               ))}
             </div>
           )}
@@ -297,28 +302,27 @@ function TemplateModal({ template, onClose }: { template?: GroceryTemplate; onCl
 
       <div className="mt-5">
         <div className="mb-1 flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-small font-semibold text-muted-ink">
             {richText(t("groceries.usualItems"), { length: draft.items.length })}
           </span>
           {ctx.needed.some((g) => !g.bought) && (
-            <button
-              type="button"
-              onClick={copyNeeded}
-              className="rounded-lg px-2 py-1 text-xs font-semibold text-primary hover:bg-primary/5"
-            >
+            <Button type="button" variant="ghost" size="sm" onClick={copyNeeded}>
               {t("groceries.copyWhatSInNeeded")}
-            </button>
+            </Button>
           )}
         </div>
-        <ul className="divide-y divide-border/70">
+        <ul className="divide-y divide-neutral-tint">
           {draft.items.map((it, i) => (
             <li key={`${it.name}-${i}`} className="flex items-center gap-2 py-2">
-              <span className="min-w-0 flex-1 truncate text-sm text-foreground">{it.name}</span>
-              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+              <span className="min-w-0 flex-1 truncate text-item text-foreground">{it.name}</span>
+              <span className="shrink-0 text-small tabular-nums text-muted-ink">
                 {fmtQty(it.qty, it.unit)}
               </span>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
+                className="-mr-2 shrink-0 text-muted-ink"
                 onClick={() =>
                   set(
                     "items",
@@ -326,93 +330,75 @@ function TemplateModal({ template, onClose }: { template?: GroceryTemplate; onCl
                   )
                 }
                 aria-label={t("groceries.removeItem", { name: it.name })}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted-foreground/70 hover:bg-secondary hover:text-foreground"
               >
-                <X className="h-3.5 w-3.5" />
-              </button>
+                <X />
+              </Button>
             </li>
           ))}
         </ul>
-        <div className="mt-2 flex flex-wrap items-end gap-2 rounded-2xl bg-background/60 p-3">
+        <div className="mt-2 flex flex-wrap items-end gap-2">
           <label className="min-w-0 basis-full sm:basis-auto sm:flex-1">
-            <span className="mb-1 block text-xs font-semibold text-muted-foreground">
+            <span className="mb-1 block text-small font-semibold text-muted-ink">
               {t("groceries.addAnItem")}
             </span>
-            <input
+            <Input
               value={line.name}
               onChange={(e) => setLine((l) => ({ ...l, name: e.target.value }))}
               onKeyDown={(e) => e.key === "Enter" && addLine()}
               placeholder={t("groceries.eGItlog")}
-              className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm outline-none focus:border-primary"
             />
           </label>
           <label className="w-16">
-            <span className="mb-1 block text-xs font-semibold text-muted-foreground">
+            <span className="mb-1 block text-small font-semibold text-muted-ink">
               {t("groceries.qty")}
             </span>
-            <input
+            <Input
               value={line.qty}
               onChange={(e) => setLine((l) => ({ ...l, qty: e.target.value }))}
               inputMode="decimal"
-              className="w-full rounded-xl border border-input bg-card px-2 py-2 text-center text-sm tabular-nums outline-none focus:border-primary"
+              className="px-2 text-center tabular-nums"
             />
           </label>
           <label className="w-20">
-            <span className="mb-1 block text-xs font-semibold text-muted-foreground">
+            <span className="mb-1 block text-small font-semibold text-muted-ink">
               {t("groceries.unit")}
             </span>
-            <input
+            <Input
               value={line.unit}
               onChange={(e) => setLine((l) => ({ ...l, unit: e.target.value }))}
-              className="w-full rounded-xl border border-input bg-card px-2 py-2 text-center text-sm outline-none focus:border-primary"
+              className="px-2 text-center"
             />
           </label>
-          <button
-            type="button"
-            onClick={addLine}
-            className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-primary ring-1 ring-primary/30 hover:bg-primary/5"
-          >
-            <Plus className="h-3.5 w-3.5" /> {t("groceries.add")}
-          </button>
+          <Button type="button" variant="outline" onClick={addLine}>
+            <Plus /> {t("groceries.add")}
+          </Button>
         </div>
       </div>
 
       {error && (
-        <p role="alert" className="mt-3 text-xs font-semibold text-destructive">
+        <p role="alert" className="mt-3 text-small font-semibold text-destructive">
           {error}
         </p>
       )}
-      <div className="mt-5 flex items-center justify-end gap-2 border-t border-border/40 pt-4">
+      <div className="mt-5 flex items-center justify-end gap-2 border-t border-neutral-tint pt-4">
         {template && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
             disabled={busy !== null}
             onClick={() => void remove()}
-            className="mr-auto inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-destructive disabled:opacity-50"
+            className="mr-auto text-muted-ink hover:text-destructive"
           >
-            {busy === "delete" ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Trash2 className="h-3.5 w-3.5" />
-            )}{" "}
+            {busy === "delete" ? <Loader2 className="animate-spin" /> : <Trash2 />}{" "}
             {t("groceries.delete")}
-          </button>
+          </Button>
         )}
-        <button
-          onClick={onClose}
-          disabled={busy !== null}
-          className="rounded-lg px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-60"
-        >
+        <Button type="button" variant="outline" onClick={onClose} disabled={busy !== null}>
           {t("groceries.cancel")}
-        </button>
-        <button
-          onClick={() => void save()}
-          disabled={busy !== null}
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90 disabled:opacity-50"
-        >
-          {busy === "save" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{" "}
-          {t("groceries.save")}
-        </button>
+        </Button>
+        <Button type="button" onClick={() => void save()} disabled={busy !== null}>
+          {busy === "save" && <Loader2 className="animate-spin" />} {t("groceries.save")}
+        </Button>
       </div>
     </Modal>
   );

@@ -20,7 +20,6 @@ import { useAppStores } from "../app-store-context";
 import { EndDayModal } from "../components/end-day-modal";
 import { ManagerPassTab, type PassMode } from "../components/manager-pass-tab";
 import { StaleDayNotice } from "../components/stale-day";
-import { useT } from "@/lib/i18n/locale-context";
 
 /** Today at a glance: what needs a decision, then the day itself. */
 export function ManagerPassPage({
@@ -30,7 +29,6 @@ export function ManagerPassPage({
   view: PassMode | undefined;
   onViewChange: (mode: PassMode) => void;
 }) {
-  const t = useT();
   const {
     session,
     board,
@@ -92,7 +90,7 @@ export function ManagerPassPage({
   const isRemote = adminType === "remote";
   const canOverride = adminType === "primary" || adminType === "co";
   const canEndDay = adminType === "primary" || adminType === "co";
-  const authorName = currentAdmin?.name ?? "Manager";
+  const authorName = currentAdmin?.name ?? currentT()("common.manager");
   const rosaStatus = availability.status;
   // One helper's chip says nothing about a staff of forty: count who's on shift.
   const onShift =
@@ -112,6 +110,7 @@ export function ManagerPassPage({
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Task | null>(null);
   const [confirmingEndDay, setConfirmingEndDay] = useState(false);
+  const [gateCancels, setGateCancels] = useState(0);
 
   // Which day the Pass shows (client feedback 2026-10-02: "I should be able
   // to move through dates from Pass view"). Today is the live board; another
@@ -165,15 +164,6 @@ export function ManagerPassPage({
 
   return (
     <>
-      <h1 className="sr-only">{t("dashboard.thePass")}</h1>
-      <div className="mb-6 empty:hidden">
-        <OverLimitBanner />
-      </div>
-      {staleBoardToday && canEndDay ? (
-        <div className="mb-6">
-          <StaleDayNotice from={board.simDate} today={staleBoardToday} onMove={catchUpToToday} />
-        </div>
-      ) : null}
       <ManagerPassTab
         active={active}
         upcoming={upcoming}
@@ -228,8 +218,23 @@ export function ManagerPassPage({
               activeHelpers={activeHelpers}
               selectedHelperId={utosRecipientId}
               onSelectHelper={setUtosRecipientId}
+              gateCancelCount={gateCancels}
             />
           )
+        }
+        belowMain={
+          <>
+            <div className="empty:hidden">
+              <OverLimitBanner />
+            </div>
+            {staleBoardToday && canEndDay ? (
+              <StaleDayNotice
+                from={board.simDate}
+                today={staleBoardToday}
+                onMove={catchUpToToday}
+              />
+            ) : null}
+          </>
         }
         view={view}
         onViewChange={onViewChange}
@@ -278,7 +283,11 @@ export function ManagerPassPage({
           status={gate.intent.status}
           helperName={gate.intent.helperName}
           canOverride={canOverride}
-          onCancel={gate.cancel}
+          onCancel={() => {
+            gate.cancel();
+            // Backed out: the Quick requests chip that raised it was not sent.
+            setGateCancels((n) => n + 1);
+          }}
           onChoose={gate.resolve}
         />
       )}

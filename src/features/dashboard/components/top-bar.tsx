@@ -1,163 +1,143 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import { LogOut, Wifi, WifiOff } from "lucide-react";
-import { useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
+import { Wifi, WifiOff } from "lucide-react";
+import { useEffect, useState } from "react";
 
-import { LogoMark } from "@/components/shared/logo";
-import { Modal } from "@/components/shared/modal";
+import { HelpTip } from "@/components/shared/help-tip";
 import { HouseholdSwitcher } from "@/features/people/components/household-switcher";
+import { useIntlLocale, useT } from "@/lib/i18n/locale-context";
+import { householdNow } from "@/lib/time";
 
+import { dateLine } from "../account.utils";
 import { useAppStores } from "../app-store-context";
-import { MANAGER_NAV } from "../nav.constants";
-import { useT } from "@/lib/i18n/locale-context";
-import { LanguageMenu } from "@/components/shared/language-menu";
+import { screenInfoFor } from "../nav.constants";
+import { AccountButton } from "./account-sheet";
 // DISABLED 2026-08-15 (see use-sim-clock.ts / KNOWN_GAPS.md C28) -- time
 // simulation caused real testing confusion. Re-enable by restoring this
 // import and the <SimClock> render below.
 // import { SimClock } from "./sim-clock";
 
 /**
- * Brand, the five pages (on wide screens), household switcher, and log out.
- * "End the day" lives on the Pass. Below `lg` the pages are the bottom bar
- * instead: a floating phone tab bar on a desktop monitor was the odd one out
- * (UX review 2026-10-07).
+ * Today's household date, kept current: it recomputes when the page becomes
+ * visible again (a phone asleep past midnight) and at the household's next
+ * midnight (one timeout, cleared on unmount).
+ */
+function useHouseholdToday(): Date {
+  const [now, setNow] = useState(householdNow);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const arm = () => {
+      clearTimeout(timer);
+      const n = householdNow();
+      const midnight = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+      // A second past midnight, so the clock has certainly rolled over.
+      timer = setTimeout(refresh, Math.max(1000, midnight.getTime() - n.getTime() + 1000));
+    };
+    const refresh = () => {
+      setNow(householdNow());
+      arm();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    arm();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+  return now;
+}
+
+/**
+ * The green header: household pill and account button, today's date, and the
+ * screen's title with its help tip. Page navigation is the bottom bar at
+ * every width. A signed-out visitor, or one whose session is still loading,
+ * gets the frame without the pill and account button, so nothing flashes.
+ * The extra green below the title is cleared by the content well's negative
+ * top margin (AppShell), so the first card overlaps the header.
  */
 export function TopBar() {
   const t = useT();
+  const intl = useIntlLocale();
   const { session, isOnline, isOfflineSimulated, setOfflineSimulated } = useAppStores();
-  const { status, logOut } = session;
-  const navigate = useNavigate();
-  const [confirmingLogOut, setConfirmingLogOut] = useState(false);
+  const authed = session.status === "authed";
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const screen = screenInfoFor(pathname);
+  const title = screen ? t(screen.title) : "";
+  const today = useHouseholdToday();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border/60 bg-background backdrop-blur-xl supports-[backdrop-filter]:bg-background/90">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-2.5 sm:px-6 sm:py-3">
-        <Link
-          to="/"
-          className="flex min-w-0 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          aria-label={t("dashboard.linaraHome")}
-        >
-          <LogoMark className="h-9 w-9 shrink-0" />
-          <span className="min-w-0">
-            <span className="block font-wordmark text-2xl font-semibold leading-none tracking-tight text-primary">
-              {t("dashboard.linara")}
-            </span>
-            <span className="mt-0.5 hidden truncate text-xs text-muted-foreground md:block lg:hidden xl:block">
-              {t("dashboard.homeMadeClear")}
-            </span>
-          </span>
-        </Link>
+    <header className="overflow-hidden rounded-b-[24px] bg-header-green pt-[env(safe-area-inset-top)] text-white">
+      <div className="relative mx-auto w-full max-w-[30rem] px-4 pb-11 pt-3">
+        {/* The circle is clipped by the header, not the column. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-[100px] -top-[147px] h-[260px] w-[260px] rounded-full bg-white/5"
+        />
+        <div className="relative flex items-center justify-between gap-3">
+          <div className="min-w-0">{authed && <HouseholdSwitcher />}</div>
+          {authed && <AccountButton />}
+        </div>
 
-        {status === "authed" && (
-          <nav
-            aria-label={t("dashboard.primary")}
-            className="ml-4 hidden items-center gap-1 lg:flex"
-          >
-            {MANAGER_NAV.map(({ to, label, Icon }) => (
-              <Link
-                key={to}
-                to={to}
-                className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-muted-foreground transition hover:bg-secondary/60 hover:text-foreground"
-                activeProps={{
-                  className: "bg-secondary text-primary",
-                  "aria-current": "page",
-                }}
+        <div className="relative mt-2 flex min-h-5 items-center justify-between gap-2">
+          <p className="min-w-0 truncate text-body text-white/75">
+            {authed ? dateLine(today, intl) : ""}
+          </p>
+          <div className="flex shrink-0 items-center gap-2">
+            {/* Being online is the normal case and says nothing; only a real
+                drop earns header space. The simulate switch is a test aid. */}
+            {!import.meta.env.DEV && !isOnline && (
+              <span
+                role="status"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-chip font-semibold text-white"
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden />
-                {label}
-              </Link>
-            ))}
-          </nav>
-        )}
+                <WifiOff className="h-3 w-3" aria-hidden />
+                {t("dashboard.offline")}
+              </span>
+            )}
+            {import.meta.env.DEV && (
+              <button
+                type="button"
+                onClick={() => setOfflineSimulated(!isOfflineSimulated)}
+                aria-label={
+                  isOfflineSimulated
+                    ? t("dashboard.simulateOnline")
+                    : t("dashboard.simulateOffline")
+                }
+                title={
+                  isOfflineSimulated
+                    ? t("dashboard.simulateOnlineTitle")
+                    : t("dashboard.simulateOfflineTitle")
+                }
+                className="-my-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-white/50 transition-colors duration-200 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:text-white motion-reduce:transition-none"
+              >
+                {isOfflineSimulated ? (
+                  <WifiOff className="h-3.5 w-3.5" aria-hidden />
+                ) : (
+                  <Wifi className="h-3.5 w-3.5" aria-hidden />
+                )}
+              </button>
+            )}
+          </div>
+        </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          <LanguageMenu />
-          {/* Being online is the normal case and says nothing; only a real
-              drop earns header space. The simulate switch is a test aid. */}
-          {!import.meta.env.DEV && !isOnline && (
-            <span
-              role="status"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-destructive/40 bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive"
-            >
-              <WifiOff className="h-3.5 w-3.5" />
-              {t("dashboard.offline")}
-            </span>
-          )}
-          {import.meta.env.DEV && (
-            <button
-              onClick={() => setOfflineSimulated(!isOfflineSimulated)}
-              aria-label={
-                isOfflineSimulated ? t("dashboard.simulateOnline") : t("dashboard.simulateOffline")
-              }
-              className={`hidden shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition sm:inline-flex ${
-                isOfflineSimulated
-                  ? "border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/20"
-                  : "border-border bg-card text-muted-foreground hover:bg-secondary/40"
-              }`}
-              title={
-                isOfflineSimulated
-                  ? t("dashboard.simulateOnlineTitle")
-                  : t("dashboard.simulateOfflineTitle")
-              }
-            >
-              {isOfflineSimulated ? (
-                <>
-                  <WifiOff className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline lg:hidden xl:inline">
-                    {t("dashboard.devOffline")}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Wifi className="h-3.5 w-3.5 text-status-done-ink" />
-                  <span className="hidden sm:inline lg:hidden xl:inline">
-                    {t("dashboard.devOnline")}
-                  </span>
-                </>
-              )}
-            </button>
-          )}
-          {status === "authed" && <HouseholdSwitcher />}
-          {/* DISABLED 2026-08-15 -- see use-sim-clock.ts. */}
-          {/* <SimClock nowTs={nowTs} offsetMs={simOffsetMs} onChange={onSimOffsetChange} /> */}
-          {status === "authed" && (
-            <button
-              onClick={() => setConfirmingLogOut(true)}
-              title={t("dashboard.logOut")}
-              aria-label={t("dashboard.logOut")}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground transition hover:bg-secondary hover:text-foreground"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t("dashboard.logOut")}</span>
-            </button>
+        <div className="relative mt-1 flex items-center gap-2">
+          <h1 className="min-w-0 truncate text-screen-title font-bold leading-[1.1] tracking-[-0.02em] text-white">
+            {title}
+          </h1>
+          {screen && (
+            <HelpTip
+              tone="onGreen"
+              title={title}
+              body={t(screen.tip)}
+              label={t("dashboard.aboutScreen", { title })}
+            />
           )}
         </div>
+        {/* DISABLED 2026-08-15 -- see use-sim-clock.ts. */}
+        {/* <SimClock nowTs={nowTs} offsetMs={simOffsetMs} onChange={onSimOffsetChange} /> */}
       </div>
-      {/* On a phone this is a bare icon beside the household switcher, and in
-          the app logging out also signs the app out, so a stray tap cost a
-          full sign-in (QA LMM-A5). */}
-      {confirmingLogOut && (
-        <Modal onClose={() => setConfirmingLogOut(false)}>
-          <h3 className="font-display text-lg text-foreground">{t("dashboard.logOut2")}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{t("dashboard.youLlNeedYourEmail")}</p>
-          <div className="mt-5 flex justify-end gap-2">
-            <button
-              onClick={() => setConfirmingLogOut(false)}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
-            >
-              {t("dashboard.cancel")}
-            </button>
-            <button
-              onClick={() => {
-                logOut();
-                navigate({ to: "/login", replace: true });
-              }}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep"
-            >
-              {t("dashboard.logOut")}
-            </button>
-          </div>
-        </Modal>
-      )}
     </header>
   );
 }

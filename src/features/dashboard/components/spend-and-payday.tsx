@@ -1,5 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowDownRight, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { AlertStrip } from "@/components/shared/alert-strip";
+import { HelpTip } from "@/components/shared/help-tip";
+import { ProgressBar } from "@/components/shared/progress-bar";
+import { Card, CardTitle } from "@/components/ui/card";
 import { useGrocery } from "@/features/groceries/grocery-context";
 import { fmtPeso } from "@/features/groceries/grocery.utils";
 import { useAppStores } from "../app-store-context";
@@ -8,11 +11,16 @@ import { useHouseholdPayroll } from "@/features/pay/hooks/use-household-payroll"
 import { formatCutoffRange } from "@/features/pay/pay.utils";
 import { earlierOwed } from "@/features/pay/period-estimate";
 import type { Helper } from "@/features/people/people.types";
+import { dateLocale } from "@/lib/i18n/date-locale";
 import { useT } from "@/lib/i18n/locale-context";
-import { richText } from "@/lib/i18n/rich-text";
 
 /**
- * Spend and payday at a glance.
+ * Spend and payday at a glance, as two cards: `SpendCard` (what the household
+ * has spent against its budget) and `PaydayCard` (what it still owes for the
+ * current cutoff). `SpendAndPayday` renders both, for the Pass board.
+ *
+ * Presentation only: every figure below comes from the same sources, through
+ * the same helpers, as before the redesign.
  *
  * The payday half answers "what does this household still owe for the current
  * cutoff", NOT "what has one helper accrued". Two bugs made that necessary,
@@ -31,9 +39,92 @@ import { richText } from "@/lib/i18n/rich-text";
  * helper's figure is computed against their own `payday_interval`'s cutoff --
  * the MULTI_HELPER_HANDLING.md failure mode this card previously embodied.
  */
-export function SpendAndPayday({ helper: helperOverride }: { helper?: Helper | null } = {}) {
+export function SpendAndPayday({ helper }: { helper?: Helper | null } = {}) {
+  return (
+    <>
+      <SpendCard />
+      <PaydayCard helper={helper} />
+    </>
+  );
+}
+
+/** Spent against the budget: the amount in bold, "of budget" muted, the period on the right. */
+export function SpendCard() {
   const t = useT();
   const { spent, budget, remaining, runsAvailable } = useGrocery();
+
+  // A bar only when there is a budget to fill; rings standing in for content
+  // are out (DESIGN.md, Don'ts). ProgressBar clamps, so over budget reads full
+  // and a missing budget can never divide by zero.
+  const isSpendOver = spent > budget;
+  const title = runsAvailable ? t("dashboard.palengkeThisMonth") : t("dashboard.pettyCashSpend");
+  const period = runsAvailable
+    ? new Date().toLocaleDateString(dateLocale(), { month: "long" })
+    : t("pay.spendWeek");
+  const noBudget = runsAvailable && budget === 0;
+
+  return (
+    <Card>
+      <div className="flex items-center gap-1.5">
+        <CardTitle>{title}</CardTitle>
+        <HelpTip
+          title={title}
+          body={t("pay.helpSpend")}
+          label={t("dashboard.aboutScreen", { title })}
+        />
+      </div>
+      <div className="mt-2 flex items-baseline justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+          <span
+            className={`text-date-line font-bold tabular-nums ${
+              isSpendOver && !noBudget ? "text-rose-ink" : "text-foreground"
+            }`}
+          >
+            {fmtPeso(spent)}
+          </span>
+          {noBudget ? null : (
+            <span className="text-small tabular-nums text-muted-ink">
+              {t("pay.spendOf", { amount: fmtPeso(budget) })}
+            </span>
+          )}
+        </div>
+        <span className="shrink-0 text-small text-muted-ink">{period}</span>
+      </div>
+      {budget > 0 && (
+        <div className="mt-2">
+          <ProgressBar value={spent} max={budget} label={title} tone="apricot" />
+        </div>
+      )}
+      <div className="mt-2">
+        {noBudget ? (
+          <>
+            <p className="text-small text-muted-ink">{t("dashboard.noMonthlyBudget")}</p>
+            <Link
+              to="/manager/pantry"
+              className="inline-flex min-h-11 items-center rounded-field text-body font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+            >
+              {t("dashboard.setABudgetOnThe")}
+            </Link>
+          </>
+        ) : isSpendOver ? (
+          <AlertStrip tone="rose">
+            <span className="tabular-nums text-rose-ink">
+              {t("dashboard.overBy", { amount: fmtPeso(spent - budget) })}
+            </span>
+          </AlertStrip>
+        ) : (
+          <p className="text-small tabular-nums text-muted-ink">
+            {t("dashboard.amountAvailable", { amount: fmtPeso(remaining) })}
+          </p>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** What is still owed for the current cutoff, for one member or everyone paid here. */
+export function PaydayCard({ helper: helperOverride }: { helper?: Helper | null } = {}) {
+  const t = useT();
   // Pay is for the staff this household employs, not those shared in.
   const {
     vales,
@@ -56,12 +147,7 @@ export function SpendAndPayday({ helper: helperOverride }: { helper?: Helper | n
   });
   const isHouseholdView = !helperOverride;
 
-  // 1. Spend against the budget. A bar only when there is a budget to fill;
-  // rings standing in for content are out (DESIGN.md, Don'ts).
-  const spendPct = budget > 0 ? Math.min(100, (spent / budget) * 100) : 0;
-  const isSpendOver = spent > budget;
-
-  // 2. Pay Dial -- everything below comes from useHouseholdPayroll, which owns
+  // Pay Dial -- everything below comes from useHouseholdPayroll, which owns
   // the arithmetic (net-pay.ts) AND the payslip lookup. Nothing about pay is
   // computed in this component any more; that separation is what lets the same
   // card serve one helper and a whole household without two sets of rules.
@@ -92,171 +178,106 @@ export function SpendAndPayday({ helper: helperOverride }: { helper?: Helper | n
     (r) => r.state !== "paid" || (earlierByHelper.get(r.helper.id) ?? 0) > 0,
   ).length;
 
+  const title = isHouseholdView ? t("dashboard.payrollStillToPay") : t("dashboard.stillToPay");
+  // Which cutoff, so "this cutoff" isn't a guess (client feedback 2026-10-02).
+  // One helper has one; the household view can span two intervals, so it names
+  // none. Once earlier cutoffs are owed too, the figure isn't one cutoff's.
+  const range =
+    !isHouseholdView && earlierTotal === 0 && rows[0]?.cutoff
+      ? formatCutoffRange(rows[0].cutoff.cutoffStart, rows[0].cutoff.cutoffEnd)
+      : "";
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {/* Spend */}
-      <div className="rounded-3xl bg-card p-5 shadow-soft">
-        <div className="flex items-center justify-between gap-3">
-          <div className="space-y-1">
-            <span className="text-xs font-bold text-muted-foreground block">
-              {runsAvailable ? t("dashboard.palengkeThisMonth") : t("dashboard.pettyCashSpend")}
-            </span>
-            <h3 className="font-display text-2xl text-foreground tracking-tight tabular-nums">
-              {fmtPeso(spent)}
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              {runsAvailable && budget === 0 ? (
-                t("dashboard.noMonthlyBudget")
-              ) : (
-                <>
-                  {richText(
-                    runsAvailable ? t("dashboard.outOfMonthly") : t("dashboard.outOfWeekly"),
-                    {
-                      amount: (
-                        <span className="font-semibold text-foreground">{fmtPeso(budget)}</span>
-                      ),
-                    },
-                  )}
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-        {budget > 0 && (
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
-            <div
-              className={`h-full rounded-full ${isSpendOver ? "bg-status-late" : "bg-primary"}`}
-              style={{ width: `${spendPct}%` }}
-            />
-          </div>
-        )}
-
-        {/* Micro status details */}
-        <div className="mt-4 pt-3.5 border-t border-border/40 flex items-center justify-between text-xs">
-          <span
-            className={`inline-flex items-center gap-1 font-medium ${isSpendOver ? "text-status-late-ink" : "text-status-done-ink"}`}
-          >
-            {runsAvailable && budget === 0 ? (
-              <Link to="/manager/pantry" className="font-semibold text-primary hover:underline">
-                {t("dashboard.setABudgetOnThe")}
-              </Link>
-            ) : isSpendOver ? (
-              <>
-                <ArrowUpRight className="h-3 w-3" />{" "}
-                {t("dashboard.overBy", { amount: fmtPeso(spent - budget) })}
-              </>
-            ) : (
-              <>
-                <ArrowDownRight className="h-3 w-3" />{" "}
-                {t("dashboard.amountAvailable", { amount: fmtPeso(remaining) })}
-              </>
-            )}
+    <Card>
+      <div className="flex items-center gap-1.5">
+        <CardTitle>{title}</CardTitle>
+        <HelpTip
+          title={title}
+          body={t("pay.helpPayday")}
+          label={t("dashboard.aboutScreen", { title })}
+        />
+      </div>
+      <div className="mt-2 flex items-baseline justify-between gap-3">
+        <span className="text-date-line font-bold tabular-nums text-foreground">
+          {/* While the cutoff is unknown, show nothing rather than a
+              number. Rendering a peso figure against a cutoff the server
+              has not confirmed is what Session B removed from this app. */}
+          {payroll.loading ? "—" : fmtPeso(stillToPay)}
+        </span>
+        {range ? (
+          <span className="shrink-0 text-small tabular-nums text-muted-ink">{range}</span>
+        ) : null}
+      </div>
+      <p className="mt-1 text-small text-muted-ink">
+        {payroll.loading ? (
+          t("dashboard.checkingCutoff")
+        ) : earlierTotal > 0 ? (
+          <span className="font-semibold tabular-nums text-rose-ink">
+            {dueTotal === 0
+              ? t("dashboard.allFromEarlier")
+              : t("dashboard.amountFromEarlier", { amount: fmtPeso(earlierTotal) })}
           </span>
-        </div>
-      </div>
+        ) : allSettled ? (
+          <span className="font-semibold text-header-green">
+            {isHouseholdView
+              ? t("dashboard.allPaidThisCutoff", { count: rows.length })
+              : t("dashboard.paidThisCutoff")}
+          </span>
+        ) : isHouseholdView ? (
+          <>{t("dashboard.acrossHelpers", { owing: owingCount, count: rows.length })}</>
+        ) : (
+          <>
+            {t("dashboard.paidSoFar")}{" "}
+            <span className="font-semibold tabular-nums text-foreground">{fmtPeso(paidTotal)}</span>
+          </>
+        )}
+      </p>
 
-      {/* Payday */}
-      <div className="rounded-3xl bg-card p-5 shadow-soft">
-        <div className="flex items-center justify-between gap-3">
-          <div className="space-y-1">
-            <span className="text-xs font-bold text-muted-foreground block">
-              {isHouseholdView ? t("dashboard.payrollStillToPay") : t("dashboard.stillToPay")}
-              {/* Which cutoff, so "this cutoff" isn't a guess (client
-                  feedback 2026-10-02). One helper has one; the household
-                  view can span two intervals, so it names none. Once earlier
-                  cutoffs are owed too, the figure isn't one cutoff's. */}
-              {!isHouseholdView && earlierTotal === 0 && rows[0]?.cutoff
-                ? ` · ${formatCutoffRange(rows[0].cutoff.cutoffStart, rows[0].cutoff.cutoffEnd)}`
-                : ""}
-            </span>
-            <h3 className="font-display text-2xl text-foreground tracking-tight tabular-nums">
-              {/* While the cutoff is unknown, show nothing rather than a
-                  number. Rendering a peso figure against a cutoff the server
-                  has not confirmed is what Session B removed from this app. */}
-              {payroll.loading ? "—" : fmtPeso(stillToPay)}
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              {payroll.loading ? (
-                t("dashboard.checkingCutoff")
-              ) : earlierTotal > 0 ? (
-                <span className="font-semibold text-status-late-ink">
-                  {dueTotal === 0
-                    ? t("dashboard.allFromEarlier")
-                    : t("dashboard.amountFromEarlier", { amount: fmtPeso(earlierTotal) })}
-                </span>
-              ) : allSettled ? (
-                <span className="inline-flex items-center gap-1 text-status-done-ink font-semibold">
-                  <CheckCircle2 className="h-3 w-3" />
-                  {isHouseholdView
-                    ? t("dashboard.allPaidThisCutoff", { count: rows.length })
-                    : t("dashboard.paidThisCutoff")}
-                </span>
-              ) : isHouseholdView ? (
-                <>{t("dashboard.acrossHelpers", { owing: owingCount, count: rows.length })}</>
-              ) : (
-                <>
-                  {t("dashboard.paidSoFar")}{" "}
-                  <span className="font-semibold text-foreground">{fmtPeso(paidTotal)}</span>
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-
-        {/* Breakdown details */}
-        <div className="mt-4 pt-3.5 border-t border-border/40 flex items-center justify-between text-xs">
-          <div className="flex flex-wrap items-center gap-1 text-muted-foreground font-medium">
-            {/* needs_review first: it is the only state a manager must ACT on
-                rather than wait out, and it means a payout whose outcome we
-                could not determine (pay.actions.ts's failure taxonomy). */}
-            {needsReviewCount > 0 && (
-              <span className="text-destructive inline-flex items-center gap-0.5 font-semibold">
-                {t("dashboard.needsReview", { count: needsReviewCount })}
-              </span>
-            )}
-            {needsReviewCount > 0 && inFlightTotal > 0 && <span>·</span>}
-            {inFlightTotal > 0 && (
-              // Sent, not yet confirmed. Shown so a manager doesn't read it as
-              // still-owed and try to pay again -- the RPC would refuse, but
-              // the card should not invite it.
-              <span className="text-muted-foreground inline-flex items-center gap-0.5">
-                {t("dashboard.amountSending", { amount: fmtPeso(inFlightTotal) })}
-              </span>
-            )}
-            {inFlightTotal > 0 && valeDeductionsTotal > 0 && <span>·</span>}
-            {valeDeductionsTotal > 0 && (
-              <span className="text-destructive inline-flex items-center gap-0.5">
-                {t("dashboard.minusVale", { amount: fmtPeso(valeDeductionsTotal) })}
-              </span>
-            )}
-            {valeDeductionsTotal > 0 && unpaidLeaveTotal > 0 && <span>·</span>}
-            {unpaidLeaveTotal > 0 && (
-              <span className="text-destructive inline-flex items-center gap-0.5">
-                {t("dashboard.minusUnpaidLeave", { amount: fmtPeso(unpaidLeaveTotal) })}
-              </span>
-            )}
-            {(valeDeductionsTotal > 0 || unpaidLeaveTotal > 0) && restOwedMin > 0 && <span>·</span>}
-            {restOwedMin > 0 && (
-              // Time, not pesos, and deliberately NOT part of net pay -- it is
-              // redeemed as time off, not added to the payout. The figure is
-              // rest_owed_balance_minutes, the same number the rest-off card
-              // and the helper's own app show, so the three cannot disagree.
-              <span className="text-terracotta-ink inline-flex items-center gap-0.5">
-                {t("dashboard.restOwedTime", { time: fmtHoursMinutes(restOwedMin) })}
-              </span>
-            )}
-            {needsReviewCount === 0 &&
-              inFlightTotal === 0 &&
-              valeDeductionsTotal === 0 &&
-              unpaidLeaveTotal === 0 &&
-              restOwedMin === 0 && (
-                <span className="text-muted-foreground inline-flex items-center gap-1">
-                  {t("dashboard.normalCutoffCycle")}
-                </span>
-              )}
-          </div>
-        </div>
+      {/* Breakdown details */}
+      <div className="mt-2 flex flex-wrap items-center gap-x-1 border-t border-neutral-tint pt-2 text-small tabular-nums text-muted-ink">
+        {/* needs_review first: it is the only state a manager must ACT on
+            rather than wait out, and it means a payout whose outcome we
+            could not determine (pay.actions.ts's failure taxonomy). */}
+        {needsReviewCount > 0 && (
+          <span className="font-semibold text-rose-ink">
+            {t("dashboard.needsReview", { count: needsReviewCount })}
+          </span>
+        )}
+        {needsReviewCount > 0 && inFlightTotal > 0 && <span>·</span>}
+        {inFlightTotal > 0 && (
+          // Sent, not yet confirmed. Shown so a manager doesn't read it as
+          // still-owed and try to pay again -- the RPC would refuse, but
+          // the card should not invite it.
+          <span>{t("dashboard.amountSending", { amount: fmtPeso(inFlightTotal) })}</span>
+        )}
+        {inFlightTotal > 0 && valeDeductionsTotal > 0 && <span>·</span>}
+        {valeDeductionsTotal > 0 && (
+          <span className="text-rose-ink">
+            {t("dashboard.minusVale", { amount: fmtPeso(valeDeductionsTotal) })}
+          </span>
+        )}
+        {valeDeductionsTotal > 0 && unpaidLeaveTotal > 0 && <span>·</span>}
+        {unpaidLeaveTotal > 0 && (
+          <span className="text-rose-ink">
+            {t("dashboard.minusUnpaidLeave", { amount: fmtPeso(unpaidLeaveTotal) })}
+          </span>
+        )}
+        {(valeDeductionsTotal > 0 || unpaidLeaveTotal > 0) && restOwedMin > 0 && <span>·</span>}
+        {restOwedMin > 0 && (
+          // Time, not pesos, and deliberately NOT part of net pay -- it is
+          // redeemed as time off, not added to the payout. The figure is
+          // rest_owed_balance_minutes, the same number the rest-off card
+          // and the helper's own app show, so the three cannot disagree.
+          <span className="text-apricot-deep">
+            {t("dashboard.restOwedTime", { time: fmtHoursMinutes(restOwedMin) })}
+          </span>
+        )}
+        {needsReviewCount === 0 &&
+          inFlightTotal === 0 &&
+          valeDeductionsTotal === 0 &&
+          unpaidLeaveTotal === 0 &&
+          restOwedMin === 0 && <span>{t("dashboard.normalCutoffCycle")}</span>}
       </div>
-    </div>
+    </Card>
   );
 }

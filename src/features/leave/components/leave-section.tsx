@@ -1,9 +1,14 @@
 import { dateLocale } from "@/lib/i18n/date-locale";
 import { currentT } from "@/lib/i18n/current-t";
-import { CalendarOff, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
+import { HelpTip } from "@/components/shared/help-tip";
+import { ListRow, ListRows } from "@/components/shared/list-row";
+import { StatusChip, type ChipStatus } from "@/components/shared/status-chip";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
 import { fmtHoursMinutes } from "@/features/ledger/ledger.utils";
 import type { Helper } from "@/features/people/people.types";
 import type { RecordLeaveInput } from "@/features/shifts/hooks/use-time-off";
@@ -24,6 +29,13 @@ import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
 const SHOWN = 5;
+
+const LEAVE_CHIP: Record<LeaveRequest["status"], ChipStatus> = {
+  pending: "onit",
+  approved: "done",
+  declined: "onhold",
+  cancelled: "todo",
+};
 
 const shortDate = (iso: string) =>
   parseISODate(iso).toLocaleDateString(dateLocale(), { month: "short", day: "numeric" });
@@ -117,32 +129,41 @@ export function LeaveSection({
 
   if (helpers.length === 0) return null;
 
+  const pendingCount = leave.filter((l) => l.status === "pending").length;
+
   return (
-    <section className="rounded-3xl ring-1 ring-border/20 bg-card p-5 shadow-soft sm:p-6">
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <h2 className="font-display text-xl text-foreground">{t("leave.leave")}</h2>
-          <p className="text-xs text-muted-foreground">{t("leave.whatEachHelperHasLeft")}</p>
-        </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-pine-deep">
-          <CalendarOff className="h-3 w-3" />{" "}
-          {t("leave.waitingCount", { count: leave.filter((l) => l.status === "pending").length })}
-        </span>
+    <Card>
+      <div className="flex items-center justify-between gap-3">
+        <CardTitle className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 truncate">{t("leave.leave")}</span>
+          <HelpTip
+            title={t("leave.leave")}
+            body={t("leave.whatEachHelperHasLeft")}
+            label={t("leave.aboutLeave")}
+          />
+        </CardTitle>
+        <StatusChip status={pendingCount > 0 ? "onit" : "todo"}>
+          {t("leave.waitingCount", { count: pendingCount })}
+        </StatusChip>
       </div>
 
-      {policy && <LeaveRules policy={policy} canChange={canManage} onChange={changePolicy} />}
+      {policy && (
+        <div className="mt-3">
+          <LeaveRules policy={policy} canChange={canManage} onChange={changePolicy} />
+        </div>
+      )}
 
-      <div className="divide-y divide-border/70">
+      <ListRows className="mt-2">
         {helpers.map((h) => {
           const b = balances[h.id];
           const hers = leave.filter((l) => l.helperId === h.id);
           return (
-            <div key={h.id} className="py-4 first:pt-0 last:pb-0">
-              <div className="flex flex-wrap items-center gap-3">
-                <Avatar initials={h.initials} />
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold text-foreground">{h.name}</div>
-                  <div className="text-xs text-muted-foreground">
+            <div key={h.id} className="py-1">
+              <ListRow
+                leading={<Avatar initials={h.initials} colorKey={h.id} />}
+                title={h.name}
+                meta={
+                  <>
                     {!b
                       ? t("leave.loading")
                       : b.silYearEnd
@@ -157,25 +178,29 @@ export function LeaveSection({
                     {b
                       ? t("leave.restOwedSuffix", { time: fmtHoursMinutes(b.restOwedMinutes) })
                       : ""}
-                  </div>
-                </div>
-                {canManage && (
-                  <button
-                    onClick={() => setRecordingFor(h)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-card px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/5"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> {t("leave.recordLeave")}
-                  </button>
-                )}
-              </div>
+                  </>
+                }
+                trailing={
+                  canManage && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
+                      onClick={() => setRecordingFor(h)}
+                    >
+                      <Plus /> {t("leave.recordLeave")}
+                    </Button>
+                  )
+                }
+              />
 
-              <label className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <label className="flex min-h-11 flex-wrap items-center gap-2 text-small text-muted-ink">
                 {t("leave.unpaidLeaveCounts")}
                 <select
                   value={payDaysFor(h.id)}
                   disabled={!canManage}
                   onChange={(e) => onSetPayDays(h.id, Number(e.target.value) as 365 | 313 | 261)}
-                  className="rounded-lg border border-input bg-background px-2 py-1 text-xs text-foreground outline-none focus:border-primary disabled:opacity-70"
+                  className="h-11 min-w-0 rounded-field border-[1.5px] border-neutral-tint bg-white px-2 text-body text-foreground focus-visible:border-header-green focus-visible:outline-none disabled:opacity-60"
                 >
                   {PAY_DAYS_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -187,54 +212,51 @@ export function LeaveSection({
               </label>
 
               {hers.length > 0 && (
-                <ul className="mt-3 space-y-1.5">
+                <ul>
                   {hers.slice(0, SHOWN).map((l) => {
                     const cancellable =
                       canManage &&
                       (l.status === "pending" ||
                         (l.status === "approved" && l.startDate > todayIso));
                     return (
-                      <li
-                        key={l.id}
-                        className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-xl bg-secondary/40 px-3 py-2 text-xs"
-                      >
-                        <span className="min-w-0">
-                          <span className="font-semibold text-foreground">
-                            {LEAVE_KIND_LABEL[l.kind]}
-                          </span>{" "}
-                          <span className="text-muted-foreground">
-                            · {dates(l)} · {t("leave.daysCount", { count: l.days })} ·{" "}
-                            {LEAVE_REASON_LABEL[l.reason]}
-                          </span>
-                          {l.helperAck === "disputed" && (
-                            <span className="mt-0.5 block font-semibold text-terracotta-ink">
-                              {l.helperAckNote
-                                ? t("leave.disputesThisWithNote", {
-                                    short: h.short,
-                                    note: l.helperAckNote,
-                                  })
-                                : t("leave.disputesThis", { short: h.short })}
+                      <li key={l.id} className="border-t border-neutral-tint">
+                        <ListRow
+                          leading={<Avatar initials={h.initials} colorKey={h.id} />}
+                          title={LEAVE_KIND_LABEL[l.kind]}
+                          meta={`${dates(l)} · ${t("leave.daysCount", { count: l.days })} · ${LEAVE_REASON_LABEL[l.reason]}`}
+                          trailing={
+                            <span className="flex items-center gap-1">
+                              <StatusChip status={LEAVE_CHIP[l.status]}>
+                                {LEAVE_STATUS_LABEL[l.status]}
+                              </StatusChip>
+                              {cancellable && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="min-h-11"
+                                  onClick={() => onCancel(l.id)}
+                                >
+                                  {t("leave.cancel")}
+                                </Button>
+                              )}
                             </span>
-                          )}
-                          {l.helperAck === "pending" && (
-                            <span className="mt-0.5 block text-muted-foreground">
-                              {richText(t("leave.waitingForToConfirm"), { short: h.short })}
-                            </span>
-                          )}
-                        </span>
-                        <span className="flex items-center gap-2">
-                          <span className="font-semibold text-muted-foreground">
-                            {LEAVE_STATUS_LABEL[l.status]}
-                          </span>
-                          {cancellable && (
-                            <button
-                              onClick={() => onCancel(l.id)}
-                              className="font-semibold text-primary hover:underline"
-                            >
-                              {t("leave.cancel")}
-                            </button>
-                          )}
-                        </span>
+                          }
+                        />
+                        {l.helperAck === "disputed" && (
+                          <p className="pb-2 pl-10 text-body font-semibold text-rose-ink">
+                            {l.helperAckNote
+                              ? t("leave.disputesThisWithNote", {
+                                  short: h.short,
+                                  note: l.helperAckNote,
+                                })
+                              : t("leave.disputesThis", { short: h.short })}
+                          </p>
+                        )}
+                        {l.helperAck === "pending" && (
+                          <p className="pb-2 pl-10 text-small text-muted-ink">
+                            {richText(t("leave.waitingForToConfirm"), { short: h.short })}
+                          </p>
+                        )}
                       </li>
                     );
                   })}
@@ -243,7 +265,7 @@ export function LeaveSection({
             </div>
           );
         })}
-      </div>
+      </ListRows>
 
       {recordingFor && (
         <RecordLeaveModal
@@ -257,6 +279,6 @@ export function LeaveSection({
           silHintText={silHint(policy)}
         />
       )}
-    </section>
+    </Card>
   );
 }

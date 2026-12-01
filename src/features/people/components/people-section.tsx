@@ -1,7 +1,11 @@
-import { CheckSquare, Plus, Users } from "lucide-react";
+import { CheckSquare, Plus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { LearnMore } from "@/components/shared/help-tip";
+import { ListRows } from "@/components/shared/list-row";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import type { PayPeriodStore } from "@/features/pay/hooks/use-pay-periods";
 import { formatCutoffDay } from "@/features/pay/pay.utils";
@@ -20,9 +24,10 @@ import { EndEmploymentModal } from "./end-employment-modal";
 import { HelperRow } from "./helper-row";
 import { InviteCodeScreen } from "./invite-code-screen";
 import { InviteHelperModal } from "./invite-helper-modal";
+import { SectionTitle } from "./people-ui";
 import { useT } from "@/lib/i18n/locale-context";
 
-/** The household's helpers and pending invites, from the database. Managers: ManagersSection. */
+/** The household's members and pending invites, from the database. Managers: ManagersSection. */
 export function PeopleSection({
   invites,
   canInvite,
@@ -111,50 +116,48 @@ export function PeopleSection({
   );
 
   return (
-    <div className="space-y-6 pb-4">
-      <section className="rounded-3xl ring-1 ring-border/20 bg-card p-5 shadow-soft sm:p-6">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="font-display text-xl text-foreground">{t("people.helpers")}</h2>
-            <p className="text-xs text-muted-foreground">
-              {teams.teams.length > 0
-                ? t("people.yourHouseholdStaffByTeam")
-                : t("people.yourHouseholdTeamByStation")}
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-pine-deep">
-            <Users className="h-3 w-3" /> {invites.length}
-          </span>
-        </div>
+    <>
+      <Card>
+        <SectionTitle
+          title={t("people.helpers")}
+          tip={
+            teams.teams.length > 0
+              ? t("people.yourHouseholdStaffByTeam")
+              : t("people.yourHouseholdTeamByStation")
+          }
+          count={invites.length}
+        />
 
         {canInvite && (
-          <button
-            onClick={() => setInviteOpen(true)}
-            disabled={!kasambahayCheck.ok}
-            className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Plus className="h-3.5 w-3.5" /> {t("people.inviteAHelper")}
-          </button>
+          <div className="mb-2 mt-2 flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              onClick={() => setInviteOpen(true)}
+              disabled={!kasambahayCheck.ok}
+            >
+              <Plus /> {t("people.inviteAHelper")}
+            </Button>
+            {teams.available && current.length > 1 && !selecting && (
+              <Button type="button" variant="outline" onClick={() => setSelecting(true)}>
+                <CheckSquare /> {t("people.chooseSeveral")}
+              </Button>
+            )}
+          </div>
         )}
-        {canInvite && <LimitNotice check={kasambahayCheck} className="mb-4" />}
-
-        {canInvite && teams.available && current.length > 1 && !selecting && (
-          <button
-            onClick={() => setSelecting(true)}
-            className="mb-4 ml-2 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-card px-4 py-2 text-xs font-semibold text-primary shadow-soft transition hover:bg-primary/5"
-          >
-            <CheckSquare className="h-3.5 w-3.5" /> {t("people.chooseSeveral")}
-          </button>
-        )}
+        {canInvite && <LimitNotice check={kasambahayCheck} className="mb-2" />}
 
         {staff.show && (
-          <div className="mb-4">
+          <div className="mb-2">
             <StaffScopeBar api={staff} shown={shown.length} total={current.length} />
           </div>
         )}
 
+        {current.length === 0 && (
+          <p className="py-3 text-center text-body text-muted-ink">{t("people.noMembersYet")}</p>
+        )}
+
         {shown.length === 0 && current.length > 0 && (
-          <p className="py-4 text-center text-sm text-muted-foreground">
+          <p className="py-3 text-center text-body text-muted-ink">
             {t("people.nobodyMatchesTryAnotherName")}
           </p>
         )}
@@ -177,7 +180,7 @@ export function PeopleSection({
             )}
 
         {selecting && (
-          <div className="mt-4">
+          <div className="mt-3">
             <BulkStaffBar
               selectedIds={selected}
               shownIds={shown.map((i) => i.id)}
@@ -190,10 +193,12 @@ export function PeopleSection({
           </div>
         )}
 
-        <p className="mt-4 text-xs italic text-muted-foreground">
-          {t("people.youReEnteringTheHousehold2")}
-        </p>
-      </section>
+        <LearnMore
+          linkLabel={t("people.learnMore")}
+          body={t("people.youReEnteringTheHousehold2")}
+          className="mt-1"
+        />
+      </Card>
 
       {inviteOpen && (
         <InviteHelperModal
@@ -251,7 +256,7 @@ export function PeopleSection({
           }}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -269,14 +274,14 @@ function RosterGroup({
   children: ReactNode;
 }) {
   return (
-    <div className="mb-4 last:mb-0">
+    <div className="mb-2 last:mb-0">
       {grouped && title && (
-        <h3 className="mb-2 flex items-baseline gap-2 border-b border-border/60 pb-1.5 text-sm font-semibold text-foreground">
+        <h3 className="mb-1 mt-2 flex items-baseline gap-2 text-small font-semibold text-muted-ink">
           {title}
-          <span className="text-xs font-semibold text-muted-foreground tabular-nums">{count}</span>
+          <span className="tabular-nums">{count}</span>
         </h3>
       )}
-      <div className="divide-y divide-border/70">{children}</div>
+      <ListRows>{children}</ListRows>
     </div>
   );
 }

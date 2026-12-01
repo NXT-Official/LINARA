@@ -12,7 +12,7 @@
     "remove": "Alisin",
     "keep": "Panatilihin",
     "pantry": "Pantry",
-    "sharedWithYourStaffWhat": "Nakabahagi sa iyong staff. Ang nauubos ay napupunta sa listahan ng bibilhin.",
+    "sharedWithYourStaffWhat": "Ibinabahagi sa iyong sambahayan. Ang nauubos ay napupunta sa listahan ng bibilhin.",
     "searchPantry": "Maghanap sa pantry",
     "nothingInThePantryYet": "Wala pang laman ang pantry.",
     "addWhatYourHomeKeeps": "Ilagay ang mga laging mayroon sa bahay, tulad ng bigas, mantika at sabon.",
@@ -43,6 +43,7 @@
     "other": "Iba pa",
     "giveName": "Bigyan ito ng pangalan.",
     "numberZeroOrMore": "Isang numero, 0 o higit pa.",
-    "runningLowLabel": "Paubos na"
+    "runningLowLabel": "Paubos na",
+    "addAnItemPlaceholder": "Magdagdag ng item…"
   }
 }

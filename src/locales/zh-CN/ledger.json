@@ -1,11 +1,11 @@
 {
   "ledger": {
     "theSameNumbersShowOn": "双方显示相同的数值。只有在班次外完成的工作才会在此累计补休。",
-    "utos": "临时差事",
+    "utos": "快捷请求",
     "min": "分钟",
     "workOffShiftStillCounts": "班次外工作即使标记为“有空”，仍计入待补休时间。休息日加班费率遵循当地法律。",
     "onFileWithThisHousehold": "本家庭存档记录",
-    "yourTermsAsTheEmployer": "雇主录入的工作条款",
+    "yourTermsAsTheEmployer": "管理员录入的工作条款",
     "pangalan": "姓名",
     "roleStation": "岗位 / 职责",
     "employment": "雇佣方式",
@@ -24,7 +24,7 @@
     "defaultLabel": "默认",
     "bankedRest": "累计补休",
     "restDayPremium": "休息日加班费",
-    "setForHelper": "已为该家政人员设置 · 再次轻触可清除",
+    "setForHelper": "已为该成员设置 · 再次轻触可清除",
     "notSetDefaults": "未设置 · 默认计入累计补休",
     "noAfterHoursYet": "本月暂无班次外工作。",
     "restWell": "好好休息。",
@@ -43,7 +43,7 @@
     "restOwed": "待补休 {time}",
     "hindiNaSaveAngLedger": "账目记录未保存。",
     "hindiNaSaveAngPagbabago": "对账目记录的更改未保存。",
-    "hindiNaSaveAngDefault": "此帮工的默认设置未保存。",
+    "hindiNaSaveAngDefault": "此成员的默认设置未保存。",
     "hindiKaNakaSignIn": "你尚未登录，因此无法发送预支申请。",
     "hindiNaSendAngVale": "预支申请未发送。请重试。",
     "hindiKaNakaSignIn2": "你尚未登录，因此无法更新预支申请。",
@@ -65,6 +65,10 @@
     "reasonRestBreak": "休息时间",
     "reasonAfterShift": "下班后",
     "liveIn": "住家",
-    "liveOut": "不住家"
+    "liveOut": "不住家",
+    "statusPending": "待处理",
+    "statusApproved": "已批准",
+    "statusDeclined": "已拒绝",
+    "statusCancelled": "已取消"
   }
 }

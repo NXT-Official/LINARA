@@ -1,6 +1,6 @@
 {
   "appointments": {
-    "fixedEventsPrepTasksLand": "決まった予定。準備タスクは自動的にボードへ追加されます。",
+    "fixedEventsPrepTasksLand": "決まった予定。準備タスクは自動的にスケジュールへ追加されます。",
     "eGFlightOnFriday": "例：金曜日の朝8時にフライト、12時間前に荷造り",
     "noUpcomingAppointmentsAddOne": "今後の予定はありません。予定を追加すると、準備タスクも自動で組まれます。",
     "edit": "編集",
@@ -34,6 +34,7 @@
     "failedToParseAndSchedule": "読み取りと登録ができませんでした。もう一度お試しください。",
     "hindiNaSaveAngAppointment": "予定を保存できませんでした。",
     "hindiNaDeleteAngAppointment": "予定を削除できませんでした。",
-    "hindiNaRescheduleAngAppointment": "予定を変更できませんでした。"
+    "hindiNaRescheduleAngAppointment": "予定を変更できませんでした。",
+    "aboutAppointments": "予定について"
   }
 }

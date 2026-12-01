@@ -68,7 +68,7 @@ describe("ManagersSection", () => {
     expect(screen.getByText("Ben Reyes")).toBeTruthy();
     expect(screen.getByText("Nora Reyes")).toBeTruthy();
     expect(screen.getByText("Lola Fe")).toBeTruthy();
-    expect(screen.getAllByText("Remote admin").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Remote manager").length).toBeGreaterThan(0);
   });
 
   it("gives the primary manager the controls, and open codes", async () => {

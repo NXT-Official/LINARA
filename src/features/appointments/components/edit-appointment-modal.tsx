@@ -3,6 +3,8 @@ import { useState } from "react";
 
 import { Modal } from "@/components/shared/modal";
 import { Field } from "@/components/shared/field";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { displayTimeTo24h } from "@/lib/time";
 
 import type { Appointment } from "../appointment.types";
@@ -33,60 +35,35 @@ export function EditAppointmentModal({
 
   return (
     <Modal onClose={onClose}>
-      <div className="flex items-center justify-between">
-        <h3 className="font-display text-xl text-foreground">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-card-title font-semibold text-foreground">
           {t("appointments.editAppointment")}
         </h3>
-        <button
-          onClick={onClose}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label={t("leave.close")}>
+          <X />
+        </Button>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-1 text-body text-muted-ink">
         {t("appointments.prepTasksWillMoveAutomatically")}
       </p>
       <div className="mt-4 space-y-3">
         <Field label={t("appointments.title")}>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-          />
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("appointments.date")}>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-            />
+            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
           <Field label={t("appointments.time")}>
-            <input
-              type="time"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-            />
+            <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
           </Field>
         </div>
       </div>
       <div className="mt-5 flex items-center justify-end gap-2">
-        <button
-          onClick={onClose}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
-        >
+        <Button variant="outline" onClick={onClose}>
           {t("appointments.cancel")}
-        </button>
-        <button
-          onClick={submit}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep"
-        >
-          {t("appointments.saveChanges")}
-        </button>
+        </Button>
+        <Button onClick={submit}>{t("appointments.saveChanges")}</Button>
       </div>
     </Modal>
   );

@@ -1,14 +1,15 @@
 {
   "utos": {
     "sendASmallAskTo": "Send a small ask to",
-    "typeAQuickUtos": "Type a quick utos…",
+    "typeAQuickUtos": "Type a quick request…",
     "needItTrackedTimedOr": "Need it tracked, timed, or done a certain way? Use New task instead.",
-    "quickUtos": "Quick utos",
     "send": "Send",
-    "sendASmallAskTo2": "Send a small ask to {helperName}",
-    "hindiNaSendAngUtos": "The utos wasn't sent.",
-    "hindiNaSaveAngPag": "The update to the utos wasn't saved.",
+    "hindiNaSendAngUtos": "The request wasn't sent.",
+    "hindiNaSaveAngPag": "The update to the request wasn't saved.",
     "sendTo": "Send to",
-    "errSend": "Failed to send quick utos"
+    "errSend": "Couldn't send the quick request",
+    "quickRequests": "Quick requests",
+    "quickRequestsTip": "Tap a request to send it to {helperName}. It turns green once sent.",
+    "learnMore": "Learn more"
   }
 }

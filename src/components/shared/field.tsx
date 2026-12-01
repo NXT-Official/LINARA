@@ -16,7 +16,7 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">{label}</span>
+      <span className="mb-1.5 block text-small font-semibold text-foreground">{label}</span>
       {children}
       {error && (
         <span role="alert" className="mt-1 block text-xs font-semibold text-destructive">

@@ -11,19 +11,39 @@
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
-  --font-sans: "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
-  /* Text floor: nothing in the app goes below 13px. text-xs is the smallest
-     size, raised from Tailwind's 12px; arbitrary text-[9-11px] sizes were
-     folded into it. */
+  --radius-card: 1.0625rem; /* 17px: cards */
+  --radius-button: 0.75rem; /* 12px */
+  --radius-field: 0.625rem; /* 10px */
+  /* Fonts and shadows go through a variable so the landing page can keep its
+     own (see .landing below); @theme inline would otherwise freeze the value. */
+  --font-sans: var(--app-font-sans);
+  /* Text floor for screens not yet redrawn: text-xs stays 13px. The redrawn
+     screens use the app type scale below. */
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.125rem;
-  /* Brand doc: warm serif display + humanist sans body. Literata over the
-     overused Fraunces; its optical sizes keep small in-app headings sturdy.
-     The concept doc (§15) wants one sans family instead -- see the note there
-     for the two-line flip back. */
-  --font-display: "Literata", ui-serif, Georgia, serif;
-  /* The "linara" logotype only. */
-  --font-wordmark: "Fraunces", ui-serif, Georgia, serif;
+  /* Presko Haven: one typeface (Poppins, a placeholder until the client picks
+     the final font). Weight carries the hierarchy. */
+  --font-display: var(--app-font-display);
+  /* The "Linara" logotype only. */
+  --font-wordmark: var(--app-font-wordmark);
+  /* App type scale, drawn for a 375px screen (design reference p.4). In rem so
+     it follows the reader's text-size setting. */
+  --text-screen-title: 1.375rem; /* 22px Bold, white on green */
+  --text-screen-title--line-height: 1.1;
+  --text-date-line: 1.125rem; /* 18px Bold */
+  --text-date-line--line-height: 1.1;
+  --text-card-title: 0.875rem; /* 14px SemiBold */
+  --text-card-title--line-height: 1.25;
+  --text-switcher: 0.84375rem; /* 13.5px Bold */
+  --text-switcher--line-height: 1.2;
+  --text-item: 0.8125rem; /* 13px SemiBold item */
+  --text-item--line-height: 1.5;
+  --text-body: 0.75rem; /* 12px Regular */
+  --text-body--line-height: 1.55;
+  --text-small: 0.6875rem; /* 11px Regular, muted */
+  --text-small--line-height: 1.5;
+  --text-chip: 0.625rem; /* 10px SemiBold: status chips, nav labels */
+  --text-chip--line-height: 1.2;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -60,35 +80,132 @@
   --color-status-late: var(--status-late);
   --color-status-late-soft: var(--status-late-soft);
   --color-status-late-ink: var(--status-late-ink);
-  --shadow-soft:
-    0 2px 8px -2px oklch(0.2 0.05 170 / 0.05), 0 1px 3px 0 oklch(0.2 0.05 170 / 0.02),
-    inset 0 1px 0 0 oklch(1 0 0 / 0.8), inset 0 0 0 1px oklch(0 0 0 / 0.02);
-  --shadow-lift:
-    0 12px 32px -8px oklch(0.2 0.05 170 / 0.08), 0 4px 12px -3px oklch(0.2 0.05 170 / 0.05),
-    inset 0 1px 0 0 oklch(1 0 0 / 0.8), inset 0 0 0 1px oklch(0 0 0 / 0.02);
+  /* Presko Haven palette (design reference p.3). */
+  --color-header-green: var(--header-green);
+  --color-header-green-deep: var(--header-green-deep);
+  --color-apricot: var(--apricot);
+  --color-apricot-tint: var(--apricot-tint);
+  --color-apricot-deep: var(--apricot-deep);
+  --color-apricot-ink: var(--apricot-ink);
+  --color-accent-word: var(--accent-word);
+  --color-sage-tint: var(--sage-tint);
+  --color-neutral-tint: var(--neutral-tint);
+  --color-muted-ink: var(--muted-ink);
+  --color-faint: var(--faint);
+  --color-cream: var(--cream);
+  --color-grey-chip: var(--grey-chip);
+  --color-rose-chip: var(--rose-chip);
+  --color-rose-ink: var(--rose-ink);
+  --color-soft-blue: var(--soft-blue);
+  --color-ring-track: var(--ring-track);
+  --shadow-soft: var(--app-shadow-soft);
+  --shadow-lift: var(--app-shadow-lift);
 }
 
 :root {
-  /* 12px base: sections 24, inputs 16, buttons 12. Soft, not bubbly. */
+  /* 12px base: buttons 12, fields 10, cards 17. */
   --radius: 0.75rem;
 
-  /* Brand & PWA/Visual Polishing Custom Tokens */
-  --sand: oklch(0.965 0.018 82); /* #F7F3EC bg */
+  --app-font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --app-font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --app-font-wordmark: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --heading-tracking: -0.02em;
+
+  /* "Very soft shadow" (reference p.9): a hairline lift, no inset highlights. */
+  --app-shadow-soft: 0 1px 2px 0 rgb(30 43 32 / 0.04), 0 2px 8px -2px rgb(30 43 32 / 0.06);
+  --app-shadow-lift: 0 8px 28px -8px rgb(30 43 32 / 0.16), 0 2px 8px -2px rgb(30 43 32 / 0.06);
+
+  /* Presko Haven: Calm Sage and Apricot (design reference p.3). */
+  --header-green: #3d5a45; /* header, main buttons, active tab, logo tile */
+  --header-green-deep: #2f4636; /* logo tile on the header, pressed green */
+  --apricot: #e09f67; /* send and quick buttons, alert dots, budget bar */
+  --apricot-tint: #fbe6d5; /* "On it", rest days, alert boxes, initials */
+  --apricot-deep: #9a5523; /* words on apricot tint */
+  --apricot-ink: #2a1a0c; /* words on apricot buttons */
+  --accent-word: #bd6a28; /* the one accent word in a heading, on light */
+  --sage-tint: #dce8dc; /* "Done", "?" and "i" circles, avatars */
+  --neutral-tint: #e4e8e1; /* row lines, borders, empty progress */
+  --muted-ink: #55625a; /* small grey text */
+  --faint: #7c877f; /* struck-through and inactive marks; not for small words */
+  --cream: #f5efe6; /* logo bar */
+  --grey-chip: #eef0ec; /* "To do" */
+  --rose-chip: #fbe0d8; /* "On hold" */
+  --rose-ink: #9a3b1e; /* words on rose */
+  --soft-blue: #e3e7f2; /* third avatar tint */
+  --ring-track: #c8d1c8; /* unchecked task ring */
+
+  /* Earlier names, kept so existing screens repaint in one step. They now
+     hold Presko Haven values; new code uses the names above. */
+  --sand: #f5f6f3;
+  --sand-deep: var(--grey-chip);
+  --pine: var(--header-green);
+  --pine-deep: var(--header-green-deep);
+  --terracotta: var(--apricot);
+  --terracotta-soft: var(--apricot-tint);
+  --terracotta-ink: var(--apricot-deep);
+  --ink: #1e2b20;
+
+  /* Status. Done is sage; late, overdue, over budget and money that does not
+     add up share the rose. `-ink` is the text colour (on white and on its own
+     `-soft` tint); the bare one is for fills, bars and dots only. */
+  --status-done: var(--header-green);
+  --status-done-soft: var(--sage-tint);
+  --status-done-ink: var(--header-green);
+  --status-late: oklch(0.55 0.18 35);
+  --status-late-soft: var(--rose-chip);
+  --status-late-ink: var(--rose-ink);
+
+  --pine-teal: var(--pine);
+  --card-cream: #ffffff;
+  --terracotta-gold: var(--terracotta);
+
+  --background: var(--sand);
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: var(--header-green);
+  --primary-foreground: #ffffff;
+  --secondary: var(--grey-chip);
+  --secondary-foreground: var(--header-green);
+  --muted: var(--grey-chip);
+  --muted-foreground: var(--muted-ink);
+  --accent: var(--apricot);
+  /* Dark, not white: white on apricot is about 2.2:1. */
+  --accent-foreground: var(--apricot-ink);
+  --destructive: oklch(0.55 0.18 27); /* 5.2:1 both as text on card and under white text */
+  --destructive-foreground: #ffffff;
+  --border: var(--neutral-tint);
+  --input: var(--neutral-tint);
+  --ring: var(--header-green);
+}
+
+/* The landing page has its own design document coming. Until then it keeps the
+   look it shipped with: the earlier palette, typefaces and shadows, pinned here
+   so the app redesign does not repaint it. Set on the landing root only. */
+.landing {
+  --app-font-sans: "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
+  --app-font-display: "Literata", ui-serif, Georgia, serif;
+  --app-font-wordmark: "Fraunces", ui-serif, Georgia, serif;
+  --heading-tracking: -0.01em;
+
+  --app-shadow-soft:
+    0 2px 8px -2px oklch(0.2 0.05 170 / 0.05), 0 1px 3px 0 oklch(0.2 0.05 170 / 0.02),
+    inset 0 1px 0 0 oklch(1 0 0 / 0.8), inset 0 0 0 1px oklch(0 0 0 / 0.02);
+  --app-shadow-lift:
+    0 12px 32px -8px oklch(0.2 0.05 170 / 0.08), 0 4px 12px -3px oklch(0.2 0.05 170 / 0.05),
+    inset 0 1px 0 0 oklch(1 0 0 / 0.8), inset 0 0 0 1px oklch(0 0 0 / 0.02);
+
+  --sand: oklch(0.965 0.018 82);
   --sand-deep: oklch(0.93 0.022 82);
-  --pine: oklch(0.42 0.055 180); /* ~#1F5A54 */
+  --pine: oklch(0.42 0.055 180);
   --pine-deep: oklch(0.32 0.05 180);
-  --terracotta: oklch(0.73 0.11 55); /* ~#D99A6C */
+  --terracotta: oklch(0.73 0.11 55);
   --terracotta-soft: oklch(0.88 0.055 60);
-  /* Terracotta dark enough for text on sand/card (≥5:1). Plain terracotta is
-     2.2:1 there — use it for fills, dots and strokes, never for words. */
   --terracotta-ink: oklch(0.52 0.12 48);
   --ink: oklch(0.22 0.015 180);
 
-  /* Status (DESIGN.md, Colors > Status). Done is green; late, overdue, over
-     budget and money that doesn't add up share the red-orange. `-ink` is the
-     text colour (on cream and on its own `-soft` tint); the bare one is for
-     fills, bars and dots only. The grocery section uses these; the rest of
-     the app still hard-codes the same values (UI refresh step 5). */
   --status-done: oklch(0.68 0.14 150);
   --status-done-soft: oklch(0.95 0.05 150);
   --status-done-ink: oklch(0.32 0.1 150);
@@ -113,25 +230,43 @@
   --muted: var(--sand-deep);
   --muted-foreground: oklch(0.5 0.02 180);
   --accent: var(--terracotta);
-  /* Dark, not white: white on terracotta is 2.4:1 and vanishes on the
-     bg-accent/10–20 tints; this is ~6:1 on solid and ~12:1 on tints. */
   --accent-foreground: oklch(0.28 0.045 50);
-  --destructive: oklch(0.55 0.18 27); /* 5.2:1 both as text on card and under white text */
   --destructive-foreground: oklch(0.99 0.005 82);
   --border: oklch(0.88 0.02 82);
   --input: oklch(0.9 0.02 82);
   --ring: var(--pine);
+
+  /* Shared components (buttons, plan comparison) use the new names; inside the
+     landing page those resolve to the earlier palette too. */
+  --header-green: oklch(0.42 0.055 180);
+  --header-green-deep: oklch(0.32 0.05 180);
+  --apricot: oklch(0.73 0.11 55);
+  --apricot-tint: oklch(0.88 0.055 60);
+  --apricot-deep: oklch(0.52 0.12 48);
+  --apricot-ink: oklch(0.28 0.045 50);
+  --accent-word: oklch(0.52 0.12 48);
+  --sage-tint: oklch(0.95 0.05 150);
+  --neutral-tint: oklch(0.88 0.02 82);
+  --muted-ink: oklch(0.5 0.02 180);
+  --faint: oklch(0.5 0.02 180);
+  --cream: oklch(0.99 0.008 82);
+  --grey-chip: oklch(0.93 0.022 82);
+  --rose-chip: oklch(0.93 0.06 35);
+  --rose-ink: oklch(0.42 0.15 35);
+  --ring-track: oklch(0.88 0.02 82);
 }
 
 @layer base {
+  /* Raw variables, not the --color-* aliases: those resolve once at :root,
+     so a scope like .landing could not override them. */
   * {
-    border-color: var(--color-border);
+    border-color: var(--border);
   }
   html,
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: var(--font-sans);
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--app-font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -139,26 +274,37 @@
   h2,
   h3,
   .font-display {
-    font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    font-family: var(--app-font-display);
+    letter-spacing: var(--heading-tracking);
   }
-}
-
-/* Calm Home Visual Polishing & Micro-interactions */
-@layer utilities {
-  .calm-transition {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  /* Poppins headings are SemiBold unless a class says otherwise. The landing
+     page keeps its own (lighter, serif) headings. */
+  :where(h1, h2, h3):not(.landing *) {
+    font-weight: 600;
   }
 }
 
 button,
 a {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition-property: color, background-color, border-color, transform, opacity;
+  transition-duration: 0.2s;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 button:active,
 a:active {
   transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a {
+    transition-duration: 0.01ms;
+  }
+  button:active,
+  a:active {
+    transform: none;
+  }
 }
 
 /* Rounded scrollbar to match calm warm tone */
@@ -170,24 +316,9 @@ a:active {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-border);
+  background: var(--border);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-muted-foreground);
-}
-
-/* Soft card/button glow pulse */
-@keyframes calm-glow {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 oklch(0.42 0.055 180 / 0);
-  }
-  50% {
-    box-shadow: 0 0 12px 2px oklch(0.42 0.055 180 / 0.08);
-  }
-}
-
-.calm-glow {
-  animation: calm-glow 3s infinite ease-in-out;
+  background: var(--muted-foreground);
 }

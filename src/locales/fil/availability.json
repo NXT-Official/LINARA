@@ -6,7 +6,7 @@
     "cancel": "Kanselahin",
     "sending": "Ipinapadala ang {kindLabel}",
     "overridesSOffStatusFlagged": "Ino-override ang Off status ni {helperName}. Naka-flag, naka-log, at bibilangin bilang utang na pahinga.",
-    "reachingOffHoursIsReserved": "Ang pag-contact kay {helperName} nang off-hours ay para lang sa mga on-site admin (Primary o Co-manager). Bilang remote admin, puwede mo itong i-queue para sa susunod na shift ni {helperName2}.",
+    "reachingOffHoursIsReserved": "Ang pag-contact kay {helperName} nang off-hours ay para lang sa mga on-site manager (Primary o Co-manager). Bilang remote manager, puwede mo itong i-queue para sa susunod na shift ni {helperName2}.",
     "until": "· hanggang {value}",
     "letItWait": "Ipagpaliban muna",
     "queueForNextShift": "I-queue sa susunod na shift",
@@ -19,7 +19,7 @@
     "statusOnShift": "Naka-shift",
     "statusAvailable": "Available",
     "statusOff": "Off",
-    "kindUtos": "mabilis na utos",
+    "kindUtos": "mabilis na request",
     "kindTask": "gawain",
     "headQuiet": "Tahimik na oras para kay {name}.",
     "headTimeOff": "May pahinga si {name} sa oras na ito.",
@@ -30,6 +30,6 @@
     "bodyRestDay": "Araw ng pahinga ni {name}. Ang oras na magugugol dito ay itatala bilang pahinga na utang.",
     "bodyOffShift": "Tapos na ang shift ni {name}. Ang oras na magugugol dito ay itatala bilang pahinga na utang.",
     "queueUtos": "Mananatiling naghihintay. Walang abiso. Makikita ito ni {name} pagbalik niya.",
-    "queueTask": "Tahimik na idinagdag. Lalabas sa board ni {name} sa susunod na oras ng trabaho."
+    "queueTask": "Tahimik na idinagdag. Lalabas sa listahan ni {name} sa susunod na oras ng trabaho."
   }
 }

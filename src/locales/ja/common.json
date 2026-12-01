@@ -5,6 +5,9 @@
       "label": "言語"
     },
     "primary": "主管理者",
+    "close": "閉じる",
+    "manager": "管理者",
+    "saved": "保存しました。",
     "search": "検索…",
     "clearSearch": "検索を消す",
     "filter": "絞り込み",
@@ -25,9 +28,9 @@
       "profileNotFound": "権限がありません：プロフィールが見つかりません",
       "signInToUse": "ご利用にはサインインしてください。",
       "sessionExpired": "セッションの有効期限が切れました",
-      "unknownHelper": "不明なヘルパー",
-      "helperNotFound": "ヘルパーが見つかりません",
-      "noHousehold": "世帯がありません",
+      "unknownHelper": "不明なメンバー",
+      "helperNotFound": "メンバーが見つかりません",
+      "noHousehold": "家庭がありません",
       "loginFailed": "ログインに失敗しました",
       "browserPhotos": "このブラウザでは写真を処理できません。",
       "readPhoto": "その写真を読み込めませんでした。"

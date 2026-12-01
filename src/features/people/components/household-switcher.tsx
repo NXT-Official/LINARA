@@ -1,18 +1,14 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { Check, ChevronDown, Home, KeyRound, Loader2, Plus, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, ChevronDown, ChevronRight, Home, KeyRound, Loader2, Plus, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { BottomSheet } from "@/components/shared/bottom-sheet";
 import { Field } from "@/components/shared/field";
+import { LogoMark } from "@/components/shared/logo";
 import { Modal } from "@/components/shared/modal";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { LimitNotice } from "@/features/plan/components/plan-gate";
 import { useCanAdd } from "@/features/plan/hooks/use-can-add";
@@ -23,27 +19,28 @@ import { clearPendingCode, readPendingCode } from "../pending-invite";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
-const inputClass =
-  "w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary aria-[invalid=true]:border-destructive";
-const primaryButton =
-  "inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep disabled:opacity-50";
-const quietButton =
-  "rounded-lg px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground";
-
 /**
  * Which household you're in, and the others you manage (KNOWN_GAPS O2). One
  * active household per account: picking another moves the account there,
- * and the dashboard reloads for it. Hidden until add-household-managers.sql
- * is applied.
+ * and the dashboard reloads for it. The pill sits in the green header and
+ * opens the "Your households" sheet. Before add-household-managers.sql is
+ * applied (or while the list loads) there is nothing to switch to, so the
+ * pill still names the household and your role but is not a button.
  */
 export function HouseholdSwitcher() {
   const t = useT();
   const { session } = useAppStores();
   const [dialog, setDialog] = useState<"new" | "join" | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [switching, setSwitching] = useState<string | null>(null);
+  // State lands a render late; a double tap fires twice before it does.
+  const switchingRef = useRef(false);
   // A code from sign-up, on an account the email already had: join with it
   // here. Joining or cancelling forgets it.
   const [pending, setPending] = useState("");
+  // Opened from the sheet's onClosed, once focus is back on the pill, so the
+  // dialog remembers the pill as its return target.
+  const pendingDialog = useRef<"new" | "join" | null>(null);
   useEffect(() => {
     const code = readPendingCode();
     if (!code) return;
@@ -60,75 +57,135 @@ export function HouseholdSwitcher() {
     clearPendingCode();
   };
 
-  if (!session.multiManager || session.households.length === 0) return null;
   const current = session.households.find((h) => h.isCurrent);
+  const name = current?.name ?? session.householdName ?? t("people.household");
+  const role = current
+    ? adminTypeLabel[managerRoleType[current.role]]
+    : session.adminType
+      ? adminTypeLabel[session.adminType]
+      : "";
+
+  if (!session.multiManager || session.households.length === 0) {
+    return <HouseholdPill name={name} role={role} />;
+  }
   const canStartHousehold = session.households.some((h) => h.role === "primary_manager");
 
   const pick = (id: string) => {
-    if (id === current?.id) return;
+    setSheetOpen(false);
+    if (id === current?.id || switchingRef.current) return;
+    switchingRef.current = true;
     setSwitching(id);
+    // On success the page reloads, so it stays busy; on failure it frees up again.
     session.switchHousehold(id).catch((err: Error) => {
+      switchingRef.current = false;
       setSwitching(null);
       toast.error(err.message);
     });
   };
+  const open = (which: "new" | "join") => {
+    if (switchingRef.current) return;
+    pendingDialog.current = which;
+    setSheetOpen(false);
+  };
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          className="inline-flex h-9 max-w-[9rem] items-center sm:max-w-[14rem] gap-1.5 rounded-lg border border-border/60 bg-card/80 px-2.5 text-xs font-semibold text-foreground shadow-soft transition hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={t("people.householdSwitchAria", {
-            name: current?.name ?? t("people.chooseOne"),
-          })}
-        >
-          {switching ? (
-            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-          ) : (
-            <Home className="h-3.5 w-3.5 shrink-0 text-primary" />
-          )}
-          <span className="truncate">{current?.name ?? t("people.household")}</span>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-64">
-          <DropdownMenuLabel className="text-xs text-muted-foreground">
-            {t("people.yourHouseholds")}
-          </DropdownMenuLabel>
+      <HouseholdPill
+        name={name}
+        role={role}
+        busy={!!switching}
+        ariaLabel={t("people.householdSwitchAria", {
+          name: current?.name ?? t("people.chooseOne"),
+        })}
+        onClick={() => setSheetOpen(true)}
+      />
+      <BottomSheet
+        open={sheetOpen}
+        onOpenChange={(next) => {
+          setSheetOpen(next);
+          // Escape or a backdrop tap: nothing follows.
+          if (!next) pendingDialog.current = null;
+        }}
+        onClosed={() => {
+          const which = pendingDialog.current;
+          pendingDialog.current = null;
+          if (which) setDialog(which);
+        }}
+        closeLabel={t("dashboard.close")}
+        title={richText(t("dashboard.householdsTitle"), {
+          word: <span className="text-accent-word">{t("dashboard.householdsAccent")}</span>,
+        })}
+        description={t("dashboard.householdsSubtitle")}
+      >
+        <ul className="mt-4 space-y-2">
           {session.households.map((h) => (
-            <DropdownMenuItem
-              key={h.id}
-              onSelect={() => pick(h.id)}
-              className="flex items-start gap-2"
-            >
-              <span className="mt-0.5 h-4 w-4 shrink-0">
-                {h.isCurrent && <Check className="h-4 w-4 text-primary" />}
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold">{h.name}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {adminTypeLabel[managerRoleType[h.role]]}
+            <li key={h.id}>
+              <button
+                type="button"
+                onClick={() => pick(h.id)}
+                disabled={!!switching}
+                aria-current={h.isCurrent ? "true" : undefined}
+                className={`flex min-h-14 w-full items-center gap-3 rounded-[14px] p-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100 ${
+                  h.isCurrent
+                    ? "border-[1.5px] border-header-green bg-sage-tint"
+                    : "border border-neutral-tint bg-white hover:bg-background"
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-header-green ${
+                    h.isCurrent ? "bg-header-green/10" : "bg-grey-chip"
+                  }`}
+                >
+                  <Home className="h-5 w-5" />
                 </span>
-              </span>
-            </DropdownMenuItem>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-item font-semibold text-foreground">{h.name}</span>
+                  <span className="truncate text-small text-muted-ink">
+                    {adminTypeLabel[managerRoleType[h.role]]}
+                  </span>
+                </span>
+                {h.isCurrent && (
+                  <>
+                    <span className="sr-only">{t("dashboard.currentHousehold")}</span>
+                    <span
+                      aria-hidden
+                      className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-header-green text-white"
+                    >
+                      <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                    </span>
+                  </>
+                )}
+              </button>
+            </li>
           ))}
-          <DropdownMenuSeparator />
+        </ul>
+        <div className="mt-3 divide-y divide-neutral-tint">
           {/* Only a primary manager starts one (restrict-create-household.sql, O49). */}
           {canStartHousehold && (
-            <DropdownMenuItem onSelect={() => setDialog("new")} className="gap-2">
-              <Plus className="h-4 w-4" /> {t("people.newHousehold")}
-            </DropdownMenuItem>
+            <ActionRow
+              icon={<Plus className="h-5 w-5 text-muted-ink" />}
+              holder="bg-grey-chip"
+              label={t("dashboard.createNewHousehold")}
+              disabled={!!switching}
+              onClick={() => open("new")}
+            />
           )}
-          <DropdownMenuItem onSelect={() => setDialog("join")} className="gap-2">
-            <KeyRound className="h-4 w-4" /> {t("people.joinWithACode")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <ActionRow
+            icon={<KeyRound className="h-5 w-5 text-apricot-deep" />}
+            holder="bg-apricot-tint"
+            label={t("people.joinWithACode")}
+            disabled={!!switching}
+            onClick={() => open("join")}
+          />
+        </div>
+      </BottomSheet>
 
       {dialog === "new" && <NewHouseholdModal onClose={() => setDialog(null)} />}
       {dialog === "join" && (
         <Modal onClose={closeJoin}>
           <DialogHeader title={t("people.joinAHousehold")} onClose={closeJoin} />
-          <p className="mt-1 text-sm text-muted-foreground">{t("people.enterTheCodeItsPrimary")}</p>
+          <p className="mt-1 text-body text-muted-ink">{t("people.enterTheCodeItsPrimary")}</p>
           <JoinHouseholdForm
             token={session.token}
             onJoin={join}
@@ -141,15 +198,99 @@ export function HouseholdSwitcher() {
   );
 }
 
+/** The household name and your role, on the green header. A button only when it can switch. */
+function HouseholdPill({
+  name,
+  role,
+  busy = false,
+  ariaLabel,
+  onClick,
+}: {
+  name: string;
+  role: string;
+  busy?: boolean;
+  ariaLabel?: string;
+  onClick?: () => void;
+}) {
+  const body = (
+    <>
+      <span
+        aria-hidden
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-header-green-deep"
+      >
+        <LogoMark className="h-8 w-8" onHeader />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col text-left">
+        <span className="truncate text-switcher font-bold text-white">{name}</span>
+        {role && <span className="truncate text-small text-white/75">{role}</span>}
+      </span>
+      {onClick &&
+        (busy ? (
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-white motion-reduce:animate-none" />
+        ) : (
+          <ChevronDown className="h-4 w-4 shrink-0 text-white" aria-hidden />
+        ))}
+    </>
+  );
+  const base =
+    "flex min-h-11 min-w-0 max-w-full items-center gap-2.5 rounded-[14px] bg-white/10 p-1.5 pr-3";
+  if (!onClick) return <div className={base}>{body}</div>;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={ariaLabel}
+      aria-busy={busy}
+      className={`${base} transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100`}
+    >
+      {body}
+    </button>
+  );
+}
+
+function ActionRow({
+  icon,
+  holder,
+  label,
+  disabled = false,
+  onClick,
+}: {
+  icon: ReactNode;
+  holder: string;
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left disabled:cursor-not-allowed disabled:opacity-60 transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100"
+    >
+      <span
+        aria-hidden
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] ${holder}`}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-item font-semibold text-foreground">
+        {label}
+      </span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted-ink" aria-hidden />
+    </button>
+  );
+}
+
 function DialogHeader({ title, onClose }: { title: string; onClose: () => void }) {
   const t = useT();
   return (
     <div className="flex items-start justify-between gap-3">
-      <h3 className="font-display text-xl text-foreground">{title}</h3>
+      <h3 className="text-card-title text-foreground">{title}</h3>
       <button
         onClick={onClose}
         aria-label={t("people.close")}
-        className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
+        className="-mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-ink transition-colors duration-200 hover:bg-grey-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:bg-neutral-tint motion-reduce:transition-none"
       >
         <X className="h-4 w-4" />
       </button>
@@ -180,29 +321,28 @@ function NewHouseholdModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal onClose={onClose}>
       <DialogHeader title={t("people.newHousehold")} onClose={onClose} />
-      <p className="mt-1 text-sm text-muted-foreground">{t("people.aSecondHomeOrYour")}</p>
+      <p className="mt-1 text-body text-muted-ink">{t("people.aSecondHomeOrYour")}</p>
       <LimitNotice check={householdCheck} className="mt-4" />
       <div className="mt-4">
         <Field label={t("people.householdName")} error={error}>
-          <input
+          <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && create()}
             placeholder={t("people.eGLolaSHouse")}
             aria-invalid={!!error}
-            className={inputClass}
           />
         </Field>
       </div>
       <div className="mt-5 flex justify-end gap-2">
-        <button onClick={onClose} className={quietButton}>
+        <Button variant="outline" onClick={onClose}>
           {t("people.cancel")}
-        </button>
-        <button onClick={create} disabled={busy || !householdCheck.ok} className={primaryButton}>
+        </Button>
+        <Button onClick={create} disabled={busy || !householdCheck.ok}>
           {richText(t("people.createHousehold2"), {
             value: busy && <Loader2 className="h-4 w-4 animate-spin" />,
           })}
-        </button>
+        </Button>
       </div>
     </Modal>
   );
@@ -280,17 +420,16 @@ export function JoinHouseholdForm({
     <div className="mt-4 space-y-3">
       {askName && (
         <Field label={t("people.yourName")} error={errors.name}>
-          <input
+          <Input
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder={t("people.eGTinaReyes")}
             aria-invalid={!!errors.name}
-            className={inputClass}
           />
         </Field>
       )}
       <Field label={t("people.inviteCode")} error={errors.code}>
-        <input
+        <Input
           value={code}
           onChange={(e) => setCode(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && join()}
@@ -299,16 +438,16 @@ export function JoinHouseholdForm({
           autoComplete="off"
           spellCheck={false}
           aria-invalid={!!errors.code}
-          className={`${inputClass} font-mono uppercase tracking-widest`}
+          className="font-mono uppercase tracking-widest"
         />
       </Field>
       {preview === "invalid" && (
-        <p role="status" className="text-xs font-semibold text-destructive">
+        <p role="status" className="text-small font-semibold text-destructive">
           {t("people.thatCodeIsnTValid")}
         </p>
       )}
       {preview && preview !== "invalid" && (
-        <p role="status" className="rounded-xl bg-secondary/60 px-3 py-2 text-sm text-foreground">
+        <p role="status" className="rounded-field bg-sage-tint px-3 py-2 text-body text-foreground">
           {richText(preview.invitedBy ? t("people.previewAsRoleFrom") : t("people.previewAsRole"), {
             household: <span className="font-semibold">{preview.householdName}</span>,
             role: preview.role,
@@ -318,15 +457,15 @@ export function JoinHouseholdForm({
       )}
       <div className="flex justify-end gap-2 pt-1">
         {onCancel && (
-          <button onClick={onCancel} className={quietButton}>
+          <Button variant="outline" onClick={onCancel}>
             {t("people.cancel")}
-          </button>
+          </Button>
         )}
-        <button onClick={join} disabled={busy} className={primaryButton}>
+        <Button onClick={join} disabled={busy}>
           {richText(t("people.joinHousehold2"), {
             value: busy && <Loader2 className="h-4 w-4 animate-spin" />,
           })}
-        </button>
+        </Button>
       </div>
     </div>
   );

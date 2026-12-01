@@ -12,7 +12,7 @@
     "addOnsCanTBe": "应用内无法购买附加包。",
     "chooseWhatStaysActive": "选择保留启用的项目",
     "households": "家庭",
-    "kasambahayInThisHousehold": "本家庭的家政人员（kasambahay）",
+    "kasambahayInThisHousehold": "本家庭的成员",
     "save": "保存",
     "seeYourPlan": "查看您的套餐",
     "youLlPayOnXendit": "您将在 Xendit 的安全页面完成付款：支持 GCash、Maya、银行卡、QR Ph 或柜台支付，完成后自动返回此处。",
@@ -24,7 +24,7 @@
     "done": "完成",
     "needsALook": "需要处理",
     "plansForEveryHousehold": "适合每个家庭的方案",
-    "startFreeWithOneHousehold": "从一个家庭免费开始。费用由管理员承担，家政人员（kasambahay）永远免费，且所有方案都会保障她们的休息日、休假与个人记录归其本人所有。",
+    "startFreeWithOneHousehold": "从一个家庭免费开始。费用由管理员承担，成员永远免费，且所有方案都会保障其休息日、休假与个人记录归本人所有。",
     "whatEachPlanIncludes": "各方案包含的内容",
     "feature": "功能",
     "included": "包含",
@@ -49,6 +49,10 @@
     "seeHowTheAppLooks": "查看应用在不同付款状态下的显示效果。仅影响当前标签页，刷新后恢复。",
     "paymentStatus": "付款状态",
     "resetPreview": "重置预览",
+    "previewPaid": "已付款",
+    "previewTrial": "试用中",
+    "previewFailed": "付款失败",
+    "previewGraceOver": "宽限期已结束",
     "everyPlan": "所有方案",
     "openingXendit": "正在打开 Xendit…",
     "paying": "付款中…",
@@ -64,7 +68,7 @@
     "paymentsSample": " 此处为示例付款：不会产生实际扣费。",
     "aMonthEach": "每个每月 {price}",
     "dropsPaid": "这将移除您在本周期已付费的 {items}，且不予退费。",
-    "overAfterChange": "更改后您的使用量将超出此套餐上限（{items}）。您需要选择保留哪些项目继续启用；其余项目将暂停新增任务和日程变更，但不会删除任何数据，每位家政人员（kasambahay）仍保留自己的记录、休假和休息日。",
+    "overAfterChange": "更改后您的使用量将超出此套餐上限（{items}）。您需要选择保留哪些项目继续启用；其余项目将暂停新增任务和日程变更，但不会删除任何数据，每位成员仍保留自己的记录、休假和休息日。",
     "cancelPlanTitle": "确定取消 {plan}？",
     "keepUntil": "在 {date} 前您仍可使用 {plan} 的全部功能，之后将转为免费版（Free），届时可重新选择任意套餐。如果在此之前改变主意，可在“您的套餐”中恢复。",
     "itEnds": "到期",
@@ -84,8 +88,8 @@
     "unknownPlan": "未知套餐",
     "payAmountNow": "立即支付 {amount}",
     "keepMyPlan": "保留我的套餐",
-    "acrossHouseholds": "跨您名下的所有家庭统计。同时在两个家庭工作的家政人员（kasambahay）仅计一次。",
-    "countsThisHousehold": "家政人员（kasambahay）人数目前仅统计本家庭；计费正式上线后将跨您名下所有家庭合并统计。",
+    "acrossHouseholds": "跨您名下的所有家庭统计。同时在两个家庭工作的成员仅计一次。",
+    "countsThisHousehold": "成员人数目前仅统计本家庭；计费正式上线后将跨您名下所有家庭合并统计。",
     "addOnsLine": "附加包：{items}",
     "addonQty": "{name} × {count}",
     "featuresOnPlan": "您的套餐包含 {onPlan} / {total} 项功能。",
@@ -103,22 +107,23 @@
     "limit": {
       "households_one": "{count} 个家庭",
       "households_other": "{count} 个家庭",
-      "kasambahay_one": "{count} 位家政人员",
-      "kasambahay_other": "{count} 位家政人员",
+      "kasambahay_one": "{count} 位成员",
+      "kasambahay_other": "{count} 位成员",
       "co_managers_one": "{count} 位共同管理员",
       "co_managers_other": "{count} 位共同管理员"
     },
     "limitName": {
       "households": "家庭",
-      "kasambahay": "家政人员",
+      "kasambahay": "成员",
       "co_managers": "共同管理员"
     },
     "limitTitle": {
       "households": "家庭数量",
-      "kasambahay": "家政人员（Kasambahay）",
+      "kasambahay": "成员",
       "co_managers": "共同管理员"
     },
     "unlimitedLimit": "不限{what}",
+    "noneOfLimit": "没有{what}",
     "restrictedNoAdd": "您的套餐账单已逾期，结清前无法添加新项目。",
     "doesntInclude": "{plan} 不包含{what}。",
     "allowsYouHave": "{plan} 上限为 {limit}，您当前已有 {count}。",
@@ -136,9 +141,9 @@
     "any": "不限",
     "staysActive": "保持启用",
     "paused": "已暂停",
-    "allowsRest": "{plan} 允许 {households} 和 {kasambahay}。其余项目将暂停新增任务和日程变更；不会删除任何数据，您可随时调整。未被选中的家政人员（kasambahay）仍可使用自己的应用查看个人记录、休假和休息日。",
-    "youveChosen_one": "您已选择保留 {count} 个家庭和 {kasambahay} 位家政人员保持启用。",
-    "youveChosen_other": "您已选择保留 {count} 个家庭和 {kasambahay} 位家政人员保持启用。",
+    "allowsRest": "{plan} 允许 {households} 和 {kasambahay}。其余项目将暂停新增任务和日程变更；不会删除任何数据，您可随时调整。未被选中的成员仍可使用自己的应用查看个人记录、休假和休息日。",
+    "youveChosen_one": "您已选择保留 {count} 个家庭和 {kasambahay} 位成员保持启用。",
+    "youveChosen_other": "您已选择保留 {count} 个家庭和 {kasambahay} 位成员保持启用。",
     "changeWhatStays": "更改保留启用的项目",
     "chooseWhatStays": "选择保留启用的项目",
     "addedChargedNow": "新增的附加包会先按当前运行周期折算收费，之后随套餐一起计费。",
@@ -149,8 +154,8 @@
     "anythingSavedStays": "此前保存的内容仍会保留。",
     "upgradeTo": "升级到 {plan}",
     "pricesLimitsIncluded": "价格、额度上限及包含的功能。",
-    "rightsNote": "{rights}。家政人员（kasambahay）的每周休息日和年度休假受法律（RA 10361）保障，其个人记录永久归本人所有。",
-    "needMoreRoom": "在标准版（Normal）或高级版（Premium）上需要更多额度？可随时为套餐添加{addons}。员工薪资与人事模块正在进行合规调整，目前暂时关闭。",
+    "rightsNote": "{rights}。成员的每周休息日和年度休假受法律（RA 10361）保障，其个人记录永久归本人所有。",
+    "needMoreRoom": "在专业版（Pro）或高级版（Premium）上需要更多额度？可随时为套餐添加{addons}。成员薪资与人事模块正在进行合规调整，目前暂时关闭。",
     "addOnRemoved": "附加项已移除。",
     "saved": "已保存。",
     "youReOn": "你现在使用 {name}。",
@@ -160,7 +165,7 @@
     "ends": "{name} 将于 {day} 结束。",
     "youReKeeping": "你将继续使用 {name}。",
     "savedToPlan": "已保存到你的套餐。",
-    "billingNotLiveStaff": "计费尚未启用，因此你的员工没有任何变化。",
+    "billingNotLiveStaff": "计费尚未启用，因此你的成员没有任何变化。",
     "billingNotLiveCharged": "计费尚未启用，因此未收取任何费用。",
     "endsSoon": "{name} 即将结束。",
     "nothingChangesUntilThen": "在此之前不会有任何变化。",
@@ -170,7 +175,7 @@
     "trialPlain": "免费试用。",
     "pastDueNote": "上一次付款未成功。在 {date} 之前一切仍可正常使用；请在此之前付款以保持。",
     "graceEnd": "宽限期结束",
-    "restrictedNote": "付款已逾期，因此在付清之前，该家庭将使用免费版（Free）：仅享有 Free 的功能，且只有您选择的家庭和家政人员（kasambahay）保持启用。其余部分将暂停新增任务和日程变更。不会删除任何数据，每位家政人员仍保留自己的记录、休假和休息日。付款后一切即可恢复。",
+    "restrictedNote": "付款已逾期，因此在付清之前，该家庭将使用免费版（Free）：仅享有 Free 的功能，且只有您选择的家庭和成员保持启用。其余部分将暂停新增任务和日程变更。不会删除任何数据，每位成员仍保留自己的记录、休假和休息日。付款后一切即可恢复。",
     "nothingToRenew": "无需续订。",
     "endsMoves": "于 {date} 结束，之后转为免费版（Free）。",
     "renewsOnDate": "将于 {date} 续订。",
@@ -202,7 +207,7 @@
     "errAddonRange": "每个附加项可添加 0 到 {max} 个。",
     "errAddonNotOffered": "其中一个附加项未提供。",
     "errAddonsNeedPaid": "附加项需要付费的按月或按年套餐。",
-    "addonsPaidOnly": "附加项适用于付费的按月或按年套餐：Normal 和 Premium。",
+    "addonsPaidOnly": "附加项适用于付费的按月或按年套餐：Pro 和 Premium。",
     "addonsPayFirst": "请先付清欠款，再添加更多。",
     "nothingChanged": "没有任何更改。",
     "alreadyHavePlan": "这已经是您当前的套餐。",
@@ -262,16 +267,26 @@
     "forGood": "永久",
     "aMonthShort": "每月",
     "unlimited": "不限",
+    "plansHeading": "适合每个{word}的套餐",
+    "plansHeadingAccent": "家",
+    "planCurrent": "当前套餐",
+    "choosePlan": "选择{plan}",
+    "everyPlanLead": "每个套餐都包含：",
+    "everyPlanBody": "休息日、休假和可下载的工作记录。",
+    "addsFeature": "+ {name}",
+    "aboutYourPlan": "关于你的套餐",
+    "plansList": "套餐",
+    "aboutUsage": "关于你的用量",
     "addonExtraHousehold": "额外家庭",
-    "addonExtraKasambahay": "额外家政人员（kasambahay）",
+    "addonExtraKasambahay": "额外成员",
     "feat": {
       "tasks": {
-        "name": "任务和看板",
+        "name": "任务",
         "desc": "日常任务、例行事项和标准流程（SOP）。"
       },
       "quick_utos": {
-        "name": "快速指令",
-        "desc": "发送给员工的简短指令。"
+        "name": "快捷请求",
+        "desc": "发送给成员的简短指令。"
       },
       "schedule": {
         "name": "日程",
@@ -284,16 +299,16 @@
       "time_off": {
         "name": "休假和休息日",
         "desc": "休假申请和休息安排。",
-        "every": "每周休息日和年假依法属于她（RA 10361）。"
+        "every": "成员的每周休息日和年假依法属于其本人（RA 10361）。"
       },
       "after_hours": {
         "name": "加班账本",
         "desc": "额外工作时间及其结算方式。",
-        "every": "这是记录并补还她被欠休息的方式。"
+        "every": "这是记录并补还成员被欠休息的方式。"
       },
       "teams_labels": {
         "name": "团队和标签",
-        "desc": "在大家庭中为员工分组。"
+        "desc": "在大家庭中为成员分组。"
       },
       "remote_admin": {
         "name": "远程管理员",
@@ -301,8 +316,8 @@
       },
       "work_record": {
         "name": "导出工作记录",
-        "desc": "家政人员的记录（PDF）。",
-        "every": "她的记录由她自己保管。"
+        "desc": "成员的记录（PDF）。",
+        "every": "成员的记录由其本人保管。"
       }
     }
   }

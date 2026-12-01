@@ -5,7 +5,7 @@
     "daysAServiceYear": "days a service year",
     "5IsTheLawS": "(5 is the law's minimum)",
     "leave": "Leave",
-    "whatEachHelperHasLeft": "What each helper has left, and recent leave. They ask from their app; you decide on the Pass.",
+    "whatEachHelperHasLeft": "What each member has left, and recent leave. They ask from their app; you decide on Today.",
     "cancel": "Cancel",
     "close": "Close",
     "kind": "Kind",
@@ -76,6 +76,7 @@
     "statusCancelled": "Cancelled",
     "payDays365": "Every calendar day (smallest deduction)",
     "payDays313": "Six days a week",
-    "payDays261": "Five days a week"
+    "payDays261": "Five days a week",
+    "aboutLeave": "About Leave"
   }
 }

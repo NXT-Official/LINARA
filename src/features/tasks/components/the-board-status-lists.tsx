@@ -20,6 +20,7 @@ export function TheBoardStatusLists({
   upcoming,
   helpers,
   nowTs,
+  bare = false,
   onOpenTask,
   onOpenPlan,
 }: {
@@ -30,6 +31,8 @@ export function TheBoardStatusLists({
   /** Opens the planner on a later day (YYYY-MM-DD). */
   onOpenPlan?: (dayIso: string) => void;
   nowTs: number;
+  /** Draw without its own card, border or shadow, for a card that already holds it. */
+  bare?: boolean;
 }) {
   const t = useT();
   const [tab, setTab] = useState<"todo" | "doing" | "done">("todo");
@@ -67,22 +70,22 @@ export function TheBoardStatusLists({
 
   return (
     <section className="space-y-3">
-      <div className="inline-flex w-full rounded-xl border border-border bg-card p-1 shadow-soft">
+      <div className="inline-flex w-full rounded-button border border-neutral-tint bg-card p-1">
         {tabs.map((t) => {
           const active = t.key === tab;
           return (
             <button
               key={t.key}
+              type="button"
               onClick={() => setTab(t.key)}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
-                active
-                  ? "bg-primary text-primary-foreground shadow-soft"
-                  : "text-muted-foreground hover:text-foreground"
+              aria-pressed={active}
+              className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-field px-3 text-small font-semibold transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 sm:text-body ${
+                active ? "bg-header-green text-white" : "text-muted-ink hover:text-foreground"
               }`}
             >
               {t.label}
               <span
-                className={`rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums ${active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-secondary text-pine-deep"}`}
+                className={`rounded-full px-1.5 py-0.5 text-small font-bold tabular-nums ${active ? "bg-white/20 text-white" : "bg-grey-chip text-header-green"}`}
               >
                 {t.count}
               </span>
@@ -91,9 +94,13 @@ export function TheBoardStatusLists({
         })}
       </div>
 
-      <div className="space-y-2.5">
+      <div className={bare ? "divide-y divide-neutral-tint" : "space-y-2.5"}>
         {current.list.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+          <div
+            className={`text-center text-small text-muted-ink ${
+              bare ? "py-6" : "rounded-card border border-dashed border-neutral-tint p-6"
+            }`}
+          >
             {tab === "todo" ? t("tasks.nothingLeftForToday") : t("tasks.nothingHere")}
           </div>
         ) : (
@@ -106,6 +113,7 @@ export function TheBoardStatusLists({
                 late={tab !== "done" && overdueId(t)}
                 isDoing={t.status === "in_progress"}
                 helpers={helpers}
+                bare={bare}
                 onOpen={onOpenTask ? () => onOpenTask(t) : undefined}
               />
             </div>
@@ -117,15 +125,13 @@ export function TheBoardStatusLists({
         {tab === "todo" && later.length > 0 && (
           <>
             <div className="flex items-center gap-2 px-1 pt-2">
-              <span className="text-xs font-semibold text-muted-foreground">
-                {t("tasks.comingUp")}
-              </span>
-              <span className="h-px flex-1 bg-border" />
+              <span className="text-small font-semibold text-muted-ink">{t("tasks.comingUp")}</span>
+              <span className="h-px flex-1 bg-neutral-tint" />
               {onOpenPlan && taskDayIso(later[0]) && (
                 <button
                   type="button"
                   onClick={() => onOpenPlan(taskDayIso(later[0])!)}
-                  className="text-xs font-semibold text-primary hover:underline"
+                  className="inline-flex min-h-11 items-center rounded-field px-1 text-small font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
                 >
                   {t("tasks.seeInThePlanner")}
                 </button>
@@ -139,6 +145,7 @@ export function TheBoardStatusLists({
                 late={false}
                 isDoing={false}
                 helpers={helpers}
+                bare={bare}
                 onOpen={onOpenTask ? () => onOpenTask(t) : undefined}
               />
             ))}

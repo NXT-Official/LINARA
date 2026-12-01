@@ -1,11 +1,15 @@
 import { dateLocale } from "@/lib/i18n/date-locale";
 import { currentT } from "@/lib/i18n/current-t";
 import { Link } from "@tanstack/react-router";
-import { AlertCircle, Loader2, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { AlertStrip } from "@/components/shared/alert-strip";
 import { Field } from "@/components/shared/field";
 import { Modal } from "@/components/shared/modal";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { DELETION_WINDOW_DAYS } from "@/features/legal/legal.constants";
 
 import {
@@ -14,6 +18,7 @@ import {
   requestAccountDeletionFn,
   type AccountDeletionRequest,
 } from "../people.actions";
+import { SectionTitle, SheetHeader } from "./people-ui";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -77,17 +82,23 @@ export function AccountSection({
   };
 
   return (
-    <section className="rounded-3xl bg-card p-5 shadow-soft ring-1 ring-border/20 sm:p-6">
-      <h2 className="font-display text-xl text-foreground">{t("people.yourAccount")}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
+    <Card>
+      <SectionTitle title={t("people.yourAccount")} />
+      <p className="mt-1 text-body text-muted-ink">
         {richText(t("people.howLinaraHandlesYourHousehold"), {
           el1: (
-            <Link to="/privacy" className="font-semibold text-primary underline">
+            <Link
+              to="/privacy"
+              className="rounded-sm font-semibold text-header-green underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+            >
               {t("people.privacyPolicy")}
             </Link>
           ),
           el2: (
-            <Link to="/terms" className="font-semibold text-primary underline">
+            <Link
+              to="/terms"
+              className="rounded-sm font-semibold text-header-green underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+            >
               {t("people.terms")}
             </Link>
           ),
@@ -95,45 +106,56 @@ export function AccountSection({
       </p>
 
       {request ? (
-        <div className="mt-4 rounded-2xl border border-accent/40 bg-terracotta-soft/40 px-4 py-3 text-sm">
+        <AlertStrip className="mt-3">
           <p className="text-foreground">
             {richText(t("people.youAskedForThisAccount"), {
               value: longDate(request.requestedAt),
               deletionWindowDays: DELETION_WINDOW_DAYS,
             })}
           </p>
-          <button
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-2 min-h-11"
             onClick={cancel}
             disabled={cancelling}
-            className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline disabled:opacity-60"
           >
             {richText(t("people.keepMyAccount"), {
-              value: cancelling && <Loader2 className="h-3.5 w-3.5 animate-spin" />,
+              value: cancelling && <Loader2 className="animate-spin motion-reduce:animate-none" />,
             })}
-          </button>
-        </div>
+          </Button>
+        </AlertStrip>
       ) : (
-        <details className="group mt-4">
-          <summary className="cursor-pointer list-none text-sm font-semibold text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <details className="group mt-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-button text-item font-semibold text-muted-ink hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
             {richText(t("people.accountSettings"), {
-              span: <span className="ml-1 inline-block transition group-open:rotate-90">›</span>,
+              span: (
+                <span className="ml-1 inline-block transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-open:rotate-90 motion-reduce:transition-none">
+                  ›
+                </span>
+              ),
             })}
           </summary>
-          <div className="mt-3 rounded-2xl border border-border px-4 py-3">
-            <p className="text-sm text-muted-foreground">
-              {t("people.deletingYourAccountRemovesYour")}
-            </p>
-            <button
+          <div className="mt-1 border-t border-neutral-tint pt-3">
+            <p className="text-body text-muted-ink">{t("people.deletingYourAccountRemovesYour")}</p>
+            <Button
+              type="button"
+              variant="destructive"
+              className="mt-3"
               onClick={() => setAsking(true)}
               disabled={!token}
-              className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-destructive/40 px-3 text-sm font-semibold text-destructive hover:bg-destructive/5 disabled:opacity-60"
             >
               {t("people.deleteMyAccount")}
-            </button>
+            </Button>
           </div>
         </details>
       )}
-      {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
+      {error && (
+        <AlertStrip tone="rose" className="mt-2">
+          {error}
+        </AlertStrip>
+      )}
 
       {asking && token && (
         <DeleteAccountModal
@@ -147,7 +169,7 @@ export function AccountSection({
           }}
         />
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -190,27 +212,17 @@ function DeleteAccountModal({
 
   return (
     <Modal onClose={onClose}>
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="font-display text-xl text-foreground">{t("people.deleteYourAccount")}</h3>
-        <button
-          onClick={onClose}
-          aria-label={t("people.close")}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+      <SheetHeader title={t("people.deleteYourAccount")} onClose={onClose} />
 
-      <div className="mt-3 space-y-3 text-sm text-foreground">
+      <div className="mt-3 space-y-3 text-body text-foreground">
         <p>
           {richText(t("people.weLlDeleteItWithin"), { deletionWindowDays: DELETION_WINDOW_DAYS })}
         </p>
-        <p className="text-muted-foreground">{t("people.theHouseholdSEmploymentRecords")}</p>
+        <p className="text-muted-ink">{t("people.theHouseholdSEmploymentRecords")}</p>
         {activeHelperCount > 0 && (
-          <p className="flex items-start gap-2 rounded-2xl border border-accent/40 bg-terracotta-soft/40 px-3 py-2.5">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-terracotta-ink" />
-            <span>{t("people.stillWorksForHousehold", { count: activeHelperCount })}</span>
-          </p>
+          <AlertStrip>
+            {t("people.stillWorksForHousehold", { count: activeHelperCount })}
+          </AlertStrip>
         )}
         <Field
           label={
@@ -219,47 +231,34 @@ function DeleteAccountModal({
               : t("people.typeThisToConfirm", { phrase })
           }
         >
-          <input
+          <Input
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             autoComplete="off"
             spellCheck={false}
             aria-invalid={typed.length > 0 && !confirmed}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
           />
         </Field>
         <Field label={t("people.anythingWeShouldKnowOptional")}>
-          <input
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            maxLength={300}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-          />
+          <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
         </Field>
-        {error && (
-          <p className="flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/5 px-3 py-2.5 text-destructive">
-            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {error}
-          </p>
-        )}
+        {error && <AlertStrip tone="rose">{error}</AlertStrip>}
       </div>
 
       <div className="mt-5 flex items-center justify-end gap-2">
-        <button
-          onClick={onClose}
-          disabled={submitting}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground disabled:opacity-60"
-        >
+        <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
           {t("people.cancel")}
-        </button>
-        <button
+        </Button>
+        <Button
+          type="button"
+          variant="destructive"
           onClick={submit}
           disabled={submitting || !confirmed}
-          className="flex items-center gap-2 rounded-lg bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground transition hover:bg-destructive/90 disabled:opacity-50"
         >
           {richText(t("people.askToDeleteMyAccount"), {
-            value: submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />,
+            value: submitting && <Loader2 className="animate-spin motion-reduce:animate-none" />,
           })}
-        </button>
+        </Button>
       </div>
     </Modal>
   );

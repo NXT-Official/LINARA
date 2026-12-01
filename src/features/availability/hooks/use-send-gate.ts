@@ -32,7 +32,9 @@ export type SendGate = {
    * resolved status/name of whichever helper this particular send is
    * about, since sendUtos and addTask can now target different helpers. */
   intent: GateIntent | null;
-  sendUtos: (content: string) => void;
+  /** Resolves false when nothing was sent and nothing is waiting on a choice (a remote admin
+   * while she is off shift). True when it went out or is held for the choice. */
+  sendUtos: (content: string) => Promise<boolean>;
   addTask: (task: TaskDraft, opts?: { sendLive?: boolean }) => void;
   cancel: () => void;
   resolve: (choice: "queue" | "override" | "emergency") => void;
@@ -109,7 +111,7 @@ export function useSendGate({
     createdBy: draft.createdBy ?? authorName,
   });
 
-  const sendUtos = async (content: string) => {
+  const sendUtos = async (content: string): Promise<boolean> => {
     const targetStatus = statusOf(utosTargetHelperId);
     // On shift by her schedule: "Available" (her own opt-in) still counts as
     // off for a remote admin, as it does for rest owed.
@@ -117,7 +119,7 @@ export function useSendGate({
       toast.error(
         t("availability.offShiftSuggest", { name: resolveHelperName(utosTargetHelperId) }),
       );
-      return;
+      return false;
     }
     // A remote admin's Quick Utos goes out as urgent.
     const remoteFlags = isRemote ? { emergency: true } : {};
@@ -138,7 +140,7 @@ export function useSendGate({
     };
     if (!AI_ENABLED) {
       sendAsTyped();
-      return;
+      return true;
     }
     try {
       const result = await routeUtosFn({
@@ -191,11 +193,14 @@ export function useSendGate({
         } else {
           onSendUtos(result.contentCleaned, { ...remoteFlags, from: authorName });
         }
+      } else {
+        return false;
       }
     } catch (err) {
       console.error(err);
       sendAsTyped();
     }
+    return true;
   };
 
   const addTask = (draft: TaskDraft, opts: { sendLive?: boolean } = {}) => {

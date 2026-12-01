@@ -49,7 +49,7 @@ const LEGEND = [
 /** What the colours mean, once, above the plan. */
 export function TaskToneLegend() {
   return (
-    <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-muted-foreground">
+    <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-small text-muted-ink">
       {LEGEND.map(({ tone, dot, label }) => (
         <li key={tone} className="inline-flex items-center gap-1.5">
           <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden />

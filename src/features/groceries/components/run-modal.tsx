@@ -5,6 +5,10 @@ import { toast } from "sonner";
 
 import { Field } from "@/components/shared/field";
 import { Modal } from "@/components/shared/modal";
+import { ProgressBar } from "@/components/shared/progress-bar";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { parseAmount } from "@/features/pantry/pantry.utils";
 import { HelperPicker } from "@/features/teams/components/helper-picker";
@@ -33,7 +37,7 @@ import { RunStatusPill } from "./run-status-pill";
 import { useT } from "@/lib/i18n/locale-context";
 
 const FIELD =
-  "w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary";
+  "flex h-11 w-full rounded-field border-[1.5px] border-neutral-tint bg-white px-3 text-item text-foreground focus-visible:border-header-green focus-visible:outline-none";
 const NO_TASK = "";
 
 const fromRun = (run: GroceryRun): RunDraft => ({
@@ -120,7 +124,8 @@ export function RunModal({
   // A closed run (History) only has its cash and change fixed here.
   const canBuy = status === "ready";
 
-  const helperName = (id: string) => activeHelpers.find((h) => h.id === id)?.name ?? "Someone";
+  const helperName = (id: string) =>
+    activeHelpers.find((h) => h.id === id)?.name ?? currentT()("tasks.someone");
   const taskOptions = useMemo(() => {
     const open = board.tasks.filter((t) => t.status !== "done" && t.status !== "cancelled");
     const linked = draft.ticketId ? board.tasks.find((t) => t.id === draft.ticketId) : undefined;
@@ -145,8 +150,10 @@ export function RunModal({
 
   // Left empty, a run is named for its day.
   const defaultTitle = draft.shopOn
-    ? `${WEEKDAYS[new Date(`${draft.shopOn}T12:00:00`).getDay()]} palengke`
-    : "Palengke";
+    ? t("groceries.runTitleDay", {
+        day: WEEKDAYS[new Date(`${draft.shopOn}T12:00:00`).getDay()],
+      })
+    : t("groceries.runTitle");
 
   const validDraft = (): RunDraft | null => {
     if (cashN === "bad") {
@@ -270,7 +277,7 @@ export function RunModal({
     void step(
       "fix",
       () => ctx.setRunStatus(run, run.status, { cashGiven: cashN, changeReturned: changeN }),
-      "Saved.",
+      currentT()("common.saved"),
     ).then((ok) => ok && onClose());
   };
 
@@ -308,22 +315,21 @@ export function RunModal({
   );
   const expected = expectedChange(cashN === "bad" ? null : cashN, spent);
 
-  const btn = (primary = false) =>
-    primary
-      ? "flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90 disabled:opacity-50"
-      : "flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-primary ring-1 ring-primary/30 hover:bg-primary/5 disabled:opacity-50";
+  const btn = (primary = false) => buttonVariants({ variant: primary ? "default" : "outline" });
+  const quiet = (extra?: string) =>
+    cn(buttonVariants({ variant: "ghost" }), "text-muted-ink", extra);
   const spin = (label: string) =>
-    busy === label ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null;
+    busy === label ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : null;
 
   const readOnlyRow = (label: string, value: ReactNode) => (
-    <div className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
+    <div className="flex items-baseline justify-between gap-3 py-1.5 text-item">
+      <span className="text-small font-semibold text-muted-ink">{label}</span>
       <span className="min-w-0 truncate text-right text-foreground">{value}</span>
     </div>
   );
 
   const detailsSection = closed ? (
-    <div className="divide-y divide-border/40">
+    <div className="divide-y divide-neutral-tint">
       {draft.teamId &&
         readOnlyRow(
           t("groceries.rowTeam"),
@@ -337,21 +343,19 @@ export function RunModal({
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="sm:col-span-2">
         <Field label={t("groceries.name")}>
-          <input
+          <Input
             value={draft.title}
             onChange={(e) => set("title", e.target.value)}
             placeholder={defaultTitle}
             maxLength={60}
-            className={FIELD}
           />
         </Field>
       </div>
       <Field label={t("groceries.day")}>
-        <input
+        <Input
           type="date"
           value={draft.shopOn ?? ""}
           onChange={(e) => set("shopOn", e.target.value || null)}
-          className={FIELD}
         />
       </Field>
       {teams.available && teams.teams.length > 0 && (
@@ -371,15 +375,17 @@ export function RunModal({
         </Field>
       )}
       <div className="sm:col-span-2" role="group" aria-label={t("groceries.whoGoes")}>
-        <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">
+        <span className="mb-1.5 block text-small font-semibold text-muted-ink">
           {t("groceries.whoGoes")}
         </span>
         {draft.shopperIds.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-1.5">
             {draft.shopperIds.map((id) => (
-              <button
+              <Button
                 key={id}
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() =>
                   set(
                     "shopperIds",
@@ -387,10 +393,9 @@ export function RunModal({
                   )
                 }
                 aria-label={t("groceries.takeOffRun", { name: helperName(id) })}
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-semibold text-foreground hover:border-primary"
               >
-                {helperName(id)} <X className="h-3 w-3 text-muted-foreground" />
-              </button>
+                {helperName(id)} <X className="text-muted-ink" />
+              </Button>
             ))}
           </div>
         )}
@@ -401,7 +406,7 @@ export function RunModal({
           ariaLabel={currentT()("groceries.addSomeoneRun")}
           before={[{ value: "", label: currentT()("groceries.addSomeoneEllipsis") }]}
         />
-        <span className="mt-1 block text-xs text-muted-foreground">
+        <span className="mt-1 block text-small text-muted-ink">
           {t("groceries.seenInApp", {
             team: draft.teamId ? t("groceries.seenInAppTeam") : "",
           })}
@@ -411,7 +416,7 @@ export function RunModal({
           the petty-cash box below, so it's entered in one place. */}
       {status !== "ready" && (
         <Field label={t("groceries.cashGiven")}>
-          <input
+          <Input
             value={cash}
             onChange={(e) => setCash(e.target.value)}
             inputMode="decimal"
@@ -419,7 +424,6 @@ export function RunModal({
               status === "pending" ? t("groceries.setWhenApproving") : t("groceries.noneYet")
             }
             aria-invalid={cashN === "bad"}
-            className={FIELD}
           />
         </Field>
       )}
@@ -428,8 +432,11 @@ export function RunModal({
         open={moreOpen}
         onToggle={(e) => setMoreOpen(e.currentTarget.open)}
       >
-        <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-lg py-1 text-xs font-semibold text-primary [&::-webkit-details-marker]:hidden">
-          <ChevronRight className="h-3.5 w-3.5 transition group-open:rotate-90" aria-hidden />
+        <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 rounded-field text-small font-semibold text-header-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
+          <ChevronRight
+            className="size-3.5 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"
+            aria-hidden
+          />
           {t("groceries.taskAndNote")}
         </summary>
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
@@ -451,12 +458,11 @@ export function RunModal({
             </select>
           </Field>
           <Field label={t("groceries.note")}>
-            <input
+            <Input
               value={draft.note}
               onChange={(e) => set("note", e.target.value)}
               maxLength={300}
               placeholder={t("groceries.eGBuyTheFish")}
-              className={FIELD}
             />
           </Field>
         </div>
@@ -467,17 +473,13 @@ export function RunModal({
   const linesSection = (
     <div>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-small font-semibold text-muted-ink">
           {run ? t("groceries.onThisRun", { count: items.length }) : t("groceries.whatToBuy")}
         </span>
         {run && !closed && !pickingFromPool && (
-          <button
-            type="button"
-            onClick={() => setPickingFromPool(true)}
-            className="rounded-lg px-2 py-1 text-xs font-semibold text-primary hover:bg-primary/5"
-          >
+          <Button type="button" variant="ghost" size="sm" onClick={() => setPickingFromPool(true)}>
             {t("groceries.addFromNeeded")}
-          </button>
+          </Button>
         )}
       </div>
       {pickingFromPool && !closed && (
@@ -491,7 +493,7 @@ export function RunModal({
                   setPicked(new Set());
                   setPickingFromPool(false);
                 }}
-                className="rounded-lg px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                className={buttonVariants({ variant: "outline" })}
               >
                 {t("groceries.cancel")}
               </button>
@@ -511,7 +513,7 @@ export function RunModal({
         </div>
       )}
       {run && (
-        <div className="divide-y divide-border/70">
+        <div className="divide-y divide-neutral-tint">
           {items.map((g) => (
             <GroceryRow
               key={g.id}
@@ -524,49 +526,46 @@ export function RunModal({
             />
           ))}
           {items.length === 0 && (
-            <p className="py-3 text-xs text-muted-foreground">
-              {t("groceries.nothingOnThisRunYet")}
-            </p>
+            <p className="py-3 text-small text-muted-ink">{t("groceries.nothingOnThisRunYet")}</p>
           )}
         </div>
       )}
       {run && !closed && (
-        <div className="mt-2 flex flex-wrap items-end gap-2 rounded-2xl bg-background/60 p-3">
+        <div className="mt-2 flex flex-wrap items-end gap-2">
           <label className="min-w-0 basis-full sm:basis-auto sm:flex-1">
-            <span className="mb-1 block text-xs font-semibold text-muted-foreground">
+            <span className="mb-1 block text-small font-semibold text-muted-ink">
               {t("groceries.addALine")}
             </span>
-            <input
+            <Input
               value={lineName}
               onChange={(e) => setLineName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addLine()}
               placeholder={t("groceries.eGUlamForSunday")}
-              className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm outline-none focus:border-primary"
             />
           </label>
           <label className="w-16">
-            <span className="mb-1 block text-xs font-semibold text-muted-foreground">
+            <span className="mb-1 block text-small font-semibold text-muted-ink">
               {t("groceries.qty")}
             </span>
-            <input
+            <Input
               value={lineQty}
               onChange={(e) => setLineQty(e.target.value)}
               inputMode="decimal"
-              className="w-full rounded-xl border border-input bg-card px-2 py-2 text-center text-sm tabular-nums outline-none focus:border-primary"
+              className="px-2 text-center tabular-nums"
             />
           </label>
           <label className="w-20">
-            <span className="mb-1 block text-xs font-semibold text-muted-foreground">
+            <span className="mb-1 block text-small font-semibold text-muted-ink">
               {t("groceries.unit")}
             </span>
-            <input
+            <Input
               value={lineUnit}
               onChange={(e) => setLineUnit(e.target.value)}
-              className="w-full rounded-xl border border-input bg-card px-2 py-2 text-center text-sm outline-none focus:border-primary"
+              className="px-2 text-center"
             />
           </label>
           <button type="button" onClick={addLine} className={btn()}>
-            <Plus className="h-3.5 w-3.5" /> {t("groceries.add")}
+            <Plus /> {t("groceries.add")}
           </button>
         </div>
       )}
@@ -578,12 +577,12 @@ export function RunModal({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-display text-xl text-foreground">
+            <h3 className="min-w-0 break-words text-card-title font-semibold text-foreground">
               {run ? run.title : t("groceries.newRun")}
             </h3>
             {run && <RunStatusPill status={status} />}
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-small text-muted-ink">
             {run
               ? [
                   run.createdByName && t("groceries.madeBy", { name: run.createdByName }),
@@ -595,13 +594,16 @@ export function RunModal({
               : t("groceries.chooseWhatsNeeded")}
           </p>
         </div>
-        <button
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="-mr-2 -mt-2 shrink-0 text-muted-ink"
           onClick={onClose}
           aria-label={t("groceries.close")}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
         >
-          <X className="h-4 w-4" />
-        </button>
+          <X />
+        </Button>
       </div>
 
       {/* A closed run reads as a record, details first. Otherwise what to buy is
@@ -613,71 +615,77 @@ export function RunModal({
 
       {/* Money */}
       {run && (status === "ready" || closed) && (
-        <div className="mt-5 rounded-2xl bg-background/60 p-3">
-          <div className="mb-2 text-xs font-semibold text-muted-foreground">
+        <div className="mt-5 border-t border-neutral-tint pt-4">
+          <div className="mb-2 text-small font-semibold text-muted-ink">
             {t("groceries.pettyCash")}
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div>
-              <div className="text-xs text-muted-foreground">{t("groceries.cashGiven2")}</div>
-              <input
+              <div className="text-small text-muted-ink">{t("groceries.cashGiven2")}</div>
+              <Input
                 value={cash}
                 onChange={(e) => setCash(e.target.value)}
                 inputMode="decimal"
                 placeholder={t("groceries.text")}
                 aria-label={t("groceries.cashGiven2")}
                 aria-invalid={cashN === "bad"}
-                className="mt-1 w-full rounded-lg border border-input bg-card px-2 py-1 text-center text-sm tabular-nums outline-none focus:border-primary"
+                className="mt-1 px-2 text-center tabular-nums"
               />
             </div>
             <div>
-              <div className="text-xs text-muted-foreground">{t("groceries.spent")}</div>
-              <div className="font-display text-lg tabular-nums text-foreground">
+              <div className="text-small text-muted-ink">{t("groceries.spent")}</div>
+              <div className="text-date-line font-bold tabular-nums text-foreground">
                 {fmtPeso(spent)}
               </div>
             </div>
             <div>
-              <div className="text-xs text-muted-foreground">{t("groceries.changeBack")}</div>
-              <input
+              <div className="text-small text-muted-ink">{t("groceries.changeBack")}</div>
+              <Input
                 value={change}
                 onChange={(e) => setChange(e.target.value)}
                 inputMode="decimal"
                 placeholder={t("groceries.text")}
                 aria-label={t("groceries.changeReturned")}
-                className="mt-1 w-full rounded-lg border border-input bg-card px-2 py-1 text-center text-sm tabular-nums outline-none focus:border-primary"
+                className="mt-1 px-2 text-center tabular-nums"
               />
             </div>
           </div>
+          {cashN !== "bad" && cashN !== null && cashN > 0 && (
+            <div className="mt-3">
+              <ProgressBar value={spent} max={cashN} label={t("groceries.spent")} tone="apricot" />
+            </div>
+          )}
           {/* The expected change is said in words, with a button to use it: as a
               placeholder it looked already typed in. Only once every cost is in,
               or it would be a wrong number to accept. */}
           {change.trim() === "" && expected !== null && unpriced === 0 && (
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted-ink">
               <span>
                 {t("groceries.expectedBack")}{" "}
                 <span className="font-semibold tabular-nums text-foreground">
                   {fmtPeso(expected)}
                 </span>
               </span>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setChange(String(expected))}
-                className="rounded-lg px-2 py-1 font-semibold text-primary ring-1 ring-primary/30 hover:bg-primary/5"
               >
                 {t("groceries.useAmount", { amount: fmtPeso(expected) })}
-              </button>
+              </Button>
             </p>
           )}
           {/* A bought line with no cost counts as ₱0, so the gap may be that, not
               missing cash. Say which, rather than "not accounted for". */}
           {unpriced > 0 ? (
-            <p className="mt-2 text-xs font-semibold text-terracotta-ink">
+            <p className="mt-2 text-small font-semibold text-apricot-deep">
               {t("groceries.unpricedLines", { count: unpriced })}
             </p>
           ) : (
             recon.gap !== null && (
               <p
-                className={`mt-2 text-xs font-semibold ${recon.gap === 0 ? "text-pine-deep" : "text-status-late-ink"}`}
+                className={`mt-2 text-small font-semibold ${recon.gap === 0 ? "text-header-green" : "text-status-late-ink"}`}
               >
                 {recon.gap === 0
                   ? t("groceries.itBalances")
@@ -688,7 +696,7 @@ export function RunModal({
             )
           )}
           {status === "ready" && unbought > 0 && (
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-small text-muted-ink">
               {t("groceries.unboughtBack", { count: unbought })}
             </p>
           )}
@@ -698,7 +706,7 @@ export function RunModal({
       {/* Receipts */}
       {run && (status === "ready" || closed) && (
         <div className="mt-5">
-          <div className="mb-2 text-xs font-semibold text-muted-foreground">
+          <div className="mb-2 text-small font-semibold text-muted-ink">
             {t("groceries.receipts")}
           </div>
           {closed ? (
@@ -710,13 +718,13 @@ export function RunModal({
       )}
 
       {error && (
-        <p role="alert" className="mt-3 text-xs font-semibold text-destructive">
+        <p role="alert" className="mt-3 text-small font-semibold text-destructive">
           {error}
         </p>
       )}
 
       {/* Moving it along */}
-      <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-border/40 pt-4">
+      <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-neutral-tint pt-4">
         {run && (status === "draft" || status === "pending") && (
           <button
             type="button"
@@ -728,7 +736,7 @@ export function RunModal({
                 currentT()("groceries.deletedBack"),
               ).then((ok) => ok && onClose())
             }
-            className="mr-auto rounded-lg px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-destructive disabled:opacity-50"
+            className={quiet("mr-auto hover:text-destructive")}
           >
             {spin("delete")} {t("groceries.delete")}
           </button>
@@ -744,19 +752,14 @@ export function RunModal({
                 currentT()("groceries.runCancelled"),
               ).then((ok) => ok && onClose())
             }
-            className="mr-auto rounded-lg px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-destructive disabled:opacity-50"
+            className={quiet("mr-auto hover:text-destructive")}
           >
             {spin("cancel")} {t("groceries.cancelRun")}
           </button>
         )}
         {ctx.runsAvailable && (items.length > 0 || picked.size > 0) && (
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={saveAsRepeat}
-            className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-50"
-          >
-            {spin("repeat") ?? <Repeat className="h-3.5 w-3.5" />} {t("groceries.saveAsRepeat")}
+          <button type="button" disabled={busy !== null} onClick={saveAsRepeat} className={quiet()}>
+            {spin("repeat") ?? <Repeat />} {t("groceries.saveAsRepeat")}
           </button>
         )}
 

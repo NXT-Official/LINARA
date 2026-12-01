@@ -78,28 +78,29 @@ describe("Your plan page", () => {
     render(<MyPlanPage />);
     expect(screen.getByRole("heading", { name: "Premium" })).toBeTruthy();
     expect(screen.getByText("₱399 a month")).toBeTruthy();
-    expect(screen.getByText("(placeholder price)")).toBeTruthy();
+    // Premium's own price above, and Pro's in the plans stack (Premium's card leaves it to the one above).
+    expect(screen.getAllByText("(placeholder price)")).toHaveLength(2);
     // Two owned households of 3; two kasambahay (the ended one doesn't count); one co-manager.
     expect(screen.getByText("2 of 3")).toBeTruthy();
     expect(screen.getByText("2, no limit")).toBeTruthy();
     expect(screen.getByText("1 of 3")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show what's included" }));
-    expect(screen.getByText("Tasks and the Board")).toBeTruthy();
+    expect(screen.getByText("Tasks")).toBeTruthy();
     expect(screen.queryByText(/pay & HR|payslip/i)).toBeNull();
   });
 
   it("folds what's included to one line until asked, and folds it back", () => {
     render(<MyPlanPage />);
     expect(screen.getByText(/^\d+ of \d+ features are on your plan\.$/)).toBeTruthy();
-    expect(screen.queryByText("Tasks and the Board")).toBeNull();
+    expect(screen.queryByText("Tasks")).toBeNull();
     const toggle = screen.getByRole("button", { name: "Show what's included" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
-    expect(screen.getByText("Tasks and the Board")).toBeTruthy();
+    expect(screen.getByText("Tasks")).toBeTruthy();
     const hide = screen.getByRole("button", { name: "Hide the list" });
     expect(hide.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(hide);
-    expect(screen.queryByText("Tasks and the Board")).toBeNull();
+    expect(screen.queryByText("Tasks")).toBeNull();
   });
 
   it("inside the Android app: no price and no way to buy", () => {
@@ -117,7 +118,7 @@ describe("Your plan page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Change plan" }));
     fireEvent.click(dialog().getByRole("radio", { name: /Free/ }));
     expect(
-      dialog().getByText(/more than this plan allows \(households, kasambahay, and co-managers\)/),
+      dialog().getByText(/more than this plan allows \(households, members, and co-managers\)/),
     ).toBeTruthy();
     fireEvent.click(dialog().getByRole("button", { name: "Change plan" }));
     expect(screen.getByRole("heading", { name: "Free" })).toBeTruthy();
@@ -138,14 +139,14 @@ describe("Your plan page", () => {
   });
 
   it("prices add-ons as they're added, and stops at 10", () => {
-    // From Free, so Normal is a move up.
+    // From Free, so Pro is a move up.
     act(() => {
       changePlan("free", "monthly", []);
     });
     render(<MyPlanPage />);
     fireEvent.click(screen.getByRole("button", { name: "Change plan" }));
-    fireEvent.click(dialog().getByRole("radio", { name: /Normal/ }));
-    const more = dialog().getByRole("button", { name: "More: Extra kasambahay" });
+    fireEvent.click(dialog().getByRole("radio", { name: /Pro/ }));
+    const more = dialog().getByRole("button", { name: "More: Extra member" });
     fireEvent.click(more);
     expect(dialog().getByText("₱249 a month")).toBeTruthy();
     for (let i = 0; i < 15; i++) fireEvent.click(more);
@@ -188,7 +189,7 @@ describe("locks and limits", () => {
     );
     expect(screen.queryByText("Pantry screen")).toBeNull();
     expect(screen.getByText("Pantry and groceries isn't on your plan")).toBeTruthy();
-    expect(screen.getByText(/included from Normal/)).toBeTruthy();
+    expect(screen.getByText(/included from Pro/)).toBeTruthy();
   });
 
   it("the lock offers the upgrade straight away: the cheapest plan with it, picked", () => {
@@ -200,7 +201,7 @@ describe("locks and limits", () => {
         <p>Pantry screen</p>
       </PlanGate>,
     );
-    const link = screen.getByRole("link", { name: "Upgrade to Normal" });
+    const link = screen.getByRole("link", { name: "Upgrade to Pro" });
     expect(link.getAttribute("href")).toBe("/manager/plan?upgrade=normal");
   });
 
@@ -227,7 +228,7 @@ describe("locks and limits", () => {
     const used = vi.fn();
     render(<MyPlanPage upgradeTo="normal" onUpgradeUsed={used} />);
     const d = within(screen.getByRole("dialog"));
-    expect((d.getByRole("radio", { name: /Normal/ }) as HTMLInputElement).checked).toBe(true);
+    expect((d.getByRole("radio", { name: /Pro/ }) as HTMLInputElement).checked).toBe(true);
     expect(used).toHaveBeenCalled();
   });
 
@@ -248,7 +249,7 @@ describe("locks and limits", () => {
     expect(screen.getByText("Pantry screen")).toBeTruthy();
   });
 
-  it("turns the invite off at the kasambahay limit and says why", () => {
+  it("turns the invite off at the member limit and says why", () => {
     act(() => {
       changePlan("free", "monthly", []);
     });
@@ -256,7 +257,7 @@ describe("locks and limits", () => {
     expect(
       (screen.getByRole("button", { name: "Invite a helper" }) as HTMLButtonElement).disabled,
     ).toBe(true);
-    expect(screen.getByText(/Free allows 1 kasambahay, and you have 2/)).toBeTruthy();
+    expect(screen.getByText(/Free allows 1 member, and you have 2/)).toBeTruthy();
   });
 
   it("blocks adding anything while the payment is overdue past grace", () => {
@@ -297,6 +298,6 @@ describe("choosing what stays active", () => {
     fireEvent.click(boxes[1]);
     fireEvent.click(dialog().getByRole("button", { name: "Save" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByText(/chosen 1 household and 1 kasambahay/)).toBeTruthy();
+    expect(screen.getByText(/chosen 1 household and 1 of your members/)).toBeTruthy();
   });
 });

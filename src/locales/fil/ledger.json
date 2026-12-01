@@ -1,11 +1,11 @@
 {
   "ledger": {
     "theSameNumbersShowOn": "Parehong numero ang makikita sa magkabilang panig. Trabaho lang na ginawa nang lampas sa shift ang nagdaragdag ng pahinga rito.",
-    "utos": "utos",
+    "utos": "request",
     "min": "minuto",
     "workOffShiftStillCounts": "Ang trabaho sa labas ng shift ay binibilang pa rin bilang utang na pahinga, kahit naka-markang Available. Ang rest-day premium rates ay sumusunod sa lokal na batas.",
     "onFileWithThisHousehold": "Naka-record sa sambahayang ito",
-    "yourTermsAsTheEmployer": "Ang iyong mga tuntunin, ayon sa inilagay ng employer",
+    "yourTermsAsTheEmployer": "Ang iyong mga tuntunin, ayon sa inilagay ng manager",
     "pangalan": "Pangalan",
     "roleStation": "Tungkulin / istasyon",
     "employment": "Uri ng trabaho",
@@ -24,7 +24,7 @@
     "defaultLabel": "Karaniwan",
     "bankedRest": "Naipong pahinga",
     "restDayPremium": "Dagdag-bayad sa rest day",
-    "setForHelper": "Naka-set para sa helper na ito · pindutin ulit para alisin",
+    "setForHelper": "Naka-set para sa miyembrong ito · pindutin ulit para alisin",
     "notSetDefaults": "Hindi naka-set · default sa naipong pahinga",
     "noAfterHoursYet": "Wala pang after-hours ngayong buwan.",
     "restWell": "Magpahinga nang mabuti.",
@@ -43,7 +43,7 @@
     "restOwed": "{time} utang na pahinga",
     "hindiNaSaveAngLedger": "Hindi na-save ang ledger entry.",
     "hindiNaSaveAngPagbabago": "Hindi na-save ang pagbabago sa ledger entry.",
-    "hindiNaSaveAngDefault": "Hindi na-save ang default para sa helper na ito.",
+    "hindiNaSaveAngDefault": "Hindi na-save ang default para sa miyembrong ito.",
     "hindiKaNakaSignIn": "Hindi ka naka-sign in, kaya hindi ma-send ang vale request.",
     "hindiNaSendAngVale": "Hindi na-send ang vale request. Subukan ulit.",
     "hindiKaNakaSignIn2": "Hindi ka naka-sign in, kaya hindi ma-update ang vale request.",
@@ -65,6 +65,10 @@
     "reasonRestBreak": "Pahinga sa trabaho",
     "reasonAfterShift": "Pagkatapos ng shift",
     "liveIn": "Live-in",
-    "liveOut": "Live-out"
+    "liveOut": "Live-out",
+    "statusPending": "Naghihintay",
+    "statusApproved": "Aprubado",
+    "statusDeclined": "Tinanggihan",
+    "statusCancelled": "Kinansela"
   }
 }

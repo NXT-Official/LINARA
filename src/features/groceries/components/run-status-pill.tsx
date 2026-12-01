@@ -1,21 +1,18 @@
+import { StatusChip, type ChipStatus } from "@/components/shared/status-chip";
+
 import type { RunStatus } from "../grocery.types";
 import { RUN_STATUS_LABEL } from "../grocery.utils";
 
-const TONE: Record<RunStatus, string> = {
-  draft: "bg-secondary text-muted-foreground",
-  pending: "bg-terracotta-soft text-accent-foreground",
-  ready: "bg-secondary text-pine-deep",
-  done: "bg-status-done-soft text-status-done-ink",
-  cancelled: "bg-secondary text-muted-foreground",
+/** Run state to chip: draft is not started, waiting for approval needs attention, ready is in progress. */
+const CHIP: Record<RunStatus, ChipStatus> = {
+  draft: "todo",
+  pending: "onhold",
+  ready: "onit",
+  done: "done",
+  cancelled: "todo",
 };
 
-/** Where a run is. A status, so a pill (DESIGN.md: pills mean status). */
+/** Where a run is. A status, so a chip (DESIGN.md: chips mean status). */
 export function RunStatusPill({ status }: { status: RunStatus }) {
-  return (
-    <span
-      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[status]}`}
-    >
-      {RUN_STATUS_LABEL[status]}
-    </span>
-  );
+  return <StatusChip status={CHIP[status]}>{RUN_STATUS_LABEL[status]}</StatusChip>;
 }

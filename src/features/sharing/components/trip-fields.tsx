@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
 const select =
-  "w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary";
+  "min-h-11 w-full min-w-0 rounded-field border-[1.5px] border-neutral-tint bg-white px-3 py-2 text-item text-foreground outline-none transition-[border-color] duration-200 focus-visible:border-header-green focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none";
 
 /**
  * "Is it a trip?" and, if so, from where to where: the family's houses or a
@@ -48,17 +48,17 @@ export function TripFields({
     return (
       <>
         <option value="">{t("sharing.choose")}</option>
-        <optgroup label="Houses">
+        <optgroup label={t("sharing.houses")}>
           {sharing.family
             .filter((h) => `h:${h.id}` !== taken)
             .map((h) => (
               <option key={h.id} value={`h:${h.id}`}>
-                {h.id === here ? `${h.name} (this house)` : h.name}
+                {h.id === here ? t("sharing.houseThis", { name: h.name }) : h.name}
               </option>
             ))}
         </optgroup>
         {places.length > 0 && (
-          <optgroup label="Places">
+          <optgroup label={t("sharing.places")}>
             {places.map((p) => (
               <option key={p.id} value={`p:${p.id}`}>
                 {p.name}
@@ -72,27 +72,25 @@ export function TripFields({
 
   return (
     <div className="space-y-2">
-      <label className="flex items-center gap-2 text-sm text-foreground">
+      <label className="flex min-h-11 items-center gap-2 text-item text-foreground">
         {richText(t("sharing.itSATrip"), {
           input: (
             <input
               type="checkbox"
               checked={isTrip}
               onChange={(e) => (e.target.checked ? start() : onChange(undefined, undefined))}
-              className="h-4 w-4 accent-primary"
+              className="h-5 w-5 shrink-0 cursor-pointer accent-header-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
             />
           ),
           value: !isTrip && thisHouse && (
-            <span className="text-xs text-muted-foreground">
-              (otherwise it's at {thisHouse.name})
-            </span>
+            <span className="text-small text-muted-ink">(otherwise it's at {thisHouse.name})</span>
           ),
         })}
       </label>
       {isTrip && (
         <div className="flex items-end gap-2">
           <label className="block min-w-0 flex-1" htmlFor={`${id}-from`}>
-            <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">
+            <span className="mb-1 block text-small font-semibold text-foreground">
               {t("sharing.from")}
             </span>
             <select
@@ -104,9 +102,9 @@ export function TripFields({
               {options(to)}
             </select>
           </label>
-          <ArrowRight className="mb-3 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+          <ArrowRight className="mb-3.5 h-4 w-4 shrink-0 text-muted-ink" aria-hidden />
           <label className="block min-w-0 flex-1" htmlFor={`${id}-to`}>
-            <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">
+            <span className="mb-1 block text-small font-semibold text-foreground">
               {t("sharing.to")}
             </span>
             <select
@@ -121,7 +119,7 @@ export function TripFields({
         </div>
       )}
       {isTrip && sharing.places.length === 0 && (
-        <p className="text-xs text-muted-foreground">{t("sharing.savePlacesLikeSchoolOr")}</p>
+        <p className="text-small text-muted-ink">{t("sharing.savePlacesLikeSchoolOr")}</p>
       )}
     </div>
   );

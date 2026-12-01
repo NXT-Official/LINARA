@@ -50,7 +50,7 @@ test.describe("manager", () => {
     await page.goto("/manager/pass");
     await page.getByRole("button", { name: "New task" }).first().click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: /Add to board|Send/ }).click();
+    await dialog.getByRole("button", { name: /Add to Today|Send/ }).click();
     await expect(
       dialog.getByRole("alert").filter({ hasText: "Give the task a name." }),
     ).toBeVisible();
@@ -73,12 +73,13 @@ test.describe("manager", () => {
     await expect(page).toHaveURL(/\/manager\/pass/);
   });
 
-  // QA LMM-A5: on a phone Log out is a bare icon beside the household switcher.
+  // QA LMM-A5: logging out signs the app out too, so it asks first. It lives in the account sheet.
   test("logging out asks first, and Cancel stays signed in", async ({ page }) => {
     await page.goto("/manager/pass");
-    await page.getByRole("button", { name: "Log out" }).click();
+    await page.getByRole("button", { name: "Account" }).click();
+    await page.getByRole("button", { name: "Sign out" }).click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("heading", { name: "Log out?" })).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Sign out?" })).toBeVisible();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/\/manager\/pass/);
@@ -129,8 +130,9 @@ test.describe("manager", () => {
     const menu = page.getByRole("button", { name: /^Household: / });
     await expect(menu).toBeVisible();
     await menu.click();
-    await expect(page.getByRole("menuitem", { name: /New household/ })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: /Join with a code/ })).toBeVisible();
+    const sheet = page.getByRole("dialog", { name: "Your households" });
+    await expect(sheet.getByRole("button", { name: "Create a new household" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Join with a code" })).toBeVisible();
     await page.keyboard.press("Escape");
   });
 
@@ -142,7 +144,7 @@ test.describe("manager", () => {
     await page.getByRole("button", { name: /Invite a manager/ }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("radio", { name: /Co-manager/ })).toBeChecked();
-    await expect(dialog.getByRole("radio", { name: /Remote admin/ })).toBeVisible();
+    await expect(dialog.getByRole("radio", { name: /Remote manager/ })).toBeVisible();
     // Closing without "Make a code" makes nothing.
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();

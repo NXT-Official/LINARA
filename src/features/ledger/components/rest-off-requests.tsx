@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, Check, Clock, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { Avatar } from "@/components/shared/avatar";
+import { HelpTip } from "@/components/shared/help-tip";
+import { ListRow } from "@/components/shared/list-row";
+import { StatusChip, type ChipStatus } from "@/components/shared/status-chip";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
 import { fmtHM12 } from "@/lib/time";
 import type { Helper } from "@/features/people/people.types";
 
@@ -14,13 +20,21 @@ import {
 import { fmtHoursMinutes } from "../ledger.utils";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+import { lazyMessages } from "@/lib/i18n/lazy-messages";
 
-const STATUS_TONE: Record<RestOffRequestRow["status"], string> = {
-  pending: "bg-accent/10 text-terracotta-ink",
-  approved: "bg-status-done-soft text-status-done-ink",
-  declined: "bg-destructive/10 text-destructive",
-  cancelled: "bg-secondary text-muted-foreground",
+const STATUS_CHIP: Record<RestOffRequestRow["status"], ChipStatus> = {
+  pending: "onit",
+  approved: "done",
+  declined: "onhold",
+  cancelled: "todo",
 };
+
+const STATUS_LABEL: Record<RestOffRequestRow["status"], string> = lazyMessages({
+  pending: "ledger.statusPending",
+  approved: "ledger.statusApproved",
+  declined: "ledger.statusDeclined",
+  cancelled: "ledger.statusCancelled",
+});
 
 /**
  * Manager-facing half of the rest-off flow: the helper asks for time off from
@@ -93,60 +107,62 @@ export function RestOffRequests({
   const pending = requests.filter((r) => r.status === "pending");
   const decided = requests.filter((r) => r.status !== "pending");
 
+  const title = t("ledger.restOffRequests");
+
   return (
-    <div className="rounded-3xl ring-1 ring-border/20 bg-card p-5 shadow-soft">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <span className="text-xs font-bold text-muted-foreground block">
-            {t("ledger.restOffRequests")}
-          </span>
-          <h3 className="font-display text-lg text-foreground">
-            {t("ledger.restOwed", {
-              time: balanceMin === null ? "…" : fmtHoursMinutes(balanceMin),
-            })}
-          </h3>
-          <p className="text-xs text-muted-foreground">{t("ledger.timeOffInLieuAccrued")}</p>
-        </div>
-        <CalendarDays className="h-5 w-5 shrink-0 text-accent" />
+    <Card>
+      <div className="flex items-center gap-1.5">
+        <CardTitle>{title}</CardTitle>
+        <HelpTip
+          title={title}
+          body={t("ledger.timeOffInLieuAccrued")}
+          label={t("dashboard.aboutScreen", { title })}
+        />
+      </div>
+      <div className="mt-1 text-date-line font-bold tabular-nums text-foreground">
+        {t("ledger.restOwed", {
+          time: balanceMin === null ? "…" : fmtHoursMinutes(balanceMin),
+        })}
       </div>
 
       {pending.length === 0 && decided.length === 0 && (
-        <p className="mt-4 border-t border-border/40 pt-3.5 text-xs text-muted-foreground">
+        <p className="mt-2 border-t border-neutral-tint pt-2 text-small text-muted-ink">
           {richText(t("ledger.walangRestOffRequestCan"), { short: helper.short })}
         </p>
       )}
 
       {pending.length > 0 && (
-        <div className="mt-4 space-y-2 border-t border-border/40 pt-3.5">
+        <div className="mt-2 divide-y divide-neutral-tint border-t border-neutral-tint">
           {pending.map((r) => (
-            <div key={r.id} className="rounded-xl border border-border/50 px-3 py-2.5">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-foreground">
+            <div key={r.id}>
+              <ListRow
+                leading={<Avatar initials={helper.initials} colorKey={helper.id} />}
+                title={
+                  <span className="tabular-nums">
                     {r.rest_date} · {fmtHM12(r.start_time)}–{fmtHM12(r.end_time)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    <Clock className="mr-0.5 inline h-3 w-3" />
+                  </span>
+                }
+                meta={
+                  <span className="tabular-nums">
                     {fmtHoursMinutes(r.minutes)}
                     {r.note ? ` · ${r.note}` : ""}
-                  </p>
-                </div>
-                <div className="flex shrink-0 gap-1.5">
-                  <button
-                    onClick={() => decide(r.id, "approved")}
-                    disabled={deciding !== null}
-                    className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-pine-deep disabled:opacity-60"
-                  >
-                    <Check className="h-3 w-3" /> {t("ledger.approve")}
-                  </button>
-                  <button
-                    onClick={() => decide(r.id, "declined")}
-                    disabled={deciding !== null}
-                    className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-secondary disabled:opacity-60"
-                  >
-                    <X className="h-3 w-3" /> {t("ledger.decline")}
-                  </button>
-                </div>
+                  </span>
+                }
+                trailing={
+                  <StatusChip status={STATUS_CHIP[r.status]}>{STATUS_LABEL[r.status]}</StatusChip>
+                }
+              />
+              <div className="flex flex-wrap gap-2 pb-2 pl-10">
+                <Button onClick={() => decide(r.id, "approved")} disabled={deciding !== null}>
+                  <Check aria-hidden /> {t("ledger.approve")}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => decide(r.id, "declined")}
+                  disabled={deciding !== null}
+                >
+                  <X aria-hidden /> {t("ledger.decline")}
+                </Button>
               </div>
             </div>
           ))}
@@ -154,25 +170,25 @@ export function RestOffRequests({
       )}
 
       {decided.length > 0 && (
-        <div className="mt-3 space-y-1.5 border-t border-border/40 pt-3">
+        <div className="mt-2 divide-y divide-neutral-tint border-t border-neutral-tint">
           {decided.map((r) => (
-            <div
+            <ListRow
               key={r.id}
-              className="flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-xs"
-            >
-              <span className="text-muted-foreground">
-                {r.rest_date} · {fmtHoursMinutes(r.minutes)}
-                {r.decline_reason ? ` · ${r.decline_reason}` : ""}
-              </span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_TONE[r.status]}`}
-              >
-                {r.status}
-              </span>
-            </div>
+              leading={<Avatar initials={helper.initials} colorKey={helper.id} />}
+              title={<span className="tabular-nums">{r.rest_date}</span>}
+              meta={
+                <span className="tabular-nums">
+                  {fmtHoursMinutes(r.minutes)}
+                  {r.decline_reason ? ` · ${r.decline_reason}` : ""}
+                </span>
+              }
+              trailing={
+                <StatusChip status={STATUS_CHIP[r.status]}>{STATUS_LABEL[r.status]}</StatusChip>
+              }
+            />
           ))}
         </div>
       )}
-    </div>
+    </Card>
   );
 }

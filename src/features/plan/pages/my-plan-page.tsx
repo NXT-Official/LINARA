@@ -3,7 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Modal } from "@/components/shared/modal";
+import { HelpTip } from "@/components/shared/help-tip";
+import { StatusChip } from "@/components/shared/status-chip";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { inMobileApp } from "@/lib/mobile-app";
+import { cn } from "@/lib/utils";
 
 import { usePlanUsage } from "../hooks/use-plan-usage";
 import {
@@ -30,6 +35,7 @@ import {
 } from "../plan.logic";
 import { ADDONS, CATALOG, FEATURES } from "../plan.sample";
 import { AddonsSection } from "../components/addons-section";
+import { PlanCards } from "../components/plan-cards";
 import { PaymentDone, PlanPaymentStep } from "../components/payment-step";
 import {
   cancelPlan,
@@ -69,11 +75,10 @@ function useFmtDate(): (iso: string) => string {
   }, [locale]);
 }
 
-const card = "rounded-3xl bg-card p-5 shadow-soft sm:p-7";
-const primaryBtn =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-soft transition-colors duration-150 ease-out hover:bg-pine-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:translate-y-0";
-const secondaryBtn =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-card px-4 text-sm font-semibold text-primary transition-colors duration-150 ease-out hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:translate-y-0";
+const card = "rounded-card bg-card p-3 shadow-soft";
+const ghostBtn = cn(buttonVariants({ variant: "ghost" }), "whitespace-normal text-center");
+const primaryBtn = cn(buttonVariants({ variant: "default" }), "whitespace-normal text-center");
+const secondaryBtn = cn(buttonVariants({ variant: "outline" }), "whitespace-normal text-center");
 
 function statusLine(
   sub: MySubscription,
@@ -128,23 +133,23 @@ function UsageRow({
   return (
     <li className="py-3.5 first:pt-0 last:pb-0">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-sm font-semibold text-foreground">{limitTitle(k, t)}</span>
+        <span className="text-item text-foreground">{limitTitle(k, t)}</span>
         <span
-          className={`text-sm tabular-nums ${over ? "font-semibold text-status-late-ink" : "text-foreground"}`}
+          className={`text-body tabular-nums ${over ? "font-semibold text-rose-ink" : "text-foreground"}`}
         >
           {limit === null ? t("plan.usageNoLimit", { used }) : t("plan.usageOf", { used, limit })}
         </span>
       </div>
       {limit !== null && limit > 0 ? (
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-tint" aria-hidden>
           <div
-            className={`h-full origin-left rounded-full transition-transform duration-300 ease-out motion-reduce:transition-none ${over ? "bg-status-late" : "bg-primary"}`}
+            className={`h-full origin-left rounded-full transition-transform duration-300 ease-out motion-reduce:transition-none ${over ? "bg-rose-ink" : "bg-primary"}`}
             style={{ transform: `scaleX(${pct / 100})` }}
           />
         </div>
       ) : null}
       {over ? (
-        <p className="mt-1.5 text-xs text-status-late-ink">
+        <p className="mt-1.5 text-small text-rose-ink">
           {t("plan.overBy", { count: used - limit })}{" "}
           {canAddOn ? t("plan.addMoreOrBigger") : t("plan.chooseBigger")}
         </p>
@@ -170,11 +175,11 @@ function Stepper({
         aria-label={t("plan.fewer", { label })}
         disabled={value <= 0}
         onClick={() => onChange(value - 1)}
-        className="grid size-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-40"
+        className="grid size-11 place-items-center rounded-full text-muted-ink transition-colors hover:bg-grey-chip disabled:opacity-40"
       >
         <Minus className="size-4" />
       </button>
-      <span className="w-6 text-center text-sm font-semibold tabular-nums" aria-live="polite">
+      <span className="w-6 text-center text-item tabular-nums" aria-live="polite">
         {value}
       </span>
       <button
@@ -182,7 +187,7 @@ function Stepper({
         aria-label={t("plan.more", { label })}
         disabled={value >= MAX_ADDON_QUANTITY}
         onClick={() => onChange(value + 1)}
-        className="grid size-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-40"
+        className="grid size-11 place-items-center rounded-full text-muted-ink transition-colors hover:bg-grey-chip disabled:opacity-40"
       >
         <Plus className="size-4" />
       </button>
@@ -298,7 +303,7 @@ function ChangePlanModal({
   if (step === "pay") {
     return (
       <Modal onClose={close}>
-        <h3 className="font-display text-xl text-foreground">
+        <h3 className="text-card-title font-semibold text-foreground">
           {t("plan.payForPlan", { plan: plan.name })}
         </h3>
         <div className="mt-4">
@@ -318,16 +323,16 @@ function ChangePlanModal({
   return (
     <Modal onClose={onClose}>
       <div className="flex items-start justify-between gap-3">
-        <h3 className="font-display text-xl text-foreground">{t("plan.changePlan")}</h3>
+        <h3 className="text-card-title font-semibold text-foreground">{t("plan.changePlan")}</h3>
         <button
           onClick={onClose}
           aria-label={t("plan.close")}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
+          className="rounded-full p-1.5 text-muted-ink hover:bg-grey-chip"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-1 text-body text-muted-ink">
         {running && sub.periodEnd
           ? t("plan.moveUpAnyTime", { date: dayText(sub.periodEnd, t) })
           : owesOrTrial
@@ -337,15 +342,15 @@ function ChangePlanModal({
       </p>
 
       <fieldset className="mt-4">
-        <legend className="text-xs font-semibold text-muted-foreground">{t("plan.plan")}</legend>
-        <div className="mt-1.5 divide-y divide-border rounded-2xl border border-border">
+        <legend className="text-small font-semibold text-muted-ink">{t("plan.plan")}</legend>
+        <div className="mt-1.5 divide-y divide-border rounded-card border border-border">
           {CATALOG.map((p) => {
             const chosen = p.id === planId;
             const lower = lowerThanNow(p.id);
             return (
               <label
                 key={p.id}
-                className={`flex min-h-14 items-start gap-3 px-4 py-3 transition-colors first:rounded-t-2xl last:rounded-b-2xl ${lower ? "cursor-not-allowed opacity-60" : chosen ? "cursor-pointer bg-secondary/70" : "cursor-pointer hover:bg-secondary/40"}`}
+                className={`flex min-h-14 items-start gap-3 px-4 py-3 transition-colors first:rounded-t-card last:rounded-b-card ${lower ? "cursor-not-allowed opacity-60" : chosen ? "cursor-pointer bg-grey-chip" : "cursor-pointer hover:bg-grey-chip"}`}
               >
                 <input
                   type="radio"
@@ -361,18 +366,18 @@ function ChangePlanModal({
                 />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className="text-sm font-semibold text-foreground">{p.name}</span>
-                    <span className="text-sm text-foreground tabular-nums">
+                    <span className="text-item text-foreground">{p.name}</span>
+                    <span className="text-body text-foreground tabular-nums">
                       {priceText(p.prices.monthly ?? 0, "monthly", t)}
                     </span>
                   </span>
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="block text-small text-muted-ink">
                     {limitText("households", p.limits.households, t)},{" "}
                     {limitText("kasambahay", p.limits.kasambahay, t)},{" "}
                     {limitText("co_managers", p.limits.co_managers, t)}
                   </span>
                   {lower ? (
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="block text-small text-muted-ink">
                       {t("plan.lowerThanYourPlanCancel")}
                     </span>
                   ) : null}
@@ -385,11 +390,9 @@ function ChangePlanModal({
 
       {cycles.length > 1 ? (
         <fieldset className="mt-4">
-          <legend className="text-xs font-semibold text-muted-foreground">
-            {t("plan.billed")}
-          </legend>
+          <legend className="text-small font-semibold text-muted-ink">{t("plan.billed")}</legend>
           <div
-            className="mt-1.5 inline-flex rounded-xl border border-border bg-card p-1"
+            className="mt-1.5 inline-flex rounded-button border border-border bg-card p-1"
             role="group"
           >
             {cycles.map((c) => (
@@ -400,7 +403,7 @@ function ChangePlanModal({
                 // Yearly to monthly is a move down: it waits for the year to end.
                 disabled={running && sub.cycle === "annual" && c === "monthly"}
                 onClick={() => setCycle(c)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${cycle === c ? "bg-primary text-primary-foreground shadow-soft" : "text-muted-foreground hover:text-foreground"}`}
+                className={`rounded-button px-3 py-1.5 text-item transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${cycle === c ? "bg-primary text-primary-foreground shadow-soft" : "text-muted-ink hover:text-foreground"}`}
               >
                 {cycleName(c, t)}, {formatCentavos(plan.prices[c] ?? 0)}
               </button>
@@ -411,15 +414,13 @@ function ChangePlanModal({
 
       {paid ? (
         <fieldset className="mt-4">
-          <legend className="text-xs font-semibold text-muted-foreground">
-            {t("plan.addOns")}
-          </legend>
+          <legend className="text-small font-semibold text-muted-ink">{t("plan.addOns")}</legend>
           <ul className="mt-1 divide-y divide-border">
             {ADDONS.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 py-1.5">
-                <span className="min-w-0 text-sm text-foreground">
+                <span className="min-w-0 text-body text-foreground">
                   {a.name}
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="block text-small text-muted-ink">
                     {t("plan.aMonthEach", { price: formatCentavos(a.monthlyPrice) })}
                   </span>
                 </span>
@@ -435,13 +436,13 @@ function ChangePlanModal({
       ) : null}
 
       {dropped.length && !current ? (
-        <p className="mt-4 rounded-xl bg-terracotta-soft px-3 py-2 text-sm text-hearth-ink">
+        <p className="mt-4 rounded-button bg-apricot-tint px-3 py-2 text-body text-apricot-deep">
           {t("plan.dropsPaid", { items: listText(dropped) })}
         </p>
       ) : null}
 
       {after.length ? (
-        <p className="mt-4 rounded-xl bg-terracotta-soft px-3 py-2 text-sm text-hearth-ink">
+        <p className="mt-4 rounded-button bg-apricot-tint px-3 py-2 text-body text-apricot-deep">
           {t("plan.overAfterChange", {
             items: listText(after.map((k) => limitName(k, t))),
           })}
@@ -451,7 +452,7 @@ function ChangePlanModal({
       {error ? (
         <p
           role="alert"
-          className="mt-4 rounded-xl bg-status-late-soft px-3 py-2 text-sm text-status-late-ink"
+          className="mt-4 rounded-button bg-rose-chip px-3 py-2 text-body text-rose-ink"
         >
           {error}
         </p>
@@ -459,7 +460,7 @@ function ChangePlanModal({
 
       <div className="mt-5 flex flex-col gap-3">
         <p
-          className={`text-sm font-semibold ${move.ok ? "text-foreground" : "text-muted-foreground"}`}
+          className={`text-item ${move.ok ? "text-foreground" : "text-muted-ink"}`}
           aria-live="polite"
         >
           {q.ok ? summary : q.message}
@@ -543,10 +544,10 @@ function CancelPlanModal({ sub, onClose }: { sub: MySubscription; onClose: () =>
   };
   return (
     <Modal onClose={close}>
-      <h3 className="font-display text-xl text-foreground">
+      <h3 className="text-card-title font-semibold text-foreground">
         {t("plan.cancelPlanTitle", { plan: name })}
       </h3>
-      <p className="mt-2 text-sm text-muted-foreground">
+      <p className="mt-2 text-body text-muted-ink">
         {t("plan.keepUntil", {
           plan: name,
           date: sub.periodEnd ? dayText(sub.periodEnd, t) : t("plan.itEnds"),
@@ -555,7 +556,7 @@ function CancelPlanModal({ sub, onClose }: { sub: MySubscription; onClose: () =>
       {error ? (
         <p
           role="alert"
-          className="mt-3 rounded-xl bg-status-late-soft px-3 py-2 text-sm text-status-late-ink"
+          className="mt-3 rounded-button bg-rose-chip px-3 py-2 text-body text-rose-ink"
         >
           {error}
         </p>
@@ -608,8 +609,8 @@ function PayNowModal({ sub, onClose }: { sub: MySubscription; onClose: () => voi
         <PaymentDone payment={paid} onDone={onClose} />
       ) : (
         <>
-          <h3 className="font-display text-xl text-foreground">{t("plan.payNow")}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{t("plan.paysWhatSOwedAnd")}</p>
+          <h3 className="text-card-title font-semibold text-foreground">{t("plan.payNow")}</h3>
+          <p className="mt-1 text-body text-muted-ink">{t("plan.paysWhatSOwedAnd")}</p>
           <div className="mt-4">
             <PlanPaymentStep
               planId={sub.planId}
@@ -626,12 +627,12 @@ function PayNowModal({ sub, onClose }: { sub: MySubscription; onClose: () => voi
 }
 
 const PAYMENT_STATUS: Record<PlanPayment["status"], { label: MessageKey; tone: string }> = {
-  paid: { label: "plan.statusPaid", tone: "bg-status-done-soft text-status-done-ink" },
-  failed: { label: "plan.statusDeclined", tone: "bg-status-late-soft text-status-late-ink" },
-  pending: { label: "plan.statusWaiting", tone: "bg-terracotta-soft text-hearth-ink" },
-  expired: { label: "plan.statusNotPaid", tone: "bg-secondary text-pine-deep" },
-  review: { label: "plan.statusChecking", tone: "bg-terracotta-soft text-hearth-ink" },
-  cancelled: { label: "plan.statusReplaced", tone: "bg-secondary text-pine-deep" },
+  paid: { label: "plan.statusPaid", tone: "bg-sage-tint text-header-green" },
+  failed: { label: "plan.statusDeclined", tone: "bg-rose-chip text-rose-ink" },
+  pending: { label: "plan.statusWaiting", tone: "bg-apricot-tint text-apricot-deep" },
+  expired: { label: "plan.statusNotPaid", tone: "bg-grey-chip text-header-green" },
+  review: { label: "plan.statusChecking", tone: "bg-apricot-tint text-apricot-deep" },
+  cancelled: { label: "plan.statusReplaced", tone: "bg-grey-chip text-header-green" },
 };
 
 /** "GCash", or Xendit's channel ("CREDIT_CARD" reads "Credit card"). */
@@ -649,11 +650,11 @@ function PaymentRow({ p }: { p: PlanPayment }) {
   const fmtDate = useFmtDate();
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
-      <span className="min-w-0 text-sm">
+      <span className="min-w-0 text-body">
         <span className="font-semibold text-foreground tabular-nums">
           {formatCentavos(p.amount)}
         </span>{" "}
-        <span className="text-muted-foreground">
+        <span className="text-muted-ink">
           {[
             p.kind === "addons" ? t("plan.addOns") : (planById(p.planId)?.name ?? p.planId),
             methodName(p.method, t),
@@ -663,11 +664,11 @@ function PaymentRow({ p }: { p: PlanPayment }) {
             .join(", ")}
         </span>
         {p.failureReason ? (
-          <span className="block text-xs text-status-late-ink">{p.failureReason}</span>
+          <span className="block text-small text-rose-ink">{p.failureReason}</span>
         ) : null}
         {/* For support and receipts, on its own quiet line. */}
         {p.reference ? (
-          <span className="block text-xs text-muted-foreground tabular-nums">
+          <span className="block text-small text-muted-ink tabular-nums">
             {t("plan.ref", { reference: p.reference })}
           </span>
         ) : null}
@@ -676,13 +677,13 @@ function PaymentRow({ p }: { p: PlanPayment }) {
         {"invoiceUrl" in p && p.invoiceUrl ? (
           <a
             href={p.invoiceUrl}
-            className="inline-flex min-h-11 items-center text-xs font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-11 items-center text-small font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green"
           >
             {t("plan.finishPaying")}
           </a>
         ) : null}
         <span
-          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${PAYMENT_STATUS[p.status].tone}`}
+          className={`rounded-full px-2.5 py-0.5 text-small font-semibold ${PAYMENT_STATUS[p.status].tone}`}
         >
           {t(PAYMENT_STATUS[p.status].label)}
         </span>
@@ -702,11 +703,11 @@ function PaymentHistory({ payments, live }: { payments: PlanPayment[]; live: boo
   const replaced = payments.filter((p) => p.status === "cancelled");
   return (
     <section className={card} aria-labelledby="payments-heading">
-      <h2 id="payments-heading" className="mb-3 font-display text-xl text-foreground">
+      <h2 id="payments-heading" className="mb-3 text-card-title font-semibold text-foreground">
         {t("plan.payments")}
       </h2>
       {payments.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body text-muted-ink">
           {live ? t("plan.noPaymentsYet") : t("plan.noPaymentsPreview")}
         </p>
       ) : (
@@ -724,7 +725,7 @@ function PaymentHistory({ payments, live }: { payments: PlanPayment[]; live: boo
                 type="button"
                 aria-expanded={showReplaced}
                 onClick={() => setShowReplaced((v) => !v)}
-                className="mt-2 inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-semibold text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                className="mt-2 inline-flex min-h-11 items-center rounded-button px-1 text-item text-muted-ink transition-colors duration-150 ease-out hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green motion-reduce:transition-none"
               >
                 {showReplaced
                   ? t("plan.hideReplaced")
@@ -745,11 +746,11 @@ function PaymentHistory({ payments, live }: { payments: PlanPayment[]; live: boo
   );
 }
 
-const PREVIEW: { value: SubStatus; label: string }[] = [
-  { value: "active", label: "Paid" },
-  { value: "trialing", label: "On trial" },
-  { value: "past_due", label: "Payment failed" },
-  { value: "restricted", label: "Grace over" },
+const PREVIEW: { value: SubStatus; label: MessageKey }[] = [
+  { value: "active", label: "plan.previewPaid" },
+  { value: "trialing", label: "plan.previewTrial" },
+  { value: "past_due", label: "plan.previewFailed" },
+  { value: "restricted", label: "plan.previewGraceOver" },
 ];
 
 /**
@@ -829,14 +830,14 @@ function ReturnNotice({
               : t("plan.returnWaiting");
   const tone =
     status === "paid"
-      ? "bg-status-done-soft text-status-done-ink"
+      ? "bg-sage-tint text-header-green"
       : status === "failed" || status === "expired"
-        ? "bg-status-late-soft text-status-late-ink"
-        : "bg-secondary text-pine-deep";
+        ? "bg-rose-chip text-rose-ink"
+        : "bg-grey-chip text-header-green";
   return (
     <p
       role="status"
-      className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm ${tone}`}
+      className={`flex items-center justify-between gap-3 rounded-card px-4 py-3 text-body ${tone}`}
     >
       <span className="flex items-center gap-2">
         {waiting && !gaveUp ? (
@@ -849,7 +850,7 @@ function ReturnNotice({
           type="button"
           onClick={onDismiss}
           aria-label={t("plan.dismiss")}
-          className="rounded-lg p-1 transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-button p-1 transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green"
         >
           <X className="size-4" aria-hidden />
         </button>
@@ -926,83 +927,88 @@ export function MyPlanPage({
   const amount = quote(sub.planId, sub.cycle, sub.addons);
   const addonLines = sub.addons.filter((a) => a.quantity > 0);
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-2xl text-foreground">{t("plan.yourPlan")}</h1>
-          <p className="mt-1 max-w-prose text-sm text-muted-foreground">
-            {!live
-              ? t("plan.previewNotLive")
-              : testMode && paymentsOpen
-                ? t("plan.testModeNote")
-                : owner
-                  ? t("plan.coversEveryHousehold")
-                  : t("plan.belongsToPrimary")}
-          </p>
-        </div>
-        {!live || (testMode && paymentsOpen) ? (
-          <span className="inline-flex rounded-full bg-terracotta-soft px-2.5 py-1 text-xs font-semibold text-hearth-ink">
-            {live ? t("plan.testMode") : t("plan.preview")}
-          </span>
-        ) : null}
-      </div>
+  const intro = !live
+    ? t("plan.previewNotLive")
+    : testMode && paymentsOpen
+      ? t("plan.testModeNote")
+      : owner
+        ? t("plan.coversEveryHousehold")
+        : t("plan.belongsToPrimary");
+  // Notes about money or who pays stay in view; the plain description folds into the "?".
+  const introVisible = !live || (testMode && paymentsOpen) || !owner;
 
+  return (
+    <>
       {paymentId ? (
         <ReturnNotice paymentId={paymentId} result={paymentResult} onDismiss={onPaymentSeen} />
       ) : null}
 
-      <section className={card} aria-labelledby="plan-heading">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <Card role="region" aria-labelledby="plan-heading">
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h2 id="plan-heading" className="font-display text-xl text-foreground">
-              {plan?.name ?? t("plan.unknownPlan")}
-            </h2>
-            <p className="text-sm text-muted-foreground">{plan?.description}</p>
-            {canBuy && amount.ok ? (
-              <p className="mt-2 text-sm font-semibold text-foreground tabular-nums">
-                {priceText(amount.amount, sub.cycle, t)}
-                {plan?.pricePlaceholder ? (
-                  <span className="ml-1.5 font-normal text-muted-foreground">
-                    {t("plan.placeholderPrice")}
-                  </span>
-                ) : null}
-              </p>
-            ) : null}
+            <p className="text-small text-muted-ink">{t("plan.yourPlan")}</p>
+            <div className="flex items-center gap-2">
+              <h2
+                id="plan-heading"
+                className="min-w-0 break-words text-card-title font-semibold text-foreground"
+              >
+                {plan?.name ?? t("plan.unknownPlan")}
+              </h2>
+              {introVisible ? null : (
+                <HelpTip title={t("plan.yourPlan")} body={intro} label={t("plan.aboutYourPlan")} />
+              )}
+            </div>
           </div>
-          {canBuy && owner ? (
-            <div className="flex flex-wrap gap-2">
-              {owes && amount.ok && amount.amount > 0 ? (
-                <button
-                  type="button"
-                  disabled={confirming}
-                  onClick={() => setPayingNow(true)}
-                  className={primaryBtn}
-                >
-                  {t("plan.payAmountNow", { amount: formatCentavos(amount.amount) })}
-                </button>
-              ) : null}
+          {!live || (testMode && paymentsOpen) ? (
+            <StatusChip status="onit">{live ? t("plan.testMode") : t("plan.preview")}</StatusChip>
+          ) : null}
+        </div>
+        {plan?.description ? (
+          <p className="mt-1 text-body break-words text-muted-ink">{plan.description}</p>
+        ) : null}
+        {introVisible ? <p className="mt-1 text-body text-muted-ink">{intro}</p> : null}
+        {canBuy && amount.ok ? (
+          <p className="mt-2 text-item text-foreground tabular-nums">
+            {priceText(amount.amount, sub.cycle, t)}
+            {plan?.pricePlaceholder ? (
+              <span className="ml-1.5 font-normal text-muted-ink">
+                {t("plan.placeholderPrice")}
+              </span>
+            ) : null}
+          </p>
+        ) : null}
+        {canBuy && owner ? (
+          <div className="mt-3 flex flex-col gap-2">
+            {owes && amount.ok && amount.amount > 0 ? (
               <button
                 type="button"
                 disabled={confirming}
-                onClick={() => setChanging({})}
-                className={owes ? secondaryBtn : primaryBtn}
+                onClick={() => setPayingNow(true)}
+                className={primaryBtn}
               >
-                {t("plan.changePlan")}
+                {t("plan.payAmountNow", { amount: formatCentavos(amount.amount) })}
               </button>
-            </div>
-          ) : null}
-        </div>
+            ) : null}
+            <button
+              type="button"
+              disabled={confirming}
+              onClick={() => setChanging({})}
+              className={owes ? secondaryBtn : primaryBtn}
+            >
+              {t("plan.changePlan")}
+            </button>
+          </div>
+        ) : null}
         <div
-          className={`mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl px-3 py-2 text-sm ${
+          className={`mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-button px-3 py-2 text-body ${
             status.tone === "late"
-              ? "bg-status-late-soft text-status-late-ink"
+              ? "bg-rose-chip text-rose-ink"
               : status.tone === "warn"
-                ? "bg-terracotta-soft text-hearth-ink"
-                : "bg-secondary text-pine-deep"
+                ? "bg-apricot-tint text-apricot-deep"
+                : "bg-grey-chip text-foreground"
           }`}
         >
-          <p>{status.text}</p>
+          <p className="min-w-0 break-words">{status.text}</p>
           {!inApp && owner && running ? (
             sub.cancelAtPeriodEnd ? (
               <button
@@ -1026,7 +1032,7 @@ export function MyPlanPage({
                     },
                   );
                 }}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-primary transition-colors duration-150 ease-out hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:translate-y-0"
+                className={ghostBtn}
               >
                 {keeping ? (
                   <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
@@ -1038,7 +1044,7 @@ export function MyPlanPage({
                 type="button"
                 disabled={confirming}
                 onClick={() => setCancelling(true)}
-                className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-sm font-medium text-muted-foreground transition-colors duration-150 ease-out hover:bg-black/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0"
+                className={ghostBtn}
               >
                 {t("plan.cancelPlan")}
               </button>
@@ -1046,60 +1052,68 @@ export function MyPlanPage({
           ) : null}
         </div>
         {confirming ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            {t("plan.waitingForXenditToConfirm")}
-          </p>
+          <p className="mt-2 text-body text-muted-ink">{t("plan.waitingForXenditToConfirm")}</p>
         ) : null}
         {keepError ? (
-          <p role="alert" className="mt-2 text-sm text-status-late-ink">
+          <p role="alert" className="mt-2 text-body text-rose-ink">
             {keepError}
           </p>
         ) : null}
         {inApp || !paymentsOpen ? (
-          <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
+          <p className="mt-3 flex items-start gap-2 text-body text-muted-ink">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
             {inApp ? t("plan.planChangesArenTAvailable") : t("plan.paymentsNotOpen")}
           </p>
         ) : null}
-      </section>
+      </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        <section className={card} aria-labelledby="usage-heading">
-          <h2 id="usage-heading" className="font-display text-xl text-foreground">
+      <PlanCards
+        sub={sub}
+        canBuy={canBuy}
+        owner={owner}
+        confirming={confirming}
+        onChoose={(planId) => setChanging({ planId })}
+      />
+
+      <section className={card} aria-labelledby="usage-heading">
+        <div className="flex items-center gap-2">
+          <h2 id="usage-heading" className="text-card-title font-semibold text-foreground">
             {t("plan.whatYouReUsing")}
           </h2>
-          <p className="mb-4 text-xs text-muted-foreground">
-            {live && owner ? t("plan.acrossHouseholds") : t("plan.countsThisHousehold")}
-          </p>
-          <ul className="divide-y divide-border">
-            {(Object.keys(limits) as LimitKey[]).map((k) => (
-              <UsageRow
-                key={k}
-                k={k}
-                used={usage[k]}
-                limit={limits[k]}
-                canAddOn={!addonsBlocked(sub) && !!addonFor(k)}
-              />
-            ))}
-          </ul>
-          {addonLines.length ? (
-            <p className="mt-4 text-sm text-foreground">
-              {t("plan.addOnsLine", {
-                items: listText(
-                  addonLines.map((l) =>
-                    t("plan.addonQty", {
-                      name: ADDONS.find((a) => a.id === l.addonId)?.name ?? l.addonId,
-                      count: l.quantity,
-                    }),
-                  ),
+          <HelpTip
+            title={t("plan.whatYouReUsing")}
+            body={live && owner ? t("plan.acrossHouseholds") : t("plan.countsThisHousehold")}
+            label={t("plan.aboutUsage")}
+          />
+        </div>
+        <ul className="mt-2 divide-y divide-border">
+          {(Object.keys(limits) as LimitKey[]).map((k) => (
+            <UsageRow
+              key={k}
+              k={k}
+              used={usage[k]}
+              limit={limits[k]}
+              canAddOn={!addonsBlocked(sub) && !!addonFor(k)}
+            />
+          ))}
+        </ul>
+        {addonLines.length ? (
+          <p className="mt-3 text-body text-foreground">
+            {t("plan.addOnsLine", {
+              items: listText(
+                addonLines.map((l) =>
+                  t("plan.addonQty", {
+                    name: ADDONS.find((a) => a.id === l.addonId)?.name ?? l.addonId,
+                    count: l.quantity,
+                  }),
                 ),
-              })}
-            </p>
-          ) : null}
-        </section>
+              ),
+            })}
+          </p>
+        ) : null}
+      </section>
 
-        <IncludedSection sub={sub} className={card} />
-      </div>
+      <IncludedSection sub={sub} className={card} />
 
       <AddonsSection
         sub={sub}
@@ -1115,16 +1129,16 @@ export function MyPlanPage({
 
       {live ? null : (
         <section
-          className="rounded-3xl border border-dashed border-border p-5 sm:p-7"
+          className="rounded-card border border-dashed border-border p-3"
           aria-labelledby="preview-heading"
         >
-          <h2 id="preview-heading" className="font-display text-lg text-foreground">
+          <h2 id="preview-heading" className="text-card-title font-semibold text-foreground">
             {t("plan.previewControls")}
           </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">{t("plan.seeHowTheAppLooks")}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
+          <p className="mt-0.5 text-small text-muted-ink">{t("plan.seeHowTheAppLooks")}</p>
+          <div className="mt-3 flex flex-col gap-2">
             <div
-              className="inline-flex flex-wrap rounded-xl border border-border bg-card p-1"
+              className="inline-flex flex-wrap rounded-button border border-border bg-card p-1"
               role="group"
               aria-label={t("plan.paymentStatus")}
             >
@@ -1134,9 +1148,9 @@ export function MyPlanPage({
                   type="button"
                   aria-pressed={sub.status === p.value}
                   onClick={() => previewStatus(p.value)}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${sub.status === p.value ? "bg-primary text-primary-foreground shadow-soft" : "text-muted-foreground hover:text-foreground"}`}
+                  className={`min-h-9 rounded-button px-3 py-1.5 text-item transition-colors ${sub.status === p.value ? "bg-primary text-primary-foreground shadow-soft" : "text-muted-ink hover:text-foreground"}`}
                 >
-                  {p.label}
+                  {t(p.label)}
                 </button>
               ))}
             </div>
@@ -1157,7 +1171,7 @@ export function MyPlanPage({
       ) : null}
       {payingNow ? <PayNowModal sub={sub} onClose={() => setPayingNow(false)} /> : null}
       {cancelling ? <CancelPlanModal sub={sub} onClose={() => setCancelling(false)} /> : null}
-    </div>
+    </>
   );
 }
 
@@ -1171,10 +1185,10 @@ function IncludedSection({ sub, className }: { sub: MySubscription; className: s
   const onPlan = FEATURES.filter((f) => hasFeature(sub, f.key)).length;
   return (
     <section className={className} aria-labelledby="features-heading">
-      <h2 id="features-heading" className="font-display text-xl text-foreground">
+      <h2 id="features-heading" className="text-card-title font-semibold text-foreground">
         {t("plan.included")}
       </h2>
-      <p className="mt-0.5 text-xs text-muted-foreground">
+      <p className="mt-0.5 text-small text-muted-ink">
         {t("plan.featuresOnPlan", { onPlan, total: FEATURES.length })}
       </p>
       {open && (
@@ -1184,26 +1198,24 @@ function IncludedSection({ sub, className }: { sub: MySubscription; className: s
             return (
               <li key={f.key} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
                 {has ? (
-                  <Check className="mt-0.5 size-4 shrink-0 text-status-done-ink" aria-hidden />
+                  <Check className="mt-0.5 size-4 shrink-0 text-header-green" aria-hidden />
                 ) : (
-                  <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <Lock className="mt-0.5 size-4 shrink-0 text-muted-ink" aria-hidden />
                 )}
                 <span className="min-w-0 flex-1">
-                  <span
-                    className={`text-sm font-semibold ${has ? "text-foreground" : "text-muted-foreground"}`}
-                  >
+                  <span className={`text-item ${has ? "text-foreground" : "text-muted-ink"}`}>
                     {f.name}
                   </span>
-                  <span className="block text-xs text-muted-foreground">{f.description}</span>
+                  <span className="block text-small text-muted-ink">{f.description}</span>
                 </span>
                 {!has ? (
-                  <span className="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-pine-deep">
+                  <span className="shrink-0 rounded-full bg-grey-chip px-2.5 py-0.5 text-small font-semibold text-header-green">
                     {f.offForEveryone ? t("plan.offForEveryone") : t("plan.notOnYourPlan")}
                   </span>
                 ) : f.everyPlan ? (
                   <span
                     title={f.everyPlan}
-                    className="shrink-0 rounded-full bg-status-done-soft px-2.5 py-0.5 text-xs font-semibold text-status-done-ink"
+                    className="shrink-0 rounded-full bg-sage-tint px-2.5 py-0.5 text-small font-semibold text-header-green"
                   >
                     {t("plan.everyPlan")}
                   </span>
@@ -1218,7 +1230,7 @@ function IncludedSection({ sub, className }: { sub: MySubscription; className: s
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="features-list"
-        className="mt-2 -ml-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-primary transition-colors duration-150 ease-out hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="mt-2 -ml-2 inline-flex min-h-11 items-center rounded-button px-2 text-item text-primary transition-colors duration-150 ease-out hover:bg-grey-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green"
       >
         {open ? t("plan.hideTheList") : t("plan.showWhatsIncluded")}
       </button>

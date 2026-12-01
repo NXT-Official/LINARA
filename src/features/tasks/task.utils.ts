@@ -14,7 +14,28 @@ import {
   weekdayOf,
   type Weekday,
 } from "@/lib/time";
-import type { Recurrence, Routine, Task } from "./task.types";
+import type { ChipStatus } from "@/components/shared/status-chip";
+import type { Recurrence, Routine, Status, Task } from "./task.types";
+
+/** Presko Haven chip for a task state: blocked = on hold, cancelled reads as grey. */
+export function statusChip(status: Status): {
+  chip: ChipStatus;
+  labelKey:
+    "tasks.doing" | "tasks.doneLabel" | "tasks.onHold" | "tasks.cancelled" | "tasks.chipOpen";
+} {
+  switch (status) {
+    case "in_progress":
+      return { chip: "onit", labelKey: "tasks.doing" };
+    case "done":
+      return { chip: "done", labelKey: "tasks.doneLabel" };
+    case "blocked":
+      return { chip: "onhold", labelKey: "tasks.onHold" };
+    case "cancelled":
+      return { chip: "todo", labelKey: "tasks.cancelled" };
+    default:
+      return { chip: "todo", labelKey: "tasks.chipOpen" };
+  }
+}
 
 export function recurrenceLabel(r?: Recurrence): string | null {
   if (!r || r === "none") return null;

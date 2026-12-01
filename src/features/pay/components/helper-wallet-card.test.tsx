@@ -10,7 +10,8 @@ import { HelperWalletCard } from "./helper-wallet-card";
 vi.mock("../payout-account.actions", () => ({ getPayoutAccountFn: vi.fn() }));
 const fetchAccount = vi.mocked(getPayoutAccountFn);
 
-const helper = (id: string, short: string) => ({ id, short, name: short }) as Helper;
+const helper = (id: string, short: string) =>
+  ({ id, short, name: short, initials: short.slice(0, 2).toUpperCase() }) as Helper;
 const saved = (accountNumber: string, accountName = "Marites Santos"): PayoutAccount => ({
   source: "helper",
   method: "PH_GCASH",

@@ -15,13 +15,13 @@ const table = () => within(screen.getByRole("table", { name: "What each plan inc
 const row = (name: RegExp | string) => table().getByRole("row", { name });
 
 describe("PlansComparison (landing page)", () => {
-  it("lists Free, Normal and Premium side by side", () => {
+  it("lists Free, Pro and Premium side by side", () => {
     render(<PlansComparison />);
     const names = table()
       .getAllByRole("columnheader")
       .slice(1)
       .map((h) => h.querySelector("span")?.textContent);
-    expect(names).toEqual(["Free", "Normal", "Premium"]);
+    expect(names).toEqual(["Free", "Pro", "Premium"]);
   });
 
   it("never publishes the placeholder prices", () => {
@@ -34,7 +34,7 @@ describe("PlansComparison (landing page)", () => {
   it("compares limits and features from the same catalog the app uses", () => {
     render(<PlansComparison />);
     expect(
-      within(row(/^Kasambahay/))
+      within(row(/^Members/))
         .getAllByRole("cell")
         .map((c) => c.textContent),
     ).toEqual(["1", "3", "Unlimited"]);
@@ -44,7 +44,7 @@ describe("PlansComparison (landing page)", () => {
     ).toEqual(["Not included", "Included", "Included"]);
   });
 
-  it("says a kasambahay's rest, leave and record are on every plan, not a column", () => {
+  it("says a member's rest, leave and record are on every plan, not a column", () => {
     render(<PlansComparison />);
     expect(table().getByText("On every plan")).toBeTruthy();
     expect(

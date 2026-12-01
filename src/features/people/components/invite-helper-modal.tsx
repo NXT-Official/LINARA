@@ -1,9 +1,12 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { AlertCircle, Loader2, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
-import { Modal } from "@/components/shared/modal";
+import { AlertStrip } from "@/components/shared/alert-strip";
 import { Field } from "@/components/shared/field";
+import { Modal } from "@/components/shared/modal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { TeamLabelFields } from "@/features/teams/components/team-label-fields";
 import { householdNow, toISODate } from "@/lib/time";
@@ -11,6 +14,7 @@ import { householdNow, toISODate } from "@/lib/time";
 import type { Employment, Invite, Station } from "../people.types";
 import { REGIONAL_MINIMUM_WAGE, WEEKLY_REST_DAY_NAMES } from "../people.constants";
 import { LegalContributionSplitCard } from "./legal-contribution-split-card";
+import { SELECT_CLASS, SheetHeader } from "./people-ui";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -81,32 +85,22 @@ export function InviteHelperModal({
     // scroll="inner": this form lays out header / scrolling body / footer
     // itself, so "Generate invite code" stays pinned however long it gets.
     <Modal onClose={onClose} scroll="inner">
-      <div className="flex shrink-0 items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="font-display text-xl text-foreground">{t("people.inviteAHelper")}</h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t("people.youReEnteringTheHousehold")}
-          </p>
-        </div>
-        <button
-          onClick={onClose}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+      <SheetHeader
+        title={t("people.inviteAHelper")}
+        intro={t("people.youReEnteringTheHousehold")}
+        onClose={onClose}
+      />
       {/* min-h-0 is load-bearing: a flex child defaults to min-height:auto,
             which refuses to shrink below its content and would defeat the cap
             above no matter what overflow says. The negative margin lets the
             scrollbar sit in the panel's padding instead of insetting the
             fields. */}
-      <div className="-mr-1 mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+      <div className="-mr-1 mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto px-0.5 pb-0.5 pr-1">
         <Field label={t("people.fullName")}>
-          <input
+          <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t("people.eGMaritesSantos")}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
           />
         </Field>
         <div className="grid grid-cols-2 gap-3">
@@ -114,7 +108,7 @@ export function InviteHelperModal({
             <select
               value={station}
               onChange={(e) => setStation(e.target.value)}
-              className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+              className={SELECT_CLASS}
             >
               {stations.names.map((name) => (
                 <option key={name} value={name}>
@@ -127,7 +121,7 @@ export function InviteHelperModal({
             <select
               value={employment}
               onChange={(e) => setEmployment(e.target.value as Employment)}
-              className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+              className={SELECT_CLASS}
             >
               <option value="live-in">{t("people.liveIn")}</option>
               <option value="live-out">{t("people.liveOut")}</option>
@@ -142,20 +136,10 @@ export function InviteHelperModal({
         />
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("people.shiftStart")}>
-            <input
-              type="time"
-              value={shiftStart}
-              onChange={(e) => setShiftStart(e.target.value)}
-              className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-            />
+            <Input type="time" value={shiftStart} onChange={(e) => setShiftStart(e.target.value)} />
           </Field>
           <Field label={t("people.shiftEnd")}>
-            <input
-              type="time"
-              value={shiftEnd}
-              onChange={(e) => setShiftEnd(e.target.value)}
-              className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-            />
+            <Input type="time" value={shiftEnd} onChange={(e) => setShiftEnd(e.target.value)} />
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -163,7 +147,7 @@ export function InviteHelperModal({
             <select
               value={restDay}
               onChange={(e) => setRestDay(e.target.value as (typeof WEEKLY_REST_DAY_NAMES)[number])}
-              className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+              className={SELECT_CLASS}
             >
               {WEEKLY_REST_DAY_NAMES.map((day) => (
                 <option key={day} value={day}>
@@ -173,22 +157,21 @@ export function InviteHelperModal({
             </select>
           </Field>
           <Field label={t("people.monthlyWage")}>
-            <input
+            <Input
               inputMode="numeric"
               value={wage}
               onChange={(e) => setWage(e.target.value.replace(/\D/g, ""))}
-              className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+              className="tabular-nums"
             />
           </Field>
         </div>
         <Field label={t("people.firstDayOfWork")}>
-          <input
+          <Input
             type="date"
             value={startedOn}
             onChange={(e) => e.target.value && setStartedOn(e.target.value)}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
           />
-          <span className="mt-1 block text-xs text-muted-foreground">
+          <span className="mt-1 block text-small font-normal text-muted-ink">
             {t("people.theirRealFirstDayEven")}
           </span>
         </Field>
@@ -196,7 +179,7 @@ export function InviteHelperModal({
           <select
             value={paydayInterval}
             onChange={(e) => setPaydayInterval(e.target.value as PaydayInterval)}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+            className={SELECT_CLASS}
           >
             <option value="semi_monthly">{t("people.semiMonthly")}</option>
             <option value="monthly">{t("people.monthly")}</option>
@@ -204,64 +187,50 @@ export function InviteHelperModal({
         </Field>
 
         {wageNum > 0 && wageNum < REGIONAL_MINIMUM_WAGE && (
-          <div className="rounded-2xl bg-status-late-soft/60 border border-status-late/30 p-3.5 text-xs text-status-late-ink flex items-start gap-2.5">
-            <AlertCircle className="h-4 w-4 shrink-0 text-status-late-ink mt-0.5" />
-            <div>
-              {richText(t("people.angSweldongAyMababaSa"), {
-                span: (
-                  <span className="font-semibold block mb-0.5">
-                    {t("people.batasKasambahayComplianceWarning")}
-                  </span>
-                ),
-                value: wageNum.toLocaleString(),
-                span2: (
-                  <span className="font-semibold">₱{REGIONAL_MINIMUM_WAGE.toLocaleString()}</span>
-                ),
-              })}
-            </div>
-          </div>
+          <AlertStrip tone="rose">
+            {richText(t("people.angSweldongAyMababaSa"), {
+              span: (
+                <span className="mb-0.5 block font-semibold">
+                  {t("people.batasKasambahayComplianceWarning")}
+                </span>
+              ),
+              value: wageNum.toLocaleString(),
+              span2: (
+                <span className="font-semibold tabular-nums">
+                  ₱{REGIONAL_MINIMUM_WAGE.toLocaleString()}
+                </span>
+              ),
+            })}
+          </AlertStrip>
         )}
 
         {wageNum > 0 && <LegalContributionSplitCard wagePHP={wageNum} />}
         <Field label={t("people.contactNumber")}>
-          <input
+          <Input
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder={t("people.eG09175551234")}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
           />
         </Field>
 
-        {error && (
-          <div className="flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/5 px-3 py-2.5 text-xs text-destructive">
-            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+        {error && <AlertStrip tone="rose">{error}</AlertStrip>}
       </div>
       {/* Outside the scroll area on purpose: "Send invite" stays put and
             reachable however long the form gets. */}
-      <div className="mt-5 flex shrink-0 items-center justify-end gap-2 border-t border-border/40 pt-4">
-        <button
-          onClick={onClose}
-          disabled={submitting}
-          className="rounded-lg px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-60"
-        >
+      <div className="mt-5 flex shrink-0 items-center justify-end gap-2 border-t border-neutral-tint pt-4">
+        <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
           {t("people.cancel")}
-        </button>
-        <button
-          onClick={submit}
-          disabled={!canSubmit || submitting}
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90 disabled:opacity-50"
-        >
+        </Button>
+        <Button type="button" onClick={submit} disabled={!canSubmit || submitting}>
           {submitting ? (
             <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t("people.generating")}
+              <Loader2 className="animate-spin motion-reduce:animate-none" />{" "}
+              {t("people.generating")}
             </>
           ) : (
             t("people.generateInviteCode")
           )}
-        </button>
+        </Button>
       </div>
     </Modal>
   );

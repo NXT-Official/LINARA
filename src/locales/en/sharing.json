@@ -16,6 +16,8 @@
     "rest": "{shift} · Rest: {restDay}",
     "itSATrip": "{input}It's a trip{value}",
     "yourOtherHouses": "Your other houses: {houses}",
+    "houses": "Houses",
+    "houseThis": "{name} (this house)",
     "add": "Add",
     "employedBy": "Employed by {house}",
     "employedByTeamHere": "Employed by {house} · {team} here",
@@ -31,6 +33,8 @@
     "errNameIt": "Give it a name",
     "errKeepTo": "Keep it to {max} characters",
     "errPlaceExists": "There's already a place with that name",
-    "errAddPlace": "Couldn't add the place"
+    "errAddPlace": "Couldn't add the place",
+    "aboutPlaces": "About Places",
+    "aboutAlsoWorkingHere": "About shared members"
   }
 }

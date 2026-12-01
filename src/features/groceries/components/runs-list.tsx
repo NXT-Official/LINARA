@@ -2,6 +2,8 @@ import { currentT } from "@/lib/i18n/current-t";
 import { CalendarClock, Loader2, Plus } from "lucide-react";
 import { useState } from "react";
 
+import { ListRow, ListRows } from "@/components/shared/list-row";
+import { Button } from "@/components/ui/button";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { shortNameOf } from "@/features/people/people.utils";
 
@@ -72,7 +74,7 @@ export function RunsList({
             value={team}
             onChange={(e) => setTeam(e.target.value)}
             aria-label={t("groceries.showRunsFor")}
-            className="min-w-0 rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+            className="flex h-11 min-w-0 rounded-field border-[1.5px] border-neutral-tint bg-white px-3 text-item text-foreground focus-visible:border-header-green focus-visible:outline-none"
           >
             <option value="all">{t("groceries.everyTeam")}</option>
             {teams.teams.map((t) => (
@@ -85,21 +87,17 @@ export function RunsList({
         ) : (
           <span />
         )}
-        <button
-          type="button"
-          onClick={onNew}
-          className="inline-flex items-center gap-1 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep"
-        >
-          <Plus className="h-3.5 w-3.5" /> {t("groceries.newRun")}
-        </button>
+        <Button type="button" onClick={onNew} className="ml-auto">
+          <Plus /> {t("groceries.newRun")}
+        </Button>
       </div>
 
       {due.length > 0 && (
-        <ul className="divide-y divide-border/60 rounded-2xl bg-terracotta-soft/40 px-3">
+        <ul className="divide-y divide-neutral-tint border-y border-neutral-tint">
           {due.map(({ template, d }) => (
             <li key={template.id} className="flex items-center gap-3 py-2.5">
-              <CalendarClock className="h-4 w-4 shrink-0 text-terracotta-ink" />
-              <span className="min-w-0 flex-1 text-sm text-foreground">
+              <CalendarClock aria-hidden className="size-4 shrink-0 text-apricot-deep" />
+              <span className="min-w-0 flex-1 break-words text-body text-foreground">
                 {richText(t("groceries.isDueWhen"), {
                   title: <span className="font-semibold">{template.title}</span>,
                   when:
@@ -110,25 +108,25 @@ export function RunsList({
                         : WEEKDAYS[template.weekday ?? 0],
                 })}
               </span>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 disabled={starting !== null}
                 onClick={() => void start(template.id, d.date)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-primary ring-1 ring-primary/30 hover:bg-primary/5 disabled:opacity-50"
+                className="shrink-0"
               >
                 {richText(t("groceries.start"), {
-                  value: starting === template.id && (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ),
+                  value: starting === template.id && <Loader2 className="animate-spin" />,
                 })}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
       )}
 
       {runs.length === 0 ? (
-        <p className="py-4 text-center text-sm text-muted-foreground">
+        <p className="py-4 text-center text-body text-muted-ink">
           {ctx.runs.length === 0
             ? t("groceries.noRunsOpenMakeOne")
             : t("groceries.noOpenRunsForThat")}
@@ -139,16 +137,14 @@ export function RunsList({
           if (list.length === 0) return null;
           return (
             <div key={status}>
-              <div className="px-1 text-xs font-semibold text-muted-foreground">
+              <div className="text-small font-semibold text-muted-ink">
                 {label} · {list.length}
               </div>
-              <ul className="divide-y divide-border/70">
+              <ListRows>
                 {list.map((r) => (
-                  <li key={r.id}>
-                    <RunRow run={r} onOpen={() => onOpen(r.id)} />
-                  </li>
+                  <RunRow key={r.id} run={r} onOpen={() => onOpen(r.id)} />
                 ))}
-              </ul>
+              </ListRows>
             </div>
           );
         })
@@ -177,45 +173,31 @@ export function RunRow({ run, onOpen }: { run: GroceryRun; onOpen: () => void })
     task && `on “${task.title}”`,
   ].filter(Boolean);
 
+  const amounts =
+    run.status === "ready" ? (
+      <>
+        {richText(t("groceries.ofBought"), { bought: p.bought, total: p.total })} · {fmtPeso(spent)}
+        {run.cashGiven !== null && ` / ${fmtPeso(run.cashGiven)}`}
+      </>
+    ) : (
+      <>
+        {t("groceries.itemCount", { count: p.total })}
+        {run.cashGiven !== null && (
+          <> · {richText(t("groceries.cash"), { value: fmtPeso(run.cashGiven) })}</>
+        )}
+      </>
+    );
   return (
-    <button
-      type="button"
+    <ListRow
       onClick={onOpen}
-      className="flex w-full items-center gap-3 py-3 text-left hover:bg-secondary/40"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="truncate text-sm font-semibold text-foreground">{run.title}</span>
-          <RunStatusPill status={run.status} />
-        </span>
-        {meta.length > 0 && (
-          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-            {meta.join(" · ")}
-          </span>
-        )}
-      </span>
-      <span className="shrink-0 text-right text-xs tabular-nums text-muted-foreground">
-        {run.status === "ready" ? (
-          <>
-            <span className="block">
-              {richText(t("groceries.ofBought"), { bought: p.bought, total: p.total })}
-            </span>
-            <span className="block">
-              {fmtPeso(spent)}
-              {run.cashGiven !== null && ` / ${fmtPeso(run.cashGiven)}`}
-            </span>
-          </>
-        ) : (
-          <>
-            <span className="block">{t("groceries.itemCount", { count: p.total })}</span>
-            {run.cashGiven !== null && (
-              <span className="block">
-                {richText(t("groceries.cash"), { value: fmtPeso(run.cashGiven) })}
-              </span>
-            )}
-          </>
-        )}
-      </span>
-    </button>
+      title={run.title}
+      meta={
+        <>
+          {meta.length > 0 && <span className="block truncate">{meta.join(" · ")}</span>}
+          <span className="block tabular-nums">{amounts}</span>
+        </>
+      }
+      trailing={<RunStatusPill status={run.status} />}
+    />
   );
 }

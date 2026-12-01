@@ -9,7 +9,7 @@
     "save": "Guardar",
     "cancel": "Cancelar",
     "groceryList": "Lista de compras",
-    "autoSuggestedFromPantryLows": "Sugerido automáticamente por existencias bajas en la Despensa. Adjunto a la salida al mercado (palengke).",
+    "autoSuggestedFromPantryLows": "Sugerido automáticamente por existencias bajas en la Despensa. Adjunto a la salida al mercado.",
     "whatRunsLowInThe": "Lo que se está agotando en la despensa aparece aquí, listo para la próxima salida al mercado.",
     "addAnItem": "Agregar un artículo",
     "groceries": "Compras",
@@ -28,7 +28,6 @@
     "aTeamSSpendIs": "El gasto de un equipo es lo que se compró en las salidas asignadas a ese equipo.",
     "searchGroceryList": "Buscar en la lista de compras",
     "addItem": "Agregar artículo",
-    "eGBangus": "p. ej., pescado (bangus)",
     "nothingIsWaitingInNeeded": "No hay nada pendiente en Necesarios. Agrega artículos a la salida abajo.",
     "findAnItem": "Buscar un artículo",
     "findAnItemInNeeded": "Buscar un artículo en Necesarios",
@@ -146,7 +145,7 @@
     "adding": "Agregando…",
     "addReceipt": "Agregar recibo",
     "noReceiptKeptForThis": "No se guardó recibo para esta salida.",
-    "noReceiptYetStaffAdd": "Aún no hay recibo. El personal agrega uno desde la aplicación de Linara después de comprar.",
+    "noReceiptYetStaffAdd": "Aún no hay recibo. Un miembro lo agrega desde la app de Linara después de comprar.",
     "noReceiptsOutsideARun": "No hay recibos fuera de una salida este mes.",
     "everyDay": "Cada {day}",
     "itemCount_one": "{count} artículo",
@@ -208,6 +207,8 @@
     "takeOffRun": "Quitar a {name} de esta salida",
     "addSomeoneRun": "Añadir a alguien a esta salida",
     "nameIt": "Ponle un nombre, como “Mercado semanal”.",
+    "runTitle": "Compra",
+    "runTitleDay": "Compra del {day}",
     "didntSave": "Eso no se guardó.",
     "cashGivenAmount": "Efectivo entregado: un importe en pesos, o vacío.",
     "pickLineAndWho": "Elige al menos una línea y quién va.",
@@ -234,6 +235,11 @@
     "tabRuns": "Salidas",
     "tabRepeats": "Repeticiones",
     "tabHistory": "Historial",
-    "usualCashAmount": "Efectivo habitual: un importe en pesos, o vacío."
+    "usualCashAmount": "Efectivo habitual: un importe en pesos, o vacío.",
+    "addAnItemPlaceholder": "Añade un artículo…",
+    "learnMore": "Saber más",
+    "helpBody": "Lo que se acaba en la despensa llega aquí. Planifica una compra, compra y revisa los costes.",
+    "overBy": "excedido en {amount}",
+    "amountLeft": "quedan {amount}"
   }
 }

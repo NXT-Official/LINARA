@@ -5,7 +5,7 @@
     "daysAServiceYear": "días por año de servicio",
     "5IsTheLawS": "(5 es el mínimo de la ley)",
     "leave": "Licencias",
-    "whatEachHelperHasLeft": "Lo que le queda a cada empleada y sus licencias recientes. Ellas lo solicitan desde su app; tú decides en el Pase.",
+    "whatEachHelperHasLeft": "Lo que le queda a cada miembro y sus licencias recientes. Lo solicitan desde su app; tú decides en Hoy.",
     "cancel": "Cancelar",
     "close": "Cerrar",
     "kind": "Tipo",
@@ -76,6 +76,7 @@
     "statusCancelled": "Cancelada",
     "payDays365": "Todos los días del calendario (menor descuento)",
     "payDays313": "Seis días a la semana",
-    "payDays261": "Cinco días a la semana"
+    "payDays261": "Cinco días a la semana",
+    "aboutLeave": "Sobre las licencias"
   }
 }

@@ -5,7 +5,7 @@
     "daysAServiceYear": "araw sa bawat taon ng serbisyo",
     "5IsTheLawS": "(5 ang minimum sa batas)",
     "leave": "Leave",
-    "whatEachHelperHasLeft": "Kung ilang araw pa ang natitira sa bawat helper, at mga kamakailang leave. Humihingi sila mula sa app nila; ikaw ang magpapasya sa Pass.",
+    "whatEachHelperHasLeft": "Kung ilang araw pa ang natitira sa bawat miyembro, at mga kamakailang leave. Humihingi sila mula sa app nila; ikaw ang magpapasya sa Ngayon.",
     "cancel": "Kanselahin",
     "close": "Isara",
     "kind": "Uri",
@@ -76,6 +76,7 @@
     "statusCancelled": "Kinansela",
     "payDays365": "Bawat araw sa kalendaryo (pinakamaliit na bawas)",
     "payDays313": "Anim na araw kada linggo",
-    "payDays261": "Limang araw kada linggo"
+    "payDays261": "Limang araw kada linggo",
+    "aboutLeave": "Tungkol sa Leave"
   }
 }

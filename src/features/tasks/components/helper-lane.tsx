@@ -1,4 +1,7 @@
 import { currentT } from "@/lib/i18n/current-t";
+import { Avatar } from "@/components/shared/avatar";
+import { ProgressBar } from "@/components/shared/progress-bar";
+import { StatusChip } from "@/components/shared/status-chip";
 import { useMemo, useState } from "react";
 
 import { stationHex, UNASSIGNED_HEX } from "@/features/people/people.constants";
@@ -17,10 +20,10 @@ import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
 function laneDotClass(status: Task["status"], isLate: boolean): string {
-  if (status === "done") return "bg-status-done";
-  if (status === "in_progress") return "bg-accent";
-  if (isLate) return "bg-status-late";
-  return "bg-muted-foreground/40";
+  if (status === "done") return "bg-header-green";
+  if (status === "in_progress") return "bg-apricot";
+  if (isLate) return "bg-rose-ink";
+  return "bg-ring-track";
 }
 
 export function HelperLane({
@@ -29,12 +32,15 @@ export function HelperLane({
   upcoming: laterTasks,
   nowTs,
   unassigned = false,
+  bare = false,
   onOpenTask,
   onOpenPlan,
 }: {
   helper: Helper;
   /** The Unassigned lane: tasks nobody has yet (helper is UNASSIGNED_HELPER). */
   unassigned?: boolean;
+  /** Draw without its own card, border or shadow, for a card that already holds it. */
+  bare?: boolean;
   /** Opens a task (edit, assign, updates). */
   onOpenTask?: (task: Task) => void;
   /** Opens the planner on a later day (YYYY-MM-DD). */
@@ -68,31 +74,29 @@ export function HelperLane({
   const pill = unassigned
     ? {
         text: `${toAssign} to assign`,
-        cls: "bg-secondary text-muted-foreground",
+        cls: "bg-grey-chip text-muted-ink",
       }
     : lanePill(summary);
 
-  const pct = sorted.length === 0 ? 0 : Math.round((doneCount / sorted.length) * 100);
-
   return (
     <section
-      className="overflow-hidden rounded-3xl border bg-card shadow-soft"
-      style={{ borderColor: `${color.solid}55` }}
+      className={
+        bare
+          ? "border-t border-neutral-tint first:border-t-0"
+          : "overflow-hidden rounded-card bg-card shadow-soft"
+      }
     >
       <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-secondary/30"
+        aria-expanded={open}
+        className="flex min-h-11 w-full items-center gap-3 p-3 text-left transition-colors duration-200 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green motion-reduce:transition-none"
       >
-        <span
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-sm font-semibold text-white shadow-soft"
-          style={{ backgroundColor: color.solid }}
-        >
-          {helper.initials}
-        </span>
+        <Avatar size="lg" initials={helper.initials} colorKey={helper.id} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
-            <span className="font-display text-base text-foreground">{helper.short}</span>
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-item font-semibold text-foreground">{helper.short}</span>
+            <span className="text-small font-semibold text-muted-ink">
               {unassigned ? t("tasks.onNoOnesPhoneYet") : helper.station}
             </span>
           </div>
@@ -102,27 +106,29 @@ export function HelperLane({
           {/* Progress means nothing until someone is doing them. */}
           {!unassigned && (
             <div className="mt-1.5 flex items-center gap-2.5">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
-                <div
-                  className="h-full rounded-full transition-all"
-                  style={{ width: `${pct}%`, backgroundColor: color.solid }}
+              <div className="flex-1">
+                <ProgressBar
+                  tone="green"
+                  value={doneCount}
+                  max={sorted.length}
+                  label={t("tasks.of", { doneCount, length: sorted.length })}
                 />
               </div>
-              <span className="shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">
+              <span className="shrink-0 text-small font-semibold text-muted-ink tabular-nums">
                 {richText(t("tasks.of"), { doneCount: doneCount, length: sorted.length })}
               </span>
             </div>
           )}
         </div>
         <span
-          className={`ml-1 max-w-[42%] shrink-0 truncate rounded-full px-2.5 py-1 text-xs font-semibold ${pill.cls}`}
+          className={`ml-1 max-w-[42%] shrink-0 truncate rounded-full px-2.5 py-1 text-small font-semibold ${pill.cls}`}
         >
           {pill.text}
         </span>
       </button>
 
       {rows.length > 0 && (
-        <div className="grid gap-2 px-4 pb-3 sm:grid-cols-2">
+        <div className={`grid gap-2 pb-3 sm:grid-cols-2 ${bare ? "" : "px-4"}`}>
           {rows.map((r) => (
             <LaneNowRow
               key={r.task.id}
@@ -132,6 +138,7 @@ export function HelperLane({
               color={color}
               late={overdueSet.has(r.task.id)}
               muted={r.muted}
+              bare={bare}
               onOpen={onOpenTask ? () => onOpenTask(r.task) : undefined}
             />
           ))}
@@ -139,28 +146,28 @@ export function HelperLane({
       )}
 
       {open && (
-        <div className="border-t border-border/60 px-2 py-2">
+        <div className="border-t border-neutral-tint px-2 py-2">
           {sorted.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-muted-foreground">{t("tasks.noTasksToday")}</div>
+            <div className="px-3 py-2 text-small text-muted-ink">{t("tasks.noTasksToday")}</div>
           ) : (
             sorted.map((task) => {
               const isLate = overdueSet.has(task.id);
               const dotCls = laneDotClass(task.status, isLate);
               return (
-                <div key={task.id} className="flex items-start gap-2.5 rounded-xl px-2 py-2">
+                <div key={task.id} className="flex items-start gap-2.5 rounded-button px-2 py-2">
                   <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dotCls}`} />
-                  <span className="w-16 shrink-0 pt-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
+                  <span className="w-16 shrink-0 pt-0.5 text-small font-semibold tabular-nums text-muted-ink">
                     {taskWhen(task, nowTs)}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div
-                      className={`text-sm ${task.status === "done" ? "text-muted-foreground line-through" : "text-foreground"}`}
+                      className={`text-body ${task.status === "done" ? "text-faint line-through" : "text-foreground"}`}
                     >
                       {onOpenTask ? (
                         <button
                           type="button"
                           onClick={() => onOpenTask(task)}
-                          className="text-left underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
+                          className="rounded-field text-left underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
                         >
                           {task.title}
                         </button>
@@ -170,17 +177,13 @@ export function HelperLane({
                     </div>
                     <TripChip from={task.from} to={task.to} />
                     {task.note && (
-                      <div className="mt-0.5 line-clamp-2 text-xs italic text-muted-foreground">
+                      <div className="mt-0.5 line-clamp-2 text-small italic text-muted-ink">
                         "{task.note}"
                       </div>
                     )}
                   </div>
                   <CommentBadge taskId={task.id} />
-                  {isLate && (
-                    <span className="shrink-0 rounded-full bg-status-late-soft px-1.5 py-0.5 text-xs font-bold text-status-late-ink">
-                      {t("tasks.late")}
-                    </span>
-                  )}
+                  {isLate && <StatusChip status="onhold">{t("tasks.late")}</StatusChip>}
                 </div>
               );
             })
@@ -188,26 +191,26 @@ export function HelperLane({
           {later.length > 0 && (
             <>
               <div className="flex items-baseline justify-between gap-2 px-3 pb-1 pt-3">
-                <span className="text-xs font-semibold text-muted-foreground">
+                <span className="text-small font-semibold text-muted-ink">
                   {t("tasks.comingUp")}
                 </span>
                 {onOpenPlan && taskDayIso(later[0]) && (
                   <button
                     type="button"
                     onClick={() => onOpenPlan(taskDayIso(later[0])!)}
-                    className="text-xs font-semibold text-primary hover:underline"
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-field px-1 text-small font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
                   >
                     {t("tasks.seeInThePlanner")}
                   </button>
                 )}
               </div>
               {later.map((t) => (
-                <div key={t.id} className="flex items-start gap-2.5 rounded-xl px-2 py-2">
-                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full border border-muted-foreground/40" />
-                  <span className="w-16 shrink-0 pt-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
+                <div key={t.id} className="flex items-start gap-2.5 rounded-button px-2 py-2">
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full border border-ring-track" />
+                  <span className="w-16 shrink-0 pt-0.5 text-small font-semibold tabular-nums text-muted-ink">
                     {taskWhen(t, nowTs)}
                   </span>
-                  <div className="min-w-0 flex-1 text-sm text-muted-foreground">{t.title}</div>
+                  <div className="min-w-0 flex-1 text-body text-muted-ink">{t.title}</div>
                 </div>
               ))}
             </>

@@ -6,6 +6,8 @@ import { toast } from "sonner";
 
 import { ListFilter } from "@/components/shared/list-filter";
 import { Segmented } from "@/components/shared/segmented";
+import { WeekStrip, type WeekDay } from "@/components/shared/week-strip";
+import { Card } from "@/components/ui/card";
 import type { Appointment } from "@/features/appointments/appointment.types";
 import type { Helper } from "@/features/people/people.types";
 import { findHelper } from "@/features/people/people.utils";
@@ -49,6 +51,7 @@ import {
   type RoutineGhost,
 } from "../planner.utils";
 import type { Routine, Task } from "../task.types";
+import { FIELD_CLASS } from "./task-form-parts";
 import { PlannerDayColumn, type PlannerDrag } from "./planner-day-column";
 import { PlannerMonth } from "./planner-month";
 import { TaskToneLegend } from "./planner-tone-legend";
@@ -147,6 +150,8 @@ export function TaskPlanner({
   scheduleFor,
   timeOff = NO_TIME_OFF,
   initialDay,
+  showWeekStrip = true,
+  restWeekdays,
   onAddOn,
   onOpenTask,
   onOpenAppointment,
@@ -168,6 +173,14 @@ export function TaskPlanner({
   timeOff?: TimeOff[];
   /** YYYY-MM-DD to open on (a "Coming up" link from the Pass). Defaults to today. */
   initialDay?: string;
+  /** The strip of seven days above the plan. Selecting a day moves the planner's anchor. */
+  showWeekStrip?: boolean;
+  /**
+   * Weekdays (0 = Sunday) shown tinted as rest days on the strip, for a caller
+   * that knows when the whole household rests. Absent: tint a day when any
+   * shown member rests on it.
+   */
+  restWeekdays?: number[];
   /** A day to add on, and on By person, whose row it was (null = Unassigned). */
   onAddOn: (dayIso: string, helperId?: string | null) => void;
   /** Absent for remote admins, who can look and suggest but not move. */
@@ -437,114 +450,134 @@ export function TaskPlanner({
     return map;
   }, [ghosts]);
 
+  const weekStripDays: WeekDay[] = days.map((d) => ({
+    key: toISODate(d),
+    weekday: weekdayName(weekdayOf(d)),
+    day: d.getDate(),
+    isToday: toISODate(d) === todayIso,
+    isRest: restWeekdays ? restWeekdays.includes(d.getDay()) : offOn(d).length > 0,
+  }));
+
   const showingThisPeriod = days.some((d) => toISODate(d) === todayIso);
   // Appointments aren't anyone's task, nor done or cancelled: only on the unfiltered plan.
   const appointmentsShown =
     who === "all" && status === "all" ? appointmentsByDay : new Map<string, Appointment[]>();
 
   return (
-    <section className="space-y-3" aria-labelledby="plan-heading">
-      <div className="flex flex-wrap items-end justify-between gap-3 px-1">
-        <div>
-          <h2 id="plan-heading" className="font-display text-xl text-foreground">
-            {t("tasks.planAhead")}
-          </h2>
-          <p className="flex items-center gap-1.5 text-sm text-muted-foreground" aria-live="polite">
-            {planLabel(view, anchor)}
-            {tasks === null && (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label={t("tasks.loading")} />
-            )}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Whose tasks: on a phone it waits behind Filter, with search and
-              status, so the plan isn't four rows of controls (audit 2026-10-29). */}
-          <div
-            className={`min-w-[9rem] ${canPickWho ? "" : "hidden"} ${filtersOpen || who !== "all" ? "" : "max-lg:hidden"}`}
-          >
-            <HelperPicker
-              helpers={activeHelpers}
-              value={who}
-              onChange={setWho}
-              ariaLabel={currentT()("tasks.whoseTasks")}
-              before={[
-                { value: "all", label: currentT()("tasks.everyone") },
-                ...teams.teams.map((t) => ({
-                  value: `${TEAM_PREFIX}${t.id}`,
-                  label: currentT()("tasks.allOfTeam", { name: t.name }),
-                })),
-              ]}
-              after={[{ value: "unassigned", label: currentT()("tasks.unassigned") }]}
-              describe={(h) => h.short}
-              className="h-11 w-full rounded-lg border border-input bg-card px-2.5 text-sm text-foreground outline-none focus:border-primary"
-            />
-          </div>
-
-          <Segmented
-            label={t("tasks.planView")}
-            options={VIEWS}
-            value={view}
-            onChange={changeView}
+    <section className="space-y-2" aria-labelledby="plan-heading">
+      <Card className="space-y-3">
+        {showWeekStrip && !search.active && view !== "month" && (
+          <WeekStrip
+            days={weekStripDays}
+            selectedKey={toISODate(anchor)}
+            onSelect={(key) => setAnchor(parseISODate(key))}
           />
-
-          <div className="inline-flex items-center rounded-lg border border-border bg-card">
-            <button
-              type="button"
-              onClick={() => setAnchor((a) => stepAnchor(view, a, -1))}
-              aria-label={view === "month" ? t("tasks.previousMonth") : t("tasks.previousWeek")}
-              className="grid h-11 w-11 place-items-center rounded-l-lg text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setAnchor(parseISODate(todayIso))}
-              disabled={showingThisPeriod}
-              className="h-11 border-x border-border px-3 text-sm font-semibold text-foreground hover:bg-secondary/60 disabled:text-muted-foreground disabled:hover:bg-transparent"
-            >
-              {t("tasks.today")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAnchor((a) => stepAnchor(view, a, 1))}
-              aria-label={view === "month" ? t("tasks.nextMonth") : t("tasks.nextWeek")}
-              className="grid h-11 w-11 place-items-center rounded-r-lg text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
+        )}
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="plan-heading" className="text-card-title font-semibold text-foreground">
+              {t("tasks.planAhead")}
+            </h2>
+            <p className="flex items-center gap-1.5 text-body text-muted-ink" aria-live="polite">
+              {planLabel(view, anchor)}
+              {tasks === null && (
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                  aria-label={t("tasks.loading")}
+                />
+              )}
+            </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((o) => !o)}
-            aria-expanded={filtersOpen || filtering}
-            aria-controls="plan-filters"
-            className={`inline-flex h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold transition lg:hidden ${
-              filtering
-                ? "border-primary bg-primary/5 text-primary"
-                : "border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
-            {filtering ? t("tasks.filterOn") : t("tasks.filter")}
-          </button>
-        </div>
-      </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Whose tasks: on a phone it waits behind Filter, with search and
+              status, so the plan isn't four rows of controls (audit 2026-10-29). */}
+            <div
+              className={`min-w-[9rem] ${canPickWho ? "" : "hidden"} ${filtersOpen || who !== "all" ? "" : "max-lg:hidden"}`}
+            >
+              <HelperPicker
+                helpers={activeHelpers}
+                value={who}
+                onChange={setWho}
+                ariaLabel={currentT()("tasks.whoseTasks")}
+                before={[
+                  { value: "all", label: currentT()("tasks.everyone") },
+                  ...teams.teams.map((t) => ({
+                    value: `${TEAM_PREFIX}${t.id}`,
+                    label: currentT()("tasks.allOfTeam", { name: t.name }),
+                  })),
+                ]}
+                after={[{ value: "unassigned", label: currentT()("tasks.unassigned") }]}
+                describe={(h) => h.short}
+                className={FIELD_CLASS}
+              />
+            </div>
 
-      <div
-        id="plan-filters"
-        className={`px-1 ${filtersOpen || filtering ? "block" : "hidden"} lg:block`}
-      >
-        <ListFilter
-          query={query}
-          onQuery={setQuery}
-          chips={STATUS_CHIPS}
-          active={status}
-          onChip={setStatus}
-          label={t("tasks.searchTasksOnEveryDate")}
-        />
-      </div>
+            <Segmented
+              label={t("tasks.planView")}
+              options={VIEWS}
+              value={view}
+              onChange={changeView}
+            />
+
+            <div className="inline-flex items-center rounded-field border border-neutral-tint bg-card">
+              <button
+                type="button"
+                onClick={() => setAnchor((a) => stepAnchor(view, a, -1))}
+                aria-label={view === "month" ? t("tasks.previousMonth") : t("tasks.previousWeek")}
+                className="grid h-11 w-11 place-items-center rounded-l-field text-muted-ink hover:bg-background hover:text-foreground active:bg-grey-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setAnchor(parseISODate(todayIso))}
+                disabled={showingThisPeriod}
+                className="h-11 border-x border-neutral-tint px-3 text-body font-semibold text-foreground hover:bg-background active:bg-grey-chip disabled:text-muted-ink disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
+              >
+                {t("tasks.today")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAnchor((a) => stepAnchor(view, a, 1))}
+                aria-label={view === "month" ? t("tasks.nextMonth") : t("tasks.nextWeek")}
+                className="grid h-11 w-11 place-items-center rounded-r-field text-muted-ink hover:bg-background hover:text-foreground active:bg-grey-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((o) => !o)}
+              aria-expanded={filtersOpen || filtering}
+              aria-controls="plan-filters"
+              className={`inline-flex h-11 items-center gap-1.5 rounded-field border px-3 text-body font-semibold transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 lg:hidden ${
+                filtering
+                  ? "border-header-green bg-sage-tint text-header-green"
+                  : "border-neutral-tint bg-card text-muted-ink hover:text-foreground"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
+              {filtering ? t("tasks.filterOn") : t("tasks.filter")}
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="plan-filters"
+          className={`${filtersOpen || filtering ? "block" : "hidden"} lg:block`}
+        >
+          <ListFilter
+            query={query}
+            onQuery={setQuery}
+            chips={STATUS_CHIPS}
+            active={status}
+            onChip={setStatus}
+            label={t("tasks.searchTasksOnEveryDate")}
+          />
+        </div>
+      </Card>
 
       {search.active ? (
         <PlannerSearchResults
@@ -563,7 +596,7 @@ export function TaskPlanner({
       ) : (
         <>
           {drag && (view === "week" || view === "people") && (
-            <p className="hidden px-1 text-sm text-muted-foreground lg:block">
+            <p className="hidden px-1 text-body text-muted-ink lg:block">
               {view === "people" ? t("tasks.dragTaskPeopleHint") : t("tasks.dragTaskWeekHint")}
             </p>
           )}
@@ -578,7 +611,7 @@ export function TaskPlanner({
                 <button
                   type="button"
                   onClick={() => setShowEarlier(true)}
-                  className="min-h-11 rounded-2xl border border-dashed border-border px-3 py-2.5 text-left text-sm font-semibold text-primary hover:bg-secondary/50 lg:hidden"
+                  className="min-h-11 rounded-card border border-dashed border-neutral-tint px-3 py-2.5 text-left text-body font-semibold text-header-green hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green lg:hidden"
                 >
                   {richText(t("tasks.showEarlierDays"), {
                     length: days.filter((d) => toISODate(d) < todayIso).length,

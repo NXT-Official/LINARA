@@ -1,12 +1,15 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { Check, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 
-import { stationTone } from "../people.constants";
 import type { StationRow } from "../stations.actions";
+import { SectionTitle } from "./people-ui";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -25,7 +28,12 @@ export function StationsSection({ canEdit }: { canEdit: boolean }) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // A ref, not `busy`: two taps in one frame both see the old state.
+  const inFlight = useRef(false);
+
   const run = async (fn: () => Promise<unknown>) => {
+    if (inFlight.current) return false;
+    inFlight.current = true;
     setBusy(true);
     try {
       await fn();
@@ -34,6 +42,7 @@ export function StationsSection({ canEdit }: { canEdit: boolean }) {
       toast.error(err instanceof Error ? err.message : t("common.couldntSaveThat"));
       return false;
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };
@@ -47,13 +56,10 @@ export function StationsSection({ canEdit }: { canEdit: boolean }) {
   };
 
   return (
-    <section className="rounded-3xl bg-card p-5 shadow-soft ring-1 ring-border/20 sm:p-6">
-      <div className="mb-4">
-        <h2 className="font-display text-xl text-foreground">{t("people.stations")}</h2>
-        <p className="text-xs text-muted-foreground">{t("people.whatEachPersonDoesTheir")}</p>
-      </div>
+    <Card>
+      <SectionTitle title={t("people.stations")} tip={t("people.whatEachPersonDoesTheir")} />
 
-      <ul className="divide-y divide-border/70">
+      <ul className="divide-y divide-neutral-tint">
         {stations.stations.map((s) => (
           <StationItem
             key={s.id}
@@ -70,7 +76,7 @@ export function StationsSection({ canEdit }: { canEdit: boolean }) {
       {editable &&
         (adding ? (
           <div className="mt-3 flex items-center gap-2">
-            <input
+            <Input
               autoFocus
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -81,42 +87,34 @@ export function StationsSection({ canEdit }: { canEdit: boolean }) {
               maxLength={30}
               placeholder={t("people.eGGardener")}
               aria-label={t("people.newStationSName")}
-              className="min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              className="min-w-0 flex-1"
             />
-            <button
-              type="button"
-              onClick={add}
-              disabled={!draft.trim() || busy}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground shadow-soft disabled:opacity-50"
-            >
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t("people.add")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAdding(false)}
-              className="shrink-0 rounded-lg px-2 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
-            >
+            <Button type="button" onClick={add} disabled={!draft.trim() || busy}>
+              {busy ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" />
+              ) : (
+                t("people.add")
+              )}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setAdding(false)}>
               {t("people.cancel")}
-            </button>
+            </Button>
           </div>
         ) : (
-          <button
+          <Button
             type="button"
+            className="mt-3"
             onClick={() => {
               setDraft("");
               setAdding(true);
             }}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-card px-3 py-2 text-xs font-semibold text-primary shadow-soft hover:bg-primary/5"
           >
-            <Plus className="h-3.5 w-3.5" /> {t("people.newStation")}
-          </button>
+            <Plus /> {t("people.newStation")}
+          </Button>
         ))}
-    </section>
+    </Card>
   );
 }
-
-const iconBtn =
-  "grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground disabled:opacity-50";
 
 function StationItem({
   station,
@@ -141,37 +139,39 @@ function StationItem({
 
   if (editing) {
     return (
-      <li className="flex items-center gap-2 py-2.5">
-        <input
+      <li className="flex items-center gap-2 py-2">
+        <Input
           autoFocus
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={30}
           aria-label={`Rename ${station.name}`}
-          className="min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+          className="min-w-0 flex-1"
         />
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon"
           aria-label={t("people.saveName")}
           disabled={busy || !name.trim()}
           onClick={async () => {
             if (await onRename(name)) setEditing(false);
           }}
-          className={iconBtn}
         >
-          <Check className="h-4 w-4" />
-        </button>
-        <button
+          <Check />
+        </Button>
+        <Button
           type="button"
+          variant="ghost"
+          size="icon"
           aria-label={t("people.cancel")}
           onClick={() => {
             setName(station.name);
             setEditing(false);
           }}
-          className={iconBtn}
         >
-          <X className="h-4 w-4" />
-        </button>
+          <X />
+        </Button>
       </li>
     );
   }
@@ -185,72 +185,80 @@ function StationItem({
         : null;
 
   return (
-    <li className="flex flex-wrap items-center gap-2 py-2.5">
-      <span
-        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${stationTone(station.name)}`}
-      >
-        {station.name}
-      </span>
-      <span className="min-w-0 flex-1 text-xs text-muted-foreground tabular-nums">
-        {t("people.peopleCount", { count })}
+    <li className="flex min-h-11 flex-wrap items-center gap-x-2 py-1">
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="block truncate text-item font-semibold text-foreground">
+          {station.name}
+        </span>
+        <span className="text-small tabular-nums text-muted-ink">
+          {t("people.peopleCount", { count })}
+        </span>
       </span>
       {canEdit &&
         (confirming ? (
-          <span className="flex basis-full items-center justify-end gap-2 sm:basis-auto">
+          <span className="flex basis-full flex-wrap items-center justify-end gap-2 pb-1">
             {blocked ? (
               <>
-                <span className="text-xs text-muted-foreground">{blocked}</span>
-                <button
+                <span className="text-body text-muted-ink">{blocked}</span>
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
                   onClick={() => setConfirming(false)}
-                  className="text-xs font-semibold text-primary"
                 >
-                  OK
-                </button>
+                  {t("people.ok")}
+                </Button>
               </>
             ) : (
               <>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-body text-muted-ink">
                   {richText(t("people.remove2"), { name: station.name })}
                 </span>
-                <button
+                <Button
                   type="button"
+                  variant="destructive"
+                  size="sm"
+                  className="min-h-11"
                   disabled={busy}
                   onClick={onDelete}
-                  className="rounded-lg bg-destructive px-2.5 py-1 text-xs font-semibold text-destructive-foreground disabled:opacity-50"
                 >
                   {t("people.remove")}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
                   onClick={() => setConfirming(false)}
-                  className="text-xs font-semibold text-muted-foreground"
                 >
                   {t("people.keep")}
-                </button>
+                </Button>
               </>
             )}
           </span>
         ) : (
           <>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               aria-label={`Rename ${station.name}`}
               disabled={busy}
               onClick={() => setEditing(true)}
-              className={iconBtn}
             >
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
-            <button
+              <Pencil />
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               aria-label={`Remove ${station.name}`}
               disabled={busy}
               onClick={() => setConfirming(true)}
-              className={iconBtn}
             >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
+              <Trash2 />
+            </Button>
           </>
         ))}
     </li>

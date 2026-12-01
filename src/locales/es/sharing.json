@@ -7,7 +7,7 @@
     "newPlaceSName": "Nombre del nuevo lugar",
     "cancel": "Cancelar",
     "alsoWorkingHere": "También trabaja aquí",
-    "employedByAnotherOfYour": "Empleada por otro de tus hogares. Su pago y su registro permanecen allí.",
+    "employedByAnotherOfYour": "Trabaja para otro de tus hogares. Su pago y su registro permanecen allí.",
     "from": "Desde",
     "to": "Hasta",
     "savePlacesLikeSchoolOr": "Guarda lugares como Escuela u Oficina en Lugares dentro de Personas.",
@@ -16,9 +16,11 @@
     "rest": "{shift} · Descanso: {restDay}",
     "itSATrip": "{input}Es un traslado{value}",
     "yourOtherHouses": "Tus otras casas: {houses}",
+    "houses": "Casas",
+    "houseThis": "{name} (esta casa)",
     "add": "Añadir",
-    "employedBy": "Empleada por {house}",
-    "employedByTeamHere": "Empleada por {house} · {team} aquí",
+    "employedBy": "Trabaja para {house}",
+    "employedByTeamHere": "Trabaja para {house} · {team} aquí",
     "choose": "Elegir…",
     "couldntAddPlace": "No se pudo agregar el lugar.",
     "atHouseNow": "En {house} ahora",
@@ -31,6 +33,8 @@
     "errNameIt": "Ponle un nombre",
     "errKeepTo": "Máximo {max} caracteres",
     "errPlaceExists": "Ya hay un lugar con ese nombre",
-    "errAddPlace": "No se pudo añadir el lugar"
+    "errAddPlace": "No se pudo añadir el lugar",
+    "aboutPlaces": "Sobre Lugares",
+    "aboutAlsoWorkingHere": "Sobre los miembros compartidos"
   }
 }

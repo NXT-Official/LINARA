@@ -28,24 +28,24 @@ export function reasonLabel(r: LedgerReason) {
   if (r === "available")
     return {
       label: currentT()("ledger.reasonAvailable"),
-      cls: "bg-terracotta-soft/70 text-accent-foreground",
+      cls: "bg-apricot-tint text-apricot-deep",
     };
   if (r === "emergency")
     return {
       label: currentT()("ledger.reasonEmergency"),
-      cls: "bg-status-late-soft text-status-late-ink",
+      cls: "bg-rose-chip text-rose-ink",
     };
   if (r === "rest_day")
     return {
       label: currentT()("ledger.reasonRestDay"),
-      cls: "bg-status-late-soft text-status-late-ink",
+      cls: "bg-rose-chip text-rose-ink",
     };
   if (r === "rest_break")
     return {
       label: currentT()("ledger.reasonRestBreak"),
-      cls: "bg-terracotta-soft text-accent-foreground",
+      cls: "bg-apricot-tint text-apricot-deep",
     };
-  return { label: currentT()("ledger.reasonAfterShift"), cls: "bg-secondary text-pine-deep" };
+  return { label: currentT()("ledger.reasonAfterShift"), cls: "bg-grey-chip text-muted-ink" };
 }
 
 export function fmtHoursMinutes(min: number) {

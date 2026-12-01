@@ -3,6 +3,9 @@ import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import { matchesQuery } from "@/components/shared/list-filter.utils";
+import { ListRow, ListRows } from "@/components/shared/list-row";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { shortNameOf } from "@/features/people/people.utils";
 
@@ -50,24 +53,23 @@ export function HistoryView() {
   // This month keeps the section for adding a receipt bought outside a run.
   const showOutside =
     outside.length > 0 || (!query.trim() && (looseReceipts.length > 0 || isThisMonth));
-  const navBtn =
-    "grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition hover:bg-secondary hover:text-foreground disabled:opacity-40";
 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="icon"
           onClick={() => shift(-1)}
           aria-label={t("groceries.previousMonth")}
-          className={navBtn}
         >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-        <div className="text-center">
-          <div className="font-display text-lg text-foreground">{label}</div>
+          <ChevronLeft />
+        </Button>
+        <div className="min-w-0 text-center">
+          <div className="text-item font-bold text-foreground">{label}</div>
           {state === "ready" && (
-            <div className="text-xs tabular-nums text-muted-foreground">
+            <div className="text-small tabular-nums text-muted-ink">
               {t("groceries.runsSpent", {
                 count: history.runs.length,
                 amount: fmtPeso(runsSpent + outsideSpent),
@@ -75,40 +77,40 @@ export function HistoryView() {
             </div>
           )}
         </div>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="icon"
           onClick={() => shift(1)}
           disabled={isThisMonth}
           aria-label={t("groceries.nextMonth")}
-          className={navBtn}
         >
-          <ChevronRight className="h-4 w-4" />
-        </button>
+          <ChevronRight />
+        </Button>
       </div>
 
       {(history.runs.length > 0 || history.outside.length > 0 || looseReceipts.length > 0) && (
-        <input
+        <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("groceries.findARunOrAn")}
           aria-label={t("groceries.searchThisMonthSRuns")}
-          className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
         />
       )}
 
       {state === "loading" ? (
         <div className="grid place-items-center py-6">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          <Loader2 className="size-5 animate-spin text-muted-ink motion-reduce:animate-none" />
         </div>
       ) : state === "error" ? (
-        <p className="py-4 text-center text-sm text-muted-foreground">
+        <p className="py-4 text-center text-body text-muted-ink">
           {richText(t("groceries.couldnTLoad"), {
             label: label,
             button: (
               <button
                 type="button"
                 onClick={() => void refresh()}
-                className="font-semibold text-primary"
+                className="inline-flex min-h-11 items-center font-semibold text-header-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
               >
                 {t("groceries.tryAgain")}
               </button>
@@ -116,13 +118,13 @@ export function HistoryView() {
           })}
         </p>
       ) : runs.length === 0 && !showOutside ? (
-        <p className="py-4 text-center text-sm text-muted-foreground">
+        <p className="py-4 text-center text-body text-muted-ink">
           {query.trim() ? t("groceries.nothingMatches") : t("groceries.noRunsClosedIn", { label })}
         </p>
       ) : (
         <>
           {runs.length > 0 && (
-            <ul className="divide-y divide-border/70">
+            <ListRows>
               {runs.map((r) => {
                 const spent = spentOn(r.items);
                 const { gap } = reconcile(r, spent);
@@ -140,29 +142,23 @@ export function HistoryView() {
                     t("groceries.receiptCount", { count: r.receipts.length }),
                 ].filter(Boolean);
                 return (
-                  <li key={r.id}>
-                    <button
-                      type="button"
-                      onClick={() => setOpen(r)}
-                      className="flex w-full items-center gap-3 py-3 text-left hover:bg-secondary/40"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="truncate text-sm font-semibold text-foreground">
-                            {r.title}
-                          </span>
-                          {r.status === "cancelled" && <RunStatusPill status="cancelled" />}
-                        </span>
-                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                          {meta.join(" · ")}
-                        </span>
+                  <ListRow
+                    key={r.id}
+                    onClick={() => setOpen(r)}
+                    title={
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate">{r.title}</span>
+                        {r.status === "cancelled" && <RunStatusPill status="cancelled" />}
                       </span>
-                      <span className="shrink-0 text-right text-xs tabular-nums">
+                    }
+                    meta={meta.join(" · ")}
+                    trailing={
+                      <span className="text-right text-small tabular-nums">
                         {(r.status === "done" || spent > 0) && (
-                          <span className="block text-foreground">
+                          <span className="block font-semibold text-foreground">
                             {fmtPeso(spent)}
                             {r.cashGiven !== null && (
-                              <span className="text-muted-foreground">
+                              <span className="font-normal text-muted-ink">
                                 {" "}
                                 / {fmtPeso(r.cashGiven)}
                               </span>
@@ -170,13 +166,13 @@ export function HistoryView() {
                           </span>
                         )}
                         {costsMissing ? (
-                          <span className="block font-semibold text-terracotta-ink">
+                          <span className="block font-semibold text-apricot-deep">
                             {t("groceries.costsMissing")}
                           </span>
                         ) : (
                           gap !== null && (
                             <span
-                              className={`block font-semibold ${gap === 0 ? "text-pine-deep" : "text-status-late-ink"}`}
+                              className={`block font-semibold ${gap === 0 ? "text-header-green" : "text-status-late-ink"}`}
                             >
                               {gap === 0
                                 ? t("groceries.balanced")
@@ -187,35 +183,35 @@ export function HistoryView() {
                           )
                         )}
                       </span>
-                    </button>
-                  </li>
+                    }
+                  />
                 );
               })}
-            </ul>
+            </ListRows>
           )}
           {showOutside && (
             <div>
-              <div className="px-1 pt-2 text-xs font-semibold text-muted-foreground">
+              <div className="pt-2 text-small font-semibold text-muted-ink">
                 {richText(t("groceries.boughtOutsideARun"), {
                   value: outside.length > 0 && <> · {fmtPeso(outsideSpent)}</>,
                 })}
               </div>
-              <ul className="divide-y divide-border/70">
+              <ListRows>
                 {outside.map((g) => (
-                  <li key={g.id} className="flex items-center gap-3 py-2 text-sm">
-                    <span className="w-24 shrink-0 text-xs text-muted-foreground">
-                      {g.boughtAt ? day(g.boughtAt) : ""}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-foreground">
-                      {g.name}{" "}
-                      <span className="text-xs text-muted-foreground">{fmtQty(g.qty, g.unit)}</span>
-                    </span>
-                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                      {g.costPHP != null ? fmtPeso(g.costPHP) : "—"}
-                    </span>
-                  </li>
+                  <ListRow
+                    key={g.id}
+                    title={g.name}
+                    meta={[g.boughtAt ? day(g.boughtAt) : "", fmtQty(g.qty, g.unit)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    trailing={
+                      <span className="text-small tabular-nums text-muted-ink">
+                        {g.costPHP != null ? fmtPeso(g.costPHP) : "—"}
+                      </span>
+                    }
+                  />
                 ))}
-              </ul>
+              </ListRows>
               {!query.trim() && (looseReceipts.length > 0 || isThisMonth) && (
                 <div className="mt-2">
                   <ReceiptSlot

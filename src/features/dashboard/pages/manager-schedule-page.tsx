@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Segmented } from "@/components/shared/segmented";
+import { Card } from "@/components/ui/card";
 import { AppointmentsSection } from "@/features/appointments/components/appointments-section";
 import { AvailabilityGate } from "@/features/availability/components/availability-gate";
 import { useSendGate } from "@/features/availability/hooks/use-send-gate";
@@ -92,10 +93,20 @@ export function ManagerSchedulePage({
   const [addingOn, setAddingOn] = useState<{ day: string; helperId?: string | null } | null>(null);
   const [editing, setEditing] = useState<Task | null>(null);
 
+  // Days every scheduled member rests (0 = Sunday): the planner's week strip
+  // tints them. The planner owns the week itself.
+  const scheduledRestDays = activeInvites
+    .map((i) => schedules.byHelper[i.id]?.weeklyRestDay)
+    .filter((d): d is number => d !== undefined);
+  const restWeekdays =
+    scheduledRestDays.length > 0 && scheduledRestDays.every((r) => r === scheduledRestDays[0])
+      ? [scheduledRestDays[0]]
+      : [];
+
   const isRemote = adminType === "remote";
   const canEditShifts = adminType === "primary" || adminType === "co";
   const canOverride = adminType === "primary" || adminType === "co";
-  const authorName = currentAdmin?.name ?? "Manager";
+  const authorName = currentAdmin?.name ?? currentT()("common.manager");
 
   const gate = useSendGate({
     token: session.token,
@@ -113,18 +124,17 @@ export function ManagerSchedulePage({
   });
 
   return (
-    <div className="space-y-6">
-      <h1 className="sr-only">{t("dashboard.schedule")}</h1>
+    <div className="flex flex-col gap-2">
       {isRemote && (
-        <div className="rounded-3xl border border-dashed border-border/70 bg-card/60 p-4 text-xs text-muted-foreground">
+        <Card className="text-small text-muted-ink">
           {richText(t("dashboard.shiftEditingAndReachingA"), {
             div: (
-              <div className="mb-0.5 text-xs font-semibold text-pine-deep">
+              <div className="mb-0.5 text-item font-semibold text-foreground">
                 {t("dashboard.remoteView")}
               </div>
             ),
           })}
-        </div>
+        </Card>
       )}
 
       <div className="-mx-1 overflow-x-auto px-1">
@@ -148,6 +158,7 @@ export function ManagerSchedulePage({
           scheduleFor={schedules.scheduleFor}
           timeOff={timeOff.list}
           initialDay={day}
+          restWeekdays={restWeekdays}
           onAddOn={(dayIso, helperId) => setAddingOn({ day: dayIso, helperId })}
           onOpenTask={isRemote ? undefined : setEditing}
           onOpenAppointment={() => onTabChange("appointments")}

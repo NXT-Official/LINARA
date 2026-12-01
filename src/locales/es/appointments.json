@@ -1,6 +1,6 @@
 {
   "appointments": {
-    "fixedEventsPrepTasksLand": "Eventos fijos. Las tareas de preparación aparecen en el tablero automáticamente.",
+    "fixedEventsPrepTasksLand": "Eventos fijos. Las tareas de preparación se añaden al Horario automáticamente.",
     "eGFlightOnFriday": "p. ej., Vuelo el viernes a las 8 a.m., hacer maletas 12 h antes",
     "noUpcomingAppointmentsAddOne": "No hay próximas citas. Agrega una para programar su preparación automáticamente.",
     "edit": "Editar",
@@ -34,6 +34,7 @@
     "failedToParseAndSchedule": "No se pudo leer ni programar. Inténtalo de nuevo.",
     "hindiNaSaveAngAppointment": "La cita no se guardó.",
     "hindiNaDeleteAngAppointment": "La cita no se eliminó.",
-    "hindiNaRescheduleAngAppointment": "La cita no se reprogramó."
+    "hindiNaRescheduleAngAppointment": "La cita no se reprogramó.",
+    "aboutAppointments": "Sobre las citas"
   }
 }

@@ -502,3 +502,77 @@ describe("TaskPlanner, search and filters", () => {
     expect(screen.getByText("No task on any date matches “kalabasa”.")).toBeTruthy();
   });
 });
+
+describe("TaskPlanner week strip", () => {
+  const cells = () =>
+    screen
+      .getAllByRole("button")
+      .filter(
+        (b) => b.hasAttribute("aria-pressed") && /^[A-Za-z]{3}\d+$/.test(b.textContent ?? ""),
+      );
+
+  it("sits at the top of the planner card, Monday first, with today marked and selected", () => {
+    renderPlanner();
+    const days = cells();
+    expect(days.map((d) => d.textContent)).toEqual([
+      "Mon28",
+      "Tue29",
+      "Wed30",
+      "Thu1",
+      "Fri2",
+      "Sat3",
+      "Sun4",
+    ]);
+    expect(days.filter((d) => d.getAttribute("aria-current") === "date")).toHaveLength(1);
+    expect(days[3].getAttribute("aria-current")).toBe("date");
+    expect(days[3].getAttribute("aria-pressed")).toBe("true");
+    const card = days[0].closest("section > div")!;
+    expect(card.firstElementChild!.contains(days[0])).toBe(true);
+  });
+
+  it("tints the rest weekdays it is given, and none when given none", () => {
+    const { unmount } = (() => {
+      renderPlanner({ restWeekdays: [0] });
+      return { unmount: cleanup };
+    })();
+    expect(cells()[6].className).toContain("bg-apricot-tint");
+    expect(cells()[5].className).not.toContain("bg-apricot-tint");
+    unmount();
+    renderPlanner({ restWeekdays: [], scheduleFor: () => schedule });
+    expect(cells().some((d) => d.className.includes("bg-apricot-tint"))).toBe(false);
+  });
+
+  it("selects a tapped day, and a double tap keeps it selected", () => {
+    renderPlanner();
+    fireEvent.click(cells()[4]);
+    fireEvent.click(cells()[4]);
+    expect(cells()[4].getAttribute("aria-pressed")).toBe("true");
+    expect(cells()[3].getAttribute("aria-pressed")).toBe("false");
+    expect(cells().filter((d) => d.getAttribute("aria-pressed") === "true")).toHaveLength(1);
+  });
+
+  it("follows a day from the link across a month and year boundary", () => {
+    renderPlanner({ initialDay: "2027-01-01" });
+    expect(cells().map((d) => d.textContent)).toEqual([
+      "Mon28",
+      "Tue29",
+      "Wed30",
+      "Thu31",
+      "Fri1",
+      "Sat2",
+      "Sun3",
+    ]);
+    expect(cells().some((d) => d.getAttribute("aria-current") === "date")).toBe(false);
+    expect(cells()[4].getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("moves a week at a time with the planner's own buttons, one strip only", () => {
+    renderPlanner();
+    expect(screen.getAllByRole("button", { name: "Next week" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+    expect(cells()[0].textContent).toBe("Mon5");
+    fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
+    expect(cells()[0].textContent).toBe("Mon21");
+  });
+});

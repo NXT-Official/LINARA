@@ -62,7 +62,7 @@ export function PlannerList({
 }) {
   const t = useT();
   return (
-    <div className="overflow-hidden rounded-2xl bg-card shadow-soft ring-1 ring-border/20">
+    <div className="overflow-hidden rounded-card bg-card shadow-soft ring-1 ring-neutral-tint">
       {days.map((day) => {
         const iso = toISODate(day);
         const isToday = iso === todayIso;
@@ -97,28 +97,28 @@ export function PlannerList({
             aria-label={
               isToday ? t("tasks.dayHeadingToday", { day: dayHeading(day) }) : dayHeading(day)
             }
-            className="border-b border-border/60 last:border-b-0"
+            className="border-b border-neutral-tint last:border-b-0"
           >
             <header
               className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 ${
-                isToday ? "bg-primary/5" : "bg-secondary/30"
+                isToday ? "bg-sage-tint" : "bg-grey-chip"
               }`}
             >
               <h3
-                className={`text-xs font-semibold ${
-                  isToday ? "text-primary" : isPast ? "text-muted-foreground" : "text-foreground"
+                className={`text-small font-semibold ${
+                  isToday ? "text-header-green" : isPast ? "text-muted-ink" : "text-foreground"
                 }`}
               >
                 {dayHeading(day)}
                 {isToday && t("tasks.dotToday")}
               </h3>
               {notes.map((n) => (
-                <span key={n} className="text-xs text-muted-foreground">
+                <span key={n} className="text-small text-muted-ink">
                   {n}
                 </span>
               ))}
               {items.length === 0 && (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-small text-muted-ink">
                   {isPast ? t("tasks.nothingWasPlannedShort") : t("tasks.nothingPlannedShort")}
                 </span>
               )}
@@ -129,14 +129,14 @@ export function PlannerList({
                   aria-label={t("tasks.addTaskOn", {
                     day: `${weekdayName(weekdayOf(day))} ${day.getDate()}`,
                   })}
-                  className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                  className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-field px-1 text-small font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden /> {t("tasks.add")}
                 </button>
               )}
             </header>
             {items.length > 0 && (
-              <ul className="divide-y divide-border/60">
+              <ul className="divide-y divide-neutral-tint">
                 {items.map((item) =>
                   item.kind === "appointment" ? (
                     <PlannerAppointmentRow

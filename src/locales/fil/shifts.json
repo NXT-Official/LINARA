@@ -1,8 +1,8 @@
 {
   "shifts": {
     "shifts": "Mga shift",
-    "oneShiftWindowAndRest": "Isang oras ng shift at araw ng pahinga bawat helper. Pindutin ang row para i-edit.",
-    "noActiveHelpersYet": "Wala pang aktibong helper.",
+    "oneShiftWindowAndRest": "Isang oras ng shift at araw ng pahinga bawat miyembro. Pindutin ang row para i-edit.",
+    "noActiveHelpersYet": "Wala pang aktibong miyembro.",
     "shiftStart": "Simula ng shift",
     "shiftEnd": "Tapos ng shift",
     "restDay": "Araw ng pahinga",
@@ -11,7 +11,7 @@
     "cancel": "Kanselahin",
     "saving": "Sine-save...",
     "rest": "{station} · {value} · Pahinga: {value2}",
-    "helpers": "{el1} {length} helper",
+    "helpers": "{el1} {length} miyembro",
     "close": "Isara",
     "edit": "I-edit",
     "noOneCovers": "Walang naka-assign sa {day}",
@@ -22,7 +22,7 @@
     "tasksAt_one": "{count} task sa {name}",
     "tasksAt_other": "{count} task sa {name}",
     "movedToUnassigned": "Inilipat sa Unassigned ang {list}.",
-    "leaveSavedTasksStuck": "Na-save ang leave, pero hindi nailipat ang mga task sa mga araw na iyon. Ilipat sila sa Schedule.",
+    "leaveSavedTasksStuck": "Na-save ang leave, pero hindi nailipat ang mga task sa mga araw na iyon. Ilipat sila sa Iskedyul.",
     "restBoth": "Parehong nagpapahinga sina {names} sa araw na iyon.",
     "restAll": "lahat ng {count} ay nagpapahinga sa araw na iyon.",
     "errSaveSchedule": "Hindi na-save ang iskedyul.",
@@ -32,6 +32,7 @@
     "leaveRecorded": "Naitala ang leave. Hihilingin sa kanilang kumpirmahin ito.",
     "errRecordLeave": "Hindi maitala ang leave na iyon.",
     "leaveCancelled": "Kinansela ang leave.",
-    "errCancelLeave": "Hindi makansela ang leave na iyon."
+    "errCancelLeave": "Hindi makansela ang leave na iyon.",
+    "aboutShifts": "Tungkol sa Mga shift"
   }
 }

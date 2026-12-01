@@ -26,26 +26,26 @@ export function PlanSummary() {
   return (
     <Link
       to="/manager/plan"
-      className="group flex min-h-14 items-center justify-between gap-3 rounded-3xl bg-card px-5 py-4 shadow-soft transition-colors duration-150 ease-out hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-7"
+      className="group flex min-h-14 items-center justify-between gap-3 rounded-card bg-card px-3 py-3 shadow-soft transition-colors duration-150 ease-out hover:bg-grey-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green"
     >
       <span className="min-w-0">
-        <span className="block font-display text-lg text-foreground">
+        <span className="block text-card-title font-semibold text-foreground">
           {richText(t("plan.yourPlan2"), { name: name })}
         </span>
-        <span className="block text-xs text-muted-foreground">
+        <span className="block text-small text-muted-ink">
           {note ?? t("plan.pricesLimitsIncluded")}
         </span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
         {note ? (
           <span
-            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${sub.status === "restricted" ? "bg-status-late-soft text-status-late-ink" : "bg-terracotta-soft text-hearth-ink"}`}
+            className={`rounded-full px-2.5 py-0.5 text-small font-semibold ${sub.status === "restricted" ? "bg-rose-chip text-rose-ink" : "bg-apricot-tint text-apricot-deep"}`}
           >
             {t("plan.needsALook")}
           </span>
         ) : null}
         <ChevronRight
-          className="size-4 text-muted-foreground transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
+          className="size-4 text-muted-ink transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
           aria-hidden
         />
       </span>

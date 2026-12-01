@@ -1,6 +1,8 @@
 import { useState } from "react";
 
-import { stationHex } from "@/features/people/people.constants";
+import { Avatar } from "@/components/shared/avatar";
+import { ProgressBar } from "@/components/shared/progress-bar";
+import { StatusChip } from "@/components/shared/status-chip";
 import type { Helper } from "@/features/people/people.types";
 
 import { lanePill, type LaneSummary } from "../lane.utils";
@@ -24,6 +26,7 @@ export function RollCall({
   upcomingFor,
   teamNameOf,
   nowTs,
+  bare = false,
   onOpenTask,
   onOpenPlan,
 }: {
@@ -33,46 +36,44 @@ export function RollCall({
   /** Her team, when the list isn't already grouped by team. */
   teamNameOf: (helper: Helper) => string | null;
   nowTs: number;
+  /** Draw without its own card, border or shadow, for a card that already holds it. */
+  bare?: boolean;
   onOpenTask?: (task: Task) => void;
   onOpenPlan?: (dayIso: string) => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
 
   return (
-    <ul className="divide-y divide-border/60 overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-border/20">
+    <ul
+      className={`divide-y divide-neutral-tint ${
+        bare ? "" : "overflow-hidden rounded-card bg-card shadow-soft ring-1 ring-neutral-tint"
+      }`}
+    >
       {helpers.map((h) => {
         const s = summaries.get(h.id);
         if (!s) return null;
         const pill = lanePill(s);
-        const color = stationHex(h.station);
         const team = teamNameOf(h);
         const open = openId === h.id;
-        const pct = s.total === 0 ? 0 : Math.round((s.done / s.total) * 100);
         return (
           <li key={h.id}>
             <button
               type="button"
               onClick={() => setOpenId(open ? null : h.id)}
               aria-expanded={open}
-              className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-secondary/30"
+              className="flex min-h-11 w-full items-center gap-3 px-3 py-2.5 text-left transition-colors duration-200 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green motion-reduce:transition-none"
             >
-              <span
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
-                style={{ backgroundColor: color.solid }}
-                aria-hidden
-              >
-                {h.initials}
-              </span>
+              <Avatar size="md" initials={h.initials} colorKey={h.id} />
               <span className="w-28 min-w-0 shrink-0 sm:w-40">
-                <span className="block truncate text-sm font-semibold text-foreground">
+                <span className="block truncate text-body font-semibold text-foreground">
                   {h.short}
                 </span>
-                <span className="block truncate text-xs text-muted-foreground">
+                <span className="block truncate text-small text-muted-ink">
                   {team ? `${team} · ${h.station}` : h.station}
                 </span>
                 <BusyElsewhereNote helperId={h.id} dayIso={toISODate(toHouseholdClock(nowTs))} />
               </span>
-              <span className="hidden min-w-0 flex-1 truncate text-sm text-muted-foreground sm:block">
+              <span className="hidden min-w-0 flex-1 truncate text-body text-muted-ink sm:block">
                 {s.nowTask ? (
                   <>
                     <span className="font-semibold tabular-nums text-foreground">
@@ -83,17 +84,19 @@ export function RollCall({
                 ) : null}
               </span>
               <span className="ml-auto flex shrink-0 items-center gap-2">
-                <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-secondary sm:block">
-                  <span
-                    className="block h-full rounded-full"
-                    style={{ width: `${pct}%`, backgroundColor: color.solid }}
+                <span className="hidden w-16 sm:block">
+                  <ProgressBar
+                    tone="green"
+                    value={s.done}
+                    max={s.total}
+                    label={`${s.done}/${s.total}`}
                   />
                 </span>
-                <span className="w-10 text-right text-xs font-semibold tabular-nums text-muted-foreground">
+                <span className="w-10 text-right text-small font-semibold tabular-nums text-muted-ink">
                   {s.done}/{s.total}
                 </span>
                 <span
-                  className={`max-w-[8.5rem] truncate rounded-full px-2.5 py-1 text-xs font-semibold ${pill.cls}`}
+                  className={`max-w-[8.5rem] truncate rounded-full px-2.5 py-1 text-small font-semibold ${pill.cls}`}
                 >
                   {pill.text}
                 </span>
@@ -131,9 +134,9 @@ function DayList({
   const t = useT();
   const next = [...later].sort(byStart)[0];
   return (
-    <div className="border-t border-border/40 bg-secondary/20 px-4 py-2">
+    <div className="border-t border-neutral-tint bg-grey-chip px-4 py-2">
       {summary.sorted.length === 0 && (
-        <p className="py-1.5 text-xs text-muted-foreground">{t("tasks.noTasksToday")}</p>
+        <p className="py-1.5 text-small text-muted-ink">{t("tasks.noTasksToday")}</p>
       )}
       <ul>
         {summary.sorted.map((task) => {
@@ -141,17 +144,17 @@ function DayList({
           const done = task.status === "done";
           return (
             <li key={task.id} className="flex items-start gap-2.5 py-1.5">
-              <span className="w-16 shrink-0 pt-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
+              <span className="w-16 shrink-0 pt-0.5 text-small font-semibold tabular-nums text-muted-ink">
                 {taskWhen(task, nowTs)}
               </span>
               <span
-                className={`min-w-0 flex-1 text-sm ${done ? "text-muted-foreground line-through" : "text-foreground"}`}
+                className={`min-w-0 flex-1 text-body ${done ? "text-faint line-through" : "text-foreground"}`}
               >
                 {onOpenTask ? (
                   <button
                     type="button"
                     onClick={() => onOpenTask(task)}
-                    className="text-left underline-offset-4 hover:underline"
+                    className="rounded-field text-left underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
                   >
                     {task.title}
                   </button>
@@ -165,21 +168,15 @@ function DayList({
                 )}
               </span>
               {task.status === "in_progress" && (
-                <span className="shrink-0 text-xs font-semibold text-terracotta-ink">
-                  {t("tasks.doing")}
-                </span>
+                <StatusChip status="onit">{t("tasks.doing")}</StatusChip>
               )}
-              {late && (
-                <span className="shrink-0 rounded-full bg-status-late-soft px-1.5 py-0.5 text-xs font-bold text-status-late-ink">
-                  {t("tasks.late")}
-                </span>
-              )}
+              {late && <StatusChip status="onhold">{t("tasks.late")}</StatusChip>}
             </li>
           );
         })}
       </ul>
       {next && (
-        <div className="flex items-baseline justify-between gap-2 pt-1.5 text-xs text-muted-foreground">
+        <div className="flex items-baseline justify-between gap-2 pt-1.5 text-small text-muted-ink">
           <span>
             {richText(t("tasks.comingUp2"), { value: taskWhen(next, nowTs), title: next.title })}
           </span>
@@ -187,7 +184,7 @@ function DayList({
             <button
               type="button"
               onClick={() => onOpenPlan(taskDayIso(next)!)}
-              className="shrink-0 font-semibold text-primary hover:underline"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-field px-1 text-small font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
             >
               {t("tasks.seeInThePlanner")}
             </button>

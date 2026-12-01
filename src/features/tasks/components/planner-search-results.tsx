@@ -42,15 +42,16 @@ export function PlannerSearchResults({
   const t = useT();
   if (tasks === null) {
     return (
-      <p className="flex items-center gap-2 px-1 py-6 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {t("tasks.searchingEveryDate")}
+      <p className="flex items-center gap-2 px-1 py-6 text-body text-muted-ink">
+        <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />{" "}
+        {t("tasks.searchingEveryDate")}
       </p>
     );
   }
 
   if (tasks.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-sm text-muted-foreground">
+      <p className="rounded-card border border-dashed border-neutral-tint px-4 py-6 text-body text-muted-ink">
         {richText(t("tasks.noTaskOnAnyDate"), { value: query.trim() })}
       </p>
     );
@@ -67,7 +68,7 @@ export function PlannerSearchResults({
 
   return (
     <div className="space-y-3">
-      <p className="px-1 text-sm text-muted-foreground" aria-live="polite">
+      <p className="px-1 text-body text-muted-ink" aria-live="polite">
         {tasks.length === TASK_SEARCH_LIMIT
           ? t("tasks.mostRecentMatching", { limit: TASK_SEARCH_LIMIT, query: query.trim() })
           : t("tasks.tasksMatchAnyDate", { count: tasks.length, query: query.trim() })}
@@ -76,19 +77,19 @@ export function PlannerSearchResults({
         <section
           key={day}
           aria-label={dayHeading(day)}
-          className="overflow-hidden rounded-2xl border border-border bg-card"
+          className="overflow-hidden rounded-card border border-neutral-tint bg-card"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-border/70 px-3 py-2">
-            <h3 className="text-xs font-semibold text-foreground">{dayHeading(day)}</h3>
+          <div className="flex items-center justify-between gap-2 border-b border-neutral-tint px-3 py-2">
+            <h3 className="text-small font-semibold text-foreground">{dayHeading(day)}</h3>
             <button
               type="button"
               onClick={() => onShowDay(day)}
-              className="text-xs font-semibold text-primary hover:underline"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-field px-1 text-small font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
             >
               {t("tasks.showInWeek")}
             </button>
           </div>
-          <ul className="divide-y divide-border/60">
+          <ul className="divide-y divide-neutral-tint">
             {[...byDay.get(day)!]
               .sort((a, b) => (a.scheduledStart ?? "").localeCompare(b.scheduledStart ?? ""))
               .map((t) => (

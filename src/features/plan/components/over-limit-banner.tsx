@@ -3,7 +3,10 @@ import { X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { AlertStrip } from "@/components/shared/alert-strip";
 import { Modal } from "@/components/shared/modal";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 
 import { usePlanUsage } from "../hooks/use-plan-usage";
@@ -14,6 +17,7 @@ import { tFor } from "@/lib/i18n/instance";
 import { readLocale } from "@/lib/i18n/locale-cookie";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+import { cn } from "@/lib/utils";
 
 type Item = { id: string; name: string };
 
@@ -52,20 +56,20 @@ function Picker({
   const full = limit !== null && picked.length >= limit;
   return (
     <fieldset className="mt-4">
-      <legend className="flex w-full items-baseline justify-between gap-3 text-sm font-semibold text-foreground">
+      <legend className="flex w-full items-baseline justify-between gap-3 text-item text-foreground">
         <span>{title}</span>
-        <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+        <span className="text-bodyall font-semibold tabular-nums text-muted-ink">
           {t("plan.ofAnyChosen", { picked: picked.length, limit: limit ?? t("plan.any") })}
         </span>
       </legend>
-      <ul className="mt-1.5 divide-y divide-border rounded-2xl border border-border">
+      <ul className="mt-1.5 divide-y divide-border rounded-field border border-border">
         {items.map((item) => {
           const checked = picked.includes(item.id);
           const locked = !checked && full;
           return (
             <li key={item.id}>
               <label
-                className={`flex min-h-12 items-center gap-3 px-4 py-2.5 ${locked ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-secondary/40"}`}
+                className={`flex min-h-12 items-center gap-3 px-4 py-2.5 ${locked ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-grey-chip"}`}
               >
                 <input
                   type="checkbox"
@@ -78,8 +82,8 @@ function Picker({
                   }
                   className="size-4 accent-primary"
                 />
-                <span className="min-w-0 flex-1 text-sm text-foreground">{item.name}</span>
-                <span className="text-xs text-muted-foreground">
+                <span className="min-w-0 flex-1 text-body text-foreground">{item.name}</span>
+                <span className="text-small text-muted-ink">
                   {checked ? t("plan.staysActive") : t("plan.paused")}
                 </span>
               </label>
@@ -108,16 +112,18 @@ function ChooseModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal onClose={onClose}>
       <div className="flex items-start justify-between gap-3">
-        <h3 className="font-display text-xl text-foreground">{t("plan.chooseWhatStaysActive")}</h3>
+        <h3 className="text-card-title font-semibold text-foreground">
+          {t("plan.chooseWhatStaysActive")}
+        </h3>
         <button
           onClick={onClose}
           aria-label={t("plan.close")}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
+          className="rounded-full p-1.5 text-muted-ink hover:bg-grey-chip"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-1 text-body text-muted-ink">
         {t("plan.allowsRest", {
           plan: planById(sub.planId)?.name ?? t("plan.yourPlan"),
           households: limitText("households", limits.households, t),
@@ -139,17 +145,14 @@ function ChooseModal({ onClose }: { onClose: () => void }) {
         onChange={(kasambahay) => setPicked({ ...picked, kasambahay })}
       />
       {error ? (
-        <p
-          role="alert"
-          className="mt-4 rounded-xl bg-status-late-soft px-3 py-2 text-sm text-status-late-ink"
-        >
+        <p role="alert" className="mt-4 rounded-xl bg-rose-chip px-3 py-2 text-body text-rose-ink">
           {error}
         </p>
       ) : null}
       <div className="mt-5 flex justify-end gap-2">
         <button
           onClick={onClose}
-          className="min-h-11 rounded-lg px-4 text-sm font-semibold text-muted-foreground hover:text-foreground"
+          className="min-h-11 rounded-button px-4 text-item text-muted-ink hover:text-foreground"
         >
           {t("plan.cancel")}
         </button>
@@ -173,7 +176,7 @@ function ChooseModal({ onClose }: { onClose: () => void }) {
             });
             onClose();
           }}
-          className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-soft transition-colors hover:bg-pine-deep"
+          className={buttonVariants()}
         >
           {t("plan.save")}
         </button>
@@ -199,36 +202,30 @@ export function OverLimitBanner() {
   const text = restricted ? t("plan.bannerRestricted") : t("plan.bannerOver");
 
   return (
-    <section
-      role="status"
-      className={`rounded-3xl p-5 sm:p-6 ${restricted ? "bg-status-late-soft" : "bg-terracotta-soft"}`}
-    >
-      <p className={`text-sm ${restricted ? "text-status-late-ink" : "text-hearth-ink"}`}>
+    <Card>
+      <AlertStrip tone={restricted ? "rose" : "apricot"}>
         {richText(t("plan.nothingIsDeleted"), { text: text })}
-      </p>
+      </AlertStrip>
       {selection ? (
-        <p className={`mt-1 text-xs ${restricted ? "text-status-late-ink" : "text-hearth-ink"}`}>
+        <p className="mt-2 text-bodyall text-muted-ink">
           {t("plan.youveChosen", {
             count: selection.households.length,
             kasambahay: selection.kasambahay.length,
           })}
         </p>
       ) : null}
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          onClick={() => setChoosing(true)}
-          className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-soft transition-colors hover:bg-pine-deep"
-        >
+      <div className="mt-3 flex flex-col gap-2">
+        <Button onClick={() => setChoosing(true)} className="h-auto whitespace-normal text-center">
           {selection ? t("plan.changeWhatStays") : t("plan.chooseWhatStays")}
-        </button>
+        </Button>
         <Link
           to="/manager/plan"
-          className="inline-flex min-h-11 items-center rounded-lg border border-primary/30 bg-card px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary/5"
+          className={cn(buttonVariants({ variant: "outline" }), "whitespace-normal text-center")}
         >
           {t("plan.seeYourPlan")}
         </Link>
       </div>
       {choosing ? <ChooseModal onClose={() => setChoosing(false)} /> : null}
-    </section>
+    </Card>
   );
 }

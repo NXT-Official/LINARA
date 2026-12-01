@@ -6,7 +6,7 @@
     "eGSchoolOfficeLola": "例如：学校、办公室、外婆家",
     "newPlaceSName": "新地点名称",
     "cancel": "取消",
-    "alsoWorkingHere": "同时在此工作的人员",
+    "alsoWorkingHere": "同时在此工作的成员",
     "employedByAnotherOfYour": "受雇于您名下的另一个家庭，其薪资与档案仍保留在原家庭。",
     "from": "出发地",
     "to": "目的地",
@@ -16,6 +16,8 @@
     "rest": "{shift} · 休息日：{restDay}",
     "itSATrip": "{input}这是一次外出行程{value}",
     "yourOtherHouses": "您的其他住所：{houses}",
+    "houses": "住所",
+    "houseThis": "{name}（当前住所）",
     "add": "添加",
     "employedBy": "受雇于 {house}",
     "employedByTeamHere": "受雇于 {house} · 在此属于{team}",
@@ -31,6 +33,8 @@
     "errNameIt": "请给它起个名字",
     "errKeepTo": "最多 {max} 个字符",
     "errPlaceExists": "已有同名地点",
-    "errAddPlace": "无法添加地点"
+    "errAddPlace": "无法添加地点",
+    "aboutPlaces": "关于地点",
+    "aboutAlsoWorkingHere": "关于共享成员"
   }
 }

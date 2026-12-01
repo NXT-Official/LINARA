@@ -28,7 +28,6 @@
     "aTeamSSpendIs": "Ang gastos ng isang team ay kung ano ang binili sa mga lakad para sa team na iyon.",
     "searchGroceryList": "Maghanap sa listahan ng bibilhin",
     "addItem": "Magdagdag ng aytem",
-    "eGBangus": "hal. bangus",
     "nothingIsWaitingInNeeded": "Walang naghihintay sa Kailangan. Magdagdag ng mga linya sa lakad sa ibaba.",
     "findAnItem": "Maghanap ng aytem",
     "findAnItemInNeeded": "Maghanap ng aytem sa Kailangan",
@@ -146,7 +145,7 @@
     "adding": "Idinadagdag…",
     "addReceipt": "Magdagdag ng resibo",
     "noReceiptKeptForThis": "Walang itinagong resibo para sa lakad na ito.",
-    "noReceiptYetStaffAdd": "Wala pang resibo. Magdaragdag ang staff mula sa Linara app pagkatapos mamili.",
+    "noReceiptYetStaffAdd": "Wala pang resibo. Magdaragdag ang miyembro mula sa Linara app pagkatapos mamili.",
     "noReceiptsOutsideARun": "Walang resibo sa labas ng nakaplanong lakad ngayong buwan.",
     "everyDay": "Tuwing {day}",
     "itemCount_one": "{count} aytem",
@@ -208,6 +207,8 @@
     "takeOffRun": "Alisin si {name} sa run na ito",
     "addSomeoneRun": "Magdagdag ng tao sa run na ito",
     "nameIt": "Bigyan ito ng pangalan, tulad ng “Lingguhang palengke”.",
+    "runTitle": "Palengke",
+    "runTitleDay": "Palengke tuwing {day}",
     "didntSave": "Hindi na-save iyon.",
     "cashGivenAmount": "Ibinigay na cash: halaga sa piso, o walang laman.",
     "pickLineAndWho": "Pumili ng kahit isang linya at kung sino ang pupunta.",
@@ -234,6 +235,11 @@
     "tabRuns": "Mga run",
     "tabRepeats": "Mga repeat",
     "tabHistory": "Kasaysayan",
-    "usualCashAmount": "Karaniwang cash: halaga sa piso, o walang laman."
+    "usualCashAmount": "Karaniwang cash: halaga sa piso, o walang laman.",
+    "addAnItemPlaceholder": "Magdagdag ng item…",
+    "learnMore": "Alamin pa",
+    "helpBody": "Dito napupunta ang nauubos sa pantry. Magplano ng pamimili, mamili, at tingnan ang mga gastos.",
+    "overBy": "lampas ng {amount}",
+    "amountLeft": "{amount} ang natitira"
   }
 }

@@ -1,9 +1,14 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { AlertTriangle, Ban, Camera, CheckCircle2, Download, RotateCcw, X } from "lucide-react";
+import { Ban, Camera, CheckCircle2, Download, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 
 import { Modal } from "@/components/shared/modal";
+import { AlertStrip } from "@/components/shared/alert-strip";
 import { Field } from "@/components/shared/field";
+import { LearnMore } from "@/components/shared/help-tip";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { HelperPicker } from "@/features/teams/components/helper-picker";
 import { TripFields } from "@/features/sharing/components/trip-fields";
 import type { PlaceRef } from "@/features/sharing/sharing.types";
@@ -30,6 +35,7 @@ import {
 import type { Task } from "../task.types";
 import { recurrenceLabel, taskFormErrors } from "../task.utils";
 import { DurationField } from "./duration-field";
+import { FIELD_CLASS } from "./task-form-parts";
 import { TaskUpdates } from "./task-updates";
 import { useIntlLocale, useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
@@ -48,9 +54,6 @@ export type TaskEdit = {
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-const inputCls =
-  "w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary aria-[invalid=true]:border-destructive";
 
 /**
  * Edit a task's what, when and who. A task can be left Unassigned and given
@@ -151,28 +154,31 @@ export function EditTaskModal({
 
   return (
     <Modal onClose={onClose}>
-      <div className="flex items-center justify-between">
-        <h3 className="font-display text-xl text-foreground">
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="min-w-0 break-words text-card-title font-semibold text-foreground">
           {cancelled
             ? t("tasks.cancelledTask")
             : task.status === "done"
               ? t("tasks.doneTask")
               : t("tasks.editTask")}
         </h3>
-        <button
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
           onClick={onClose}
           aria-label={t("tasks.close")}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
+          className="-mr-2 -mt-2 shrink-0"
         >
-          <X className="h-4 w-4" />
-        </button>
+          <X />
+        </Button>
       </div>
       {task.status === "done" && (
         // What finishing it left behind: when, by whom, and her photo (client
         // feedback 2026-10-02: a task finished with a photo showed neither).
-        <div className="mt-3 rounded-xl bg-primary/10 px-3 py-2.5 text-sm text-foreground">
+        <div className="mt-3 rounded-field bg-sage-tint px-3 py-2.5 text-body text-foreground">
           <p className="flex items-center gap-1.5 font-semibold">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+            <CheckCircle2 className="size-4 shrink-0 text-header-green" />
             {(() => {
               const by = helpers.find((h) => h.id === task.helperId)?.short;
               return by ? t("tasks.doneBy", { name: by }) : t("tasks.doneLabel");
@@ -193,7 +199,7 @@ export function EditTaskModal({
                 href={task.photo}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 block overflow-hidden rounded-lg ring-1 ring-border/30"
+                className="mt-2 block overflow-hidden rounded-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
                 aria-label={currentT()("tasks.openPhoto")}
               >
                 <img
@@ -205,7 +211,7 @@ export function EditTaskModal({
               {/* Photos are deleted after a while (KNOWN_GAPS.md O28); what
                   the task was, who did it and when stay. A palengke run's
                   photo is its receipt, kept as long as receipts are. */}
-              <p className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <p className="mt-1.5 flex items-center justify-between gap-2 text-small text-muted-ink">
                 <span>
                   {task.photo.includes("/receipts/")
                     ? t("tasks.photosKept2Months")
@@ -213,15 +219,15 @@ export function EditTaskModal({
                 </span>
                 <a
                   href={savePhotoUrl(task.photo, photoFilename("task", task.finishedAt))}
-                  className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1 font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
                 >
-                  <Download className="h-3.5 w-3.5" /> {t("tasks.savePhoto")}
+                  <Download className="size-3.5" /> {t("tasks.savePhoto")}
                 </a>
               </p>
             </>
           ) : (
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Camera className="h-3.5 w-3.5" />
+            <p className="mt-1 flex items-center gap-1.5 text-small text-muted-ink">
+              <Camera className="size-3.5 shrink-0" />
               {task.finishedAt && Date.now() - task.finishedAt > TASK_PHOTO_DAYS * DAY_MS
                 ? t("tasks.noPhotoNow", { days: TASK_PHOTO_DAYS })
                 : t("tasks.noPhotoWithThis")}
@@ -230,8 +236,8 @@ export function EditTaskModal({
         </div>
       )}
       {cancelled && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-secondary/70 px-3 py-2 text-sm text-foreground">
-          <span>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-field bg-grey-chip px-3 py-2 text-body text-foreground">
+          <span className="min-w-0">
             {t("tasks.cancelledLine", {
               by: task.cancelledBy ? t("tasks.cancelledBy", { name: task.cancelledBy }) : "",
               on: task.cancelledAt
@@ -245,58 +251,65 @@ export function EditTaskModal({
             })}
           </span>
           {onRestore && (
-            <button
-              onClick={onRestore}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep"
-            >
-              <RotateCcw className="h-3.5 w-3.5" /> {t("tasks.restore")}
-            </button>
+            <Button type="button" size="sm" onClick={onRestore}>
+              <RotateCcw /> {t("tasks.restore")}
+            </Button>
           )}
         </div>
       )}
       {repeats && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-secondary/70 px-3 py-2 text-sm text-foreground">
-          <span>
-            {task.recurrence === "daily"
-              ? t("tasks.repeatsEveryDay")
-              : t("tasks.repeatsOn", { days: repeats })}
-            {t("tasks.eachNextDayCopies")}
-            {canCancel && t("tasks.cancelSkipsThisDay")}
-          </span>
-          {onStopRepeating &&
-            (confirmingStop ? (
-              <span className="inline-flex items-center gap-2 text-xs">
-                {richText(t("tasks.noMoreAfterThisOne"), {
-                  button: (
-                    <button
-                      onClick={onStopRepeating}
-                      className="rounded-lg bg-destructive px-3 py-1.5 font-semibold text-destructive-foreground shadow-soft hover:bg-destructive/90"
-                    >
-                      {t("tasks.stopRepeating")}
-                    </button>
-                  ),
-                  button2: (
-                    <button
-                      onClick={() => setConfirmingStop(false)}
-                      className="font-semibold text-muted-foreground hover:text-foreground"
-                    >
-                      {t("tasks.keep")}
-                    </button>
-                  ),
-                })}
-              </span>
-            ) : (
-              <button
-                onClick={() => setConfirmingStop(true)}
-                className="text-xs font-semibold text-primary hover:underline"
-              >
-                {t("tasks.stopRepeating")}
-              </button>
-            ))}
+        <div className="mt-3 rounded-field bg-grey-chip px-3 py-2 text-body text-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="min-w-0">
+              {task.recurrence === "daily"
+                ? t("tasks.repeatsEveryDay")
+                : t("tasks.repeatsOn", { days: repeats })}
+            </span>
+            {onStopRepeating &&
+              (confirmingStop ? (
+                <span className="inline-flex flex-wrap items-center gap-2 text-body">
+                  {richText(t("tasks.noMoreAfterThisOne"), {
+                    button: (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        onClick={onStopRepeating}
+                      >
+                        {t("tasks.stopRepeating")}
+                      </Button>
+                    ),
+                    button2: (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setConfirmingStop(false)}
+                      >
+                        {t("tasks.keep")}
+                      </Button>
+                    ),
+                  })}
+                </span>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setConfirmingStop(true)}
+                >
+                  {t("tasks.stopRepeating")}
+                </Button>
+              ))}
+          </div>
+          <LearnMore
+            linkLabel={t("tasks.learnMore")}
+            body={`${t("tasks.eachNextDayCopies")}${canCancel ? t("tasks.cancelSkipsThisDay") : ""}`.trim()}
+          />
         </div>
       )}
       {locked ? (
-        <dl className="mt-4 divide-y divide-border/70 text-sm">
+        <dl className="mt-4 divide-y divide-neutral-tint text-body">
           {[
             [t("tasks.termTitle"), task.title],
             [
@@ -310,19 +323,20 @@ export function EditTaskModal({
             ...(task.note ? [[t("tasks.termHouseNote"), task.note]] : []),
           ].map(([term, value]) => (
             <div key={term} className="flex items-baseline justify-between gap-4 py-2">
-              <dt className="shrink-0 text-muted-foreground">{term}</dt>
-              <dd className="min-w-0 text-right font-semibold text-foreground">{value}</dd>
+              <dt className="shrink-0 text-muted-ink">{term}</dt>
+              <dd className="min-w-0 break-words text-right font-semibold text-foreground">
+                {value}
+              </dd>
             </div>
           ))}
         </dl>
       ) : (
         <div className="mt-4 space-y-3">
           <Field label={t("tasks.title")} error={errors.title}>
-            <input
+            <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               aria-invalid={!!errors.title}
-              className={inputCls}
             />
           </Field>
           <Field label={t("tasks.assignedTo")}>
@@ -333,7 +347,7 @@ export function EditTaskModal({
               ariaLabel={currentT()("tasks.assignedTo")}
               before={[{ value: "", label: currentT()("tasks.unassignedLater") }]}
               describe={(h) => `${h.short} · ${h.station}`}
-              className={inputCls}
+              className={FIELD_CLASS}
             />
           </Field>
           <TripFields
@@ -342,107 +356,99 @@ export function EditTaskModal({
             onChange={(from, to) => setTrip({ from, to })}
           />
           {helperId === null && (
-            <p className="text-sm text-muted-foreground">{t("tasks.staysOnYourBoardOnly")}</p>
+            <LearnMore linkLabel={t("tasks.learnMore")} body={t("tasks.staysOnYourBoardOnly")} />
           )}
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("tasks.date")} error={errors.date}>
-              <input
+              <Input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 aria-invalid={!!errors.date}
-                className={inputCls}
               />
             </Field>
             <Field label={t("tasks.time")} error={errors.time}>
-              <input
+              <Input
                 type="time"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
                 aria-invalid={!!errors.time}
-                className={inputCls}
               />
             </Field>
           </div>
-          <DurationField value={duration} onChange={setDuration} className={inputCls} />
+          <DurationField value={duration} onChange={setDuration} className={FIELD_CLASS} />
           {(inTimeOff || outsideShift) && (
-            <p className="flex items-start gap-2 rounded-xl bg-terracotta-soft/50 px-3 py-2 text-sm text-foreground">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-terracotta-ink" />
+            <AlertStrip>
               {inTimeOff
                 ? t("tasks.inApprovedTimeOff", { name: helperName })
                 : t("tasks.outsideShift", { name: helperName })}{" "}
               {t("tasks.countsAsAfterHours")}
-            </p>
+            </AlertStrip>
           )}
           {elsewhere && (
-            <p className="flex items-start gap-2 rounded-xl bg-terracotta-soft/50 px-3 py-2 text-sm text-foreground">
+            <AlertStrip>
               {richText(t("tasks.isAt"), {
-                el1: <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-terracotta-ink" />,
+                el1: null,
                 helperName: helperName,
                 householdName: elsewhere.householdName,
                 value: slotTime(elsewhere),
               })}
-            </p>
+            </AlertStrip>
           )}
           <Field label={t("tasks.houseStandardNoteOptional")}>
-            <textarea
+            <Textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={2}
-              className={`${inputCls} resize-none`}
+              className="resize-none"
             />
           </Field>
         </div>
       )}
       {token && (
-        <div className="mt-5 border-t border-border/60 pt-4">
+        <div className="mt-5 border-t border-neutral-tint pt-4">
           <TaskUpdates token={token} ticketId={task.id} myUserId={myUserId} />
         </div>
       )}
       <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
         {canCancel &&
           (confirmingCancel ? (
-            <span className="mr-auto inline-flex items-center gap-2 text-xs text-foreground">
+            <span className="mr-auto inline-flex flex-wrap items-center gap-2 text-body text-foreground">
               {richText(t("tasks.cancelThisTask"), {
                 button: (
-                  <button
-                    onClick={onCancelTask}
-                    className="rounded-lg bg-destructive px-3 py-1.5 font-semibold text-destructive-foreground shadow-soft hover:bg-destructive/90"
-                  >
+                  <Button type="button" size="sm" variant="destructive" onClick={onCancelTask}>
                     {t("tasks.yesCancelIt")}
-                  </button>
+                  </Button>
                 ),
                 button2: (
-                  <button
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
                     onClick={() => setConfirmingCancel(false)}
-                    className="font-semibold text-muted-foreground hover:text-foreground"
                   >
                     {t("tasks.keepIt")}
-                  </button>
+                  </Button>
                 ),
               })}
             </span>
           ) : (
-            <button
+            <Button
+              type="button"
+              variant="ghost"
               onClick={() => setConfirmingCancel(true)}
-              className="mr-auto inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-semibold text-muted-foreground hover:text-destructive"
+              className="mr-auto text-rose-ink hover:bg-rose-chip"
             >
-              <Ban className="h-4 w-4" /> {t("tasks.cancelTask")}
-            </button>
+              <Ban /> {t("tasks.cancelTask")}
+            </Button>
           ))}
-        <button
-          onClick={onClose}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
-        >
+        <Button type="button" variant="outline" onClick={onClose}>
           {t("tasks.close")}
-        </button>
+        </Button>
         {!locked && (
-          <button
-            onClick={submit}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep disabled:opacity-50"
-          >
+          <Button type="button" onClick={submit}>
             {t("tasks.save")}
-          </button>
+          </Button>
         )}
       </div>
     </Modal>

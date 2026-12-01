@@ -4,7 +4,9 @@ import { Camera, Download, Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { ListRow, ListRows } from "@/components/shared/list-row";
 import { Modal } from "@/components/shared/modal";
+import { Button } from "@/components/ui/button";
 import { photoFilename, savePhotoUrl } from "@/lib/evidence-photo";
 import { shortNameOf } from "@/features/people/people.utils";
 
@@ -85,19 +87,17 @@ export function ReceiptSlot({
           e.target.value = "";
         }}
       />
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         disabled={uploading}
         onClick={() => fileInput.current?.click()}
-        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-primary ring-1 ring-primary/30 hover:bg-primary/5 disabled:opacity-60"
+        className="min-h-11"
       >
-        {uploading ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        ) : (
-          <Camera className="h-3.5 w-3.5" />
-        )}
+        {uploading ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Camera />}
         {uploading ? t("groceries.adding") : t("groceries.addReceipt")}
-      </button>
+      </Button>
     </>
   );
 
@@ -115,7 +115,7 @@ export function ReceiptSlot({
   if (shots.length === 0) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
+        <p className="min-w-0 text-body text-muted-ink">
           {readOnly
             ? t("groceries.noReceiptKeptForThis")
             : runId
@@ -129,27 +129,21 @@ export function ReceiptSlot({
 
   return (
     <>
-      <ul className={`grid gap-2 ${compact ? "" : "sm:grid-cols-2"}`}>
+      <ListRows>
         {shots.slice(0, compact ? 1 : shots.length).map((s) => (
-          <li key={s.id}>
-            <button
-              type="button"
-              onClick={() => setPreview({ url: s.url, takenAt: s.takenAt })}
-              className="flex w-full items-center gap-2 rounded-2xl bg-background/60 p-2 text-left ring-1 ring-border/20"
-            >
-              <span className="shrink-0 overflow-hidden rounded-xl">
-                <img src={s.thumb} alt="" className="h-12 w-12 object-cover" />
+          <ListRow
+            key={s.id}
+            onClick={() => setPreview({ url: s.url, takenAt: s.takenAt })}
+            leading={
+              <span className="shrink-0 overflow-hidden rounded-field">
+                <img src={s.thumb} alt="" className="size-12 object-cover" />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs font-semibold text-foreground">{s.label}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {richText(t("groceries.tapToView"), { sub: s.sub })}
-                </span>
-              </span>
-            </button>
-          </li>
+            }
+            title={s.label}
+            meta={richText(t("groceries.tapToView"), { sub: s.sub })}
+          />
         ))}
-      </ul>
+      </ListRows>
       {!compact && !readOnly && <div className="mt-2 flex justify-end">{addButton}</div>}
       {preview && (
         <Modal onClose={() => setPreview(null)} bare closeOnBackdrop>
@@ -162,16 +156,16 @@ export function ReceiptSlot({
               <img
                 src={preview.url}
                 alt={t("groceries.receipt")}
-                className="max-h-[78dvh] rounded-2xl shadow-lift"
+                className="max-h-[78dvh] rounded-card shadow-lift"
               />
             </button>
-            <figcaption className="flex items-center gap-3 rounded-full bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-lift">
+            <figcaption className="flex items-center gap-3 rounded-full bg-card px-3 py-1.5 text-small text-muted-ink shadow-lift">
               <span>{t("groceries.kept2Months")}</span>
               <a
                 href={savePhotoUrl(preview.url, photoFilename("receipt", preview.takenAt))}
-                className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+                className="inline-flex min-h-11 items-center gap-1 font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
               >
-                <Download className="h-3.5 w-3.5" /> {t("groceries.saveReceipt")}
+                <Download aria-hidden className="size-3.5" /> {t("groceries.saveReceipt")}
               </a>
             </figcaption>
           </figure>

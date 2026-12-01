@@ -3,7 +3,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { Plus } from "lucide-react";
 
 import type { Appointment } from "@/features/appointments/appointment.types";
-import { stationHex, UNASSIGNED_HEX } from "@/features/people/people.constants";
+import { Avatar } from "@/components/shared/avatar";
 import type { Helper } from "@/features/people/people.types";
 import type { HelperSchedule } from "@/features/shifts/shift.types";
 import { isRestDay, summarizeSchedule } from "@/features/shifts/shift.utils";
@@ -74,31 +74,31 @@ export function PlannerPeople({
   return (
     // Seven columns don't fit a phone: the grid scrolls sideways inside its
     // card, with the names pinned on the left.
-    <div className="overflow-x-auto rounded-3xl bg-card shadow-soft ring-1 ring-border/20">
+    <div className="overflow-x-auto rounded-card bg-card shadow-soft ring-1 ring-neutral-tint">
       <div className="grid" style={template}>
-        <div className="sticky left-0 z-10 border-b border-border/60 bg-card" />
+        <div className="sticky left-0 z-10 border-b border-neutral-tint bg-card" />
         {days.map((day) => {
           const iso = toISODate(day);
           const isToday = iso === todayIso;
           return (
             <div
               key={iso}
-              className="flex items-baseline gap-1.5 border-b border-l border-border/60 px-3 pt-2.5 pb-2"
+              className="flex items-baseline gap-1.5 border-b border-l border-neutral-tint px-3 pt-2.5 pb-2"
             >
               <span
-                className={`text-xs font-semibold ${isToday ? "text-primary" : "text-muted-foreground"}`}
+                className={`text-small font-semibold ${isToday ? "text-header-green" : "text-muted-ink"}`}
               >
                 {weekdayName(weekdayOf(day))}
               </span>
               <span
-                className={`font-display text-lg leading-none tabular-nums ${
-                  iso < todayIso ? "text-muted-foreground" : "text-foreground"
+                className={`text-card-title font-semibold leading-none tabular-nums ${
+                  iso < todayIso ? "text-muted-ink" : "text-foreground"
                 }`}
               >
                 {day.getDate()}
               </span>
               {isToday && (
-                <span className="ml-auto text-xs font-semibold text-primary">
+                <span className="ml-auto text-small font-semibold text-header-green">
                   {t("tasks.today")}
                 </span>
               )}
@@ -110,8 +110,8 @@ export function PlannerPeople({
           <>
             <RowLabel title={t("tasks.appointments")} />
             {isos.map((iso) => (
-              <div key={iso} className="border-b border-l border-border/60">
-                <ul className="divide-y divide-border/60">
+              <div key={iso} className="border-b border-l border-neutral-tint">
+                <ul className="divide-y divide-neutral-tint">
                   {(appointmentsByDay.get(iso) ?? []).map((a) => (
                     <PlannerAppointmentRow
                       key={a.id}
@@ -131,12 +131,12 @@ export function PlannerPeople({
             return (
               <div
                 key={`team:${row.heading}`}
-                className="border-b border-border/60 bg-secondary/40"
+                className="border-b border-neutral-tint bg-grey-chip"
                 style={{ gridColumn: "1 / -1" }}
               >
-                <h3 className="sticky left-0 inline-flex items-baseline gap-2 px-3 py-1.5 text-sm font-semibold text-foreground">
+                <h3 className="sticky left-0 inline-flex items-baseline gap-2 px-3 py-1.5 text-body font-semibold text-foreground">
                   {row.heading}
-                  <span className="text-xs text-muted-foreground tabular-nums">{row.count}</span>
+                  <span className="text-small text-muted-ink tabular-nums">{row.count}</span>
                 </h3>
               </div>
             );
@@ -145,12 +145,11 @@ export function PlannerPeople({
           const helperId = helper?.id ?? null;
           const schedule = helper ? scheduleFor(helper.id) : undefined;
           const name = helper ? helper.short : t("tasks.unassigned");
-          const color = helper ? stationHex(helper.station) : UNASSIGNED_HEX;
           return (
             <div key={helperId ?? "unassigned"} className="contents">
               <RowLabel
                 title={name}
-                dot={color.solid}
+                avatar={helper ? { initials: helper.initials, colorKey: helper.id } : undefined}
                 sub={
                   helper
                     ? schedule
@@ -187,26 +186,26 @@ export function PlannerPeople({
                           })
                     }
                     {...(drag && !isPast ? drag.dropTarget(iso, helperId) : {})}
-                    className={`group/cell flex min-h-20 min-w-0 flex-col border-b border-l border-border/60 transition-colors ${
+                    className={`group/cell flex min-h-20 min-w-0 flex-col border-b border-l border-neutral-tint transition-colors ${
                       isOver
-                        ? "bg-primary/10 ring-2 ring-inset ring-primary"
+                        ? "bg-sage-tint ring-2 ring-inset ring-header-green"
                         : off
-                          ? "bg-secondary/40"
+                          ? "bg-grey-chip"
                           : isPast
-                            ? "bg-secondary/15"
+                            ? "bg-grey-chip"
                             : ""
                     }`}
                   >
                     {off && (
-                      <p className="px-3 pt-2 text-xs text-muted-foreground">{t("tasks.dayOff")}</p>
+                      <p className="px-3 pt-2 text-small text-muted-ink">{t("tasks.dayOff")}</p>
                     )}
                     {hers.map((o) => (
-                      <p key={o.id} className="px-3 pt-2 text-xs text-muted-foreground">
+                      <p key={o.id} className="px-3 pt-2 text-small text-muted-ink">
                         {describeTimeOff(o)}
                       </p>
                     ))}
                     {tasks.length + ghosts.length > 0 && (
-                      <ul className="divide-y divide-border/60">
+                      <ul className="divide-y divide-neutral-tint">
                         {tasks.map((t) => (
                           <PlannerTaskRow
                             key={t.id}
@@ -232,7 +231,7 @@ export function PlannerPeople({
                           name,
                           day: `${weekdayName(weekdayOf(day))} ${day.getDate()}`,
                         })}
-                        className="mt-auto flex items-center gap-1 px-3 py-2 text-xs font-semibold text-primary opacity-60 transition hover:bg-secondary/50 hover:opacity-100 focus-visible:opacity-100 group-hover/cell:opacity-100"
+                        className="mt-auto flex min-h-11 items-center gap-1 px-3 py-2 text-small font-semibold text-header-green opacity-60 transition-opacity duration-200 motion-reduce:transition-none hover:bg-background hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green group-hover/cell:opacity-100"
                       >
                         <Plus className="h-3.5 w-3.5" /> {t("tasks.add")}
                       </button>
@@ -248,14 +247,22 @@ export function PlannerPeople({
   );
 }
 
-function RowLabel({ title, sub, dot }: { title: string; sub?: string; dot?: string }) {
+function RowLabel({
+  title,
+  sub,
+  avatar,
+}: {
+  title: string;
+  sub?: string;
+  avatar?: { initials: string; colorKey: string };
+}) {
   return (
-    <div className="sticky left-0 z-10 border-b border-border/60 bg-card px-3 py-2.5">
+    <div className="sticky left-0 z-10 border-b border-neutral-tint bg-card px-3 py-2.5">
       <div className="flex min-w-0 items-center gap-1.5">
-        {dot && <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: dot }} />}
-        <span className="truncate text-sm font-semibold text-foreground">{title}</span>
+        {avatar && <Avatar size="sm" initials={avatar.initials} colorKey={avatar.colorKey} />}
+        <span className="truncate text-body font-semibold text-foreground">{title}</span>
       </div>
-      {sub && <div className="mt-0.5 text-xs text-muted-foreground">{sub}</div>}
+      {sub && <div className="mt-0.5 text-small text-muted-ink">{sub}</div>}
     </div>
   );
 }

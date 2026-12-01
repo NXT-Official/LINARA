@@ -28,7 +28,6 @@
     "aTeamSSpendIs": "团队支出是指为该团队进行采购时的实际花费。",
     "searchGroceryList": "搜索采购清单",
     "addItem": "添加物品",
-    "eGBangus": "例如：虱目鱼 (bangus)",
     "nothingIsWaitingInNeeded": "“需要的”列表里暂无待购物品。请在下方直接为本次采购添加条目。",
     "findAnItem": "查找物品",
     "findAnItemInNeeded": "在“需要的”中查找物品",
@@ -146,7 +145,7 @@
     "adding": "正在添加…",
     "addReceipt": "添加收据",
     "noReceiptKeptForThis": "本次采购未保留收据。",
-    "noReceiptYetStaffAdd": "暂无收据。家政人员采购后可在 Linara 应用中添加。",
+    "noReceiptYetStaffAdd": "暂无收据。成员采购后可在 Linara 应用中添加。",
     "noReceiptsOutsideARun": "本月暂无采购单以外的收据。",
     "everyDay": "每逢 {day}",
     "itemCount_one": "{count} 项",
@@ -208,6 +207,8 @@
     "takeOffRun": "把 {name} 从此行程中移除",
     "addSomeoneRun": "向此行程添加人员",
     "nameIt": "给它起个名字，例如“每周菜市场”。",
+    "runTitle": "市场采购",
+    "runTitleDay": "{day}市场采购",
     "didntSave": "未能保存。",
     "cashGivenAmount": "给出的现金：比索金额，或留空。",
     "pickLineAndWho": "请至少选择一行以及负责的人。",
@@ -234,6 +235,11 @@
     "tabRuns": "行程",
     "tabRepeats": "重复项",
     "tabHistory": "历史",
-    "usualCashAmount": "常用现金：比索金额，或留空。"
+    "usualCashAmount": "常用现金：比索金额，或留空。",
+    "addAnItemPlaceholder": "添加物品…",
+    "learnMore": "了解更多",
+    "helpBody": "储藏室里快用完的东西会出现在这里。安排一次采购，购物后核对花费。",
+    "overBy": "超出 {amount}",
+    "amountLeft": "剩余 {amount}"
   }
 }

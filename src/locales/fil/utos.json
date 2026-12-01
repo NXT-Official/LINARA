@@ -1,14 +1,15 @@
 {
   "utos": {
-    "sendASmallAskTo": "Magpadala ng mabilis na utos kay",
-    "typeAQuickUtos": "Mag-type ng mabilis na utos…",
+    "sendASmallAskTo": "Magpadala ng mabilis na request kay",
+    "typeAQuickUtos": "Mag-type ng mabilis na request…",
     "needItTrackedTimedOr": "Kailangan bang naka-track, may takdang oras, o may partikular na paraan ng paggawa? Gamitin na lang ang Bagong gawain.",
-    "quickUtos": "Mabilis na utos",
     "send": "Ipadala",
-    "sendASmallAskTo2": "Magpadala ng mabilis na utos kay {helperName}",
-    "hindiNaSendAngUtos": "Hindi na-send ang utos.",
-    "hindiNaSaveAngPag": "Hindi na-save ang pag-update ng utos.",
+    "hindiNaSendAngUtos": "Hindi na-send ang request.",
+    "hindiNaSaveAngPag": "Hindi na-save ang pag-update ng request.",
     "sendTo": "Ipadala kay",
-    "errSend": "Hindi naipadala ang mabilis na utos"
+    "errSend": "Hindi naipadala ang mabilis na request",
+    "quickRequests": "Mabilis na request",
+    "quickRequestsTip": "I-tap ang request para ipadala kay {helperName}. Magiging berde ito kapag naipadala na.",
+    "learnMore": "Alamin pa"
   }
 }

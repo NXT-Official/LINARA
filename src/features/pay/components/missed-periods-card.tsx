@@ -1,9 +1,15 @@
 import { dateLocale } from "@/lib/i18n/date-locale";
-import { AlertCircle, Banknote, Gift, Smartphone } from "lucide-react";
+import { Banknote, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { Avatar } from "@/components/shared/avatar";
 import { CappedList } from "@/components/shared/capped-list";
+import { HelpTip } from "@/components/shared/help-tip";
+import { ListRow } from "@/components/shared/list-row";
+import { StatusChip } from "@/components/shared/status-chip";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
 import { fmtPeso } from "@/features/groceries/grocery.utils";
 import type { Helper } from "@/features/people/people.types";
 
@@ -97,67 +103,68 @@ export function MissedPeriodsCard({
   // A plain function, not a component: defined per render, it would remount.
   const actions = ({ target, label, estimate }: Recording) =>
     canPay ? (
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 pb-2 pl-10">
         {!XENDIT_PAYOUTS_ON && (
-          <button
+          <Button
             onClick={() => setPayingDirect({ target, label, estimate })}
             aria-label={t("pay.payByGcashOrMayaTo", { name: label })}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep"
           >
-            {richText(t("pay.gcashOrMaya"), { el1: <Smartphone className="h-3.5 w-3.5" /> })}
-          </button>
+            {richText(t("pay.gcashOrMaya"), { el1: <Smartphone aria-hidden /> })}
+          </Button>
         )}
         {XENDIT_PAYOUTS_ON && (
           <>
-            <button
+            <Button
               onClick={() => setPaying({ target, label, estimate, channel: "PH_GCASH" })}
               aria-label={t("pay.payViaGcashTo", { name: label })}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep disabled:opacity-60"
             >
-              {richText(t("pay.gcash"), { el1: <Smartphone className="h-3.5 w-3.5" /> })}
-            </button>
-            <button
+              {richText(t("pay.gcash"), { el1: <Smartphone aria-hidden /> })}
+            </Button>
+            <Button
+              variant="outline"
               onClick={() => setPaying({ target, label, estimate, channel: "PH_PAYMAYA" })}
               aria-label={t("pay.payViaMayaTo", { name: label })}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-secondary disabled:opacity-60"
             >
-              {richText(t("pay.maya"), { el1: <Smartphone className="h-3.5 w-3.5 text-accent" /> })}
-            </button>
+              {richText(t("pay.maya"), { el1: <Smartphone aria-hidden /> })}
+            </Button>
           </>
         )}
-        <button
-          onClick={() => setRecording({ target, label, estimate })}
-          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-60"
-        >
-          {richText(t("pay.paidOutsideLinara2"), { el1: <Banknote className="h-3.5 w-3.5" /> })}
-        </button>
+        <Button variant="outline" onClick={() => setRecording({ target, label, estimate })}>
+          {richText(t("pay.paidOutsideLinara2"), { el1: <Banknote aria-hidden /> })}
+        </Button>
       </div>
     ) : null;
 
+  const missedTitle = t("pay.unpaidPayPeriods", { count: missed.length });
+
   return (
-    <div id={id} className="scroll-mt-20 rounded-3xl ring-1 ring-border/20 bg-card p-5 shadow-soft">
+    <Card id={id} className="scroll-mt-20">
       {missed.length > 0 && (
         <>
-          <div className="flex items-start gap-2">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-terracotta-ink" aria-hidden />
-            <div>
-              <h3 className="font-display text-lg text-foreground">
-                {t("pay.unpaidPayPeriods", { count: missed.length })}
-                {missed.length > 1 && (
-                  <span className="text-muted-foreground"> · {fmtPeso(missedTotal)}</span>
-                )}
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                {t("pay.theseCutoffsClosed")}
-                {unsettledVales > 0
-                  ? t("pay.valeStillOwedSuffix", { amount: fmtPeso(unsettledVales) })
-                  : ""}
-              </p>
-            </div>
+          <div className="flex items-center gap-1.5">
+            <CardTitle>
+              {missedTitle}
+              {missed.length > 1 && (
+                <span className="font-normal tabular-nums text-muted-ink">
+                  {" · "}
+                  {fmtPeso(missedTotal)}
+                </span>
+              )}
+            </CardTitle>
+            <HelpTip
+              title={missedTitle}
+              body={t("pay.helpMissed")}
+              label={t("dashboard.aboutScreen", { title: missedTitle })}
+            />
           </div>
+          {unsettledVales > 0 && (
+            <p className="mt-1 text-small tabular-nums text-muted-ink">
+              {t("pay.valeStillOwedSuffix", { amount: fmtPeso(unsettledVales) }).trim()}
+            </p>
+          )}
           <CappedList
             noun={["period", "periods"]}
-            className="mt-3 divide-y divide-border/70 border-t border-border/40"
+            className="mt-2 divide-y divide-neutral-tint border-t border-neutral-tint"
           >
             {missed.map((period) => {
               const estimate = periodEstimate(helper, period);
@@ -165,18 +172,26 @@ export function MissedPeriodsCard({
                 period.workedStart !== period.fullStart || period.workedEnd !== period.fullEnd;
               const label = formatCutoffRange(period.workedStart, period.workedEnd);
               return (
-                <div key={period.fullStart} className="py-3">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                    <span className="font-semibold text-foreground">{label}</span>
-                    <span className="tabular-nums text-foreground">{fmtPeso(estimate)}</span>
-                  </div>
-                  {partial && (
-                    <p className="text-xs text-muted-foreground">
-                      {richText(t("pay.daysWorkedOfTheCutoff"), {
-                        value: daysWorked(period.workedStart, period.workedEnd),
-                      })}
-                    </p>
-                  )}
+                <div key={period.fullStart}>
+                  <ListRow
+                    leading={<Avatar initials={helper.initials} colorKey={helper.id} />}
+                    title={label}
+                    meta={
+                      partial
+                        ? richText(t("pay.daysWorkedOfTheCutoff"), {
+                            value: daysWorked(period.workedStart, period.workedEnd),
+                          })
+                        : undefined
+                    }
+                    trailing={
+                      <span className="flex flex-col items-end gap-1">
+                        <span className="text-item font-semibold tabular-nums text-foreground">
+                          {fmtPeso(estimate)}
+                        </span>
+                        <StatusChip status="onhold">{t("pay.unpaidChip")}</StatusChip>
+                      </span>
+                    }
+                  />
                   {actions({
                     target: { cutoffStart: period.fullStart },
                     label,
@@ -190,42 +205,38 @@ export function MissedPeriodsCard({
       )}
 
       {showThirteenth && thirteenth && (
-        <div className={missed.length > 0 ? "mt-4 border-t border-border/40 pt-4" : ""}>
-          <div className="flex items-start gap-2">
-            <Gift className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="font-display text-lg text-foreground">
-                  {richText(t("pay.13thMonthPay"), { year: thirteenth.year })}
-                </h3>
-                <span className="text-sm font-semibold tabular-nums text-foreground">
-                  {fmtPeso(thirteenth.amount)}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {t("pay.twelfthOfBasicPay", {
-                  basic: fmtPeso(thirteenth.basicEarned),
-                  since: longDay(thirteenth.periodStart),
-                })}{" "}
-                {thirteenth.payslipId
-                  ? thirteenth.payslipStatus === "succeeded"
-                    ? t("pay.paidDot")
-                    : t("pay.onItsWayDot")
-                  : thirteenth.payable
-                    ? t("pay.dueByDate", { date: longDay(thirteenth.dueBy) })
-                    : t("pay.payableFromDueBy", {
-                        from: longDay(thirteenth.payableFrom),
-                        dueBy: longDay(thirteenth.dueBy),
-                      })}
-              </p>
-              {thirteenth.payable &&
-                actions({
-                  target: { kind: "thirteenth_month" },
-                  label: `13th-month pay ${thirteenth.year}`,
-                  estimate: thirteenth.amount,
-                })}
-            </div>
-          </div>
+        <div className={missed.length > 0 ? "mt-2 border-t border-neutral-tint pt-2" : ""}>
+          <ListRow
+            leading={<Avatar initials={helper.initials} colorKey={helper.id} />}
+            title={richText(t("pay.13thMonthPay"), { year: thirteenth.year })}
+            trailing={
+              <span className="text-item font-semibold tabular-nums text-foreground">
+                {fmtPeso(thirteenth.amount)}
+              </span>
+            }
+          />
+          <p className="pb-2 pl-10 text-small tabular-nums text-muted-ink">
+            {t("pay.twelfthOfBasicPay", {
+              basic: fmtPeso(thirteenth.basicEarned),
+              since: longDay(thirteenth.periodStart),
+            })}{" "}
+            {thirteenth.payslipId
+              ? thirteenth.payslipStatus === "succeeded"
+                ? t("pay.paidDot")
+                : t("pay.onItsWayDot")
+              : thirteenth.payable
+                ? t("pay.dueByDate", { date: longDay(thirteenth.dueBy) })
+                : t("pay.payableFromDueBy", {
+                    from: longDay(thirteenth.payableFrom),
+                    dueBy: longDay(thirteenth.dueBy),
+                  })}
+          </p>
+          {thirteenth.payable &&
+            actions({
+              target: { kind: "thirteenth_month" },
+              label: `13th-month pay ${thirteenth.year}`,
+              estimate: thirteenth.amount,
+            })}
         </div>
       )}
 
@@ -266,6 +277,6 @@ export function MissedPeriodsCard({
           }}
         />
       )}
-    </div>
+    </Card>
   );
 }

@@ -5,7 +5,7 @@
     "daysAServiceYear": "天 / 服务年度",
     "5IsTheLawS": "（法定最低为 5 天）",
     "leave": "休假",
-    "whatEachHelperHasLeft": "每位家政人员的剩余假期与近期休假记录。她们在应用中申请，您在看板（Pass）上审批。",
+    "whatEachHelperHasLeft": "每位成员的剩余假期与近期休假记录。成员在应用中申请，您在“今天”页面审批。",
     "cancel": "取消",
     "close": "关闭",
     "kind": "类型",
@@ -76,6 +76,7 @@
     "statusCancelled": "已取消",
     "payDays365": "每个日历日（扣除最少）",
     "payDays313": "每周六天",
-    "payDays261": "每周五天"
+    "payDays261": "每周五天",
+    "aboutLeave": "关于休假"
   }
 }

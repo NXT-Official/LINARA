@@ -12,7 +12,7 @@
     "remove": "Eliminar",
     "keep": "Conservar",
     "pantry": "Despensa",
-    "sharedWithYourStaffWhat": "Compartida con tu personal. Lo que se agota pasa a la lista de compras.",
+    "sharedWithYourStaffWhat": "Compartida con tu hogar. Lo que se agota pasa a la lista de compras.",
     "searchPantry": "Buscar en la despensa",
     "nothingInThePantryYet": "Aún no hay nada en la despensa.",
     "addWhatYourHomeKeeps": "Añade lo que guarda tu hogar, como arroz, aceite y jabón.",
@@ -43,6 +43,7 @@
     "other": "Otros",
     "giveName": "Ponle un nombre.",
     "numberZeroOrMore": "Un número, 0 o más.",
-    "runningLowLabel": "Se está acabando"
+    "runningLowLabel": "Se está acabando",
+    "addAnItemPlaceholder": "Añade un artículo…"
   }
 }

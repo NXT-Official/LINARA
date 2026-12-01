@@ -1,8 +1,13 @@
-import { CalendarClock, CalendarPlus, Loader2, Plus, Trash2 } from "lucide-react";
+import { CalendarPlus, Loader2, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { stationTone } from "@/features/people/people.constants";
+import { Avatar } from "@/components/shared/avatar";
+import { HelpTip } from "@/components/shared/help-tip";
+import { ListRow, ListRows } from "@/components/shared/list-row";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import type { Helper } from "@/features/people/people.types";
 import { findHelper } from "@/features/people/people.utils";
 import type { Task } from "@/features/tasks/task.types";
@@ -113,63 +118,52 @@ export function AppointmentsSection({
     );
 
   return (
-    <section className="rounded-3xl ring-1 ring-border/20 bg-card p-5 shadow-soft sm:p-6">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="whitespace-nowrap font-display text-xl text-foreground">
-            {richText(t("appointments.appointments"), {
-              span: <span className="text-muted-foreground">· {upcoming.length}</span>,
-            })}
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            {t("appointments.fixedEventsPrepTasksLand")}
-          </p>
-        </div>
-        <button
-          onClick={() => setOpen(true)}
-          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-primary/30 bg-card px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/5"
-        >
-          <Plus className="h-3.5 w-3.5" /> {t("appointments.newAppointment")}
-        </button>
-      </div>
+    <Card>
+      <CardTitle className="flex min-w-0 items-center gap-2">
+        <span className="min-w-0 truncate">
+          {richText(t("appointments.appointments"), {
+            span: <span className="font-normal text-muted-ink">· {upcoming.length}</span>,
+          })}
+        </span>
+        <HelpTip
+          title={t("appointments.aboutAppointments")}
+          body={t("appointments.fixedEventsPrepTasksLand")}
+          label={t("appointments.aboutAppointments")}
+        />
+      </CardTitle>
 
       {AI_ENABLED && (
-        <form onSubmit={handleAISchedule} className="mb-4">
-          <div className="flex gap-2 rounded-2xl border border-border/80 bg-background/50 p-1.5 focus-within:border-primary">
-            <input
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              disabled={isScheduling}
-              placeholder={t("appointments.eGFlightOnFriday")}
-              className="flex-1 bg-transparent px-3 py-2 text-xs outline-none text-foreground placeholder:text-muted-foreground/70"
-            />
-            <button
-              type="submit"
-              disabled={isScheduling || !prompt.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-soft transition hover:bg-pine-deep disabled:opacity-40"
-            >
-              {isScheduling ? (
-                <>
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  {t("appointments.scheduling")}
-                </>
-              ) : (
-                <>
-                  <CalendarPlus className="h-3 w-3" />
-                  {t("appointments.schedule")}
-                </>
-              )}
-            </button>
-          </div>
+        <form onSubmit={handleAISchedule} className="mt-3 flex gap-2">
+          <Input
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            disabled={isScheduling}
+            placeholder={t("appointments.eGFlightOnFriday")}
+            aria-label={t("appointments.schedule")}
+            className="min-w-0 flex-1"
+          />
+          <Button type="submit" variant="apricot" disabled={isScheduling || !prompt.trim()}>
+            {isScheduling ? (
+              <>
+                <Loader2 className="animate-spin motion-reduce:animate-none" />
+                {t("appointments.scheduling")}
+              </>
+            ) : (
+              <>
+                <CalendarPlus />
+                {t("appointments.schedule")}
+              </>
+            )}
+          </Button>
         </form>
       )}
 
       {upcoming.length === 0 ? (
-        <p className="py-4 text-center text-sm text-muted-foreground">
+        <p className="py-4 text-center text-body text-muted-ink">
           {t("appointments.noUpcomingAppointmentsAddOne")}
         </p>
       ) : (
-        <ul className="divide-y divide-border/70">
+        <ListRows className="mt-2">
           {upcoming.map((a) => {
             const preps = tasks
               .filter((t) => t.appointmentId === a.id)
@@ -179,61 +173,56 @@ export function AppointmentsSection({
                   parseTimeToMinutes(x.time) - parseTimeToMinutes(y.time),
               );
             return (
-              <li key={a.id} className="py-3.5 first:pt-0 last:pb-0">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                      <CalendarClock className="h-3 w-3" /> {formatAppointmentDate(a.date)} ·{" "}
-                      {a.time}
-                    </div>
-                    <h4 className="mt-1.5 font-display text-lg text-foreground">{a.title}</h4>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      onClick={() => setEditing(a)}
-                      className="rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/5"
-                    >
-                      {t("appointments.edit")}
-                    </button>
-                    <button
-                      onClick={() => onRemove(a.id)}
-                      className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
-                      aria-label={t("appointments.removeAppointment")}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
+              <div key={a.id} className="py-1">
+                <ListRow
+                  title={a.title}
+                  meta={`${formatAppointmentDate(a.date)} · ${a.time}`}
+                  trailing={
+                    <span className="flex items-center gap-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11"
+                        onClick={() => setEditing(a)}
+                      >
+                        {t("appointments.edit")}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => onRemove(a.id)}
+                        aria-label={t("appointments.removeAppointment")}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </span>
+                  }
+                />
                 {preps.length > 0 && (
-                  <ul className="mt-3 space-y-1.5 border-t border-border/60 pt-3">
+                  <ul className="mb-1 ml-4">
                     {preps.map((p) => {
                       const helper = findHelper(p.helperId, helpers);
                       return (
-                        <li key={p.id} className="flex items-start justify-between gap-2 text-xs">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-semibold text-foreground">{p.title}</span>
-                              <span
-                                className={`shrink-0 rounded-full px-1.5 py-0.5 text-xs font-semibold ${stationTone(p.station)}`}
-                              >
-                                {p.station}
-                              </span>
-                            </div>
-                            <div className="mt-0.5 text-xs text-muted-foreground">
-                              {formatAppointmentDate(p.scheduledDate ?? a.date)} · {p.time} ·{" "}
-                              {helper.short}
-                            </div>
-                          </div>
+                        <li key={p.id}>
+                          <ListRow
+                            leading={<Avatar initials={helper.initials} colorKey={helper.id} />}
+                            title={p.title}
+                            meta={`${formatAppointmentDate(p.scheduledDate ?? a.date)} · ${p.time} · ${helper.short} · ${p.station}`}
+                          />
                         </li>
                       );
                     })}
                   </ul>
                 )}
-              </li>
+              </div>
             );
           })}
-        </ul>
+        </ListRows>
       )}
+
+      <Button className="mt-3 w-full" onClick={() => setOpen(true)}>
+        <Plus /> {t("appointments.newAppointment")}
+      </Button>
 
       {open && (
         <NewAppointmentModal
@@ -256,6 +245,6 @@ export function AppointmentsSection({
           }}
         />
       )}
-    </section>
+    </Card>
   );
 }

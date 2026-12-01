@@ -3,6 +3,9 @@ import { Plus, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 
 import { ListFilter } from "@/components/shared/list-filter";
+import { ListRows } from "@/components/shared/list-row";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { FILTER_FROM, matchesQuery } from "@/components/shared/list-filter.utils";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { PANTRY_CATEGORIES } from "@/features/pantry/pantry.types";
@@ -64,14 +67,10 @@ export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
   return (
     <div>
       {onPlanRun && ctx.toBuyCount > 0 && (
-        <div className="mb-3 flex justify-end">
-          <button
-            type="button"
-            onClick={onPlanRun}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2.5 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep sm:w-auto sm:py-2"
-          >
-            <ShoppingCart className="h-3.5 w-3.5" /> {t("groceries.planARun")}
-          </button>
+        <div className="mb-3">
+          <Button type="button" variant="outline" onClick={onPlanRun} className="w-full">
+            <ShoppingCart /> {t("groceries.planARun")}
+          </Button>
         </div>
       )}
 
@@ -88,7 +87,7 @@ export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
 
       <div className="mt-2 space-y-3">
         {toBuy.length === 0 && bought.length === 0 && (
-          <div className="py-4 text-center text-sm text-muted-foreground">
+          <div className="py-4 text-center text-body text-muted-ink">
             {filtering
               ? t("groceries.nothingMatches")
               : pantry.items.length === 0
@@ -100,11 +99,9 @@ export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
           <div key={section.key}>
             {/* One heading is noise; sections only help once there are two. */}
             {toBuyGroups.length > 1 && (
-              <div className="px-1 pt-1 text-xs font-semibold text-muted-foreground">
-                {section.label}
-              </div>
+              <div className="pt-1 text-small font-semibold text-muted-ink">{section.label}</div>
             )}
-            <div className="divide-y divide-border/70">
+            <ListRows>
               {items.map((g) => (
                 <GroceryRow
                   key={g.id}
@@ -115,18 +112,18 @@ export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
                   onToggleBought={() => ctx.toggleBought(g)}
                 />
               ))}
-            </div>
+            </ListRows>
           </div>
         ))}
       </div>
 
       {bought.length > 0 && (
         <div className="mt-4">
-          <div className="mb-2 px-1 text-xs font-semibold text-muted-foreground">
+          <div className="text-small font-semibold text-muted-ink">
             {ctx.runsAvailable ? t("groceries.boughtToday") : t("groceries.bought")} ·{" "}
             {bought.length}
           </div>
-          <div className="divide-y divide-border/70">
+          <ListRows>
             {bought.map((g) => (
               <GroceryRow
                 key={g.id}
@@ -135,54 +132,47 @@ export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
                 onCost={ctx.runsAvailable ? (cost) => ctx.setCost(g, cost) : undefined}
               />
             ))}
-          </div>
+          </ListRows>
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-border/60 pt-4">
-        <label className="min-w-0 basis-full sm:basis-auto sm:flex-1">
-          <span className="mb-1 block text-xs font-semibold text-muted-foreground">
-            {t("groceries.addItem")}
-          </span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") submit();
-            }}
-            placeholder={t("groceries.eGBangus")}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-          />
-        </label>
+      <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-neutral-tint pt-4">
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") submit();
+          }}
+          placeholder={t("groceries.addAnItemPlaceholder")}
+          aria-label={t("groceries.addItem")}
+          className="basis-full"
+        />
         <label className="w-16">
-          <span className="mb-1 block text-xs font-semibold text-muted-foreground">
+          <span className="mb-1 block text-small font-semibold text-muted-ink">
             {t("groceries.qty")}
           </span>
-          <input
+          <Input
             value={qty}
             onChange={(e) => setQty(e.target.value)}
             inputMode="decimal"
-            className="w-full rounded-xl border border-input bg-background px-2 py-2 text-center text-sm tabular-nums outline-none focus:border-primary"
+            className="px-2 text-center tabular-nums"
           />
         </label>
         <label className="w-20">
-          <span className="mb-1 block text-xs font-semibold text-muted-foreground">
+          <span className="mb-1 block text-small font-semibold text-muted-ink">
             {t("groceries.unit")}
           </span>
-          <input
+          <Input
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
-            className="w-full rounded-xl border border-input bg-background px-2 py-2 text-center text-sm outline-none focus:border-primary"
+            className="px-2 text-center"
           />
         </label>
-        <button
-          onClick={submit}
-          className="inline-flex items-center gap-1 rounded-lg bg-card px-3.5 py-2 text-xs font-semibold text-primary ring-1 ring-primary/30 hover:bg-primary/5"
-        >
-          <Plus className="h-3.5 w-3.5" /> {t("groceries.add")}
-        </button>
+        <Button type="button" onClick={submit} className="ml-auto">
+          <Plus /> {t("groceries.add")}
+        </Button>
         {addError && (
-          <p role="alert" className="basis-full text-xs font-semibold text-destructive">
+          <p role="alert" className="basis-full text-small font-semibold text-destructive">
             {addError}
           </p>
         )}

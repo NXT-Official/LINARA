@@ -1,0 +1,113 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { Modal } from "./modal";
+
+afterEach(() => {
+  cleanup();
+  document.body.style.overflow = "";
+});
+
+describe("Modal", () => {
+  it("is a named dialog, with focus moved into it", () => {
+    render(
+      <Modal onClose={() => {}}>
+        <h2>Edit the team</h2>
+      </Modal>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Edit the team" });
+    expect(document.activeElement).toBe(dialog);
+  });
+
+  it("closes on Escape, once per press", () => {
+    const onClose = vi.fn();
+    render(
+      <Modal onClose={onClose}>
+        <h2>Title</h2>
+      </Modal>,
+    );
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(document, { key: "Enter" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a backdrop tap unless asked, and never closes from a tap inside", () => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <Modal onClose={onClose}>
+        <h2>Title</h2>
+      </Modal>,
+    );
+    const dialog = screen.getByRole("dialog");
+    const backdrop = dialog.parentElement as HTMLElement;
+    fireEvent.mouseDown(backdrop);
+    expect(onClose).not.toHaveBeenCalled();
+
+    rerender(
+      <Modal onClose={onClose} closeOnBackdrop>
+        <h2>Title</h2>
+      </Modal>,
+    );
+    fireEvent.mouseDown(screen.getByRole("dialog"));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.mouseDown(backdrop);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("locks page scroll while open and restores it, and focus, on close", () => {
+    function Host() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Open</button>
+          {open && (
+            <Modal onClose={() => setOpen(false)}>
+              <h2>Title</h2>
+            </Modal>
+          )}
+        </>
+      );
+    }
+    render(<Host />);
+    const opener = screen.getByRole("button", { name: "Open" });
+    opener.focus();
+    fireEvent.click(opener);
+    expect(document.body.style.overflow).toBe("hidden");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("draws the Presko Haven sheet: bottom-anchored on a phone, centred from sm, 30rem wide", () => {
+    render(
+      <Modal onClose={() => {}}>
+        <h2>Title</h2>
+      </Modal>,
+    );
+    const dialog = screen.getByRole("dialog");
+    const cls = dialog.className;
+    expect(cls).toContain("bg-card");
+    expect(cls).toContain("shadow-lift");
+    expect(cls).toContain("rounded-t-[20px]");
+    expect(cls).toContain("env(safe-area-inset-bottom)");
+    expect(cls).toContain("sm:max-w-[30rem]");
+    expect(cls).toContain("motion-reduce:animate-none");
+    expect((dialog.parentElement as HTMLElement).className).toContain("items-end");
+    expect((dialog.parentElement as HTMLElement).className).toContain("bg-foreground/45");
+    expect((dialog.parentElement as HTMLElement).className).not.toContain("backdrop-blur");
+  });
+
+  it("keeps very long and CJK content inside the panel", () => {
+    render(
+      <Modal onClose={() => {}}>
+        <h2>{"チーム".repeat(200)}</h2>
+        <p>{"x".repeat(5000)}</p>
+      </Modal>,
+    );
+    expect(screen.getByRole("dialog").className).toContain("overflow-y-auto");
+  });
+});

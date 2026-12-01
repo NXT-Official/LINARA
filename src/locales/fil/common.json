@@ -5,6 +5,9 @@
       "label": "Wika"
     },
     "primary": "Pangunahin (Primary)",
+    "close": "Isara",
+    "manager": "Manager",
+    "saved": "Na-save.",
     "search": "Maghanap…",
     "clearSearch": "I-clear ang hinahanap",
     "filter": "Salain",
@@ -25,10 +28,10 @@
       "profileNotFound": "Hindi awtorisado: hindi nakita ang profile",
       "signInToUse": "Mag-sign in para magamit ito.",
       "sessionExpired": "Nag-expire ang session",
-      "unknownHelper": "Hindi kilalang kasambahay",
-      "helperNotFound": "Hindi nakita ang kasambahay",
+      "unknownHelper": "Hindi kilalang miyembro",
+      "helperNotFound": "Hindi nakita ang miyembro",
       "noHousehold": "Walang sambahayan",
-      "loginFailed": "Hindi nakapag-login",
+      "loginFailed": "Hindi nakapag-sign in",
       "browserPhotos": "Hindi maproseso ng browser na ito ang mga litrato.",
       "readPhoto": "Hindi mabasa ang litratong iyon."
     }

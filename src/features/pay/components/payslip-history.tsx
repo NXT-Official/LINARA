@@ -1,17 +1,15 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { useState } from "react";
-import {
-  AlertTriangle,
-  Banknote,
-  CheckCircle2,
-  Clock,
-  RefreshCw,
-  Smartphone,
-  Undo2,
-  XCircle,
-} from "lucide-react";
+import { Banknote, RefreshCw, Smartphone, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AlertStrip } from "@/components/shared/alert-strip";
+import { Avatar } from "@/components/shared/avatar";
+import { HelpTip } from "@/components/shared/help-tip";
+import { ListRow } from "@/components/shared/list-row";
+import { StatusChip, type ChipStatus } from "@/components/shared/status-chip";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
 import { fmtPeso } from "@/features/groceries/grocery.utils";
 import type { Helper } from "@/features/people/people.types";
 
@@ -37,16 +35,13 @@ import { richText } from "@/lib/i18n/rich-text";
 /** Where an outside-Linara payment stands with the helper. */
 export function AckChip({ payslip }: { payslip: Payslip }) {
   if (payslip.payoutProvider !== "manual" || !payslip.helperAck) return null;
-  const { label, tone } =
+  const { label, status } =
     payslip.helperAck === "confirmed"
-      ? { label: currentT()("pay.ackConfirmed"), tone: "bg-primary/10 text-primary" }
+      ? { label: currentT()("pay.ackConfirmed"), status: "done" as const }
       : payslip.helperAck === "disputed"
-        ? {
-            label: currentT()("pay.ackSaysNotReceived"),
-            tone: "bg-destructive/10 text-destructive",
-          }
-        : { label: currentT()("pay.ackAwaiting"), tone: "bg-accent/15 text-terracotta-ink" };
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{label}</span>;
+        ? { label: currentT()("pay.ackSaysNotReceived"), status: "onhold" as const }
+        : { label: currentT()("pay.ackAwaiting"), status: "onit" as const };
+  return <StatusChip status={status}>{label}</StatusChip>;
 }
 
 const STATUS_LABEL: Record<Payslip["payoutStatus"], string> = lazyMessages({
@@ -57,30 +52,16 @@ const STATUS_LABEL: Record<Payslip["payoutStatus"], string> = lazyMessages({
   needs_review: "pay.stateNeedsReview",
 });
 
+const STATUS_CHIP: Record<Payslip["payoutStatus"], ChipStatus> = {
+  pending_send: "onit",
+  processing: "onit",
+  succeeded: "done",
+  failed: "onhold",
+  needs_review: "onhold",
+};
+
 function StatusBadge({ status }: { status: Payslip["payoutStatus"] }) {
-  const Icon =
-    status === "succeeded"
-      ? CheckCircle2
-      : status === "failed"
-        ? XCircle
-        : status === "needs_review"
-          ? AlertTriangle
-          : Clock;
-  const tone =
-    status === "succeeded"
-      ? "text-status-done-ink bg-status-done-soft"
-      : status === "failed"
-        ? "text-destructive bg-destructive/10"
-        : status === "needs_review"
-          ? "text-status-late-ink bg-status-late-soft"
-          : "text-terracotta-ink bg-accent/10";
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}
-    >
-      <Icon className="h-3 w-3" /> {STATUS_LABEL[status]}
-    </span>
-  );
+  return <StatusChip status={STATUS_CHIP[status]}>{STATUS_LABEL[status]}</StatusChip>;
 }
 
 /** The current cutoff's state: "Recorded" rather than "Paid" until an outside-Linara payment is confirmed. */
@@ -88,22 +69,10 @@ function CutoffBadge({ payslip }: { payslip: Payslip }) {
   const t = useT();
   const ack = manualAckState(payslip);
   if (!ack) return <StatusBadge status={payslip.payoutStatus} />;
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
-        ack === "disputed" ? "bg-destructive/10 text-destructive" : "bg-secondary text-pine-deep"
-      }`}
-    >
-      {ack === "disputed" ? (
-        <>
-          <XCircle className="h-3 w-3" /> {t("pay.notReceived")}
-        </>
-      ) : (
-        <>
-          <Clock className="h-3 w-3" /> {t("pay.recorded")}
-        </>
-      )}
-    </span>
+  return ack === "disputed" ? (
+    <StatusChip status="onhold">{t("pay.notReceived")}</StatusChip>
+  ) : (
+    <StatusChip status="onit">{t("pay.recorded")}</StatusChip>
   );
 }
 
@@ -210,99 +179,109 @@ export function PayslipHistory({
     }
   };
 
+  const range = cutoff ? formatCutoffRange(cutoff.cutoffStart, cutoff.cutoffEnd) : "…";
+
   return (
-    <div className="rounded-3xl ring-1 ring-border/20 bg-card p-5 shadow-soft">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <span className="text-xs font-bold text-muted-foreground block">{label}</span>
-          <h3 className="font-display text-lg text-foreground">
-            {cutoff ? formatCutoffRange(cutoff.cutoffStart, cutoff.cutoffEnd) : "…"}
-          </h3>
-          {estimate !== undefined && !currentCutoffPayslip && (
-            <span className="text-xs text-muted-foreground">
-              {richText(t("pay.aboutToSend"), {
-                span: <span className="font-semibold text-foreground">{fmtPeso(estimate)}</span>,
-              })}
-            </span>
-          )}
+    <Card>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <CardTitle>{label}</CardTitle>
+          <HelpTip
+            title={label}
+            body={t("pay.helpPayslips")}
+            label={t("dashboard.aboutScreen", { title: label })}
+          />
         </div>
         {!cutoff ? (
-          <span className="text-xs text-muted-foreground">{t("pay.loadingCutoff")}</span>
+          <span className="shrink-0 text-small text-muted-ink">{t("pay.loadingCutoff")}</span>
         ) : currentCutoffPayslip ? (
-          <div className="flex flex-col items-end gap-1">
-            <CutoffBadge payslip={currentCutoffPayslip} />
-            {currentCutoffPayslip.payoutStatus === "needs_review" && (
-              <span className="text-xs text-terracotta-ink text-right max-w-[11rem]">
-                {t("pay.reconcileAgainstXenditBeforeRetrying")}
-              </span>
-            )}
-            {/* A payout that has stopped moving looks exactly like one that is
-                merely young -- both render "Sending…" indefinitely. Past the
-                threshold, say so and offer the only safe action: ask Xendit.
-                NOT "retry": pending_send may already have reached them, and
-                assuming otherwise is how a cutoff gets paid twice. */}
-            {staleness.isStale && (
-              <div className="flex flex-col items-end gap-1">
-                <span className="text-xs text-terracotta-ink text-right max-w-[13rem]">
+          <CutoffBadge payslip={currentCutoffPayslip} />
+        ) : null}
+      </div>
+      <div className="mt-1">
+        <div className="text-date-line font-bold tabular-nums text-foreground">{range}</div>
+        {estimate !== undefined && !currentCutoffPayslip && (
+          <span className="text-small text-muted-ink">
+            {richText(t("pay.aboutToSend"), {
+              span: (
+                <span className="font-semibold tabular-nums text-foreground">
+                  {fmtPeso(estimate)}
+                </span>
+              ),
+            })}
+          </span>
+        )}
+      </div>
+
+      {cutoff && currentCutoffPayslip && (
+        <>
+          {/* A payout that has stopped moving looks exactly like one that is
+              merely young -- both render "Sending…" indefinitely. Past the
+              threshold, say so and offer the only safe action: ask Xendit.
+              NOT "retry": pending_send may already have reached them, and
+              assuming otherwise is how a cutoff gets paid twice. */}
+          {(currentCutoffPayslip.payoutStatus === "needs_review" || staleness.isStale) && (
+            <AlertStrip
+              tone={currentCutoffPayslip.payoutStatus === "needs_review" ? "rose" : "apricot"}
+              className="mt-2"
+            >
+              {currentCutoffPayslip.payoutStatus === "needs_review" && (
+                <p>{t("pay.reconcileAgainstXenditBeforeRetrying")}</p>
+              )}
+              {staleness.isStale && (
+                <p>
                   {richText(t("pay.stuckFor"), {
                     value: formatAge(staleness.ageMinutes),
                     advice: staleness.advice,
                   })}
-                </span>
-                <button
-                  onClick={reconcile}
-                  disabled={reconciling}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-terracotta/50 bg-terracotta-soft/50 px-3 py-1 text-xs font-semibold text-accent-foreground transition hover:bg-terracotta-soft disabled:opacity-60"
-                >
-                  <RefreshCw className={`h-3 w-3 ${reconciling ? "animate-spin" : ""}`} />
-                  {reconciling ? t("pay.checking") : t("pay.checkWithXendit")}
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="flex gap-2">
-            {!XENDIT_PAYOUTS_ON && onRecordOffApp && (
-              <button
-                onClick={() => setPayingDirect(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-soft transition hover:bg-pine-deep"
-              >
-                <Smartphone className="h-3.5 w-3.5" />
-                {t("pay.payByGcashOrMaya")}
-              </button>
-            )}
-            {XENDIT_PAYOUTS_ON && (
-              <>
-                <button
-                  onClick={() => setPaying("PH_GCASH")}
-                  disabled={paying !== null}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-soft transition hover:bg-pine-deep disabled:opacity-60"
-                >
-                  <Smartphone className="h-3.5 w-3.5" />
-                  {t("pay.payViaGcash")}
-                </button>
-                <button
-                  onClick={() => setPaying("PH_PAYMAYA")}
-                  disabled={paying !== null}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-secondary disabled:opacity-60"
-                >
-                  <Smartphone className="h-3.5 w-3.5 text-accent" />
-                  {t("pay.payViaMaya")}
-                </button>
-              </>
-            )}
-            {onRecordOffApp && (
-              <button
-                onClick={() => setRecording(true)}
+                </p>
+              )}
+            </AlertStrip>
+          )}
+          {staleness.isStale && (
+            <div className="mt-2">
+              <Button variant="outline" onClick={reconcile} disabled={reconciling}>
+                <RefreshCw
+                  className={reconciling ? "animate-spin motion-reduce:animate-none" : ""}
+                  aria-hidden
+                />
+                {reconciling ? t("pay.checking") : t("pay.checkWithXendit")}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+      {cutoff && !currentCutoffPayslip && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {!XENDIT_PAYOUTS_ON && onRecordOffApp && (
+            <Button onClick={() => setPayingDirect(true)}>
+              <Smartphone aria-hidden />
+              {t("pay.payByGcashOrMaya")}
+            </Button>
+          )}
+          {XENDIT_PAYOUTS_ON && (
+            <>
+              <Button onClick={() => setPaying("PH_GCASH")} disabled={paying !== null}>
+                <Smartphone aria-hidden />
+                {t("pay.payViaGcash")}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setPaying("PH_PAYMAYA")}
                 disabled={paying !== null}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-muted-foreground transition hover:text-foreground disabled:opacity-60"
               >
-                <Banknote className="h-3.5 w-3.5" /> {t("pay.paidOutsideLinara")}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+                <Smartphone aria-hidden />
+                {t("pay.payViaMaya")}
+              </Button>
+            </>
+          )}
+          {onRecordOffApp && (
+            <Button variant="outline" onClick={() => setRecording(true)} disabled={paying !== null}>
+              <Banknote aria-hidden /> {t("pay.paidOutsideLinara")}
+            </Button>
+          )}
+        </div>
+      )}
       {paying && cutoff && (
         <PayoutConfirmModal
           helperName={helper.short}
@@ -341,55 +320,68 @@ export function PayslipHistory({
       )}
 
       {helperPayslips.length > 0 && (
-        <div className="mt-4 divide-y divide-border/70 border-t border-border/40 pt-1.5">
+        <div className="mt-3 divide-y divide-neutral-tint border-t border-neutral-tint">
           {helperPayslips.map((p) => {
             const manual = p.payoutProvider === "manual";
             return (
-              <div key={p.id} className="py-2.5 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className="font-semibold text-foreground">{fmtPeso(p.netPay)}</span>
-                    <span className="ml-2 text-muted-foreground">
-                      {p.kind === "thirteenth_month"
-                        ? `13th-month pay ${p.cutoffEnd.slice(0, 4)}`
-                        : formatCutoffRange(p.cutoffStart, p.cutoffEnd)}{" "}
-                      · {METHOD_LABEL[p.payoutChannelCode] ?? p.payoutChannelCode}
+              <div key={p.id}>
+                <ListRow
+                  leading={<Avatar initials={helper.initials} colorKey={helper.id} />}
+                  title={
+                    p.kind === "thirteenth_month"
+                      ? `13th-month pay ${p.cutoffEnd.slice(0, 4)}`
+                      : formatCutoffRange(p.cutoffStart, p.cutoffEnd)
+                  }
+                  meta={
+                    <>
+                      {METHOD_LABEL[p.payoutChannelCode] ?? p.payoutChannelCode}
                       {manual ? t("pay.outsideLinaraSuffix") : ""}
+                    </>
+                  }
+                  trailing={
+                    <span className="flex flex-col items-end gap-1">
+                      <span className="text-item font-semibold tabular-nums text-foreground">
+                        {fmtPeso(p.netPay)}
+                      </span>
+                      {manual ? <AckChip payslip={p} /> : <StatusBadge status={p.payoutStatus} />}
                     </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {manual ? <AckChip payslip={p} /> : <StatusBadge status={p.payoutStatus} />}
+                  }
+                />
+                {(p.unpaidLeaveDeduction > 0 ||
+                  (manual && (p.manualNote || p.helperAckNote)) ||
+                  (manual && p.helperAck !== "confirmed" && onWithdrawOffApp)) && (
+                  <div className="space-y-1 pb-2 pl-10 text-small text-muted-ink">
+                    {p.unpaidLeaveDeduction > 0 && (
+                      <p className="tabular-nums">
+                        {t("pay.afterUnpaidLeave", {
+                          amount: fmtPeso(p.unpaidLeaveDeduction),
+                          count: p.unpaidLeaveDays,
+                        })}
+                      </p>
+                    )}
+                    {manual && (p.manualNote || p.helperAckNote) && (
+                      <p className="break-words">
+                        {p.manualNote ? t("pay.yourNote", { note: p.manualNote }) : ""}
+                        {p.manualNote && p.helperAckNote ? " · " : ""}
+                        {p.helperAckNote ? t("pay.theirNote", { note: p.helperAckNote }) : ""}
+                      </p>
+                    )}
                     {manual && p.helperAck !== "confirmed" && onWithdrawOffApp && (
-                      <button
+                      <Button
+                        variant="ghost"
                         onClick={() => withdraw(p.id)}
                         disabled={withdrawing === p.id}
-                        className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold text-muted-foreground hover:text-destructive disabled:opacity-60"
                       >
-                        <Undo2 className="h-3 w-3" /> {t("pay.withdraw")}
-                      </button>
+                        <Undo2 aria-hidden /> {t("pay.withdraw")}
+                      </Button>
                     )}
                   </div>
-                </div>
-                {p.unpaidLeaveDeduction > 0 && (
-                  <p className="mt-1 text-muted-foreground">
-                    {t("pay.afterUnpaidLeave", {
-                      amount: fmtPeso(p.unpaidLeaveDeduction),
-                      count: p.unpaidLeaveDays,
-                    })}
-                  </p>
-                )}
-                {manual && (p.manualNote || p.helperAckNote) && (
-                  <p className="mt-1 text-muted-foreground">
-                    {p.manualNote ? t("pay.yourNote", { note: p.manualNote }) : ""}
-                    {p.manualNote && p.helperAckNote ? " · " : ""}
-                    {p.helperAckNote ? t("pay.theirNote", { note: p.helperAckNote }) : ""}
-                  </p>
                 )}
               </div>
             );
           })}
         </div>
       )}
-    </div>
+    </Card>
   );
 }
