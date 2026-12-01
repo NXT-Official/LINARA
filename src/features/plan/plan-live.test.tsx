@@ -800,6 +800,9 @@ describe("free trials, live", () => {
   });
 
   it("paying late shows the period from the old renewal date, not from today", async () => {
+    // Two weeks late, still inside the cycle that began on the old renewal date.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.parse("2026-11-08T00:00:00.000Z"));
     await goLive(
       billing({
         subscription: {
@@ -814,6 +817,25 @@ describe("free trials, live", () => {
     openOn(/Pro/);
     expect(dialog().getByText(/Oct 25, 2026 to Nov 25, 2026/)).toBeTruthy();
     expect(dialog().queryByText("The new plan starts once it's paid.")).toBeNull();
+  });
+
+  it("paying more than a cycle late lands in the cycle that holds today, still on the old day of the month", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.parse("2026-12-01T00:00:00.000Z"));
+    await goLive(
+      billing({
+        subscription: {
+          ...billing().subscription,
+          planId: "normal",
+          status: "past_due",
+          periodEnd: "2026-10-25T02:00:00.000Z",
+        },
+      }),
+    );
+    render(<MyPlanPage />);
+    openOn(/Pro/);
+    expect(dialog().getByText(/Nov 25, 2026 to Dec 25, 2026/)).toBeTruthy();
+    expect(dialog().queryByText(/Dec 1, 2026 to/)).toBeNull();
   });
 });
 

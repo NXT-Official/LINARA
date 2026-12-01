@@ -57,6 +57,7 @@ import { changePlan, previewStatus, resetPlan } from "./plan.store";
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   act(() => resetPlan());
   inApp.value = false;
 });
@@ -233,6 +234,10 @@ describe("locks and limits", () => {
   });
 
   it("an upgrade link to a plan that isn't higher just shows the page", () => {
+    // The sample subscription runs to 2026-11-26: the rule under test only
+    // applies while that paid period is still running.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.parse("2026-11-08T00:00:00.000Z"));
     act(() => {
       changePlan("premium", "monthly", []);
     });
