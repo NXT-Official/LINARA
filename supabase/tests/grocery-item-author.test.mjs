@@ -205,14 +205,21 @@ const fk = await one(
     WHERE conrelid = 'public.grocery_items'::regclass AND contype = 'f'
       AND conkey = ARRAY[(SELECT attnum FROM pg_attribute WHERE attrelid = 'public.grocery_items'::regclass AND attname = 'added_by')]`,
 );
-check("references user_profiles, ON DELETE SET NULL", fk?.ref === "user_profiles" && fk?.del === "n", fk);
+check(
+  "references user_profiles, ON DELETE SET NULL",
+  fk?.ref === "user_profiles" && fk?.del === "n",
+  fk,
+);
 check(
   "a line from before the file stays unknown (NULL), even with a JWT set while applying",
   (await one(`SELECT added_by FROM grocery_items WHERE id = $1`, [G_OLD])).added_by === null,
 );
 check(
   "exactly one guard trigger, however often it's run",
-  Number((await one(`SELECT count(*) AS n FROM pg_trigger WHERE tgname = 'grocery_items_zz_added_by'`)).n) === 1,
+  Number(
+    (await one(`SELECT count(*) AS n FROM pg_trigger WHERE tgname = 'grocery_items_zz_added_by'`))
+      .n,
+  ) === 1,
 );
 
 await db.exec(`SET ROLE authenticated`);
@@ -225,7 +232,10 @@ const add = (household, name, extra = {}) => {
     vals,
   );
 };
-const authorOf = async (id) => asOwner(async () => (await one(`SELECT added_by FROM grocery_items WHERE id = $1`, [id])).added_by);
+const authorOf = async (id) =>
+  asOwner(
+    async () => (await one(`SELECT added_by FROM grocery_items WHERE id = $1`, [id])).added_by,
+  );
 
 // --- Inserts: the author is whoever is signed in -------------------------------
 await as(BEN);
@@ -235,12 +245,24 @@ await as(MAY);
 const eggs = await add(H1, "Itlog", { pantry_item_id: P_EGGS });
 check("a runner's 'ran out' line is hers", eggs.added_by === MAY, eggs);
 const forged = await add(H1, "Bigas", { pantry_item_id: P_RICE, added_by: BEN });
-check("a runner naming the manager as author is corrected to herself", forged.added_by === MAY, forged);
+check(
+  "a runner naming the manager as author is corrected to herself",
+  forged.added_by === MAY,
+  forged,
+);
 const forgedNull = await add(H1, "Kape", { pantry_item_id: P_RICE, added_by: null });
-check("sending NULL to hide who added it is corrected too", forgedNull.added_by === MAY, forgedNull);
+check(
+  "sending NULL to hide who added it is corrected too",
+  forgedNull.added_by === MAY,
+  forgedNull,
+);
 await as(ROSA);
 const ghost = await add(H1, "Suka", { added_by: "99999999-9999-9999-9999-999999999999" });
-check("naming an account that doesn't exist doesn't break the insert", ghost.added_by === ROSA, ghost);
+check(
+  "naming an account that doesn't exist doesn't break the insert",
+  ghost.added_by === ROSA,
+  ghost,
+);
 const sqlish = await add(H1, "'); DELETE FROM grocery_items; --", { added_by: JOY });
 check(
   "a SQL-looking name is just a name, and the author is still the caller",
@@ -276,7 +298,11 @@ await expectError(
   /row-level security|permission denied/,
 );
 await db.exec("SET ROLE anon");
-await expectError("the anon role: nothing", () => add(H1, "Toyo"), /permission denied|row-level security/);
+await expectError(
+  "the anon role: nothing",
+  () => add(H1, "Toyo"),
+  /permission denied|row-level security/,
+);
 await db.exec("SET ROLE authenticated");
 
 // --- Updates: never to someone else -------------------------------------------
@@ -326,7 +352,9 @@ await expectOk("a runner ticks a line bought", () =>
 );
 check(
   "authors after all that: unchanged",
-  (await authorOf(soap.id)) === BEN && (await authorOf(eggs.id)) === MAY && (await authorOf(G_OLD)) === null,
+  (await authorOf(soap.id)) === BEN &&
+    (await authorOf(eggs.id)) === MAY &&
+    (await authorOf(G_OLD)) === null,
 );
 
 // The database itself: may clear (account deletion), never re-attribute.
@@ -342,7 +370,11 @@ const svcLine = await asOwner(() =>
     [H1, ROSA],
   ),
 );
-check("the server key may name an author when it inserts (no app path does)", svcLine.added_by === ROSA, svcLine);
+check(
+  "the server key may name an author when it inserts (no app path does)",
+  svcLine.added_by === ROSA,
+  svcLine,
+);
 
 // --- Reads: as the line, no further --------------------------------------------
 await as(MAY);

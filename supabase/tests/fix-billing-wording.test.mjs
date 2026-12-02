@@ -121,50 +121,97 @@ await db.exec(`GRANT ALL ON public.app_switches TO authenticated`);
 // Each re-created function, the file its latest definition is in, and the
 // only replacements allowed in its body.
 const FUNCTIONS = [
-  ["billing_create_payment(uuid,text,text,text,jsonb)", "add-billing-plan-changes.sql", [
-    ["'Add-ons are for paid monthly or yearly plans: Normal and Premium.'",
-     "'Add-ons are for paid monthly or yearly plans.'"],
-    ["'Only a household''s primary manager pays for its plan.'",
-     "'Only a household''s main manager pays for its plan.'"],
-  ]],
-  ["billing_assert_room(uuid,text)", "add-billing-idempotency.sql", [
-    ["WHEN 'kasambahay' THEN 'kasambahay' ELSE 'co-manager' END",
-     "WHEN 'kasambahay' THEN 'member' ELSE 'co-manager' END"],
-    ["WHEN 'kasambahay' THEN 'kasambahay' ELSE 'co-managers' END",
-     "WHEN 'kasambahay' THEN 'members' ELSE 'co-managers' END"],
-    [`        SELECT pv.name INTO v_name FROM public.billing_plan_versions pv
+  [
+    "billing_create_payment(uuid,text,text,text,jsonb)",
+    "add-billing-plan-changes.sql",
+    [
+      [
+        "'Add-ons are for paid monthly or yearly plans: Normal and Premium.'",
+        "'Add-ons are for paid monthly or yearly plans.'",
+      ],
+      [
+        "'Only a household''s primary manager pays for its plan.'",
+        "'Only a household''s main manager pays for its plan.'",
+      ],
+    ],
+  ],
+  [
+    "billing_assert_room(uuid,text)",
+    "add-billing-idempotency.sql",
+    [
+      [
+        "WHEN 'kasambahay' THEN 'kasambahay' ELSE 'co-manager' END",
+        "WHEN 'kasambahay' THEN 'member' ELSE 'co-manager' END",
+      ],
+      [
+        "WHEN 'kasambahay' THEN 'kasambahay' ELSE 'co-managers' END",
+        "WHEN 'kasambahay' THEN 'members' ELSE 'co-managers' END",
+      ],
+      [
+        `        SELECT pv.name INTO v_name FROM public.billing_plan_versions pv
          WHERE pv.id = public.billing_sub_version(v_sub);`,
-     `        -- The plan's name as it is sold now (its current published version),
+        `        -- The plan's name as it is sold now (its current published version),
         -- not the name the subscriber's own version was published under.
         SELECT pv.name INTO v_name FROM public.billing_plan_versions pv
          WHERE pv.id = COALESCE(public.billing_current_version(v_sub ->> 'planId'),
-                                public.billing_sub_version(v_sub));`],
-  ]],
-  ["billing_assert_active(uuid,uuid)", "add-billing-pause.sql", [
-    ["'This kasambahay is paused on the plan,", "'This member is paused on the plan,"],
-  ]],
-  ["billing_save_selection(uuid[],uuid[])", "add-billing-pause.sql", [
-    ["RAISE EXCEPTION 'Pick up to % kasambahay.', v_limits ->> 'kasambahay';",
-     "RAISE EXCEPTION 'Pick up to % %.', v_limits ->> 'kasambahay',\n            CASE WHEN (v_limits ->> 'kasambahay')::int = 1 THEN 'member' ELSE 'members' END;"],
-    ["'Pick kasambahay from the households that stay active.'",
-     "'Pick members from the households that stay active.'"],
-  ]],
-  ["billing_guard_managers()", "add-billing.sql", [
-    ["'remote_admin', 'Remote admin');", "'remote_admin', 'Remote manager');"],
-  ]],
-  ["billing_guard_manager_invites()", "add-billing.sql", [
-    ["'remote_admin', 'Remote admin');", "'remote_admin', 'Remote manager');"],
-  ]],
-  ["create_manager_invite(text)", "add-household-managers.sql", [
-    ["'Invite a co-manager or a remote admin'", "'Invite a co-manager or a remote manager'"],
-  ]],
-  ["households_remote_admin_guard()", "add-household-managers.sql", [
-    ["'A remote admin can change the grocery budget,", "'A remote manager can change the grocery budget,"],
-  ]],
-  ["cancel_rest_off_request(uuid)", "add-rest-off-validation.sql", [
-    ["'Forbidden: only the kasambahay who asked, or a manager, can cancel this'",
-     "'Forbidden: only the member who asked, or a manager, can cancel this'"],
-  ]],
+                                public.billing_sub_version(v_sub));`,
+      ],
+    ],
+  ],
+  [
+    "billing_assert_active(uuid,uuid)",
+    "add-billing-pause.sql",
+    [["'This kasambahay is paused on the plan,", "'This member is paused on the plan,"]],
+  ],
+  [
+    "billing_save_selection(uuid[],uuid[])",
+    "add-billing-pause.sql",
+    [
+      [
+        "RAISE EXCEPTION 'Pick up to % kasambahay.', v_limits ->> 'kasambahay';",
+        "RAISE EXCEPTION 'Pick up to % %.', v_limits ->> 'kasambahay',\n            CASE WHEN (v_limits ->> 'kasambahay')::int = 1 THEN 'member' ELSE 'members' END;",
+      ],
+      [
+        "'Pick kasambahay from the households that stay active.'",
+        "'Pick members from the households that stay active.'",
+      ],
+    ],
+  ],
+  [
+    "billing_guard_managers()",
+    "add-billing.sql",
+    [["'remote_admin', 'Remote admin');", "'remote_admin', 'Remote manager');"]],
+  ],
+  [
+    "billing_guard_manager_invites()",
+    "add-billing.sql",
+    [["'remote_admin', 'Remote admin');", "'remote_admin', 'Remote manager');"]],
+  ],
+  [
+    "create_manager_invite(text)",
+    "add-household-managers.sql",
+    [["'Invite a co-manager or a remote admin'", "'Invite a co-manager or a remote manager'"]],
+  ],
+  [
+    "households_remote_admin_guard()",
+    "add-household-managers.sql",
+    [
+      [
+        "'A remote admin can change the grocery budget,",
+        "'A remote manager can change the grocery budget,",
+      ],
+    ],
+  ],
+  [
+    "cancel_rest_off_request(uuid)",
+    "add-rest-off-validation.sql",
+    [
+      [
+        "'Forbidden: only the kasambahay who asked, or a manager, can cancel this'",
+        "'Forbidden: only the member who asked, or a manager, can cancel this'",
+      ],
+    ],
+  ],
 ];
 const meta = async (sig) =>
   one(
@@ -184,7 +231,8 @@ for (const [sig, file] of FUNCTIONS) {
   // The latest definition really is the one loaded last: its body is in that file.
   check(
     `setup: ${sig} is the definition from ${file}`,
-    Boolean(before[sig]) && lf(readFileSync(`${REPO}/${file}`, "utf8")).includes(lf(before[sig].src)),
+    Boolean(before[sig]) &&
+      lf(readFileSync(`${REPO}/${file}`, "utf8")).includes(lf(before[sig].src)),
   );
 }
 const triggersBefore = await q(
@@ -206,7 +254,9 @@ for (const [sig, , reps] of FUNCTIONS) {
   check(`${sig}: body is the source with only the wording replaced`, lf(a.src) === expected);
   check(
     `${sig}: same owner, grants, security, search_path, volatility, arguments and result`,
-    ["secdef", "config", "vol", "owner", "acl", "result", "args", "lang"].every((k) => a[k] === b[k]),
+    ["secdef", "config", "vol", "owner", "acl", "result", "args", "lang"].every(
+      (k) => a[k] === b[k],
+    ),
     Object.fromEntries(
       ["secdef", "config", "vol", "owner", "acl", "result", "args"].map((k) => [k, a[k]]),
     ),
@@ -259,7 +309,9 @@ const literals = (src) => {
 // Identifiers that stay (keys, ids, roles), never shown as words.
 const IDENTIFIERS = new Set(["kasambahay", "extra_kasambahay", "normal", "remote_admin"]);
 const oldWords = (src) =>
-  literals(src).filter((s) => /normal|kasambahay|remote[ _-]?admin/i.test(s) && !IDENTIFIERS.has(s));
+  literals(src).filter(
+    (s) => /normal|kasambahay|remote[ _-]?admin/i.test(s) && !IDENTIFIERS.has(s),
+  );
 for (const [sig] of FUNCTIONS) {
   const found = oldWords((await meta(sig)).src);
   check(`${sig}: no message says Normal, kasambahay or remote admin`, found.length === 0, found);
@@ -272,7 +324,11 @@ for (const r of await q(
 )) {
   for (const s of oldWords(r.src)) everywhere.push(`${r.sig}: ${s}`);
 }
-check("no loaded function anywhere still has one in a literal", everywhere.length === 0, everywhere);
+check(
+  "no loaded function anywhere still has one in a literal",
+  everywhere.length === 0,
+  everywhere,
+);
 
 // --- The people ---------------------------------------------------------------
 const M = "00000000-0000-0000-0000-00000000000a"; // primary of H (older) and H3
@@ -313,7 +369,9 @@ const addInvite = (household) =>
     [household],
   );
 
-await svc(`INSERT INTO auth.users VALUES ('${M}'), ('${U1}'), ('${U2}'), ('${RA}'), ('${CM}'), ('${X}')`);
+await svc(
+  `INSERT INTO auth.users VALUES ('${M}'), ('${U1}'), ('${U2}'), ('${RA}'), ('${CM}'), ('${X}')`,
+);
 await svc(`INSERT INTO households (id, name) VALUES ('${H}', 'Reyes Household'), ('${H2}', 'Cruz Household'),
                                                   ('${H3}', 'Batangas House')`);
 await svc(`INSERT INTO user_profiles VALUES
@@ -335,7 +393,9 @@ await svc(`INSERT INTO helper_profiles (id, user_id, household_id, name, station
   ('${HP3}', NULL, '${H}', 'Nena', 'Laundry', 8000, 'semi_monthly', 'PENDING_CLAIM', '2026-04-01'),
   ('${HP4}', NULL, '${H}', 'Rosa', 'Garden', 8000, 'semi_monthly', 'PENDING_CLAIM', '2026-05-01'),
   ('${HP5}', NULL, '${H3}', 'Ising', 'Yaya', 8000, 'semi_monthly', 'PENDING_CLAIM', '2026-07-01')`);
-await svc(`INSERT INTO rest_off_requests (id, helper_id, rest_date, minutes) VALUES ('${R1}', '${HP1}', current_date + 3, 120)`);
+await svc(
+  `INSERT INTO rest_off_requests (id, helper_id, rest_date, minutes) VALUES ('${R1}', '${HP1}', current_date + 3, 120)`,
+);
 // The console renames Normal to Pro by publishing a new version (plan step 1),
 // and a plan that includes no members, to reach the "doesn't include" text.
 await as(null);
@@ -406,7 +466,8 @@ await expectMessage(
 await setSub("free");
 await expectMessage(
   "Free, a newer member gets no new task: 'This member is paused'",
-  () => svc(`INSERT INTO tickets (household_id, title, helper_id) VALUES ($1, 'Sweep', $2)`, [H, HP2]),
+  () =>
+    svc(`INSERT INTO tickets (household_id, title, helper_id) VALUES ($1, 'Sweep', $2)`, [H, HP2]),
   "This member is paused on the plan, so new tasks and schedule changes for her wait. Choose who stays active on Your plan, or upgrade.",
 );
 await expectOk("the member there longest still gets one", () =>
@@ -414,7 +475,8 @@ await expectOk("the member there longest still gets one", () =>
 );
 await expectMessage(
   "the household message is unchanged",
-  () => svc(`INSERT INTO tickets (household_id, title, helper_id) VALUES ($1, 'Sweep', NULL)`, [H3]),
+  () =>
+    svc(`INSERT INTO tickets (household_id, title, helper_id) VALUES ($1, 'Sweep', NULL)`, [H3]),
   "This household is paused on the plan, so nothing new can be added to it. Choose what stays active on Your plan, or upgrade.",
 );
 
@@ -445,7 +507,10 @@ await expectMessage(
 await expectOk("a valid pick still saves (old web call shape)", () =>
   q(`SELECT billing_save_selection($1, $2)`, [[H], [HP1, HP2]]),
 );
-const [saved] = await svc(`SELECT households, kasambahay FROM billing_active_selection WHERE manager_id = $1`, [M]);
+const [saved] = await svc(
+  `SELECT households, kasambahay FROM billing_active_selection WHERE manager_id = $1`,
+  [M],
+);
 check("and is stored in the same columns", saved?.kasambahay?.length === 2, saved);
 await as(U1);
 await expectMessage(
@@ -542,7 +607,11 @@ await expectMessage(
 await setSub("premium");
 await as(M);
 const inv = await one(`SELECT * FROM create_manager_invite('remote_admin')`);
-check("Premium: inviting a remote manager works (same role key)", inv?.role === "remote_admin", inv);
+check(
+  "Premium: inviting a remote manager works (same role key)",
+  inv?.role === "remote_admin",
+  inv,
+);
 
 await as(RA);
 await expectMessage(

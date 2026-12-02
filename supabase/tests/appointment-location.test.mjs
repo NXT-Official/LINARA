@@ -122,8 +122,12 @@ const HP_OLD = "20000000-0000-0000-0000-000000000002";
 const A_H2 = "30000000-0000-0000-0000-000000000002";
 const A_H3 = "30000000-0000-0000-0000-000000000003";
 
-await svc(`INSERT INTO auth.users VALUES ('${M}'), ('${CM}'), ('${RA}'), ('${U}'), ('${OLD}'), ('${X}')`);
-await svc(`INSERT INTO households (id, name) VALUES ('${H}', 'Reyes'), ('${H2}', 'Cruz'), ('${H3}', 'Batangas')`);
+await svc(
+  `INSERT INTO auth.users VALUES ('${M}'), ('${CM}'), ('${RA}'), ('${U}'), ('${OLD}'), ('${X}')`,
+);
+await svc(
+  `INSERT INTO households (id, name) VALUES ('${H}', 'Reyes'), ('${H2}', 'Cruz'), ('${H3}', 'Batangas')`,
+);
 await svc(`INSERT INTO user_profiles VALUES
   ('${M}', '${H}', 'Ben', 'primary_manager', now()), ('${CM}', '${H}', 'Ana', 'co_manager', now()),
   ('${RA}', '${H}', 'Tito', 'remote_admin', now()), ('${U}', '${H}', 'Marites', 'helper', now()),
@@ -144,9 +148,19 @@ await svc(`INSERT INTO appointments (id, household_id, title, scheduled_time) VA
 // An appointment made before the file, through the installed web's call.
 await as(M);
 const A = (
-  await one(`SELECT create_appointment_with_preps('Check-up', now() + interval '1 day', NULL, $1::jsonb) AS id`, [
-    JSON.stringify([{ title: "Prepare the bag", helper_id: HP, scheduled_start: new Date().toISOString(), lead_minutes: 60 }]),
-  ])
+  await one(
+    `SELECT create_appointment_with_preps('Check-up', now() + interval '1 day', NULL, $1::jsonb) AS id`,
+    [
+      JSON.stringify([
+        {
+          title: "Prepare the bag",
+          helper_id: HP,
+          scheduled_start: new Date().toISOString(),
+          lead_minutes: 60,
+        },
+      ]),
+    ],
+  )
 ).id;
 
 await as(null);
@@ -185,30 +199,51 @@ check(
 );
 
 const setLoc = (id, value) => one(`SELECT set_appointment_location($1, $2) AS v`, [id, value]);
-const locOf = async (id) => (await svc(`SELECT location FROM appointments WHERE id = $1`, [id]))[0].location;
+const locOf = async (id) =>
+  (await svc(`SELECT location FROM appointments WHERE id = $1`, [id]))[0].location;
 
 // --- Managers set and clear it -----------------------------------------------------
 await as(M);
-check("the primary manager sets it, trimmed", (await setLoc(A, "  St. Luke's, BGC \n")).v === "St. Luke's, BGC");
+check(
+  "the primary manager sets it, trimmed",
+  (await setLoc(A, "  St. Luke's, BGC \n")).v === "St. Luke's, BGC",
+);
 check("stored trimmed", (await locOf(A)) === "St. Luke's, BGC");
 await as(CM);
 check("a co-manager changes it", (await setLoc(A, "Medical City")).v === "Medical City");
 await as(U);
 const read = await q(`SELECT * FROM appointments WHERE id = $1`, [A]);
-check("the web's select('*') returns it to anyone who reads the event", read[0]?.location === "Medical City", read);
+check(
+  "the web's select('*') returns it to anyone who reads the event",
+  read[0]?.location === "Medical City",
+  read,
+);
 await as(M);
 check("blank clears it (NULL)", (await setLoc(A, " \t ")).v === null && (await locOf(A)) === null);
 await as(M);
 check("empty clears it", (await setLoc(A, "")).v === null);
 check("NULL clears it", (await setLoc(A, null)).v === null);
 check("exactly 120 characters is fine", (await setLoc(A, "z".repeat(120))).v === "z".repeat(120));
-check("120 emoji count as 120", (await setLoc(A, "\u{1F3E5}".repeat(120))).v === "\u{1F3E5}".repeat(120));
-check("Filipino and accents", (await setLoc(A, "Simbahan ng Quiapo, Maynila — Ñ")).v === "Simbahan ng Quiapo, Maynila — Ñ");
+check(
+  "120 emoji count as 120",
+  (await setLoc(A, "\u{1F3E5}".repeat(120))).v === "\u{1F3E5}".repeat(120),
+);
+check(
+  "Filipino and accents",
+  (await setLoc(A, "Simbahan ng Quiapo, Maynila — Ñ")).v === "Simbahan ng Quiapo, Maynila — Ñ",
+);
 const sqlish = "'); DELETE FROM appointments; --";
 check("SQL-looking text is stored as text", (await setLoc(A, sqlish)).v === sqlish);
-check("and nothing was deleted", Number((await svc(`SELECT count(*) AS n FROM appointments`))[0].n) === 3);
+check(
+  "and nothing was deleted",
+  Number((await svc(`SELECT count(*) AS n FROM appointments`))[0].n) === 3,
+);
 await as(M);
-await expectMessage("121 characters refused", () => setLoc(A, "z".repeat(121)), "Keep the location to 120 characters or fewer");
+await expectMessage(
+  "121 characters refused",
+  () => setLoc(A, "z".repeat(121)),
+  "Keep the location to 120 characters or fewer",
+);
 await expectMessage(
   "121 after trimming still refused; padding doesn't count",
   () => setLoc(A, `   ${"z".repeat(121)}   `),
@@ -224,24 +259,48 @@ await expectMessage(
   "Forbidden: only managers can change an appointment's location",
 );
 await as(U);
-await expectMessage("a member", () => setLoc(A, "Somewhere"), "Forbidden: only managers can change an appointment's location");
+await expectMessage(
+  "a member",
+  () => setLoc(A, "Somewhere"),
+  "Forbidden: only managers can change an appointment's location",
+);
 await as(OLD);
-await expectMessage("a member whose employment ended", () => setLoc(A, "Somewhere"), "Not authenticated");
+await expectMessage(
+  "a member whose employment ended",
+  () => setLoc(A, "Somewhere"),
+  "Not authenticated",
+);
 await as(X);
-await expectMessage("another household's manager", () => setLoc(A, "Somewhere"), "Appointment not found");
+await expectMessage(
+  "another household's manager",
+  () => setLoc(A, "Somewhere"),
+  "Appointment not found",
+);
 await as(M);
 await expectMessage(
   "Ben, while he's in H, can't set it on H3's event (switch household first, as with rescheduling)",
   () => setLoc(A_H3, "Somewhere"),
   "Appointment not found",
 );
-await expectMessage("a made-up id", () => setLoc("99999999-9999-9999-9999-999999999999", "x"), "Appointment not found");
-await expectError("a non-uuid id", () => setLoc("St. Luke's", "x"), /invalid input syntax for type uuid/);
+await expectMessage(
+  "a made-up id",
+  () => setLoc("99999999-9999-9999-9999-999999999999", "x"),
+  "Appointment not found",
+);
+await expectError(
+  "a non-uuid id",
+  () => setLoc("St. Luke's", "x"),
+  /invalid input syntax for type uuid/,
+);
 await as("");
 await expectMessage("signed in as nobody", () => setLoc(A, "x"), "Not authenticated");
 await db.exec("SET ROLE anon");
 await db.query("SELECT set_config('test.uid', '', false)");
-await expectError("anon can't call it", () => setLoc(A, "x"), /permission denied for function set_appointment_location/);
+await expectError(
+  "anon can't call it",
+  () => setLoc(A, "x"),
+  /permission denied for function set_appointment_location/,
+);
 check("after all that, unchanged", (await locOf(A)) === sqlish);
 
 // --- Direct writes still meet the rule -----------------------------------------------
@@ -265,22 +324,36 @@ await expectError(
 // --- Installed builds: the three functions keep working ------------------------------
 await as(M);
 await q(`SELECT set_appointment_location($1, 'Asian Hospital')`, [A]);
-await q(`SELECT reschedule_appointment_with_preps($1, 'Check-up (moved)', now() + interval '4 days', '[]'::jsonb)`, [A]);
+await q(
+  `SELECT reschedule_appointment_with_preps($1, 'Check-up (moved)', now() + interval '4 days', '[]'::jsonb)`,
+  [A],
+);
 check("rescheduling keeps the location", (await locOf(A)) === "Asian Hospital");
 await as(M);
-const B = (await one(`SELECT create_appointment_with_preps('Haircut', now() + interval '5 days', NULL, '[]'::jsonb) AS id`)).id;
+const B = (
+  await one(
+    `SELECT create_appointment_with_preps('Haircut', now() + interval '5 days', NULL, '[]'::jsonb) AS id`,
+  )
+).id;
 check("creating one (old call) still works, with no location", (await locOf(B)) === null);
 await as(M);
 await q(`SELECT delete_appointment_with_preps($1)`, [B]);
-check("deleting still works", (await svc(`SELECT 1 FROM appointments WHERE id = $1`, [B])).length === 0);
+check(
+  "deleting still works",
+  (await svc(`SELECT 1 FROM appointments WHERE id = $1`, [B])).length === 0,
+);
 
 // --- A paused household: a location is an edit, not something new ---------------------
-await svc(`UPDATE billing_subscriptions SET plan_version_id = billing_current_version('free') WHERE manager_id = $1`, [M]);
+await svc(
+  `UPDATE billing_subscriptions SET plan_version_id = billing_current_version('free') WHERE manager_id = $1`,
+  [M],
+);
 await svc(`UPDATE user_profiles SET household_id = $1 WHERE id = $2`, [H3, M]);
 await as(M);
 await expectError(
   "setup: H3 is paused (a new event there is refused)",
-  () => q(`SELECT create_appointment_with_preps('New', now() + interval '1 day', NULL, '[]'::jsonb)`),
+  () =>
+    q(`SELECT create_appointment_with_preps('New', now() + interval '1 day', NULL, '[]'::jsonb)`),
   /household is paused/,
 );
 check("but its existing event's location can be set", (await setLoc(A_H3, "Plaza")).v === "Plaza");

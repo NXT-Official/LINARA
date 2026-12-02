@@ -173,13 +173,20 @@ check(
 check(
   "one detail check, however often it's run",
   Number(
-    (await one(`SELECT count(*) AS n FROM pg_constraint WHERE conname = 'household_places_detail_check'`)).n,
+    (
+      await one(
+        `SELECT count(*) AS n FROM pg_constraint WHERE conname = 'household_places_detail_check'`,
+      )
+    ).n,
   ) === 1,
 );
 check(
   "no new policy on household_places",
-  JSON.stringify((await q(`SELECT policyname FROM pg_policies WHERE tablename = 'household_places' ORDER BY 1`)).map((r) => r.policyname)) ===
-    JSON.stringify(["household_places_read", "household_places_write"]),
+  JSON.stringify(
+    (
+      await q(`SELECT policyname FROM pg_policies WHERE tablename = 'household_places' ORDER BY 1`)
+    ).map((r) => r.policyname),
+  ) === JSON.stringify(["household_places_read", "household_places_write"]),
 );
 
 await db.exec(`SET ROLE authenticated`);
@@ -188,7 +195,10 @@ const detailOf = async (id) =>
 
 // --- Old clients ---------------------------------------------------------------
 await as(BEN);
-const [gym] = await q(`INSERT INTO household_places (household_id, name) VALUES ($1, 'Gym') RETURNING id, detail`, [H1]);
+const [gym] = await q(
+  `INSERT INTO household_places (household_id, name) VALUES ($1, 'Gym') RETURNING id, detail`,
+  [H1],
+);
 check("adding a place by name only (the installed web) still works", gym.detail === null, gym);
 check(
   "and select('id, name') still reads",
@@ -205,20 +215,27 @@ check(
 );
 check(
   "stored as sent",
-  JSON.stringify(await detailOf(P_SCHOOL)) === JSON.stringify({ name: "Ateneo", detail: "Grade School, Katipunan" }),
+  JSON.stringify(await detailOf(P_SCHOOL)) ===
+    JSON.stringify({ name: "Ateneo", detail: "Grade School, Katipunan" }),
 );
 await as(ROSA);
 check(
   "a member of the house reads the new line",
-  (await one(`SELECT detail FROM household_places WHERE id = $1`, [P_SCHOOL]))?.detail === "Grade School, Katipunan",
+  (await one(`SELECT detail FROM household_places WHERE id = $1`, [P_SCHOOL]))?.detail ===
+    "Grade School, Katipunan",
 );
 await as(ANA);
 check(
   "a co-manager edits a place in her own household",
-  (await changes(`UPDATE household_places SET detail = 'Tabing-dagat' WHERE id = $1`, [P_BEACH])) === 1,
+  (await changes(`UPDATE household_places SET detail = 'Tabing-dagat' WHERE id = $1`, [
+    P_BEACH,
+  ])) === 1,
 );
 await as(BEN);
-check("and the detail can be cleared", (await changes(`UPDATE household_places SET detail = NULL WHERE id = $1`, [P_SCHOOL])) === 1);
+check(
+  "and the detail can be cleared",
+  (await changes(`UPDATE household_places SET detail = NULL WHERE id = $1`, [P_SCHOOL])) === 1,
+);
 check("cleared to NULL", (await detailOf(P_SCHOOL)).detail === null);
 
 // --- Nobody else writes ------------------------------------------------------------
@@ -234,7 +251,9 @@ for (const [who, uid] of tries) {
   await as(uid);
   let n;
   try {
-    n = await changes(`UPDATE household_places SET name = 'Hacked', detail = 'x' WHERE id = $1`, [P_OFFICE]);
+    n = await changes(`UPDATE household_places SET name = 'Hacked', detail = 'x' WHERE id = $1`, [
+      P_OFFICE,
+    ]);
   } catch (e) {
     n = e.message;
   }
@@ -247,7 +266,10 @@ check(
 await as(TITO);
 await expectError(
   "the remote manager can't add a place with a detail either",
-  () => q(`INSERT INTO household_places (household_id, name, detail) VALUES ($1, 'Mall', 'SM North')`, [H1]),
+  () =>
+    q(`INSERT INTO household_places (household_id, name, detail) VALUES ($1, 'Mall', 'SM North')`, [
+      H1,
+    ]),
   /row-level security/,
 );
 await db.exec("SET ROLE anon");
@@ -278,7 +300,8 @@ for (const [label, value] of bad) {
 }
 await expectError(
   "or slipped in when adding a place",
-  () => q(`INSERT INTO household_places (household_id, name, detail) VALUES ($1, 'Mall', '  ')`, [H1]),
+  () =>
+    q(`INSERT INTO household_places (household_id, name, detail) VALUES ($1, 'Mall', '  ')`, [H1]),
   CHECK,
 );
 const good = [
@@ -313,7 +336,9 @@ await expectOk("renaming to a name the household doesn't have works", () =>
 );
 
 // --- Trips that point at a place keep working --------------------------------------
-await q(`UPDATE household_places SET name = 'Ateneo GS', detail = 'Katipunan' WHERE id = $1`, [P_SCHOOL]);
+await q(`UPDATE household_places SET name = 'Ateneo GS', detail = 'Katipunan' WHERE id = $1`, [
+  P_SCHOOL,
+]);
 check(
   "the trip still points at the renamed place",
   (await one(`SELECT to_place_id FROM tickets WHERE id = $1`, [TRIP]))?.to_place_id === P_SCHOOL,
