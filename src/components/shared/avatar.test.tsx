@@ -45,6 +45,19 @@ describe("Avatar", () => {
     expect(r3.container.textContent).toBe("🙂🙃");
   });
 
+  it("shows one initial with `single`, counting emoji and CJK as one", () => {
+    for (const [given, want] of [
+      ["LM", "L"],
+      ["田中", "田"],
+      ["🙂🙃", "🙂"],
+      ["", ""],
+    ] as const) {
+      const { container } = render(<Avatar single initials={given} />);
+      expect(container.textContent).toBe(want);
+      cleanup();
+    }
+  });
+
   it("renders empty initials without crashing", () => {
     const { container } = render(<Avatar initials="" />);
     expect(container.textContent).toBe("");

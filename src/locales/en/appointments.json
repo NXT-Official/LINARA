@@ -35,6 +35,14 @@
     "hindiNaSaveAngAppointment": "The appointment wasn't saved.",
     "hindiNaDeleteAngAppointment": "The appointment wasn't deleted.",
     "hindiNaRescheduleAngAppointment": "The appointment wasn't rescheduled.",
-    "aboutAppointments": "About Appointments"
+    "aboutAppointments": "About Appointments",
+    "tabEvents": "Events",
+    "eventsHeading": "Fixed events",
+    "eventsTip": "Events and tasks set for a date and time, like check-ups and deliveries. Their prep tasks show up automatically on the {word}.",
+    "eventsTipWord": "Today section of your calendar",
+    "eventsUpcoming": "Upcoming",
+    "eventsAddNew": "Add new",
+    "eventsPrepSummary_one": "{count} prep task - {names}",
+    "eventsPrepSummary_other": "{count} prep tasks - {names}"
   }
 }

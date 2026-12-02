@@ -22,6 +22,7 @@ export function StaffScopeBar({
   total,
   noun = ["helper", "helpers"],
   searchLabel = currentT()("teams.searchStaff"),
+  grouping = true,
 }: {
   api: StaffScopeApi;
   /** How many the filters let through, and how many there are. */
@@ -29,6 +30,8 @@ export function StaffScopeBar({
   total: number;
   noun?: [string, string];
   searchLabel?: string;
+  /** Offer the "By team" switch. Off where the list is grouped some other way (People groups by station). */
+  grouping?: boolean;
 }) {
   const t = useT();
   const [allLabels, setAllLabels] = useState(false);
@@ -85,7 +88,7 @@ export function StaffScopeBar({
             <option value={NO_TEAM}>{t("teams.noTeam")}</option>
           </select>
         )}
-        {api.hasTeams && (
+        {api.hasTeams && grouping && (
           <button
             type="button"
             onClick={() => update({ groupBy: scope.groupBy === "team" ? "none" : "team" })}

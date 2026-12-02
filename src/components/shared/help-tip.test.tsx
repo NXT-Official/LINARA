@@ -161,3 +161,71 @@ describe("LearnMore", () => {
     expect(screen.getByText("Saved per item.")).toBeTruthy();
   });
 });
+
+describe("Pass 2 bubbles", () => {
+  const bubble = () => screen.getByRole("dialog");
+
+  it("HelpTip opens a white bubble with a SemiBold ink title and a muted body", () => {
+    render(tip());
+    tap(trigger());
+    expect(bubble().className).toContain("bg-white");
+    expect(bubble().className).not.toContain("bg-foreground");
+    expect(screen.getByText("Routines").className).toContain("text-foreground");
+    expect(screen.getByText("Routines").className).toContain("font-semibold");
+  });
+
+  it("HelpTip on light is a green filled circle, on green a translucent white one", () => {
+    const { rerender } = render(tip());
+    expect(trigger().firstElementChild!.className).toContain("bg-header-green");
+    rerender(tip({ tone: "onGreen" }));
+    expect(trigger().firstElementChild!.className).toContain("bg-white/25");
+  });
+
+  it("HelpTip accepts a node body with bold phrases", () => {
+    render(
+      tip({
+        body: (
+          <>
+            Tap the <strong>People icon</strong> to invite.
+          </>
+        ),
+      }),
+    );
+    tap(trigger());
+    expect(screen.getByText("People icon").tagName).toBe("STRONG");
+  });
+
+  it("LearnMore opens a dark green bubble with white words; link underlined, green i", () => {
+    render(
+      <LearnMore
+        linkLabel="Learn More"
+        body={
+          <>
+            Runs are <strong>trips</strong>.
+          </>
+        }
+      />,
+    );
+    const t = trigger("Learn More");
+    expect(screen.getByText("Learn More").className).toContain("underline");
+    expect(t.firstElementChild!.className).toContain("bg-header-green");
+    tap(t);
+    expect(bubble().className).toContain("bg-header-green");
+    expect(bubble().className).toContain("text-white");
+    expect(screen.getByText("trips").tagName).toBe("STRONG");
+  });
+
+  it("unmounting while a bubble is open removes it and does not throw", () => {
+    const { unmount } = render(tip());
+    tap(trigger());
+    expect(screen.getByText(BODY)).toBeTruthy();
+    expect(() => unmount()).not.toThrow();
+    expect(screen.queryByText(BODY)).toBeNull();
+  });
+
+  it("an empty body and a missing title still open without crashing", () => {
+    render(<LearnMore linkLabel="Learn More" body="" />);
+    tap(trigger("Learn More"));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+});

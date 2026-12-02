@@ -127,20 +127,20 @@ export function HouseholdSwitcher() {
                 aria-current={h.isCurrent ? "true" : undefined}
                 className={`flex min-h-14 w-full items-center gap-3 rounded-[14px] p-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100 ${
                   h.isCurrent
-                    ? "border-[1.5px] border-header-green bg-sage-tint"
+                    ? "border-[1.5px] border-header-green bg-sage-tint/40"
                     : "border border-neutral-tint bg-white hover:bg-background"
                 }`}
               >
                 <span
                   aria-hidden
                   className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-header-green ${
-                    h.isCurrent ? "bg-header-green/10" : "bg-grey-chip"
+                    h.isCurrent ? "bg-sage-tint" : "bg-grey-chip"
                   }`}
                 >
                   <Home className="h-5 w-5" />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-item font-semibold text-foreground">{h.name}</span>
+                  <span className="truncate text-item font-bold text-foreground">{h.name}</span>
                   <span className="truncate text-small text-muted-ink">
                     {adminTypeLabel[managerRoleType[h.role]]}
                   </span>
@@ -270,13 +270,11 @@ function ActionRow({
     >
       <span
         aria-hidden
-        className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] ${holder}`}
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-[12px] ${holder}`}
       >
         {icon}
       </span>
-      <span className="min-w-0 flex-1 truncate text-item font-semibold text-foreground">
-        {label}
-      </span>
+      <span className="min-w-0 flex-1 truncate text-item font-bold text-foreground">{label}</span>
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-ink" aria-hidden />
     </button>
   );

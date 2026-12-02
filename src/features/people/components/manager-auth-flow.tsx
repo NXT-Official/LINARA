@@ -22,6 +22,7 @@ import {
 import { JoinHouseholdForm } from "./household-switcher";
 import { useT } from "@/lib/i18n/locale-context";
 import { textParts } from "@/lib/i18n/instance";
+import { richText } from "@/lib/i18n/rich-text";
 
 /** The steps of /signup after "Which one are you?", each its own `?step=`. */
 export const SIGNUP_STEPS = ["household", "join", "kasambahay"] as const;
@@ -254,11 +255,7 @@ export function ManagerAuthFlow({
           </>
         )}
         {!joining && (
-          <AuthButton
-            className="mt-6"
-            onClick={submitBootstrap}
-            disabled={loading || !fullName.trim()}
-          >
+          <AuthButton onClick={submitBootstrap} disabled={loading || !fullName.trim()}>
             {loading ? (
               <>
                 <Loader2 className="animate-spin" /> {t("people.settingUp")}
@@ -294,7 +291,7 @@ export function ManagerAuthFlow({
         hint={t("people.whichOneAreYou")}
         legal
       >
-        <div className="mt-3.5 space-y-3">
+        <div className="mt-[22px] space-y-3">
           <ChoiceRow
             icon={<Home className="size-[18px]" />}
             tone="sage"
@@ -321,26 +318,54 @@ export function ManagerAuthFlow({
     );
   }
 
-  if (mode === "kasambahay" || mode === "kasambahay-signed-in") {
+  if (mode === "kasambahay") {
+    // A household member's Linara is the app: this screen says so (hm-05).
     return (
       <AuthFrame
-        title={
-          mode === "kasambahay"
-            ? t("people.kasambahayStartInApp")
-            : t("people.kasambahayLinaraInApp")
+        title={t("people.kasambahayOneTitle")}
+        accent={t("people.kasambahayOneAccent")}
+        accentOnNewLine
+        icon={
+          <span
+            aria-hidden
+            className="grid size-[53px] place-items-center rounded-[18px] bg-apricot-tint text-accent-word"
+          >
+            <Smartphone className="size-5" />
+          </span>
         }
-        hint={
-          mode === "kasambahay"
-            ? t("people.kasambahayAccountMadeInApp")
-            : t("people.kasambahayAccountSignInApp")
-        }
+        hint={t("people.kasambahayOneBody")}
       >
-        <AuthButton asChild className="mt-6">
+        <AuthButton asChild className="mt-7">
           <a
             href="linaramobile://sign-in"
             onClick={(e) => {
-              if (openAppScreen(mode === "kasambahay" ? "kasambahay" : "sign-in"))
-                e.preventDefault();
+              if (openAppScreen("kasambahay")) e.preventDefault();
+            }}
+          >
+            <Smartphone /> {t("people.buksanAngLinaraApp")}
+          </a>
+        </AuthButton>
+        <p className="mt-3 text-center text-body text-muted-ink">
+          {richText(t("people.kasambahayNoAccess"), {
+            bold: <strong className="font-bold">{t("people.kasambahayNoAccessBold")}</strong>,
+          })}
+        </p>
+        <SwitchRow onClick={goToLogin} action={t("people.backToSignIn")} />
+      </AuthFrame>
+    );
+  }
+
+  if (mode === "kasambahay-signed-in") {
+    return (
+      <AuthFrame
+        title={t("people.kasambahayLinaraInApp")}
+        hint={t("people.kasambahayAccountSignInApp")}
+      >
+        <AuthButton asChild className="mt-7">
+          <a
+            href="linaramobile://sign-in"
+            onClick={(e) => {
+              if (openAppScreen("sign-in")) e.preventDefault();
             }}
           >
             <Smartphone /> {t("people.buksanAngLinaraApp")}
@@ -469,7 +494,7 @@ export function ManagerAuthFlow({
               onClick={(e) => {
                 if (openAppScreen("forgot-password")) e.preventDefault();
               }}
-              className="-my-3 inline-flex min-h-11 items-center rounded-button text-small font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+              className="-my-3 inline-flex min-h-11 items-center rounded-button text-body font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
             >
               {t("people.authForgot")}
             </Link>
@@ -486,7 +511,7 @@ export function ManagerAuthFlow({
         />
       )}
 
-      <AuthButton className="mt-6" onClick={submit} disabled={loading}>
+      <AuthButton onClick={submit} disabled={loading}>
         {loading ? (
           <>
             <Loader2 className="animate-spin" />{" "}

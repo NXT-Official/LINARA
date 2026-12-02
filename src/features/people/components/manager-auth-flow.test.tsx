@@ -326,3 +326,35 @@ describe("household sign-up step", () => {
     expect(h.navigate).not.toHaveBeenCalled();
   });
 });
+
+describe("household member screen (step=kasambahay)", () => {
+  it("says the household is in one place, with the app button and the way back", () => {
+    render(<ManagerAuthFlow page="signup" step="kasambahay" />);
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1.textContent).toBe("The household in one place");
+    expect(
+      screen.getByText(
+        "Linara helps household members stay organised. Tasks, pay, and schedules are waiting there.",
+      ),
+    ).toBeTruthy();
+    const open = screen.getByRole("link", { name: /Open the Linara app/ });
+    expect(open.getAttribute("href")).toBe("linaramobile://sign-in");
+    expect(screen.getByText("code or invite link").tagName).toBe("STRONG");
+    expect(screen.getByRole("button", { name: "Back to sign in" })).toBeTruthy();
+  });
+
+  it("opens the app's member screen from the button inside the app, and never navigates", () => {
+    h.inApp = true;
+    h.openAppScreen.mockReturnValue(true);
+    render(<ManagerAuthFlow page="signup" step="kasambahay" />);
+    fireEvent.click(screen.getByRole("link", { name: /Open the Linara app/ }));
+    expect(h.openAppScreen).toHaveBeenCalledWith("kasambahay");
+    expect(h.navigate).not.toHaveBeenCalled();
+  });
+
+  it("Back to sign in goes to /login", () => {
+    render(<ManagerAuthFlow page="signup" step="kasambahay" />);
+    fireEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+    expect(h.navigate).toHaveBeenCalledWith({ to: "/login" });
+  });
+});

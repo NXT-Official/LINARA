@@ -176,7 +176,13 @@ export function GroceryRow({
 }
 
 /** What a bought line cost; saved when the field is left. Keyed by the saved cost upstream. */
-function CostInput({ item, onCost }: { item: GroceryItem; onCost: (cost: number | null) => void }) {
+export function CostInput({
+  item,
+  onCost,
+}: {
+  item: GroceryItem;
+  onCost: (cost: number | null) => void;
+}) {
   const t = useT();
   const [draft, setDraft] = useState(item.costPHP != null ? String(item.costPHP) : "");
   const commit = () => {
@@ -206,14 +212,17 @@ function CostInput({ item, onCost }: { item: GroceryItem; onCost: (cost: number 
   );
 }
 
-function GroceryEditRow({
+/** The inline editor for a line. `onRemove`, when given, adds a Delete button (Needed's rows keep removing here). */
+export function GroceryEditRow({
   item,
   onSave,
   onCancel,
+  onRemove,
 }: {
   item: GroceryItem;
   onSave: (patch: Patch) => void;
   onCancel: () => void;
+  onRemove?: () => void;
 }) {
   const t = useT();
   const [name, setName] = useState(item.name);
@@ -257,6 +266,17 @@ function GroceryEditRow({
       <Button type="button" variant="outline" onClick={onCancel}>
         {t("groceries.cancel")}
       </Button>
+      {onRemove && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="text-muted-ink hover:text-destructive"
+          onClick={onRemove}
+          aria-label={t("groceries.removeItem", { name: item.name })}
+        >
+          {t("groceries.delete")}
+        </Button>
+      )}
     </div>
   );
 }

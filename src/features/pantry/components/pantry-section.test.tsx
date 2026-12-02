@@ -18,82 +18,128 @@ const item = (over: Partial<PantryItem>): PantryItem => ({
   ...over,
 });
 
-function show(items: PantryItem[]) {
-  const add = vi.fn();
-  const store = {
-    items,
+function show(items: PantryItem[], onViewGrocery?: () => void) {
+  const fns = {
     adjust: vi.fn(),
     setQty: vi.fn(),
-    add,
+    add: vi.fn(),
     edit: vi.fn(),
     remove: vi.fn(),
-  } as unknown as PantryStore;
-  render(<PantrySection pantry={store} />);
-  return { add };
+  };
+  const store = { items, ...fns } as unknown as PantryStore;
+  render(<PantrySection pantry={store} onViewGrocery={onViewGrocery} />);
+  return fns;
 }
 
-describe("PantrySection", () => {
-  it("empty: says so and offers exactly one add field and one add button", () => {
+describe("PantrySection empty (hm-25)", () => {
+  it("says so with an accent word, one add button, and no search or strip", () => {
     show([]);
-    expect(screen.getByText("Nothing in the pantry yet.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Nothing in the pantry yet" })).toBeTruthy();
+    expect(screen.getByText(/Add the must-have items you always want/)).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1);
-    const field = screen.getByLabelText("Add item") as HTMLInputElement;
-    expect(field.placeholder).toBe("Add an item…");
-    expect(screen.queryByText("All stocked")).toBeNull();
+    expect(screen.queryByLabelText("Search pantry")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("has a titled card with a ? and no h1 of its own", () => {
-    show([item({})]);
-    expect(screen.getByRole("heading", { name: "Pantry" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "About Pantry" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-  });
-
-  it("counts what is running low as one chip, and says All stocked otherwise", () => {
-    show([item({ qty: 0 }), item({ name: "Oil", qty: 1, par: 3 }), item({ name: "Salt" })]);
-    expect(screen.getByText(/2 running low/)).toBeTruthy();
-    cleanup();
-    show([item({}), item({ name: "Salt" })]);
-    expect(screen.getByText("All stocked")).toBeTruthy();
-  });
-
-  it("lists the low item before the stocked one on its shelf", () => {
-    show([item({ name: "Salt" }), item({ name: "Oil", qty: 0 })]);
-    const names = screen.getAllByRole("button", { name: /^Edit (Salt|Oil)$/ });
-    expect(names.map((n) => n.getAttribute("aria-label"))).toEqual(["Edit Oil", "Edit Salt"]);
-  });
-
-  it("add with a typed name opens the form with that name", () => {
-    show([item({})]);
-    fireEvent.change(screen.getByLabelText("Add item"), { target: { value: "Detergent" } });
+  it("Add item opens a blank form, saving adds once, trimmed", () => {
+    const f = show([]);
     fireEvent.click(screen.getByRole("button", { name: "Add item" }));
-    const dialog = within(screen.getByRole("dialog"));
-    expect((dialog.getByLabelText("Name") as HTMLInputElement).value).toBe("Detergent");
-  });
-
-  it("an empty field still opens a blank form", () => {
-    show([]);
-    fireEvent.submit(screen.getByLabelText("Add item").closest("form")!);
     const dialog = within(screen.getByRole("dialog"));
     expect((dialog.getByLabelText("Name") as HTMLInputElement).value).toBe("");
-  });
-
-  it("saving the form adds once, trimmed, and clears the field", () => {
-    const { add } = show([]);
-    fireEvent.change(screen.getByLabelText("Add item"), { target: { value: "  Soap  " } });
-    fireEvent.click(screen.getByRole("button", { name: "Add item" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add" }));
-    expect(add).toHaveBeenCalledTimes(1);
-    expect(add.mock.calls[0]![0]).toMatchObject({ name: "Soap" });
-    expect((screen.getByLabelText("Add item") as HTMLInputElement).value).toBe("");
+    fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "  Soap  " } });
+    fireEvent.click(dialog.getByRole("button", { name: "Add" }));
+    expect(f.add).toHaveBeenCalledTimes(1);
+    expect(f.add.mock.calls[0]![0]).toMatchObject({ name: "Soap" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("the form refuses a blank name and says why", () => {
-    const { add } = show([]);
+    const f = show([]);
     fireEvent.click(screen.getByRole("button", { name: "Add item" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add" }));
-    expect(add).not.toHaveBeenCalled();
+    expect(f.add).not.toHaveBeenCalled();
     expect(screen.getByText("Give it a name.")).toBeTruthy();
+  });
+});
+
+describe("PantrySection with items (hm-42)", () => {
+  it("shows the low strip with the count, and View goes to the grocery list", () => {
+    const view = vi.fn();
+    show([item({ qty: 0 }), item({ name: "Oil", qty: 1, par: 3 }), item({ name: "Salt" })], view);
+    const strip = screen.getByRole("status");
+    expect(strip.textContent).toContain("2 running low");
+    expect(strip.textContent).toContain("grocery list");
+    fireEvent.click(within(strip).getByRole("button", { name: "View" }));
+    expect(view).toHaveBeenCalledTimes(1);
+  });
+
+  it("has no strip when everything is stocked", () => {
+    show([item({}), item({ name: "Salt" })]);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("groups by category with an item count, lows first", () => {
+    show([
+      item({ name: "Salt" }),
+      item({ name: "Oil", qty: 0 }),
+      item({ name: "Eggs", category: "Fresh" }),
+    ]);
+    const rice = screen.getByRole("region", { name: "Rice & grains" });
+    expect(within(rice).getByText("2 items")).toBeTruthy();
+    const names = within(rice)
+      .getAllByRole("button", { name: /^Edit (Salt|Oil)$/ })
+      .map((n) => n.getAttribute("aria-label"));
+    expect(names).toEqual(["Edit Oil", "Edit Salt"]);
+    expect(within(screen.getByRole("region", { name: "Fresh" })).getByText("1 item")).toBeTruthy();
+  });
+
+  it("search narrows the rows, and says so when nothing matches", () => {
+    show([item({ name: "Salt" }), item({ name: "Oil" })]);
+    fireEvent.change(screen.getByLabelText("Search pantry"), { target: { value: "sa" } });
+    expect(screen.getByRole("button", { name: "Edit Salt" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit Oil" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Search pantry"), { target: { value: "zzz" } });
+    expect(screen.getByText("Nothing matches.")).toBeTruthy();
+  });
+
+  it("the filter button narrows to what is running low", () => {
+    show([item({ name: "Salt" }), item({ name: "Oil", qty: 0 })]);
+    fireEvent.click(screen.getByRole("button", { name: "Filter the pantry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Running low" }));
+    expect(screen.getByRole("button", { name: "Edit Oil" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit Salt" })).toBeNull();
+  });
+
+  it("the floating Add item opens the add form", () => {
+    show([item({})]);
+    fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+    expect(within(screen.getByRole("dialog")).getByLabelText("Name")).toBeTruthy();
+  });
+
+  it("tapping a row opens the editor; saving edits without touching the count", () => {
+    const f = show([item({ id: "r1", name: "Rice", qty: 5 })]);
+    fireEvent.click(screen.getByRole("button", { name: "Edit Rice" }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "Jasmine rice" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+    expect(f.edit).toHaveBeenCalledWith("r1", expect.objectContaining({ name: "Jasmine rice" }));
+    expect(f.setQty).not.toHaveBeenCalled();
+  });
+
+  it("removing happens inside the editor, and takes a second tap", () => {
+    const f = show([item({ id: "r1", name: "Rice" })]);
+    expect(screen.queryByRole("button", { name: "Remove Rice" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Edit Rice" }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByRole("button", { name: "Remove Rice" }));
+    expect(f.remove).not.toHaveBeenCalled();
+    fireEvent.click(dialog.getByRole("button", { name: "Keep" }));
+    expect(f.remove).not.toHaveBeenCalled();
+    fireEvent.click(dialog.getByRole("button", { name: "Remove Rice" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Remove" }));
+    expect(f.remove).toHaveBeenCalledTimes(1);
+    expect(f.remove).toHaveBeenCalledWith("r1");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("many items with CJK and very long names still render every row", () => {

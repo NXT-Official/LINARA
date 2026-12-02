@@ -1,9 +1,9 @@
-import { CheckSquare, Plus } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { CheckSquare, Plus, UserPlus } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
+import { EmptyState } from "@/components/shared/empty-state";
 import { LearnMore } from "@/components/shared/help-tip";
-import { ListRows } from "@/components/shared/list-row";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAppStores } from "@/features/dashboard/app-store-context";
@@ -15,17 +15,20 @@ import { BulkStaffBar } from "@/features/teams/components/bulk-staff-bar";
 import { EditTeamLabelsModal } from "@/features/teams/components/edit-team-labels-modal";
 import { StaffScopeBar } from "@/features/teams/components/staff-scope-bar";
 import { useStaffScope } from "@/features/teams/hooks/use-staff-scope";
-import { LARGE_STAFF } from "@/features/teams/teams.constants";
 
+import { UNASSIGNED_HEX } from "../people.constants";
 import type { Helper, Invite, PantryRole } from "../people.types";
+import { groupByStation } from "../people-tabs";
 import { findHelper } from "../people.utils";
 import { EditWageModal } from "./edit-wage-modal";
 import { EndEmploymentModal } from "./end-employment-modal";
 import { HelperRow } from "./helper-row";
 import { InviteCodeScreen } from "./invite-code-screen";
 import { InviteHelperModal } from "./invite-helper-modal";
-import { SectionTitle } from "./people-ui";
+import { HEADING_BUTTON, InviteCodeRow, SectionHeading } from "./people-ui";
+import { stationDot } from "./people-ui.utils";
 import { useT } from "@/lib/i18n/locale-context";
+import { richText } from "@/lib/i18n/rich-text";
 
 /** The household's members and pending invites, from the database. Managers: ManagersSection. */
 export function PeopleSection({
@@ -73,23 +76,19 @@ export function PeopleSection({
   const { teams, sharing, stations } = useAppStores();
   const staff = useStaffScope();
 
-  // Search, team and labels narrow the list; pending invites stay on top,
-  // and the rest group by team when the household has teams. A large staff
-  // gets one-line rows that open for the details.
+  // Search, team and labels narrow the list. Members group by station (hm-47),
+  // in the order the household keeps its stations; people on no station go last.
   const current = invites;
   const shown = staff.apply(current.map((i) => ({ ...i, name: i.claimedName || i.name })));
-  const pending = shown.filter((i) => i.status !== "active");
-  const active = shown.filter((i) => i.status === "active");
-  const groups = staff.group(active);
-  const compact = current.length > LARGE_STAFF;
+  const groups = groupByStation(shown, stations.names);
+  const withCode = current.filter((i) => i.status === "pending" && i.code);
 
   const row = (inv: Invite) => (
     <HelperRow
       key={inv.id}
       inv={inv}
       canInvite={canInvite}
-      compact={compact}
-      teamName={groups || !inv.teamId ? null : (teams.teamById.get(inv.teamId)?.name ?? null)}
+      teamName={inv.teamId ? (teams.teamById.get(inv.teamId)?.name ?? null) : null}
       labels={teams.labelsOf(inv.id)}
       alsoAt={sharing
         .householdsOf(inv.id)
@@ -112,48 +111,53 @@ export function PeopleSection({
       onSetStation={
         stations.available ? (station) => stations.setHelperStation(inv.id, station) : undefined
       }
+      onAddStation={stations.available ? (name) => stations.create(name) : undefined}
     />
+  );
+
+  const inviteButton = (
+    <Button
+      type="button"
+      className={HEADING_BUTTON}
+      onClick={() => setInviteOpen(true)}
+      disabled={!kasambahayCheck.ok}
+    >
+      <Plus /> {t("people.inviteAHelper")}
+    </Button>
   );
 
   return (
     <>
-      <Card>
-        <SectionTitle
+      <div className="flex flex-col gap-2">
+        <SectionHeading
           title={t("people.helpers")}
-          tip={
-            teams.teams.length > 0
-              ? t("people.yourHouseholdStaffByTeam")
-              : t("people.yourHouseholdTeamByStation")
-          }
-          count={invites.length}
+          sub={t("people.membersSub")}
+          action={canInvite ? inviteButton : null}
+          className="pt-[11px]"
         />
-
-        {canInvite && (
-          <div className="mb-2 mt-2 flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              onClick={() => setInviteOpen(true)}
-              disabled={!kasambahayCheck.ok}
-            >
-              <Plus /> {t("people.inviteAHelper")}
-            </Button>
-            {teams.available && current.length > 1 && !selecting && (
-              <Button type="button" variant="outline" onClick={() => setSelecting(true)}>
-                <CheckSquare /> {t("people.chooseSeveral")}
-              </Button>
-            )}
-          </div>
-        )}
-        {canInvite && <LimitNotice check={kasambahayCheck} className="mb-2" />}
+        {canInvite && <LimitNotice check={kasambahayCheck} />}
 
         {staff.show && (
-          <div className="mb-2">
-            <StaffScopeBar api={staff} shown={shown.length} total={current.length} />
-          </div>
+          <StaffScopeBar api={staff} shown={shown.length} total={current.length} grouping={false} />
         )}
 
         {current.length === 0 && (
-          <p className="py-3 text-center text-body text-muted-ink">{t("people.noMembersYet")}</p>
+          <EmptyState
+            icon={<UserPlus />}
+            heading={richText(t("people.noMembersHeading"), {
+              word: <span className="text-accent-word">{t("people.noMembersWord")}</span>,
+            })}
+            body={
+              canInvite
+                ? richText(t("people.noMembersBody"), {
+                    button: <strong>{t("people.inviteAHelper")}</strong>,
+                    code: <strong>{t("people.noMembersCode")}</strong>,
+                    account: <strong>{t("people.noMembersAccount")}</strong>,
+                  })
+                : undefined
+            }
+            action={canInvite ? inviteButton : undefined}
+          />
         )}
 
         {shown.length === 0 && current.length > 0 && (
@@ -162,25 +166,40 @@ export function PeopleSection({
           </p>
         )}
 
-        {pending.length > 0 && (
-          <RosterGroup title={t("people.waitingToJoin")} count={pending.length} grouped={!!groups}>
-            {pending.map(row)}
-          </RosterGroup>
-        )}
-        {groups
-          ? groups.map((g) => (
-              <RosterGroup key={g.key} title={g.title} count={g.items.length} grouped>
-                {g.items.map(row)}
-              </RosterGroup>
-            ))
-          : active.length > 0 && (
-              <RosterGroup title="" count={active.length} grouped={false}>
-                {active.map(row)}
-              </RosterGroup>
-            )}
+        {groups.map((g, index) => (
+          <section key={g.station || "none"} className="flex flex-col gap-1.5">
+            <div
+              className={`flex items-center justify-between gap-2 px-1 ${index === 0 ? "pt-0" : "pt-[7px]"}`}
+            >
+              <h3 className="flex min-w-0 items-center gap-1.5 text-[12px] font-bold text-muted-ink">
+                <span
+                  aria-hidden
+                  className="size-2 shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: (g.station ? stationDot(g.station) : UNASSIGNED_HEX).solid,
+                  }}
+                />
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {g.station || t("people.unassigned")}
+                </span>
+              </h3>
+              {/* Not drawn: kept reachable as a quiet action on the first station's line. */}
+              {index === 0 && canInvite && teams.available && current.length > 1 && !selecting && (
+                <button
+                  type="button"
+                  onClick={() => setSelecting(true)}
+                  className="-my-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-button px-2 text-[11.5px] font-bold text-header-green transition-opacity duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:opacity-75 active:opacity-60 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+                >
+                  <CheckSquare aria-hidden className="size-3.5" /> {t("people.chooseSeveral")}
+                </button>
+              )}
+            </div>
+            <Card className="flex flex-col px-[14.5px] py-0">{g.items.map(row)}</Card>
+          </section>
+        ))}
 
         {selecting && (
-          <div className="mt-3">
+          <div className="mt-1">
             <BulkStaffBar
               selectedIds={selected}
               shownIds={shown.map((i) => i.id)}
@@ -193,12 +212,31 @@ export function PeopleSection({
           </div>
         )}
 
-        <LearnMore
-          linkLabel={t("people.learnMore")}
-          body={t("people.youReEnteringTheHousehold2")}
-          className="mt-1"
-        />
-      </Card>
+        {withCode.length > 0 && (
+          <>
+            <SectionHeading title={t("people.unusedInviteCodes")} className="pt-3" small />
+            <Card className="divide-y divide-neutral-tint px-[14.5px] py-0">
+              {withCode.map((inv) => {
+                const who = inv.claimedName || inv.name;
+                return (
+                  <div key={inv.id} className="py-[13px]">
+                    <InviteCodeRow
+                      title={inv.station ? `${who} ${inv.station}` : who}
+                      code={inv.code}
+                      copyName={who}
+                    />
+                  </div>
+                );
+              })}
+            </Card>
+            <LearnMore
+              linkLabel={t("people.learnMore")}
+              body={t("people.inviteLearnMore")}
+              className="self-start"
+            />
+          </>
+        )}
+      </div>
 
       {inviteOpen && (
         <InviteHelperModal
@@ -257,31 +295,5 @@ export function PeopleSection({
         />
       )}
     </>
-  );
-}
-
-/** A titled block of roster rows: one team, or the invites still waiting. */
-function RosterGroup({
-  title,
-  count,
-  grouped,
-  children,
-}: {
-  title: string;
-  count: number;
-  /** Other groups sit beside it, so it carries a heading. */
-  grouped: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="mb-2 last:mb-0">
-      {grouped && title && (
-        <h3 className="mb-1 mt-2 flex items-baseline gap-2 text-small font-semibold text-muted-ink">
-          {title}
-          <span className="tabular-nums">{count}</span>
-        </h3>
-      )}
-      <ListRows>{children}</ListRows>
-    </div>
   );
 }

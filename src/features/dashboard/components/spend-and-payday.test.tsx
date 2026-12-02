@@ -197,3 +197,57 @@ describe("PaydayCard amounts", () => {
     expect(screen.queryByText("A normal cutoff cycle")).toBeNull();
   });
 });
+
+describe("the compact cards on Today", () => {
+  it("Palengke: month, amount, apricot bar and 'of budget'", () => {
+    grocery.current = { spent: 4250, budget: 8000, remaining: 3750, runsAvailable: true };
+    render(<SpendCard compact />);
+    expect(screen.getByText("Palengke")).toBeTruthy();
+    expect(screen.getByText("₱4,250")).toBeTruthy();
+    expect(screen.getByText("of ₱8,000 budget")).toBeTruthy();
+    expect(fill()).toBe(`scaleX(${4250 / 8000})`);
+  });
+
+  it("no budget: 'No budget yet' with a Set one link to Pantry, no bar, no NaN", () => {
+    grocery.current = { spent: 0, budget: 0, remaining: 0, runsAvailable: true };
+    const { container } = render(<SpendCard compact />);
+    expect(screen.getByText(/No budget yet/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Set one" }).getAttribute("href")).toBe(
+      "/manager/pantry",
+    );
+    expect(bar()).toBeNull();
+    expect(container.textContent).not.toMatch(/NaN|Infinity/);
+  });
+
+  it("over budget still says so and caps the bar", () => {
+    grocery.current = { spent: 9500, budget: 8000, remaining: -1500, runsAvailable: true };
+    render(<SpendCard compact />);
+    expect(screen.getByText("Over by ₱1,500")).toBeTruthy();
+    expect(fill()).toBe("scaleX(1)");
+  });
+
+  it("Payroll due with no members: ₱0, 'No members yet', 'Regular cutoff', no bar", () => {
+    payroll.current = {
+      rows: [],
+      dueTotal: 0,
+      inFlightTotal: 0,
+      paidTotal: 0,
+      needsReviewCount: 0,
+      restOwedMinutesTotal: 0,
+      loading: false,
+    };
+    render(<PaydayCard compact />);
+    expect(screen.getByText("Payroll due")).toBeTruthy();
+    expect(screen.getByText("₱0")).toBeTruthy();
+    expect(screen.getByText("No members yet")).toBeTruthy();
+    expect(screen.getByText("Regular cutoff")).toBeTruthy();
+    expect(bar()).toBeNull();
+  });
+
+  it("the full cards used by Money are unchanged by the compact option", () => {
+    grocery.current = { spent: 0, budget: 8000, remaining: 8000, runsAvailable: true };
+    render(<SpendCard />);
+    expect(screen.getByText("₱8,000 available")).toBeTruthy();
+    expect(screen.queryByText("Palengke")).toBeNull();
+  });
+});

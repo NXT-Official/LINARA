@@ -109,7 +109,7 @@ export function PastStaffSection({
           return (
             <div key={inv.id} className="py-1">
               <ListRow
-                leading={<Avatar initials={initialsOf(name)} colorKey={inv.id} size="md" />}
+                leading={<Avatar single initials={initialsOf(name)} colorKey={inv.id} size="md" />}
                 title={name}
                 meta={`${inv.station} · ${t("people.workedRange", {
                   start: inv.startedOn ? shortDate(inv.startedOn) : "—",

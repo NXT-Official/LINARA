@@ -272,6 +272,14 @@ export function NewRoutineModal({
           />
         </Field>
       </div>
+      {activeHelpers.length === 0 && (
+        <p
+          role="note"
+          className="mt-4 rounded-field bg-apricot-tint px-3 py-2 text-body text-apricot-deep"
+        >
+          {t("tasks.routineNeedsMember")}
+        </p>
+      )}
       <div className="mt-5 flex items-center justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>
           {t("tasks.cancel")}

@@ -111,3 +111,20 @@ describe("Modal", () => {
     expect(screen.getByRole("dialog").className).toContain("overflow-y-auto");
   });
 });
+
+describe("Modal and the app header", () => {
+  it("makes the header inert while open and releases it on unmount", () => {
+    render(<header data-app-header>pill</header>);
+    const header = document.querySelector("header[data-app-header]")!;
+    const { unmount } = render(
+      <Modal onClose={() => {}}>
+        <h2>Title</h2>
+        <button type="button">First</button>
+      </Modal>,
+    );
+    expect(header.hasAttribute("inert")).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole("dialog"));
+    unmount();
+    expect(header.hasAttribute("inert")).toBe(false);
+  });
+});

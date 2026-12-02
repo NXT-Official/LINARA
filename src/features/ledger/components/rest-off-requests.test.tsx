@@ -42,6 +42,13 @@ const row = (over: Partial<RestOffRequestRow> = {}): RestOffRequestRow => ({
   ...over,
 });
 
+// Radix popper (the Learn More bubbles) needs ResizeObserver, which jsdom lacks.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
 beforeEach(() => {
   balance.mockResolvedValue({ minutes: 600 } as never);
 });
@@ -57,8 +64,11 @@ describe("RestOffRequests", () => {
   it("shows the rest owed and the empty state when there are no requests", async () => {
     list.mockResolvedValue([]);
     show();
-    expect(await screen.findByText("10h rest owed")).toBeTruthy();
-    expect(screen.getByText(/No rest-off requests/)).toBeTruthy();
+    expect(await screen.findByText("10h")).toBeTruthy();
+    expect(
+      screen.getByText("No time-off requests. Rosa can ask for time-off in their own app."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/waiting/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Approve|Decline/ })).toBeNull();
   });
 
@@ -71,7 +81,7 @@ describe("RestOffRequests", () => {
   it("ignores another member's requests", async () => {
     list.mockResolvedValue([row({ helper_id: "other", id: "x" })]);
     show();
-    await screen.findByText("10h rest owed");
+    await screen.findByText("10h");
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
   });
 
@@ -125,7 +135,9 @@ describe("RestOffRequests", () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     list.mockRejectedValue(new Error("offline"));
     show();
-    expect(await screen.findByText("… rest owed")).toBeTruthy();
+    expect(await screen.findByText("…")).toBeTruthy();
+    // The balance is unknown, so it must not claim "no requests" either.
+    expect(screen.queryByText(/No time-off requests/)).toBeNull();
     await waitFor(() => expect(err).toHaveBeenCalled());
     err.mockRestore();
   });
@@ -148,7 +160,59 @@ describe("RestOffRequests", () => {
     balance.mockResolvedValue({ minutes: 0 } as never);
     list.mockResolvedValue([row({ note: "x".repeat(500) })]);
     show();
-    expect(await screen.findByText("0m rest owed")).toBeTruthy();
+    expect(await screen.findByText(`“${"x".repeat(500)}”`)).toBeTruthy();
+    expect(await screen.findByText("0m")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
+  });
+
+  it("a pending request reads as date, duration, time and the member's note in quotes", async () => {
+    list.mockResolvedValue([
+      row({ rest_date: "2026-11-21", minutes: 240, note: "Visiting my sister" }),
+    ]);
+    show();
+    expect(await screen.findByText("Sat, Nov 21 · 4h")).toBeTruthy();
+    expect(screen.getByText("“Visiting my sister”")).toBeTruthy();
+    expect(screen.getByText("1 waiting")).toBeTruthy();
+  });
+
+  it("counts every waiting request, and ignores decided ones in the count", async () => {
+    list.mockResolvedValue([
+      row({ id: "a" }),
+      row({ id: "b", rest_date: "2026-12-06" }),
+      row({ id: "c", status: "approved" }),
+    ]);
+    show();
+    expect(await screen.findByText("2 waiting")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(2);
+  });
+
+  it("shows the green pill only when rest was added this month", async () => {
+    list.mockResolvedValue([]);
+    const { rerender } = render(
+      <RestOffRequests helper={helper} token="t" ready addedThisMonthMin={210} />,
+    );
+    expect(await screen.findByText("+3h 30m this month")).toBeTruthy();
+    rerender(<RestOffRequests helper={helper} token="t" ready addedThisMonthMin={0} />);
+    expect(screen.queryByText(/this month/)).toBeNull();
+    rerender(<RestOffRequests helper={helper} token="t" ready addedThisMonthMin={null} />);
+    expect(screen.queryByText(/this month/)).toBeNull();
+  });
+
+  it("explains in a bubble that the member sees the same numbers", async () => {
+    list.mockResolvedValue([]);
+    show();
+    await screen.findByText("10h");
+    fireEvent.click(screen.getByRole("button", { name: "Learn More" }));
+    expect(
+      screen.getByText(
+        "Rosa sees the same numbers in their own app. Only off-shift work adds rest here.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("renders the off-shift section after the requests", async () => {
+    list.mockResolvedValue([]);
+    render(<RestOffRequests helper={helper} token="t" ready offShift={<p>off shift here</p>} />);
+    expect(await screen.findByText("off shift here")).toBeTruthy();
   });
 });

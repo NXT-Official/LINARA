@@ -101,7 +101,9 @@
       "none": "{name} hasn't added a GCash or Maya account yet. Ask them to add one in their Linara app.",
       "number": "{wallet} number",
       "numberUnconfirmed": "Number from the invite",
-      "copyNumber": "Copy the account number"
+      "copyNumber": "Copy the account number",
+      "help": "The account {name} saved in their Linara app. Send pay from your own GCash or Maya. Linara does not move money.",
+      "helpNone": "Send pay from your own GCash or Maya. Linara does not move money."
     },
     "payByGcashOrMayaTo": "Pay {name} by GCash or Maya",
     "payViaGcashTo": "Pay {name} via GCash",
@@ -159,6 +161,34 @@
     "helpPayroll": "Every member's pay for this cutoff. Tap a row to open their payslips and pay buttons below. Nothing is paid from here.",
     "helpPayslips": "Pay this cutoff, or record that it was paid outside Linara. Earlier payslips are listed underneath.",
     "helpMissed": "Cutoffs that closed with nothing paid, and 13th-month pay. Each can be paid, or recorded as paid outside Linara.",
-    "unpaidChip": "Unpaid"
+    "unpaidChip": "Unpaid",
+    "money": {
+      "waitingOnYou": "Waiting on you",
+      "requestsWaiting_one": "{count} time-off request",
+      "requestsWaiting_other": "{count} time-off requests",
+      "review": "Review",
+      "needAccount_one": "{count} member needs a pay account",
+      "needAccount_other": "{count} members need a pay account",
+      "seeWho": "See who",
+      "searchMembers": "Search members",
+      "filteringRequests": "Showing members with time-off requests",
+      "filteringAccounts": "Showing members who need a pay account",
+      "showAll": "Show all members",
+      "membersCount_one": "{count} member",
+      "membersCount_other": "{count} members",
+      "restOwedColumn": "Rest owed",
+      "noMatch": "No members match “{query}”.",
+      "nothingToShow": "No members to show.",
+      "noAccountPill": "No GCash or Maya yet",
+      "allSet": "All set",
+      "emptyHeading": "No {word} yet",
+      "emptyAccent": "members",
+      "emptyBody": "Pay details and rest owed show up here once a member joins.",
+      "overviewFailed": "Some details couldn't be loaded. Refresh the page or try again later.",
+      "loading": "Loading members",
+      "back": "Back to members",
+      "payLabel": "Pay",
+      "learnMore": "Learn More"
+    }
   }
 }

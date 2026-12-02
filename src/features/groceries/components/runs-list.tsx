@@ -1,37 +1,35 @@
-import { currentT } from "@/lib/i18n/current-t";
 import { CalendarClock, Loader2, Plus } from "lucide-react";
 import { useState } from "react";
 
-import { ListRow, ListRows } from "@/components/shared/list-row";
+import { LearnMore } from "@/components/shared/help-tip";
+import { StatusChip } from "@/components/shared/status-chip";
 import { Button } from "@/components/ui/button";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { shortNameOf } from "@/features/people/people.utils";
 
 import { useGrocery } from "../grocery-context";
-import type { GroceryRun, RunStatus } from "../grocery.types";
+import type { GroceryRun } from "../grocery.types";
 import {
   WEEKDAYS,
   fmtPeso,
+  isoDate,
   nextDue,
   progress,
   shortDate,
   sortOpenRuns,
   spentOn,
 } from "../grocery.utils";
+import { MarketRunRow, ROW_CARD } from "./market-run-row";
 import { RunStatusPill } from "./run-status-pill";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
-const GROUPS: { status: RunStatus; label: string }[] = [
-  { status: "pending", label: currentT()("groceries.groupWaitingYou") },
-  { status: "ready", label: currentT()("groceries.statusReady") },
-  { status: "draft", label: currentT()("groceries.groupDrafts") },
-];
-
 /**
- * The open runs, in the order they need someone: waiting for approval, ready
- * to shop, drafts. Repeats due in the next two days sit on top with a Start
- * button. With teams, a filter narrows it to one team's runs.
+ * The Market runs part (hm-43): a "Learn More" bubble, then the open runs in
+ * one card, in the order they need someone: waiting for approval, ready to
+ * shop ("In progress"), drafts. Repeats due in the next two days sit on top
+ * with a Start button. With teams, a filter narrows it to one team's runs.
+ * "New run" sits under the card.
  */
 export function RunsList({
   onOpen,
@@ -67,14 +65,22 @@ export function RunsList({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {hasTeams ? (
+        <LearnMore
+          linkLabel={t("groceries.learnMore")}
+          body={richText(t("groceries.runsHelp"), {
+            a: <strong>{t("groceries.runsHelpA")}</strong>,
+            b: <strong>{t("groceries.runsHelpB")}</strong>,
+            c: <strong>{t("groceries.runsHelpC")}</strong>,
+          })}
+        />
+        {hasTeams && (
           <select
             value={team}
             onChange={(e) => setTeam(e.target.value)}
             aria-label={t("groceries.showRunsFor")}
-            className="flex h-11 min-w-0 rounded-field border-[1.5px] border-neutral-tint bg-white px-3 text-item text-foreground focus-visible:border-header-green focus-visible:outline-none"
+            className="flex h-11 min-w-0 rounded-button border border-neutral-tint bg-white px-3 text-item text-foreground focus-visible:border-header-green focus-visible:outline-none"
           >
             <option value="all">{t("groceries.everyTeam")}</option>
             {teams.teams.map((t) => (
@@ -84,16 +90,11 @@ export function RunsList({
             ))}
             <option value="none">{t("groceries.noTeam")}</option>
           </select>
-        ) : (
-          <span />
         )}
-        <Button type="button" onClick={onNew} className="ml-auto">
-          <Plus /> {t("groceries.newRun")}
-        </Button>
       </div>
 
       {due.length > 0 && (
-        <ul className="divide-y divide-neutral-tint border-y border-neutral-tint">
+        <ul className={ROW_CARD}>
           {due.map(({ template, d }) => (
             <li key={template.id} className="flex items-center gap-3 py-2.5">
               <CalendarClock aria-hidden className="size-4 shrink-0 text-apricot-deep" />
@@ -114,7 +115,7 @@ export function RunsList({
                 size="sm"
                 disabled={starting !== null}
                 onClick={() => void start(template.id, d.date)}
-                className="shrink-0"
+                className="min-h-11 shrink-0"
               >
                 {richText(t("groceries.start"), {
                   value: starting === template.id && <Loader2 className="animate-spin" />,
@@ -132,28 +133,28 @@ export function RunsList({
             : t("groceries.noOpenRunsForThat")}
         </p>
       ) : (
-        GROUPS.map(({ status, label }) => {
-          const list = runs.filter((r) => r.status === status);
-          if (list.length === 0) return null;
-          return (
-            <div key={status}>
-              <div className="text-small font-semibold text-muted-ink">
-                {label} · {list.length}
-              </div>
-              <ListRows>
-                {list.map((r) => (
-                  <RunRow key={r.id} run={r} onOpen={() => onOpen(r.id)} />
-                ))}
-              </ListRows>
-            </div>
-          );
-        })
+        <div className={ROW_CARD}>
+          {runs.map((r) => (
+            <RunRow key={r.id} run={r} onOpen={() => onOpen(r.id)} />
+          ))}
+        </div>
       )}
+
+      <div className="flex justify-center">
+        <Button type="button" variant="outline" onClick={onNew}>
+          <Plus aria-hidden /> {t("groceries.newRun")}
+        </Button>
+      </div>
     </div>
   );
 }
 
-/** One run: what, when, who, how far along and what it cost against the cash. */
+/**
+ * One open run: the day (or its name when it has no day) in Bold, an "In
+ * progress" pill while it is being shopped (or the usual status chip for a
+ * draft and one waiting for approval), who went and how far along, and the
+ * spend so far against the cash handed over.
+ */
 export function RunRow({ run, onOpen }: { run: GroceryRun; onOpen: () => void }) {
   const t = useT();
   const ctx = useGrocery();
@@ -166,38 +167,44 @@ export function RunRow({ run, onOpen }: { run: GroceryRun; onOpen: () => void })
     .map((h) => h && shortNameOf(h.name))
     .filter(Boolean);
   const task = run.ticketId ? board.tasks.find((t) => t.id === run.ticketId) : undefined;
-  const meta = [
-    run.shopOn && shortDate(run.shopOn),
+  const dated = !!run.shopOn;
+  const day = run.shopOn
+    ? run.shopOn === isoDate(new Date())
+      ? t("groceries.todayCap")
+      : shortDate(run.shopOn)
+    : run.title;
+  const sub = [
+    dated && run.title,
     run.teamId && teams.teamById.get(run.teamId)?.name,
     who.length > 0 && who.join(", "),
     task && `on “${task.title}”`,
-  ].filter(Boolean);
-
-  const amounts =
-    run.status === "ready" ? (
-      <>
-        {richText(t("groceries.ofBought"), { bought: p.bought, total: p.total })} · {fmtPeso(spent)}
-        {run.cashGiven !== null && ` / ${fmtPeso(run.cashGiven)}`}
-      </>
-    ) : (
-      <>
-        {t("groceries.itemCount", { count: p.total })}
-        {run.cashGiven !== null && (
-          <> · {richText(t("groceries.cash"), { value: fmtPeso(run.cashGiven) })}</>
-        )}
-      </>
-    );
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const ready = run.status === "ready";
   return (
-    <ListRow
-      onClick={onOpen}
-      title={run.title}
-      meta={
-        <>
-          {meta.length > 0 && <span className="block truncate">{meta.join(" · ")}</span>}
-          <span className="block tabular-nums">{amounts}</span>
-        </>
+    <MarketRunRow
+      tone={ready ? "apricot" : "neutral"}
+      title={day}
+      pill={
+        ready ? (
+          <StatusChip status="onit">{t("groceries.inProgress")}</StatusChip>
+        ) : (
+          <RunStatusPill status={run.status} />
+        )
       }
-      trailing={<RunStatusPill status={run.status} />}
+      sub={sub}
+      count={
+        ready
+          ? t("groceries.ofItems", { bought: p.bought, total: p.total })
+          : t("groceries.itemCount", { count: p.total })
+      }
+      amount={ready ? fmtPeso(spent) : undefined}
+      notes={[
+        ready ? t("groceries.runSoFar") : null,
+        run.cashGiven !== null ? t("groceries.cash", { value: fmtPeso(run.cashGiven) }) : null,
+      ].filter((n): n is string => n !== null)}
+      onOpen={onOpen}
     />
   );
 }

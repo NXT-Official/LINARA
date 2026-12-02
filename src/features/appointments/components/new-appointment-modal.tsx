@@ -226,6 +226,7 @@ export function NewAppointmentModal({
                       value={p.helperId}
                       onChange={(v) => updateRow(i, { helperId: v })}
                       ariaLabel={currentT()("tasks.assignTo")}
+                      before={[{ value: "", label: currentT()("tasks.unassignedLater") }]}
                       emptyLabel={currentT()("tasks.noActiveHelpers")}
                       describe={(h) => `${h.short} · ${h.station}`}
                       className={`w-full ${SELECT_CLS}`}

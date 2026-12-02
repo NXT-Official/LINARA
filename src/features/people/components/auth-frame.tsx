@@ -36,11 +36,11 @@ function LanguageChip() {
     >
       <span
         className={cn(
-          "inline-flex h-7 items-center gap-1.5 rounded-full bg-white/15 px-3 text-chip font-semibold text-white group-hover:bg-white/25 group-active:scale-95 motion-reduce:group-active:scale-100",
+          "inline-flex h-[31px] items-center gap-1.5 rounded-full bg-white/15 px-2.5 text-body font-semibold text-white group-hover:bg-white/25 group-active:scale-95 motion-reduce:group-active:scale-100",
           motion,
         )}
       >
-        <Languages className="size-3.5 shrink-0" aria-hidden />
+        <Languages className="size-4 shrink-0" aria-hidden />
         <span data-testid="language-tag" aria-hidden className="tabular-nums">
           {current.short}
         </span>
@@ -61,11 +61,21 @@ function LanguageChip() {
   );
 }
 
-/** The Linara mark on the deep header green (the drawing's logo tile). */
+/** The Linara mark on the deep header green, in an outlined tile (hm-02). */
 function LogoTile() {
   return (
-    <svg viewBox="0 0 512 512" className="size-9 shrink-0" aria-hidden>
-      <rect width="512" height="512" rx="112" className="fill-header-green-deep" />
+    <svg viewBox="0 0 512 512" className="size-[49px] shrink-0" aria-hidden>
+      <rect
+        x="5"
+        y="5"
+        width="502"
+        height="502"
+        rx="140"
+        className="fill-header-green-deep"
+        stroke="white"
+        strokeOpacity="0.25"
+        strokeWidth="10"
+      />
       <polyline
         points="157,143 199,181 257,117 348,208"
         fill="none"
@@ -86,7 +96,7 @@ function LogoTile() {
 function LegalLine() {
   const t = useT();
   return (
-    <p className="px-3.5 pb-6 pt-8 text-center text-small text-muted-ink">
+    <p className="px-4 pb-8 pt-8 text-center text-small text-muted-ink [text-wrap:balance]">
       {textParts(t("people.authLegal")).map((part, i) =>
         typeof part === "string" ? (
           part
@@ -95,7 +105,7 @@ function LegalLine() {
             key={i}
             to={part.name === "terms" ? "/terms" : "/privacy"}
             className={cn(
-              "rounded-sm font-bold text-foreground underline-offset-4 hover:underline",
+              "rounded-sm font-semibold text-foreground underline-offset-4 hover:underline",
               focusRing,
             )}
           >
@@ -121,12 +131,18 @@ export function AuthFrame({
   title,
   accent,
   hint,
+  icon,
+  accentOnNewLine = false,
   legal = false,
   children,
 }: {
   title: string;
   accent?: string;
   hint?: ReactNode;
+  /** An icon holder shown at the top of the card, above the title (hm-05). */
+  icon?: ReactNode;
+  /** Put the accent word on its own line, as drawn in hm-05. */
+  accentOnNewLine?: boolean;
   legal?: boolean;
   children: ReactNode;
 }) {
@@ -136,28 +152,31 @@ export function AuthFrame({
   const onWeb = !inMobileApp();
   return (
     <div className="min-h-dvh bg-background">
-      <div className="mx-auto flex min-h-dvh w-full max-w-[30rem] flex-col bg-background">
-        <header className="relative overflow-hidden bg-header-green px-[18px] pb-[85px] text-white">
+      {/* The green top is a full-width band (like the app's header); its
+          content, the card and the legal line sit in the phone-width column. */}
+      <header className="overflow-hidden rounded-b-[24px] bg-header-green text-white">
+        <div className="relative mx-auto w-full max-w-[30rem] px-4 pb-[102px] pt-[11px]">
+          {/* Drawn artwork (hm-02): one large circle with a thin outline top right, a smaller one bottom left. */}
           <span
             aria-hidden
-            className="pointer-events-none absolute -left-[45px] -top-[55px] size-[760px] rounded-full bg-white/5"
+            className="pointer-events-none absolute -right-[83px] -top-[104px] size-[266px] rounded-full border border-white/30 bg-white/[0.08]"
           />
           <span
             aria-hidden
-            className="pointer-events-none absolute -right-[120px] -top-[60px] size-[320px] rounded-full border border-dashed border-white/25"
+            className="pointer-events-none absolute -left-[51px] top-[123px] size-[146px] rounded-full bg-white/[0.08]"
           />
-          <div className="relative mt-[23px] flex h-11 items-center justify-between">
+          <div className="relative flex h-11 items-center justify-between">
             {onWeb ? (
               <Link
                 to="/"
                 aria-label={t("people.backToHome")}
                 className={cn(
-                  "group -ml-1.5 grid size-11 place-items-center rounded-button focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green",
+                  "group -ml-[3px] grid size-11 place-items-center rounded-button focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green",
                 )}
               >
                 <span
                   className={cn(
-                    "grid size-8 place-items-center rounded-[10px] bg-white/15 group-hover:bg-white/25 group-active:scale-95 motion-reduce:group-active:scale-100",
+                    "grid size-[38px] place-items-center rounded-[12px] bg-white/15 group-hover:bg-white/25 group-active:scale-95 motion-reduce:group-active:scale-100",
                     motion,
                   )}
                 >
@@ -169,31 +188,45 @@ export function AuthFrame({
             )}
             <LanguageChip />
           </div>
-          <div className="relative mt-[26px] flex items-stretch gap-3">
+          <div className="relative mt-[29px] flex items-start gap-3">
             <LogoTile />
-            <div className="flex min-w-0 flex-col justify-between">
-              <span className="text-switcher font-bold leading-none text-white">
+            <div className="flex min-w-0 flex-col pt-1.5">
+              <span className="text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-white">
                 {
                   // The product name: the same in every language.
                   // eslint-disable-next-line i18next/no-literal-string
                   "Linara"
                 }
               </span>
-              <span className="truncate text-small leading-none text-white/70">
+              <span className="truncate text-small leading-4 text-white/70">
                 {t("people.authTagline")}
               </span>
             </div>
           </div>
-        </header>
+        </div>
+      </header>
 
-        <main className="relative -mt-[61px] px-3.5">
-          <div className="rounded-[20px] bg-card px-[18px] pb-1 pt-[18px] shadow-soft">
-            <h1 className="text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
+      <div className="mx-auto flex min-h-[calc(100dvh-235px)] w-full max-w-[30rem] flex-col bg-background">
+        <main className="relative -mt-[71px] px-4">
+          <div className="rounded-[20px] bg-card px-[22px] pb-3 pt-[26px] shadow-soft">
+            {icon}
+            <h1
+              className={cn(
+                "text-[1.5rem] font-bold leading-[1.1] tracking-[-0.02em] text-foreground",
+                icon && "mt-3.5",
+              )}
+            >
               {richText(title, {
-                word: accent ? <span className="text-accent-word">{accent}</span> : "",
+                word: accent ? (
+                  <span className={cn("text-accent-word", accentOnNewLine && "block")}>
+                    {accent}
+                  </span>
+                ) : (
+                  ""
+                ),
               })}
             </h1>
-            {hint && <p className="mt-1 text-small text-muted-ink">{hint}</p>}
+            {hint && <p className="mt-2 text-body text-muted-ink">{hint}</p>}
             {children}
           </div>
         </main>
@@ -223,19 +256,17 @@ export function AuthField({
 }) {
   const id = useId();
   return (
-    <div className="mt-3.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
+    <div className="mt-[18px] grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
       <label
         htmlFor={id}
-        className="col-start-1 row-start-1 mb-1.5 text-small font-semibold text-header-green"
+        className="col-start-1 row-start-1 mb-2 text-body font-medium text-foreground"
       >
         {label}
       </label>
       <div className="col-span-2 row-start-2">{children(id)}</div>
       {/* After the control in the DOM (so Tab goes field, then "Forgot?"),
           drawn at the right end of the label row by the grid. */}
-      {trailing && (
-        <div className="col-start-2 row-start-1 mb-1.5 flex items-center">{trailing}</div>
-      )}
+      {trailing && <div className="col-start-2 row-start-1 mb-2 flex items-center">{trailing}</div>}
       {error && (
         <span
           role="alert"
@@ -249,11 +280,12 @@ export function AuthField({
 }
 
 /**
- * Field styling from the drawing: filled and quiet (page background, light
- * border) until it has focus, then white with a dark 1.5px border.
+ * Field styling from the drawing: 49px tall, filled and quiet (page
+ * background, light border) until it has focus, then white with a dark green
+ * 1.5px border and a soft 4px outer ring.
  */
 export const authInputClass =
-  "bg-background border-neutral-tint focus-visible:bg-white focus-visible:border-foreground";
+  "h-[49px] rounded-[12px] bg-background px-4 border-neutral-tint focus-visible:bg-white focus-visible:border-header-green focus-visible:ring-4 focus-visible:ring-neutral-tint";
 
 export function AuthInput({ className, ...props }: React.ComponentProps<typeof Input>) {
   return <Input className={cn(authInputClass, className)} {...props} />;
@@ -300,7 +332,7 @@ export function PasswordField({
             disabled={disabled}
             onClick={() => setShown((s) => !s)}
             className={cn(
-              "absolute right-0 top-0 grid size-11 place-items-center rounded-field text-muted-ink hover:text-foreground active:scale-90 disabled:opacity-50 motion-reduce:active:scale-100",
+              "absolute right-0 top-0 grid h-[49px] w-11 place-items-center rounded-field text-muted-ink hover:text-foreground active:scale-90 disabled:opacity-50 motion-reduce:active:scale-100",
               motion,
               focusRing,
             )}
@@ -322,7 +354,12 @@ export function AuthButton({
   className,
   ...props
 }: Omit<React.ComponentProps<typeof Button>, "variant" | "size">) {
-  return <Button className={cn("mt-4 w-full", className)} {...props} />;
+  return (
+    <Button
+      className={cn("mt-5 min-h-[49px] w-full text-card-title font-semibold", className)}
+      {...props}
+    />
+  );
 }
 
 /** "Grey question + green Bold link", centred under the button. */
@@ -383,14 +420,14 @@ export function ChoiceRow({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-3 rounded-button border-[1.5px] border-neutral-tint bg-white px-3 py-3 text-left hover:border-header-green active:scale-[0.99] motion-reduce:active:scale-100",
+        "flex w-full items-center gap-3.5 rounded-card border-[1.5px] border-neutral-tint bg-white py-5 pl-4 pr-3 text-left hover:border-header-green active:scale-[0.99] motion-reduce:active:scale-100",
         motion,
         focusRing,
       )}
     >
       <span
         className={cn(
-          "grid size-9 shrink-0 place-items-center rounded-[10px]",
+          "grid size-[46px] shrink-0 place-items-center rounded-[14px]",
           tone === "sage" ? "bg-sage-tint text-header-green" : "bg-apricot-tint text-apricot-deep",
         )}
         aria-hidden
@@ -398,10 +435,10 @@ export function ChoiceRow({
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-item font-semibold text-foreground">{title}</span>
-        <span className="block text-small text-muted-ink">{body}</span>
+        <span className="block text-card-title font-bold text-foreground">{title}</span>
+        <span className="block text-body leading-[1.45] text-muted-ink">{body}</span>
       </span>
-      <ChevronRight className="size-4 shrink-0 text-muted-ink" aria-hidden />
+      <ChevronRight className="-ml-1 size-4 shrink-0 text-muted-ink" aria-hidden />
     </button>
   );
 }

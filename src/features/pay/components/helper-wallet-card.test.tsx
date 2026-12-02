@@ -21,6 +21,13 @@ const saved = (accountNumber: string, accountName = "Marites Santos"): PayoutAcc
   updatedAt: "2026-10-01T00:00:00Z",
 });
 
+// Radix popper (the Learn More bubbles) needs ResizeObserver, which jsdom lacks.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -32,13 +39,45 @@ describe("HelperWalletCard", () => {
     Object.assign(navigator, { clipboard: { writeText } });
     fetchAccount.mockResolvedValue(saved("09171234567"));
     render(<HelperWalletCard helper={helper("hp1", "Marites")} token="t" />);
-    expect(await screen.findByText("09171234567")).toBeTruthy();
+    // Shown masked (hm-46); the Copy button still sends the whole number.
+    expect(await screen.findByText("0917 •••• 567")).toBeTruthy();
+    expect(screen.queryByText("09171234567")).toBeNull();
     expect(screen.getByText("Marites Santos")).toBeTruthy();
-    expect(screen.getByText("GCash number")).toBeTruthy();
+    expect(screen.getByText("GCash")).toBeTruthy();
     expect(fetchAccount).toHaveBeenCalledWith({ data: { token: "t", helperId: "hp1" } });
     fireEvent.click(screen.getByRole("button", { name: "Copy the account number" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("09171234567"));
     expect(await screen.findByText("Copied")).toBeTruthy();
+  });
+
+  it("names Maya when that is the wallet, and shows no GCash", async () => {
+    fetchAccount.mockResolvedValue({
+      ...saved("09171234567"),
+      method: "PH_PAYMAYA",
+    } as PayoutAccount);
+    render(<HelperWalletCard helper={helper("hp1", "Marites")} token="t" />);
+    expect(await screen.findByText("Maya")).toBeTruthy();
+    expect(screen.queryByText("GCash")).toBeNull();
+  });
+
+  it("has no account: says so, drops 'The account ... saved' from the bubble, offers no copy", async () => {
+    fetchAccount.mockResolvedValue({ source: "none" });
+    render(<HelperWalletCard helper={helper("hp1", "Marites")} token="t" />);
+    await screen.findByText(/hasn't added a GCash or Maya account/);
+    fireEvent.click(screen.getByRole("button", { name: /Learn More/ }));
+    expect((await screen.findByText(/Linara does not move money/)).textContent).toBe(
+      "Send pay from your own GCash or Maya. Linara does not move money.",
+    );
+  });
+
+  it("with an account, the bubble names the account the member saved", async () => {
+    fetchAccount.mockResolvedValue(saved("09171234567"));
+    render(<HelperWalletCard helper={helper("hp1", "Marites")} token="t" />);
+    await screen.findByText("0917 •••• 567");
+    fireEvent.click(screen.getByRole("button", { name: /Learn More/ }));
+    expect((await screen.findByText(/Linara does not move money/)).textContent).toBe(
+      "The account Marites saved in their Linara app. Send pay from your own GCash or Maya. Linara does not move money.",
+    );
   });
 
   it("warns that a number from the invite isn't confirmed", async () => {
@@ -73,10 +112,10 @@ describe("HelperWalletCard", () => {
       .mockResolvedValueOnce(saved("09998887777", "Rosa Cruz"));
     const { rerender } = render(<HelperWalletCard helper={helper("hp1", "Marites")} token="t" />);
     rerender(<HelperWalletCard helper={helper("hp2", "Rosa")} token="t" />);
-    expect(await screen.findByText("09998887777")).toBeTruthy();
+    expect(await screen.findByText("0999 •••• 777")).toBeTruthy();
     await act(async () => answerFirst(saved("09171234567")));
-    expect(screen.queryByText("09171234567")).toBeNull();
-    expect(screen.getByText("09998887777")).toBeTruthy();
+    expect(screen.queryByText("0917 •••• 567")).toBeNull();
+    expect(screen.getByText("0999 •••• 777")).toBeTruthy();
   });
 
   it("asks nothing of the server when signed out", () => {

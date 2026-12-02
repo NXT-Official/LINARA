@@ -8,7 +8,7 @@
     "hindiNaSaveAngPag": "La actualización de la petición no se guardó.",
     "sendTo": "Enviar a",
     "errSend": "No se pudo enviar la petición rápida",
-    "quickRequests": "Peticiones rápidas",
+    "quickRequests": "Petición rápida",
     "quickRequestsTip": "Toca una petición para enviarla a {helperName}. Se pone verde al enviarse.",
     "learnMore": "Saber más"
   }

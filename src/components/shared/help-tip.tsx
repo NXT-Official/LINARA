@@ -4,10 +4,16 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { cn } from "@/lib/utils";
 
 /**
- * Presko Haven help tooltips: a "?" next to a title (HelpTip) or an "i" with
- * the words "Learn more" for text with no title (LearnMore). Both open the same
- * dark bubble. Built on the Radix popover, so tap/Enter/Space open it and
- * outside tap, Escape or a second tap close it, with focus back on the trigger.
+ * Presko Haven help bubbles, two looks (drawn screens hm-19, hm-21, hm-23,
+ * hm-27, hm-33):
+ * - HelpTip: a "?" in a circle next to a title. Opens a WHITE bubble with a
+ *   soft shadow (SemiBold title, muted body).
+ * - LearnMore: a small green "i" circle and the words underlined in green.
+ *   Opens a DARK GREEN bubble with white text.
+ * Both accept the body as a ReactNode, so callers can bold phrases with
+ * `richText(t(...), { word: <strong>...</strong> })`. Built on the Radix
+ * popover, so tap/Enter/Space open it and outside tap, Escape or a second tap
+ * close it, with focus back on the trigger.
  */
 
 type Tone = "default" | "onGreen";
@@ -18,36 +24,84 @@ const FOCUS =
 const CIRCLE_BASE =
   "inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full font-bold leading-none transition-transform duration-150 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none";
 
-function Bubble({ title, body }: { title?: React.ReactNode; body: React.ReactNode }) {
+const BUBBLE_MOTION = [
+  "[overflow-wrap:anywhere] outline-none",
+  "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-[160ms]",
+  "data-[side=bottom]:slide-in-from-top-1 data-[side=top]:slide-in-from-bottom-1",
+  "ease-[cubic-bezier(0.2,0.8,0.2,1)]",
+  "motion-reduce:data-[side=bottom]:slide-in-from-top-0 motion-reduce:data-[side=top]:slide-in-from-bottom-0 motion-reduce:duration-[1ms]",
+].join(" ");
+
+/** The phone-width column (30rem) the bubbles must stay inside on wide screens. */
+const COLUMN_PX = 480;
+const EDGE_PX = 16;
+
+/**
+ * The bubble hangs from its anchor (the "?" or the "i" circle), left-aligned
+ * with it, with a small pointer notch at the top left. It is wide (nearly the
+ * whole column, 16px from each edge) so the text sets in a few lines, and on
+ * a desktop window it keeps inside the centred phone-width column.
+ */
+function Bubble({
+  title,
+  body,
+  look,
+}: {
+  title?: React.ReactNode;
+  body: React.ReactNode;
+  look: "white" | "green";
+}) {
+  const white = look === "white";
+  const viewport = typeof window === "undefined" ? 375 : window.innerWidth;
+  const edge = Math.max(EDGE_PX, (viewport - COLUMN_PX) / 2 + EDGE_PX);
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         side="bottom"
         align="start"
-        sideOffset={8}
-        collisionPadding={12}
+        sideOffset={9}
+        collisionPadding={{ left: edge, right: edge, top: 12, bottom: 12 }}
+        arrowPadding={0}
+        style={{ width: `min(calc(100vw - ${edge * 2}px), ${white ? 18 : 28}rem)` }}
         className={cn(
-          "z-50 w-max max-w-[min(13.75rem,calc(100vw-1.5rem))] rounded-[12px] bg-foreground px-3 py-2.5 text-small text-white shadow-lift outline-none",
-          "[overflow-wrap:anywhere]",
-          "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-[160ms]",
-          "data-[side=bottom]:slide-in-from-top-1 data-[side=top]:slide-in-from-bottom-1",
-          "ease-[cubic-bezier(0.2,0.8,0.2,1)]",
-          "motion-reduce:data-[side=bottom]:slide-in-from-top-0 motion-reduce:data-[side=top]:slide-in-from-bottom-0 motion-reduce:duration-[1ms]",
+          "z-50 shadow-lift",
+          white
+            ? "rounded-[12px] bg-white px-4 py-3 text-muted-ink"
+            : "rounded-[10px] bg-header-green px-3.5 py-3 text-white",
+          BUBBLE_MOTION,
         )}
       >
-        {title ? <p className="mb-0.5 text-xs font-semibold text-apricot">{title}</p> : null}
-        <p>{body}</p>
-        <PopoverPrimitive.Arrow className="fill-foreground" width={12} height={6} />
+        <PopoverPrimitive.Arrow
+          width={12}
+          height={6}
+          className={white ? "fill-white" : "fill-header-green"}
+        />
+        {title ? (
+          <p
+            className={cn("mb-1 text-item font-semibold", white ? "text-foreground" : "text-white")}
+          >
+            {title}
+          </p>
+        ) : null}
+        <div
+          className={cn(
+            "text-body leading-[1.3]",
+            white ? "[&_b]:text-foreground [&_strong]:text-foreground" : "",
+            "[&_b]:font-bold [&_strong]:font-bold",
+          )}
+        >
+          {body}
+        </div>
       </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   );
 }
 
 export interface HelpTipProps {
-  /** Already-translated bubble title (apricot). */
+  /** Already-translated bubble title (SemiBold, ink). */
   title: string;
-  /** Already-translated bubble text. One or two short lines. */
-  body: string;
+  /** Already-translated bubble text. One or two short lines; a node so phrases can be bold. */
+  body: React.ReactNode;
   /** Accessible name of the trigger, for example "About Routines". */
   label: string;
   /** "onGreen" for the white screen title on the green header. */
@@ -71,21 +125,23 @@ export function HelpTip({ title, body, label, tone = "default", className }: Hel
             className,
           )}
         >
-          <span
-            aria-hidden="true"
-            className={cn(
-              CIRCLE_BASE,
-              "text-[10px] group-hover:scale-110 group-active:scale-95",
-              tone === "onGreen"
-                ? "bg-white/20 text-white group-hover:bg-white/30"
-                : "bg-sage-tint text-header-green group-hover:bg-ring-track",
-            )}
-          >
-            {"?"}
-          </span>
+          <PopoverPrimitive.Anchor asChild>
+            <span
+              aria-hidden="true"
+              className={cn(
+                CIRCLE_BASE,
+                "text-[10px] group-hover:scale-110 group-active:scale-95",
+                tone === "onGreen"
+                  ? "bg-white/25 text-white group-hover:bg-white/35"
+                  : "bg-header-green text-white group-hover:bg-header-green-deep",
+              )}
+            >
+              {"?"}
+            </span>
+          </PopoverPrimitive.Anchor>
         </button>
       </PopoverPrimitive.Trigger>
-      <Bubble title={title} body={body} />
+      <Bubble title={title} body={body} look="white" />
     </PopoverPrimitive.Root>
   );
 }
@@ -95,14 +151,20 @@ export interface LearnMoreProps {
   linkLabel: string;
   /** Optional bubble title. */
   title?: string;
-  /** Already-translated bubble text. */
-  body: string;
+  /** Already-translated bubble text; a node so phrases can be bold. */
+  body: React.ReactNode;
   /** Accessible name of the trigger. Defaults to the visible link text. */
   label?: string;
+  /**
+   * The small "i" (11.5px) the Money screens draw (hm-46, hm-33, hm-45); the
+   * default is the 16px one of Pantry and People (hm-27, hm-47). The words are
+   * 11.5px in both.
+   */
+  compact?: boolean;
   className?: string;
 }
 
-export function LearnMore({ linkLabel, title, body, label, className }: LearnMoreProps) {
+export function LearnMore({ linkLabel, title, body, label, compact, className }: LearnMoreProps) {
   return (
     <PopoverPrimitive.Root>
       <PopoverPrimitive.Trigger asChild>
@@ -110,27 +172,34 @@ export function LearnMore({ linkLabel, title, body, label, className }: LearnMor
           type="button"
           aria-label={label}
           className={cn(
-            "group inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-field text-small font-semibold text-header-green",
+            // 18px line; the 44px hit area is a pseudo-element around it, so it
+            // takes no room and the link can sit close under its title.
+            "group relative inline-flex h-[18px] cursor-pointer items-center rounded-[4px] text-[11.5px] leading-none text-header-green",
+            "after:absolute after:inset-x-0 after:-inset-y-[13px] after:content-['']",
+            compact ? "gap-[3.5px]" : "gap-1",
             FOCUS,
             className,
           )}
         >
-          <span
-            aria-hidden="true"
-            className={cn(
-              CIRCLE_BASE,
-              "bg-sage-tint text-[10px] italic text-header-green group-hover:scale-110 group-hover:bg-ring-track group-active:scale-95",
-            )}
-          >
-            {
-              // eslint-disable-next-line i18next/no-literal-string
-              "i"
-            }
-          </span>
-          <span className="group-hover:underline">{linkLabel}</span>
+          <PopoverPrimitive.Anchor asChild>
+            <span
+              aria-hidden="true"
+              className={cn(
+                CIRCLE_BASE,
+                "bg-header-green/85 text-white group-hover:scale-110 group-active:scale-95",
+                compact ? "h-[11.5px] w-[11.5px] text-[7px]" : "h-4 w-4 text-[9px]",
+              )}
+            >
+              {
+                // eslint-disable-next-line i18next/no-literal-string
+                "i"
+              }
+            </span>
+          </PopoverPrimitive.Anchor>
+          <span className="underline underline-offset-2 group-hover:decoration-2">{linkLabel}</span>
         </button>
       </PopoverPrimitive.Trigger>
-      <Bubble title={title} body={body} />
+      <Bubble title={title} body={body} look="green" />
     </PopoverPrimitive.Root>
   );
 }

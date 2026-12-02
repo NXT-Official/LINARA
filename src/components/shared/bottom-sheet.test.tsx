@@ -213,3 +213,66 @@ describe("BottomSheet close button and onClosed", () => {
     opener.remove();
   });
 });
+
+describe("BottomSheet frame behaviour", () => {
+  it("starts focus on the sheet itself, not on its first control", async () => {
+    render(
+      <BottomSheet open onOpenChange={() => {}} title="Account">
+        <button type="button">First</button>
+        <button type="button">Second</button>
+      </BottomSheet>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Account" });
+    await waitFor(() => expect(document.activeElement).toBe(dialog));
+    expect(document.activeElement).not.toBe(screen.getByRole("button", { name: "First" }));
+  });
+
+  it("keeps the grab handle by default and drops it with handle={false}", () => {
+    const { rerender } = render(
+      <BottomSheet open onOpenChange={() => {}} title="Households">
+        <p>x</p>
+      </BottomSheet>,
+    );
+    const handles = () => screen.getByRole("dialog").querySelectorAll(":scope > [aria-hidden]");
+    expect(handles().length).toBe(1);
+    rerender(
+      <BottomSheet open onOpenChange={() => {}} title="Households" handle={false}>
+        <p>x</p>
+      </BottomSheet>,
+    );
+    expect(handles().length).toBe(0);
+  });
+
+  it("makes the app header inert while open and live again once closed", () => {
+    render(<header data-app-header>pill</header>);
+    const header = document.querySelector("header[data-app-header]")!;
+    const { rerender } = render(
+      <BottomSheet open onOpenChange={() => {}} title="Sheet">
+        <p>x</p>
+      </BottomSheet>,
+    );
+    expect(header.hasAttribute("inert")).toBe(true);
+    rerender(
+      <BottomSheet open={false} onOpenChange={() => {}} title="Sheet">
+        <p>x</p>
+      </BottomSheet>,
+    );
+    expect(header.hasAttribute("inert")).toBe(false);
+  });
+
+  it("keeps the header inert until the last of two stacked overlays closes", () => {
+    render(<header data-app-header>pill</header>);
+    const header = document.querySelector("header[data-app-header]")!;
+    const sheet = (open: boolean, title: string) => (
+      <BottomSheet open={open} onOpenChange={() => {}} title={title}>
+        <p>x</p>
+      </BottomSheet>
+    );
+    const a = render(sheet(true, "A"));
+    const b = render(sheet(true, "B"));
+    b.rerender(sheet(false, "B"));
+    expect(header.hasAttribute("inert")).toBe(true);
+    a.rerender(sheet(false, "A"));
+    expect(header.hasAttribute("inert")).toBe(false);
+  });
+});

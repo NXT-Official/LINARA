@@ -69,6 +69,23 @@
     "statusPending": "Pendiente",
     "statusApproved": "Aprobada",
     "statusDeclined": "Rechazada",
-    "statusCancelled": "Cancelada"
+    "statusCancelled": "Cancelada",
+    "restOwedLabel": "Descanso adeudado",
+    "addedThisMonth": "+{time} este mes",
+    "learnMore": "Saber más",
+    "restOwedHelp": "{name} ve los mismos números en su propia app. Aquí solo suma descanso el trabajo fuera de turno.",
+    "restOwedLead": "Descanso ganado por trabajo fuera de turno. Se toma como tiempo libre, no se paga en efectivo.",
+    "premiumThisMonth": "{time} este mes con recargo por día de descanso",
+    "timeOffRequests": "Solicitudes de tiempo libre",
+    "waitingCount": "{count} en espera",
+    "noTimeOffRequests": "No hay solicitudes de tiempo libre. {name} puede pedirlo desde su propia app.",
+    "quotedNote": "“{note}”",
+    "offShiftTitle": "Trabajo fuera de turno - {month}",
+    "offShiftHelp": "Aquí se lista el trabajo hecho fuera del turno de un miembro. Toca un registro para ajustar sus minutos o cómo se compensa.",
+    "noOffShift": "No hay trabajo fuera de turno este mes. Nada que revisar.",
+    "defaultLead": "Cómo se compensa el trabajo fuera de turno.",
+    "defaultHelp": "El trabajo fuera de turno sigue sumando descanso adeudado, aunque esté marcado como Disponible.",
+    "notSetLine": "{word} · usa descanso acumulado por defecto",
+    "notSetWord": "Sin fijar"
   }
 }

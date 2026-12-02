@@ -55,3 +55,16 @@ export function fmtHoursMinutes(min: number) {
   if (m === 0) return `${h}h`;
   return `${h}h ${m}m`;
 }
+
+/** This month's entries (by doneTs, newest first) and their totals. */
+export function monthSummary(entries: LedgerEntry[], now: Date = new Date()) {
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const monthEntries = entries
+    .filter((e) => e.doneTs >= monthStart)
+    .sort((a, b) => b.doneTs - a.doneTs);
+  const totalMin = monthEntries.reduce((s, e) => s + ledgerEntryMinutes(e), 0);
+  const premiumMin = monthEntries
+    .filter((e) => e.resolution === "premium")
+    .reduce((s, e) => s + ledgerEntryMinutes(e), 0);
+  return { monthEntries, totalMin, premiumMin, restMin: totalMin - premiumMin };
+}

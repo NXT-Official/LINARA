@@ -4,9 +4,9 @@ import { useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n/locale-context";
 
 /**
- * A team's block inside a card that already exists (the Today Routines card):
- * the same header as `TeamGroup` (name, head count, one-line summary, needs-you
- * count, open/close) drawn flat, with no card of its own.
+ * A team's block on Today: the same header as `TeamGroup` (name, head count,
+ * one-line summary, needs-you count, open/close) drawn flat on the page, with the
+ * members' own cards underneath.
  */
 export function BareTeamGroup({
   title,
@@ -26,7 +26,7 @@ export function BareTeamGroup({
   const t = useT();
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section className="border-t border-neutral-tint first:border-t-0">
+    <section className="space-y-2">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -52,7 +52,7 @@ export function BareTeamGroup({
           </span>
         )}
       </button>
-      {open && <div className="pb-2">{children}</div>}
+      {open && <div>{children}</div>}
     </section>
   );
 }

@@ -11,7 +11,8 @@
     "cancel": "Kanselahin",
     "saving": "Sine-save...",
     "rest": "{station} · {value} · Pahinga: {value2}",
-    "helpers": "{el1} {length} miyembro",
+    "helpers_one": "{count} miyembro",
+    "helpers_other": "{count} miyembro",
     "close": "Isara",
     "edit": "I-edit",
     "noOneCovers": "Walang naka-assign sa {day}",
@@ -33,6 +34,19 @@
     "errRecordLeave": "Hindi maitala ang leave na iyon.",
     "leaveCancelled": "Kinansela ang leave.",
     "errCancelLeave": "Hindi makansela ang leave na iyon.",
-    "aboutShifts": "Tungkol sa Mga shift"
+    "aboutShifts": "Tungkol sa Mga shift",
+    "shiftsTip": "Ang oras ng trabaho at araw ng pahinga ng bawat miyembro. I-tap lang ang miyembro para mag-edit.",
+    "legendWorking": "Nagtatrabaho",
+    "legendRest": "Araw ng pahinga",
+    "editorTitle": "Shift",
+    "workHours": "Oras ng trabaho",
+    "starts": "Nagsisimula",
+    "ends": "Nagtatapos",
+    "noMembersHeading": "Wala pang {word}",
+    "noMembersWord": "miyembro",
+    "noMembersBody": "Mag-imbita ng miyembro mula sa {word} para itakda ang kanilang shift.",
+    "noMembersBodyWord": "Mga tao",
+    "goToPeople": "Pumunta sa Mga tao",
+    "rowSummary": "I-edit ang shift: {name}, {hours}, day off sa {day}"
   }
 }

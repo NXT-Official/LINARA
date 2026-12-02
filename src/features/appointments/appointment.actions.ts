@@ -234,6 +234,17 @@ export interface PrepTicketDraft {
   leadMinutes: number;
 }
 
+/** The RPC casts helper_id to uuid: "nobody yet" must arrive as null, never "". */
+export function prepsToRpc(preps: PrepTicketDraft[]) {
+  return preps.map((p) => ({
+    title: p.title,
+    notes: p.notes ?? null,
+    helper_id: p.helperId || null,
+    scheduled_start: p.scheduledStartIso,
+    lead_minutes: p.leadMinutes,
+  }));
+}
+
 /** Creates an appointment and every prep ticket in one transaction (see
  * create_appointment_with_preps). Manager-only, enforced inside the RPC. */
 export const createAppointmentFn = createServerFn({ method: "POST" })
@@ -254,13 +265,7 @@ export const createAppointmentFn = createServerFn({ method: "POST" })
       p_title: title,
       p_scheduled_time: scheduledTimeIso,
       p_recipe_type: recipeType ?? null,
-      p_preps: preps.map((p) => ({
-        title: p.title,
-        notes: p.notes ?? null,
-        helper_id: p.helperId,
-        scheduled_start: p.scheduledStartIso,
-        lead_minutes: p.leadMinutes,
-      })),
+      p_preps: prepsToRpc(preps),
     });
 
     if (error || !appointmentId) {

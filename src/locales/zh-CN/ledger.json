@@ -69,6 +69,23 @@
     "statusPending": "待处理",
     "statusApproved": "已批准",
     "statusDeclined": "已拒绝",
-    "statusCancelled": "已取消"
+    "statusCancelled": "已取消",
+    "restOwedLabel": "待补休",
+    "addedThisMonth": "本月 +{time}",
+    "learnMore": "了解更多",
+    "restOwedHelp": "{name} 在自己的应用中看到的数字与此相同。只有班次外的工作会增加这里的补休。",
+    "restOwedLead": "班次外工作赚得的休息时间。以补休方式兑现，不折算现金。",
+    "premiumThisMonth": "本月按休息日加班费计 {time}",
+    "timeOffRequests": "调休申请",
+    "waitingCount": "{count} 条待处理",
+    "noTimeOffRequests": "暂无调休申请。{name} 可在自己的应用中申请调休。",
+    "quotedNote": "“{note}”",
+    "offShiftTitle": "班次外工作 - {month}",
+    "offShiftHelp": "成员班次之外完成的工作会列在这里。点按一条记录，可调整其分钟数或补偿方式。",
+    "noOffShift": "本月没有班次外工作。无需核对。",
+    "defaultLead": "班次外工作的补偿方式。",
+    "defaultHelp": "即使标记为“有空”，班次外完成的工作仍会增加待补休。",
+    "notSetLine": "{word} · 默认计入累计补休",
+    "notSetWord": "未设置"
   }
 }

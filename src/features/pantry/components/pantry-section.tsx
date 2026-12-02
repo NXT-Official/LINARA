@@ -1,32 +1,38 @@
-import { currentT } from "@/lib/i18n/current-t";
-import { AlertCircle, Check } from "lucide-react";
+import { ListFilter, Package, Plus, Search, X } from "lucide-react";
 import { useState } from "react";
 
-import { HelpTip } from "@/components/shared/help-tip";
-import { ListFilter } from "@/components/shared/list-filter";
-import { ListRows } from "@/components/shared/list-row";
-import { StatusChip } from "@/components/shared/status-chip";
+import { EmptyState } from "@/components/shared/empty-state";
+import { FabSpacer, Fab } from "@/components/shared/fab";
+import { matchesQuery } from "@/components/shared/list-filter.utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { FILTER_FROM, matchesQuery } from "@/components/shared/list-filter.utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useT } from "@/lib/i18n/locale-context";
+import { richText } from "@/lib/i18n/rich-text";
+import { cn } from "@/lib/utils";
 
 import type { PantryStore } from "../hooks/use-pantry";
 import { PANTRY_CATEGORIES, type PantryCategory, type PantryItem } from "../pantry.types";
 import { CATEGORY_LABEL, needsBuying } from "../pantry.utils";
 import { PantryItemModal } from "./pantry-item-modal";
 import { PantryRow } from "./pantry-row";
-import { useT } from "@/lib/i18n/locale-context";
-import { richText } from "@/lib/i18n/rich-text";
 
 type PantryFilter = "all" | "low" | PantryCategory;
 
 /**
- * Stock levels grouped by category, lows first, with search and a filter.
- * Shown to managers and the Cook alike. An empty pantry offers the usual
- * staples to start from instead of a blank card.
+ * The Pantry tab (hm-42, hm-25): an apricot strip when anything is running
+ * low, search with a filter button, then one card per category with its
+ * count, lows first. Shown to managers and the Cook alike. "Add item"
+ * (the floating button, or the empty state's) opens the add form; tapping a
+ * row opens the editor, which also removes. `onViewGrocery` is the strip's
+ * "View": it switches to the Grocery list tab.
  */
-export function PantrySection({ pantry }: { pantry: PantryStore }) {
+export function PantrySection({
+  pantry,
+  onViewGrocery,
+}: {
+  pantry: PantryStore;
+  onViewGrocery?: () => void;
+}) {
   const t = useT();
   const {
     items,
@@ -37,29 +43,24 @@ export function PantrySection({ pantry }: { pantry: PantryStore }) {
     remove: onRemove,
   } = pantry;
   const [adding, setAdding] = useState(false);
-  // What was typed in the card's "Add an item…" field; the form opens with it.
-  const [newName, setNewName] = useState("");
   const [editing, setEditing] = useState<PantryItem | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<PantryFilter>("all");
   const lowCount = items.filter(needsBuying).length;
-  // Below FILTER_FROM the controls are hidden, so a leftover search can't hide items.
-  const showFilter = items.length >= FILTER_FROM;
-  const activeQuery = showFilter ? query : "";
-  // Only shelves that hold something: a chip that shows nothing is a dead end.
-  const chips: { key: PantryFilter; label: string }[] = [
-    { key: "all", label: currentT()("pantry.filterAll") },
-    ...(lowCount > 0 ? [{ key: "low" as const, label: currentT()("pantry.runningLowLabel") }] : []),
+  // Only shelves that hold something: an option that shows nothing is a dead end.
+  const options: { key: PantryFilter; label: string }[] = [
+    { key: "all", label: t("pantry.filterAll") },
+    ...(lowCount > 0 ? [{ key: "low" as const, label: t("pantry.runningLowLabel") }] : []),
     ...PANTRY_CATEGORIES.filter((c) => items.some((i) => i.category === c)).map((c) => ({
       key: c,
       label: CATEGORY_LABEL[c],
     })),
   ];
-  // A chip that went away (the last low item restocked) stops filtering.
-  const activeFilter = showFilter && chips.some((c) => c.key === filter) ? filter : "all";
+  // A filter that went away (the last low item restocked) stops filtering.
+  const activeFilter = options.some((c) => c.key === filter) ? filter : "all";
   const shown = items.filter(
     (i) =>
-      matchesQuery(i.name, activeQuery) &&
+      matchesQuery(i.name, query) &&
       (activeFilter === "all" ||
         (activeFilter === "low" ? needsBuying(i) : i.category === activeFilter)),
   );
@@ -70,107 +71,157 @@ export function PantrySection({ pantry }: { pantry: PantryStore }) {
       .sort((a, b) => (needsBuying(a) ? -1 : 1) - (needsBuying(b) ? -1 : 1)),
   })).filter((g) => g.items.length > 0);
 
-  const openAdd = () => setAdding(true);
+  const addForm = adding && (
+    <PantryItemModal
+      onClose={() => setAdding(false)}
+      onSave={(item) => {
+        onAdd(item);
+        setAdding(false);
+      }}
+    />
+  );
+
+  if (items.length === 0) {
+    return (
+      <>
+        <EmptyState
+          icon={<Package />}
+          heading={richText(t("pantry.emptyHeading"), {
+            word: <span className="text-accent-word">{t("pantry.emptyWord")}</span>,
+          })}
+          body={t("pantry.emptyBody")}
+          action={
+            <Button type="button" onClick={() => setAdding(true)}>
+              <Plus /> {t("pantry.addItem")}
+            </Button>
+          }
+        />
+        {addForm}
+      </>
+    );
+  }
 
   return (
-    <Card className="space-y-3">
-      <div className="flex items-start justify-between gap-3">
-        <CardTitle className="flex min-w-0 items-center gap-2">
-          <h2 className="min-w-0 break-words">{t("pantry.pantry")}</h2>
-          <HelpTip
-            title={t("pantry.pantry")}
-            body={t("pantry.sharedWithYourStaffWhat")}
-            label={t("dashboard.aboutScreen", { title: t("pantry.pantry") })}
-          />
-        </CardTitle>
-        {items.length === 0 ? null : lowCount > 0 ? (
-          <StatusChip status="onhold">
-            {richText(t("pantry.runningLow"), {
-              el1: <AlertCircle aria-hidden className="mr-1 inline size-3 align-[-2px]" />,
-              lowCount: lowCount,
+    <div className="space-y-3">
+      {lowCount > 0 && (
+        <div
+          role="status"
+          className="flex min-h-11 items-center gap-2 rounded-button bg-apricot-tint px-3 py-2 text-body text-foreground"
+        >
+          <span
+            aria-hidden
+            className="grid size-5 shrink-0 place-items-center rounded-full bg-apricot text-chip font-bold text-white"
+          >
+            {"!"}
+          </span>
+          <span className="min-w-0 flex-1 break-words">
+            {richText(t("pantry.lowStrip"), {
+              low: <strong>{t("pantry.lowStripLow", { count: lowCount })}</strong>,
+              list: <strong>{t("pantry.groceryListWord")}</strong>,
             })}
-          </StatusChip>
-        ) : (
-          <StatusChip status="done">
-            <Check aria-hidden className="mr-1 size-3" /> {t("pantry.allStocked")}
-          </StatusChip>
-        )}
-      </div>
-
-      {showFilter && (
-        <ListFilter
-          query={query}
-          onQuery={setQuery}
-          chips={chips}
-          active={activeFilter}
-          onChip={setFilter}
-          label={t("pantry.searchPantry")}
-        />
+          </span>
+          {onViewGrocery && (
+            <button
+              type="button"
+              onClick={onViewGrocery}
+              className="-my-1 -mr-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-field px-2 text-item font-bold text-apricot-deep outline-none transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:underline focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+            >
+              {t("pantry.viewList")}
+            </button>
+          )}
+        </div>
       )}
 
-      <div className="space-y-3">
-        {/* Empty until the house adds its own; no pre-ticked starter list
-            (user, 2026-10-07: it couldn't be dismissed, and empty is fine). */}
-        {items.length === 0 && (
-          <div className="py-2 text-center">
-            <p className="text-item font-semibold text-foreground">
-              {t("pantry.nothingInThePantryYet")}
-            </p>
-            <p className="mt-1 text-body text-muted-ink">{t("pantry.addWhatYourHomeKeeps")}</p>
-          </div>
-        )}
-        {items.length > 0 && grouped.length === 0 && (
-          <p className="py-4 text-center text-body text-muted-ink">{t("pantry.nothingMatches")}</p>
-        )}
-        {grouped.map((g) => (
-          <div key={g.cat}>
-            <div className="text-small font-semibold text-muted-ink">{CATEGORY_LABEL[g.cat]}</div>
-            <ListRows>
-              {g.items.map((i) => (
-                <PantryRow
-                  key={i.id}
-                  item={i}
-                  onAdjust={onAdjust}
-                  onSetQty={onSetQty}
-                  onEdit={setEditing}
-                  onRemove={onRemove}
+      <div className="flex items-center gap-2">
+        <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-button border border-neutral-tint bg-white px-3 shadow-soft focus-within:border-header-green">
+          <Search aria-hidden className="size-4 shrink-0 text-muted-ink" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("pantry.searchThePantry")}
+            aria-label={t("pantry.searchPantry")}
+            className="min-w-0 flex-1 bg-transparent py-2 text-item outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label={t("common.clearSearch")}
+              className="-mr-3 grid size-11 shrink-0 place-items-center rounded-full text-muted-ink hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+            >
+              <X aria-hidden className="size-3.5" />
+            </button>
+          )}
+        </div>
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={t("pantry.filterButton")}
+              className="relative grid size-11 shrink-0 place-items-center rounded-button border border-neutral-tint bg-white text-foreground shadow-soft outline-none transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:border-header-green focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+            >
+              <ListFilter aria-hidden className="size-4" />
+              {activeFilter !== "all" && (
+                <span
+                  aria-hidden
+                  className="absolute right-1.5 top-1.5 size-2 rounded-full bg-apricot"
                 />
+              )}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-56 p-1">
+            <div role="group" aria-label={t("common.filter")} className="flex flex-col">
+              {options.map((o) => (
+                <button
+                  key={o.key}
+                  type="button"
+                  aria-pressed={o.key === activeFilter}
+                  onClick={() => setFilter(o.key)}
+                  className={cn(
+                    "min-h-11 rounded-field px-3 text-left text-item outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-header-green",
+                    o.key === activeFilter ? "bg-sage-tint font-bold" : "font-semibold",
+                  )}
+                >
+                  {o.label}
+                </button>
               ))}
-            </ListRows>
-          </div>
-        ))}
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
 
-      <form
-        className="flex items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          openAdd();
-        }}
-      >
-        <Input
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          placeholder={t("pantry.addAnItemPlaceholder")}
-          aria-label={t("pantry.addItem")}
-          className="min-w-0 flex-1"
-        />
-        <Button type="submit" className="shrink-0">
-          {t("pantry.addItem")}
-        </Button>
-      </form>
-
-      {adding && (
-        <PantryItemModal
-          defaultName={newName}
-          onClose={() => setAdding(false)}
-          onSave={(item) => {
-            onAdd(item);
-            setAdding(false);
-            setNewName("");
-          }}
-        />
+      {grouped.length === 0 && (
+        <p className="py-4 text-center text-body text-muted-ink">{t("pantry.nothingMatches")}</p>
       )}
+      {grouped.map((g) => (
+        <section key={g.cat} aria-label={CATEGORY_LABEL[g.cat]}>
+          <div className="mb-1.5 flex items-baseline justify-between gap-2 px-1">
+            <h3 className="min-w-0 break-words text-small font-semibold uppercase tracking-wide text-muted-ink">
+              {CATEGORY_LABEL[g.cat]}
+            </h3>
+            <span className="shrink-0 text-small text-muted-ink">
+              {t("pantry.itemsCount", { count: g.items.length })}
+            </span>
+          </div>
+          <div className="divide-y divide-neutral-tint rounded-card bg-card px-3 shadow-soft">
+            {g.items.map((i) => (
+              <PantryRow
+                key={i.id}
+                item={i}
+                onAdjust={onAdjust}
+                onSetQty={onSetQty}
+                onEdit={setEditing}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+      <FabSpacer />
+
+      <Fab onClick={() => setAdding(true)}>{t("pantry.addItem")}</Fab>
+
+      {addForm}
       {editing && (
         <PantryItemModal
           initial={editing}
@@ -184,8 +235,12 @@ export function PantrySection({ pantry }: { pantry: PantryStore }) {
             });
             setEditing(null);
           }}
+          onRemove={() => {
+            onRemove(editing.id);
+            setEditing(null);
+          }}
         />
       )}
-    </Card>
+    </div>
   );
 }

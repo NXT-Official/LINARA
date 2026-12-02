@@ -7,12 +7,15 @@ export function ProgressRing({
   max,
   label,
   size = 56,
+  labelClassName = "text-[12px]",
   children,
 }: {
   value: number;
   max: number;
   label: string;
   size?: number;
+  /** Text size of the centre label (Today draws 13.5px in a 58px ring). */
+  labelClassName?: string;
   children?: ReactNode;
 }) {
   const f = clampFraction(value, max);
@@ -60,7 +63,7 @@ export function ProgressRing({
           style={{ opacity: f === 0 ? 0 : 1 }}
         />
       </svg>
-      <span className="relative text-[12px] font-bold text-foreground">{children}</span>
+      <span className={`relative font-bold text-foreground ${labelClassName}`}>{children}</span>
     </div>
   );
 }

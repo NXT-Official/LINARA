@@ -1,4 +1,4 @@
-import { Calendar, CreditCard, ShoppingBasket, Sun, User } from "lucide-react";
+import { Box, Calendar, NotepadText, Users, Wallet } from "lucide-react";
 
 import { currentT } from "@/lib/i18n/current-t";
 import type { MessageKey } from "@/lib/i18n/instance";
@@ -11,7 +11,7 @@ export const MANAGER_NAV: BottomNavItem[] = [
     get label() {
       return currentT()("dashboard.navToday");
     },
-    Icon: Sun,
+    Icon: NotepadText,
   },
   {
     to: "/manager/schedule",
@@ -25,21 +25,21 @@ export const MANAGER_NAV: BottomNavItem[] = [
     get label() {
       return currentT()("dashboard.navPantry");
     },
-    Icon: ShoppingBasket,
+    Icon: Box,
   },
   {
     to: "/manager/money",
     get label() {
       return currentT()("dashboard.navMoney");
     },
-    Icon: CreditCard,
+    Icon: Wallet,
   },
   {
     to: "/manager/people",
     get label() {
       return currentT()("dashboard.navPeople");
     },
-    Icon: User,
+    Icon: Users,
   },
 ];
 

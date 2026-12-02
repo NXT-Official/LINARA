@@ -14,7 +14,7 @@ import { accountInitials, emailFromToken } from "../account.utils";
 import { useAppStores } from "../app-store-context";
 
 const ROW =
-  "flex min-h-14 w-full items-center gap-4 px-3 py-2 text-left text-body text-foreground transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100";
+  "flex min-h-14 w-full items-center gap-4 px-3 py-2 text-left text-item font-normal text-foreground transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100";
 
 /**
  * The round initials button on the green header, and the account sheet it
@@ -81,6 +81,7 @@ export function AccountButton() {
         }}
         closeLabel={t("dashboard.close")}
         tone="background"
+        handle={false}
         hideTitle
         title={t("dashboard.accountButton")}
       >
@@ -92,7 +93,7 @@ export function AccountButton() {
             {initials}
           </span>
           <div className="flex min-w-0 flex-1 flex-col">
-            {name && <p className="truncate text-item font-semibold text-foreground">{name}</p>}
+            {name && <p className="truncate text-item font-bold text-foreground">{name}</p>}
             {email && <p className="truncate text-small text-muted-ink">{email}</p>}
           </div>
         </div>
@@ -120,7 +121,7 @@ export function AccountButton() {
         <div className="divide-y divide-neutral-tint">
           <div className="flex min-h-14 items-center gap-4 px-3 py-1">
             <Globe className="h-5 w-5 shrink-0 text-foreground" aria-hidden />
-            <span className="min-w-0 flex-1 truncate text-body text-foreground">
+            <span className="min-w-0 flex-1 truncate text-item text-foreground">
               {t("dashboard.accountLanguage")}
             </span>
             <span className="flex shrink-0 items-center [&>label]:font-bold [&>label]:text-foreground">
@@ -168,14 +169,32 @@ export function AccountButton() {
       </BottomSheet>
 
       {confirmingLogOut && (
-        <Modal onClose={() => setConfirmingLogOut(false)}>
-          <h3 className="text-card-title text-foreground">{t("dashboard.logOut2")}</h3>
-          <p className="mt-1 text-body text-muted-ink">{t("dashboard.youLlNeedYourEmail")}</p>
-          <div className="mt-5 flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setConfirmingLogOut(false)}>
-              {t("dashboard.cancel")}
+        <Modal placement="center" onClose={() => setConfirmingLogOut(false)}>
+          <div className="flex flex-col items-center text-center">
+            <span
+              aria-hidden
+              className="grid h-[52px] w-[52px] place-items-center rounded-[18px] bg-apricot-tint text-accent-word"
+            >
+              <LogOut className="h-[18px] w-[18px]" />
+            </span>
+            <h3 className="mt-3 text-[1.125rem] font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
+              {t("dashboard.logOut2")}
+            </h3>
+            <div className="-mx-3.5 mt-5 text-body leading-[1.6] text-muted-ink [text-wrap:balance]">
+              <p>{t("dashboard.logOutAsk")}</p>
+              <p>{t("dashboard.youLlNeedYourEmail")}</p>
+            </div>
+          </div>
+          <div className="mt-8 flex gap-2.5">
+            <Button
+              variant="secondary"
+              className="min-h-[46px] min-w-0 flex-1 rounded-button font-bold text-foreground"
+              onClick={() => setConfirmingLogOut(false)}
+            >
+              <span className="truncate">{t("dashboard.cancel")}</span>
             </Button>
             <Button
+              className="min-h-[46px] min-w-0 flex-1 rounded-button font-bold"
               onClick={() => {
                 if (loggedOut.current) return;
                 loggedOut.current = true;
@@ -183,7 +202,7 @@ export function AccountButton() {
                 navigate({ to: "/login", replace: true });
               }}
             >
-              {t("dashboard.logOut")}
+              <span className="truncate">{t("dashboard.logOut")}</span>
             </Button>
           </div>
         </Modal>

@@ -3,6 +3,9 @@ import { AlertStrip } from "@/components/shared/alert-strip";
 import { HelpTip } from "@/components/shared/help-tip";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { Card, CardTitle } from "@/components/ui/card";
+import { hasFeature } from "@/features/plan/plan.logic";
+import { usePlan } from "@/features/plan/plan.store";
+import { PAY_HR_ENABLED } from "@/lib/pay-hr";
 import { useGrocery } from "@/features/groceries/grocery-context";
 import { fmtPeso } from "@/features/groceries/grocery.utils";
 import { useAppStores } from "../app-store-context";
@@ -40,16 +43,23 @@ import { useT } from "@/lib/i18n/locale-context";
  * the MULTI_HELPER_HANDLING.md failure mode this card previously embodied.
  */
 export function SpendAndPayday({ helper }: { helper?: Helper | null } = {}) {
+  const { subscription } = usePlan();
+  // Palengke follows the plan rule the Pantry screen uses; Payroll due stays
+  // behind the pay and HR switch. Whichever shows alone takes the full width.
+  const showSpend = hasFeature(subscription, "pantry");
+  const showPay = PAY_HR_ENABLED;
+  if (!showSpend && !showPay) return null;
+  // Today draws them as two small cards side by side (hm-09); Money keeps the full cards.
   return (
-    <>
-      <SpendCard />
-      <PaydayCard helper={helper} />
-    </>
+    <div className={`mt-3 grid gap-2.5 ${showSpend && showPay ? "grid-cols-2" : "grid-cols-1"}`}>
+      {showSpend && <SpendCard compact />}
+      {showPay && <PaydayCard helper={helper} compact />}
+    </div>
   );
 }
 
 /** Spent against the budget: the amount in bold, "of budget" muted, the period on the right. */
-export function SpendCard() {
+export function SpendCard({ compact = false }: { compact?: boolean } = {}) {
   const t = useT();
   const { spent, budget, remaining, runsAvailable } = useGrocery();
 
@@ -62,6 +72,64 @@ export function SpendCard() {
     ? new Date().toLocaleDateString(dateLocale(), { month: "long" })
     : t("pay.spendWeek");
   const noBudget = runsAvailable && budget === 0;
+
+  if (compact) {
+    const compactTitle = runsAvailable ? t("dashboard.todayPalengke") : title;
+    const compactPeriod = runsAvailable
+      ? new Date().toLocaleDateString(dateLocale(), { month: "short" })
+      : period;
+    return (
+      <Card className="relative min-w-0 border border-neutral-tint px-[17px] pb-[21px] pt-3 shadow-none">
+        <div className="flex items-center justify-between gap-2 text-[11.5px] leading-[17px] text-muted-ink">
+          {/* The whole card opens the Grocery list tab: the title is the link, stretched over the card. */}
+          <Link
+            to="/manager/pantry"
+            search={{ tab: "grocery" }}
+            className="min-w-0 truncate rounded-field after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-header-green focus-visible:after:ring-offset-2"
+          >
+            {compactTitle}
+          </Link>
+          <span className="shrink-0">{compactPeriod}</span>
+        </div>
+        <p
+          className={`mt-2 break-words text-[19.5px] font-bold leading-[1.2] tabular-nums ${
+            isSpendOver && !noBudget ? "text-rose-ink" : "text-foreground"
+          }`}
+        >
+          {fmtPeso(spent)}
+        </p>
+        {budget > 0 && (
+          <div className="mt-[11px]">
+            <ProgressBar value={spent} max={budget} label={title} tone="apricot" />
+          </div>
+        )}
+        <div
+          className={`${budget > 0 ? "mt-px" : "mt-1"} text-[10.5px] leading-[15px] tabular-nums text-muted-ink`}
+        >
+          {noBudget ? (
+            <>
+              {t("dashboard.todayNoBudgetYet")}{" "}
+              <Link
+                to="/manager/pantry"
+                search={{ tab: "grocery" }}
+                className="relative z-10 inline-flex min-h-11 items-center rounded-field font-bold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+              >
+                {t("dashboard.todaySetOne")}
+              </Link>
+            </>
+          ) : isSpendOver ? (
+            <span className="font-semibold text-rose-ink">
+              {t("dashboard.overBy", { amount: fmtPeso(spent - budget) })}
+            </span>
+          ) : runsAvailable ? (
+            t("dashboard.todayBudgetOf", { amount: fmtPeso(budget) })
+          ) : (
+            t("dashboard.amountAvailable", { amount: fmtPeso(remaining) })
+          )}
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -123,7 +191,10 @@ export function SpendCard() {
 }
 
 /** What is still owed for the current cutoff, for one member or everyone paid here. */
-export function PaydayCard({ helper: helperOverride }: { helper?: Helper | null } = {}) {
+export function PaydayCard({
+  helper: helperOverride,
+  compact = false,
+}: { helper?: Helper | null; compact?: boolean } = {}) {
   const t = useT();
   // Pay is for the staff this household employs, not those shared in.
   const {
@@ -186,6 +257,90 @@ export function PaydayCard({ helper: helperOverride }: { helper?: Helper | null 
     !isHouseholdView && earlierTotal === 0 && rows[0]?.cutoff
       ? formatCutoffRange(rows[0].cutoff.cutoffStart, rows[0].cutoff.cutoffEnd)
       : "";
+
+  if (compact) {
+    const compactTitle = isHouseholdView ? t("dashboard.todayPayrollDue") : title;
+    const paidCount = rows.length - owingCount;
+    return (
+      <Card className="min-w-0 border border-neutral-tint px-[17px] pb-[21px] pt-3 shadow-none">
+        <div className="flex items-center gap-1 text-[11.5px] leading-[17px] text-muted-ink">
+          <span className="truncate">{compactTitle}</span>
+        </div>
+        <p className="mt-2 break-words text-[19.5px] font-bold leading-[1.2] tabular-nums text-foreground">
+          {payroll.loading ? "—" : fmtPeso(stillToPay)}
+        </p>
+        {rows.length > 0 && !payroll.loading && (
+          <div className="mt-[11px]">
+            <ProgressBar value={paidCount} max={rows.length} label={title} tone="apricot" />
+          </div>
+        )}
+        <p
+          className={`${rows.length > 0 && !payroll.loading ? "mt-px" : "mt-1"} text-[10.5px] leading-[15px] text-muted-ink`}
+        >
+          {payroll.loading ? (
+            t("dashboard.checkingCutoff")
+          ) : earlierTotal > 0 ? (
+            <span className="font-semibold tabular-nums text-rose-ink">
+              {dueTotal === 0
+                ? t("dashboard.allFromEarlier")
+                : t("dashboard.amountFromEarlier", { amount: fmtPeso(earlierTotal) })}
+            </span>
+          ) : rows.length === 0 ? (
+            t("dashboard.noHelpersYet")
+          ) : allSettled ? (
+            <span className="font-semibold text-header-green">
+              {isHouseholdView
+                ? t("dashboard.allPaidThisCutoff", { count: rows.length })
+                : t("dashboard.paidThisCutoff")}
+            </span>
+          ) : isHouseholdView ? (
+            t("dashboard.todayMembersPaid", { paid: paidCount, count: rows.length })
+          ) : (
+            <>
+              {t("dashboard.paidSoFar")}{" "}
+              <span className="font-semibold tabular-nums text-foreground">
+                {fmtPeso(paidTotal)}
+              </span>
+            </>
+          )}
+        </p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-1 text-small tabular-nums text-muted-ink">
+          {needsReviewCount > 0 && (
+            <span className="font-semibold text-rose-ink">
+              {t("dashboard.needsReview", { count: needsReviewCount })}
+            </span>
+          )}
+          {needsReviewCount > 0 && inFlightTotal > 0 && <span>·</span>}
+          {inFlightTotal > 0 && (
+            <span>{t("dashboard.amountSending", { amount: fmtPeso(inFlightTotal) })}</span>
+          )}
+          {inFlightTotal > 0 && valeDeductionsTotal > 0 && <span>·</span>}
+          {valeDeductionsTotal > 0 && (
+            <span className="text-rose-ink">
+              {t("dashboard.minusVale", { amount: fmtPeso(valeDeductionsTotal) })}
+            </span>
+          )}
+          {valeDeductionsTotal > 0 && unpaidLeaveTotal > 0 && <span>·</span>}
+          {unpaidLeaveTotal > 0 && (
+            <span className="text-rose-ink">
+              {t("dashboard.minusUnpaidLeave", { amount: fmtPeso(unpaidLeaveTotal) })}
+            </span>
+          )}
+          {(valeDeductionsTotal > 0 || unpaidLeaveTotal > 0) && restOwedMin > 0 && <span>·</span>}
+          {restOwedMin > 0 && (
+            <span className="text-apricot-deep">
+              {t("dashboard.restOwedTime", { time: fmtHoursMinutes(restOwedMin) })}
+            </span>
+          )}
+          {needsReviewCount === 0 &&
+            inFlightTotal === 0 &&
+            valeDeductionsTotal === 0 &&
+            unpaidLeaveTotal === 0 &&
+            restOwedMin === 0 && <span>{t("dashboard.todayRegularCutoff")}</span>}
+        </p>
+      </Card>
+    );
+  }
 
   return (
     <Card>

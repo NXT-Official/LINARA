@@ -10,6 +10,7 @@ import { findHelper } from "@/features/people/people.utils";
 import type { Task } from "../task.types";
 import { TripChip } from "@/features/sharing/components/trip-chip";
 import { CommentBadge } from "./comment-badge";
+import { TaskMark } from "./today-task-rows";
 import { RecurrenceBadge } from "./recurrence-badge";
 import { RescheduleNotice } from "./reschedule-notice";
 import { useT } from "@/lib/i18n/locale-context";
@@ -43,47 +44,44 @@ export function BoardTaskCard({
   const [showPhoto, setShowPhoto] = useState(false);
   const helper = findHelper(task.helperId, helpers);
   const isDone = task.status === "done";
-  // "Thu 7:30 PM" -> "Thu" over "7:30 PM", so the narrow column never splits the time.
-  const day = when.endsWith(task.time)
-    ? when.slice(0, -task.time.length).replace(/,?\s*$/, "")
-    : "";
+  const held = task.status === "blocked";
   return (
-    <article className={bare ? "" : "overflow-hidden rounded-card bg-card shadow-soft"}>
-      <div className={`flex items-start gap-2.5 ${bare ? "py-2.5" : "p-3"}`}>
-        <span className="w-16 shrink-0 pt-0.5 text-small font-semibold leading-tight tabular-nums text-muted-ink">
-          {day && <span className="block">{day}</span>}
-          {day ? task.time : when}
+    <article
+      className={
+        bare
+          ? "relative"
+          : "relative overflow-hidden rounded-card border border-neutral-tint bg-card"
+      }
+    >
+      <div className={`flex items-start gap-3 ${bare ? "py-2.5" : "px-4 py-3"}`}>
+        <span className="mt-0.5 flex min-h-5 shrink-0 items-center">
+          <TaskMark status={task.status} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <h4
-              className={`break-words text-item font-semibold ${isDone ? "text-faint line-through" : "text-foreground"}`}
-            >
-              {onOpen ? (
-                <button
-                  type="button"
-                  onClick={onOpen}
-                  className={`${HIT} text-left underline-offset-4 hover:underline ${FOC} rounded-field`}
-                >
-                  {task.title}
-                </button>
-              ) : (
-                task.title
-              )}
-            </h4>
+          <h4
+            className={`break-words text-[13.5px] font-bold ${isDone ? "text-faint line-through" : "text-foreground"}`}
+          >
+            {onOpen ? (
+              <button
+                type="button"
+                onClick={onOpen}
+                className={`text-left underline-offset-4 before:absolute before:inset-0 before:content-[''] hover:underline ${FOC} rounded-field`}
+              >
+                {task.title}
+              </button>
+            ) : (
+              task.title
+            )}
+          </h4>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="min-w-0 truncate text-small tabular-nums text-muted-ink">
+              {when}
+              {task.helperId ? `  ${helper.short}` : ""}
+            </span>
             <TripChip from={task.from} to={task.to} />
             {isDoing && <StatusChip status="onit">{t("tasks.doing")}</StatusChip>}
-            {late && <StatusChip status="onhold">{t("tasks.late")}</StatusChip>}
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex min-w-0 items-center gap-1.5 text-small text-muted-ink">
-              {task.helperId && (
-                <Avatar size="sm" initials={helper.initials} colorKey={task.helperId} />
-              )}
-              <span className="truncate">
-                {task.helperId ? `${task.station} · ${helper.short}` : t("tasks.unassigned")}
-              </span>
-            </span>
+            {held && <StatusChip status="onhold">{t("tasks.onHold")}</StatusChip>}
+            {late && !held && <StatusChip status="onhold">{t("tasks.late")}</StatusChip>}
             <RecurrenceBadge recurrence={task.recurrence} />
             {task.appointmentTitle && (
               <span className="inline-flex items-center gap-1 rounded-full bg-grey-chip px-2 py-0.5 text-small font-medium text-header-green">
@@ -132,6 +130,15 @@ export function BoardTaskCard({
             </div>
           )}
         </div>
+        {task.helperId ? (
+          <span className="shrink-0 self-center [&>div]:text-[11px]">
+            <Avatar size="sm" initials={helper.initials} colorKey={task.helperId} />
+          </span>
+        ) : (
+          <span className="shrink-0 rounded-full border border-dashed border-ring-track px-2.5 py-1 text-chip font-bold text-muted-ink">
+            {t("tasks.unassigned")}
+          </span>
+        )}
       </div>
     </article>
   );

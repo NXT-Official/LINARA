@@ -1,32 +1,25 @@
-import { dateLocale } from "@/lib/i18n/date-locale";
-import { weekdayName } from "@/lib/time";
-import { Plus } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { useState } from "react";
 
+import { dateLocale } from "@/lib/i18n/date-locale";
 import type { Appointment } from "@/features/appointments/appointment.types";
 import type { Helper } from "@/features/people/people.types";
-import { parseTimeToMinutes, toISODate, weekdayOf } from "@/lib/time";
+import { toISODate, weekdayName, weekdayOf } from "@/lib/time";
 
 import type { RoutineGhost } from "../planner.utils";
 import type { Task } from "../task.types";
-import { PlannerAppointmentRow, PlannerTaskRow, RoutineGhostRow } from "./planner-day-column";
+import { AddDayButton, DayChip, DayRows } from "./planner-day-column";
+import { dayItems } from "./planner-items";
 import { useT } from "@/lib/i18n/locale-context";
 
 const dayHeading = (day: Date) =>
   day.toLocaleDateString(dateLocale(), { weekday: "short", month: "short", day: "numeric" });
 
-type Item =
-  | { kind: "appointment"; at: number; appointment: Appointment }
-  | { kind: "task"; at: number; task: Task }
-  | { kind: "ghost"; at: number; ghost: RoutineGhost };
-
 /**
- * The week as one plain list (KNOWN_GAPS.md O30: the client asked for a
- * "list view", no more said): each day a heading, then its appointments,
- * tasks and routine copies in time order, one full-width row each, so a long
- * day reads top to bottom instead of in a narrow column. Same week, filters,
- * search and task dialog as the other views; no dragging, since a list has
- * no other day to drop on in view. An empty day is one line, with Add on
- * days still to come.
+ * The week as one card with a row per day: its date, a summary ("2 Complete",
+ * "3 Planned"), Today, "+" and a chevron that opens the day's rows. Today
+ * starts open. Same week, filters, search and task dialog as the other views;
+ * no dragging, since a list has no other day to drop on in view.
  */
 export function PlannerList({
   days,
@@ -34,7 +27,7 @@ export function PlannerList({
   tasksByDay,
   ghosts,
   appointmentsByDay,
-  prepCounts,
+  prepTitles,
   offOn,
   timeOffNotes,
   helpers,
@@ -49,7 +42,7 @@ export function PlannerList({
   tasksByDay: Map<string, Task[]>;
   ghosts: Map<string, RoutineGhost[]>;
   appointmentsByDay: Map<string, Appointment[]>;
-  prepCounts: Map<string, number>;
+  prepTitles: Map<string, string[]>;
   /** Short names of helpers whose rest day it is. */
   offOn: (day: Date) => string[];
   timeOffNotes: (dayIso: string) => string[];
@@ -61,35 +54,42 @@ export function PlannerList({
   onAdd: (dayIso: string) => void;
 }) {
   const t = useT();
+  // Days the manager has toggled; today is open until they say otherwise.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+
   return (
-    <div className="overflow-hidden rounded-card bg-card shadow-soft ring-1 ring-neutral-tint">
+    <div className="overflow-hidden rounded-card border border-neutral-tint bg-card shadow-soft">
       {days.map((day) => {
         const iso = toISODate(day);
         const isToday = iso === todayIso;
         const isPast = iso < todayIso;
-        const items: Item[] = [
-          ...(appointmentsByDay.get(iso) ?? []).map((appointment): Item => ({
-            kind: "appointment",
-            at: parseTimeToMinutes(appointment.time),
-            appointment,
-          })),
-          ...(tasksByDay.get(iso) ?? []).map((task): Item => ({
-            kind: "task",
-            at: parseTimeToMinutes(task.time),
-            task,
-          })),
-          ...(ghosts.get(iso) ?? []).map((ghost): Item => ({
-            kind: "ghost",
-            at: parseTimeToMinutes(ghost.routine.time),
-            ghost,
-          })),
-        ].sort((a, b) => a.at - b.at);
+        const items = dayItems(
+          appointmentsByDay.get(iso) ?? [],
+          tasksByDay.get(iso) ?? [],
+          ghosts.get(iso) ?? [],
+        );
+        const settled = items.filter(
+          (i) => i.kind === "task" && (i.task.status === "done" || i.task.status === "cancelled"),
+        ).length;
+        const planned = items.length - settled;
+        const open = toggled[iso] ?? isToday;
+        const expanded = open && items.length > 0;
         const notes = [
           ...(offOn(day).length > 0
-            ? [t("tasks.dayOffNames", { names: offOn(day).join(", ") })]
+            ? [t("tasks.planOffChip", { names: offOn(day).join(", ") })]
             : []),
           ...timeOffNotes(iso),
         ];
+        const summary =
+          items.length === 0
+            ? null
+            : [
+                planned > 0 ? t("tasks.planCountPlanned", { count: planned }) : null,
+                settled > 0 ? t("tasks.planCountComplete", { count: settled }) : null,
+              ]
+                .filter(Boolean)
+                .join(", ");
+        const short = `${weekdayName(weekdayOf(day))} ${day.getDate()}`;
 
         return (
           <section
@@ -100,71 +100,84 @@ export function PlannerList({
             className="border-b border-neutral-tint last:border-b-0"
           >
             <header
-              className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 ${
-                isToday ? "bg-sage-tint" : "bg-grey-chip"
-              }`}
+              className={`flex items-center gap-2 px-3 py-1.5 ${isToday ? "bg-sage-tint" : ""}`}
             >
-              <h3
-                className={`text-small font-semibold ${
-                  isToday ? "text-header-green" : isPast ? "text-muted-ink" : "text-foreground"
-                }`}
-              >
-                {dayHeading(day)}
-                {isToday && t("tasks.dotToday")}
-              </h3>
-              {notes.map((n) => (
-                <span key={n} className="text-small text-muted-ink">
-                  {n}
-                </span>
-              ))}
-              {items.length === 0 && (
-                <span className="text-small text-muted-ink">
-                  {isPast ? t("tasks.nothingWasPlannedShort") : t("tasks.nothingPlannedShort")}
-                </span>
-              )}
-              {!isPast && (
+              <div className="min-w-0 flex-1 py-1.5">
+                <h3
+                  className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-item font-bold ${
+                    isPast ? "text-muted-ink" : "text-foreground"
+                  }`}
+                >
+                  {dayHeading(day)}
+                  {isToday && (
+                    <span className="rounded-full bg-header-green px-2.5 py-1 text-chip font-bold text-white">
+                      {t("tasks.today")}
+                    </span>
+                  )}
+                </h3>
+                {items.length === 0 && notes.length > 0 ? (
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {notes.map((n) => (
+                      <DayChip key={n}>{n}</DayChip>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-body text-muted-ink">
+                    {summary ??
+                      (isPast ? t("tasks.nothingWasPlannedShort") : t("tasks.nothingPlannedShort"))}
+                  </p>
+                )}
+                {items.length > 0 && notes.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {notes.map((n) => (
+                      <DayChip key={n}>{n}</DayChip>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {items.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => onAdd(iso)}
-                  aria-label={t("tasks.addTaskOn", {
-                    day: `${weekdayName(weekdayOf(day))} ${day.getDate()}`,
-                  })}
-                  className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-field px-1 text-small font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+                  onClick={() => setToggled((m) => ({ ...m, [iso]: !open }))}
+                  aria-expanded={expanded}
+                  aria-label={
+                    expanded
+                      ? t("tasks.planCollapseDay", { day: short })
+                      : t("tasks.planExpandDay", { day: short })
+                  }
+                  className="group grid size-11 shrink-0 place-items-center rounded-button outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
                 >
-                  <Plus className="h-3.5 w-3.5" aria-hidden /> {t("tasks.add")}
+                  <span
+                    className={`grid size-8 place-items-center rounded-button text-foreground transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100 ${
+                      expanded ? "bg-sage-tint" : "bg-grey-chip/70"
+                    }`}
+                  >
+                    {expanded ? (
+                      <ChevronUp className="size-4" aria-hidden />
+                    ) : (
+                      <ChevronDown className="size-4" aria-hidden />
+                    )}
+                  </span>
                 </button>
               )}
+              {!isPast && (
+                <AddDayButton
+                  onClick={() => onAdd(iso)}
+                  label={t("tasks.addTaskOn", { day: short })}
+                />
+              )}
             </header>
-            {items.length > 0 && (
-              <ul className="divide-y divide-neutral-tint">
-                {items.map((item) =>
-                  item.kind === "appointment" ? (
-                    <PlannerAppointmentRow
-                      key={`a-${item.appointment.id}`}
-                      appointment={item.appointment}
-                      prepCount={prepCounts.get(item.appointment.id) ?? 0}
-                      onOpen={
-                        onOpenAppointment ? () => onOpenAppointment(item.appointment) : undefined
-                      }
-                    />
-                  ) : item.kind === "task" ? (
-                    <PlannerTaskRow
-                      key={item.task.id}
-                      task={item.task}
-                      helpers={helpers}
-                      nowTs={nowTs}
-                      offLabel={offLabel(item.task)}
-                      onOpen={onOpenTask ? () => onOpenTask(item.task) : undefined}
-                    />
-                  ) : (
-                    <RoutineGhostRow
-                      key={`g-${item.ghost.routine.id}`}
-                      ghost={item.ghost}
-                      helpers={helpers}
-                    />
-                  ),
-                )}
-              </ul>
+            {expanded && (
+              <DayRows
+                items={items}
+                prepTitles={prepTitles}
+                helpers={helpers}
+                nowTs={nowTs}
+                offLabel={offLabel}
+                onOpenTask={onOpenTask}
+                onOpenAppointment={onOpenAppointment}
+                className="border-t border-neutral-tint bg-background/60"
+              />
             )}
           </section>
         );

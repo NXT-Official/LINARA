@@ -6,7 +6,8 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase", () => ({ supabaseClient: {}, createAuthedClient: vi.fn() }));
@@ -20,6 +21,12 @@ vi.mock("@/features/dashboard/app-store-context", async (orig) => ({
 }));
 
 import en from "@/locales/en/dashboard.json";
+
+import {
+  ScreenHeaderProvider,
+  ScreenHeaderTabs,
+  ScreenHeaderTitle,
+} from "@/components/shared/screen-header";
 
 import { TopBar } from "./top-bar";
 
@@ -65,6 +72,25 @@ function baseStore(over: Record<string, unknown> = {}, offline = false): Store {
   };
 }
 
+async function renderWithPage(path: string, page: ReactNode) {
+  const root = createRootRoute({
+    component: () => (
+      <ScreenHeaderProvider>
+        <TopBar />
+        {page}
+      </ScreenHeaderProvider>
+    ),
+  });
+  const children = PATHS.map((p) => createRoute({ getParentRoute: () => root, path: p }));
+  const router = createRouter({
+    routeTree: root.addChildren(children),
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+  const view = render(<RouterProvider router={router} />);
+  await screen.findByRole("banner");
+  return view;
+}
+
 async function renderAt(path: string) {
   const root = createRootRoute({ component: () => <TopBar /> });
   const children = PATHS.map((p) => createRoute({ getParentRoute: () => root, path: p }));
@@ -88,12 +114,12 @@ afterEach(() => {
 });
 
 describe("TopBar", () => {
-  it("shows household name, role, date and the title", async () => {
+  it("shows household name, role and the title, and no date line", async () => {
     await renderAt("/manager/pass");
     const pill = screen.getByRole("button", { name: /^Household: My Household/ });
     expect(within(pill).getByText("My Household")).toBeTruthy();
     expect(within(pill).getByText("Primary manager")).toBeTruthy();
-    expect(screen.getByText("Tuesday, 1 December")).toBeTruthy();
+    expect(screen.queryByText("Tuesday, 1 December")).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Today");
     expect(screen.getByRole("button", { name: "About Today" })).toBeTruthy();
   });
@@ -185,66 +211,54 @@ describe("TopBar", () => {
   });
 });
 
-describe("TopBar date line past midnight", () => {
-  const setVisibility = (state: "visible" | "hidden") => {
-    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
-    document.dispatchEvent(new Event("visibilitychange"));
-  };
-  async function mountAt(local: Date) {
-    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-    vi.setSystemTime(local);
-    const root = createRootRoute({ component: () => <TopBar /> });
-    const router = createRouter({
-      routeTree: root.addChildren([
-        createRoute({ getParentRoute: () => root, path: "/manager/pass" }),
-      ]),
-      history: createMemoryHistory({ initialEntries: ["/manager/pass"] }),
-    });
-    render(<RouterProvider router={router} />);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(0);
-    });
-    expect(screen.getByRole("banner")).toBeTruthy();
-  }
-  afterEach(() => {
-    setVisibility("visible");
-    delete (document as unknown as Record<string, unknown>).visibilityState;
+describe("TopBar slot", () => {
+  const tabsPage = (
+    <>
+      <ScreenHeaderTitle title="Schedule from the page" />
+      <ScreenHeaderTabs
+        label="Sections"
+        tabs={[
+          { key: "plan", label: "Plan" },
+          { key: "events", label: "Events" },
+        ]}
+        value="plan"
+        onChange={() => {}}
+      />
+    </>
+  );
+
+  it("shows the page's title instead of the route fallback, so there is one h1", async () => {
+    await renderWithPage("/manager/schedule", tabsPage);
+    const h1s = screen.getAllByRole("heading", { level: 1 });
+    expect(h1s.map((h) => h.textContent)).toEqual(["Schedule from the page"]);
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "About Schedule" })).toBeNull();
   });
 
-  it("rolls the date over at the next midnight without a reload", async () => {
-    await mountAt(new Date(2026, 11, 1, 23, 59, 0));
-    expect(screen.getByText("Tuesday, 1 December")).toBeTruthy();
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(30_000);
-    });
-    expect(screen.getByText("Tuesday, 1 December")).toBeTruthy();
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(32_000);
-    });
-    expect(screen.getByText("Wednesday, 2 December")).toBeTruthy();
-    // And it keeps going: the next midnight is armed again.
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
-    });
-    expect(screen.getByText("Thursday, 3 December")).toBeTruthy();
+  it("falls back to the route title when the page renders no header piece", async () => {
+    await renderWithPage("/manager/pantry", null);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Pantry");
+    expect(screen.getByRole("button", { name: "About Pantry" })).toBeTruthy();
   });
 
-  it("recomputes when the page becomes visible again, and not while hidden", async () => {
-    await mountAt(new Date(2026, 11, 1, 22, 0, 0));
-    expect(screen.getByText("Tuesday, 1 December")).toBeTruthy();
-    // The phone slept: the clock moved on but no timer fired.
-    vi.setSystemTime(new Date(2026, 11, 2, 9, 0, 0));
-    await act(async () => setVisibility("hidden"));
-    expect(screen.getByText("Tuesday, 1 December")).toBeTruthy();
-    await act(async () => setVisibility("visible"));
-    expect(screen.getByText("Wednesday, 2 December")).toBeTruthy();
-  });
-
-  it("clears its timer and listener on unmount", async () => {
-    await mountAt(new Date(2026, 11, 1, 23, 59, 0));
+  it("brings the route title back when the page's header unmounts", async () => {
+    const { rerender } = await renderWithPage("/manager/schedule", tabsPage);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Schedule from the page");
+    // Same route tree, page removed.
     cleanup();
-    expect(vi.getTimerCount()).toBe(0);
-    // A visibility event after unmount must not throw or set state.
-    expect(() => setVisibility("visible")).not.toThrow();
+    await renderWithPage("/manager/schedule", null);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Schedule");
+    void rerender;
+  });
+
+  it("drops the bottom padding for tabs so the underline sits on the header edge", async () => {
+    await renderWithPage("/manager/schedule", tabsPage);
+    const inner = screen.getByRole("banner").firstElementChild as HTMLElement;
+    expect(inner.className).toContain("pb-0");
+    cleanup();
+    await renderWithPage("/manager/pass", null);
+    expect((screen.getByRole("banner").firstElementChild as HTMLElement).className).toContain(
+      "pb-11",
+    );
   });
 });

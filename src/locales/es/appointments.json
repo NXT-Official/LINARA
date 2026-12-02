@@ -35,6 +35,14 @@
     "hindiNaSaveAngAppointment": "La cita no se guardó.",
     "hindiNaDeleteAngAppointment": "La cita no se eliminó.",
     "hindiNaRescheduleAngAppointment": "La cita no se reprogramó.",
-    "aboutAppointments": "Sobre las citas"
+    "aboutAppointments": "Sobre las citas",
+    "tabEvents": "Eventos",
+    "eventsHeading": "Eventos fijos",
+    "eventsTip": "Eventos y tareas fijados para una fecha y hora, como revisiones médicas y entregas. Sus tareas de preparación aparecen automáticamente en la {word}.",
+    "eventsTipWord": "sección Hoy de tu calendario",
+    "eventsUpcoming": "Próximos",
+    "eventsAddNew": "Añadir",
+    "eventsPrepSummary_one": "{count} tarea de preparación - {names}",
+    "eventsPrepSummary_other": "{count} tareas de preparación - {names}"
   }
 }

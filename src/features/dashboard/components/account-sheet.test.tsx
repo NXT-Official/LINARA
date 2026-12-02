@@ -106,7 +106,7 @@ describe("AccountButton and sheet", () => {
     expect(within(sheet).queryByText(/Your plan/)).toBeNull();
     expect(within(sheet).queryByRole("link", { name: "See plans" })).toBeNull();
     // The rest of the sheet is still there.
-    expect(within(sheet).getByRole("button", { name: "Sign out" })).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: "Log out" })).toBeTruthy();
   });
 
   it("has a language picker that names the current language", async () => {
@@ -131,20 +131,39 @@ describe("AccountButton and sheet", () => {
 
   it("asks before logging out, and Cancel stays signed in", async () => {
     const { logOut, sheet } = await setup();
-    fireEvent.click(within(sheet).getByRole("button", { name: "Sign out" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Log out" }));
     expect(logOut).not.toHaveBeenCalled();
-    const confirm = await screen.findByRole("dialog", { name: "Sign out?" });
+    const confirm = await screen.findByRole("dialog", { name: "Log out" });
     fireEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(logOut).not.toHaveBeenCalled();
     expect(router.state.location.pathname).toBe("/");
   });
 
+  it("draws the log out dialog: icon, heading, two muted lines, Cancel and Log out side by side", async () => {
+    const { sheet } = await setup();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Log out" }));
+    const confirm = await screen.findByRole("dialog", { name: "Log out" });
+    expect(within(confirm).getByRole("heading", { name: "Log out" })).toBeTruthy();
+    expect(within(confirm).getByText("Are you sure you want to log out?")).toBeTruthy();
+    expect(
+      within(confirm).getByText("You'll need your email and password to sign back in."),
+    ).toBeTruthy();
+    const cancel = within(confirm).getByRole("button", { name: "Cancel" });
+    const go = within(confirm).getByRole("button", { name: "Log out" });
+    expect(cancel.parentElement).toBe(go.parentElement);
+    expect(cancel.className).toContain("flex-1");
+    expect(go.className).toContain("flex-1");
+    // A centred card, not a bottom sheet.
+    expect(confirm.parentElement!.className).toContain("items-center");
+    expect(confirm.parentElement!.className).not.toContain("items-end");
+  });
+
   it("logs out once, and goes to /login, even on a double tap of the confirm", async () => {
     const { logOut, sheet } = await setup();
-    fireEvent.click(within(sheet).getByRole("button", { name: "Sign out" }));
-    const confirm = await screen.findByRole("dialog", { name: "Sign out?" });
-    const go = within(confirm).getByRole("button", { name: "Sign out" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Log out" }));
+    const confirm = await screen.findByRole("dialog", { name: "Log out" });
+    const go = within(confirm).getByRole("button", { name: "Log out" });
     fireEvent.click(go);
     fireEvent.click(go);
     expect(logOut).toHaveBeenCalledTimes(1);
@@ -195,10 +214,10 @@ describe("AccountButton and sheet", () => {
   describe("focus handoff from the sheet to the log-out confirm", () => {
     it("keeps focus inside the confirm after it opens, and Cancel returns it to Account", async () => {
       const { sheet, opener } = await setup();
-      const row = within(sheet).getByRole("button", { name: "Sign out" });
+      const row = within(sheet).getByRole("button", { name: "Log out" });
       row.focus();
       fireEvent.click(row);
-      const confirm = await screen.findByRole("dialog", { name: "Sign out?" });
+      const confirm = await screen.findByRole("dialog", { name: "Log out" });
       // Let the sheet's unmount timeout (and its focus return) run.
       await new Promise((r) => setTimeout(r, 50));
       expect(screen.getAllByRole("dialog")).toHaveLength(1);
@@ -219,8 +238,8 @@ describe("AccountButton and sheet", () => {
 
     it("does not carry a log-out tap over into a later Escape close", async () => {
       const { sheet, opener } = await setup();
-      fireEvent.click(within(sheet).getByRole("button", { name: "Sign out" }));
-      const confirm = await screen.findByRole("dialog", { name: "Sign out?" });
+      fireEvent.click(within(sheet).getByRole("button", { name: "Log out" }));
+      const confirm = await screen.findByRole("dialog", { name: "Log out" });
       fireEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       fireEvent.click(opener);

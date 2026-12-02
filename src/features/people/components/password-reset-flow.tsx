@@ -186,7 +186,7 @@ export function PasswordResetFlow() {
               />
             )}
           </AuthField>
-          <AuthButton className="mt-6" onClick={sendLink} disabled={loading}>
+          <AuthButton onClick={sendLink} disabled={loading}>
             {loading ? (
               <>
                 <Loader2 className="animate-spin" /> {t("people.authSending")}
@@ -228,7 +228,7 @@ export function PasswordResetFlow() {
               </span>
             </AuthNotice>
           )}
-          <AuthButton className="mt-6" onClick={savePassword} disabled={loading}>
+          <AuthButton onClick={savePassword} disabled={loading}>
             {loading ? (
               <>
                 <Loader2 className="animate-spin" /> {t("people.authSaving")}
@@ -252,9 +252,7 @@ export function PasswordResetFlow() {
       )}
 
       {mode === "expired" && (
-        <AuthButton className="mt-6" onClick={() => setMode("request")}>
-          {t("people.sendANewLink")}
-        </AuthButton>
+        <AuthButton onClick={() => setMode("request")}>{t("people.sendANewLink")}</AuthButton>
       )}
 
       <div className="mt-3">

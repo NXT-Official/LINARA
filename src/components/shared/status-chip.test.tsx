@@ -32,3 +32,19 @@ describe("StatusChip", () => {
     expect(container.firstElementChild?.textContent).toBe("");
   });
 });
+
+describe("StatusChip size", () => {
+  it("keeps the small chip by default and the 11px one only for lg", () => {
+    render(
+      <>
+        <StatusChip status="todo">small</StatusChip>
+        <StatusChip status="todo" size="lg">
+          large
+        </StatusChip>
+      </>,
+    );
+    expect(screen.getByText("small").className).toContain("text-chip");
+    expect(screen.getByText("large").className).toContain("text-[11px]");
+    expect(screen.getByText("large").className).not.toContain("text-chip");
+  });
+});

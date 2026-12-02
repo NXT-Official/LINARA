@@ -42,6 +42,7 @@ export function PalengkeChip({
   const chip = (
     <Link
       to="/manager/pantry"
+      search={{ tab: "grocery", view: run ? "runs" : undefined }}
       className={`inline-flex max-w-full items-center gap-1 rounded-full bg-apricot-tint font-semibold text-apricot-deep transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:underline active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:active:scale-100 ${
         compact ? "px-2 py-0.5 text-chip" : "px-2.5 py-1 text-chip"
       }`}

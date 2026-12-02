@@ -35,6 +35,9 @@
     "errPlaceExists": "There's already a place with that name",
     "errAddPlace": "Couldn't add the place",
     "aboutPlaces": "About Places",
-    "aboutAlsoWorkingHere": "About shared members"
+    "aboutAlsoWorkingHere": "About shared members",
+    "placesIntro": "Save the places your household regularly travels to and from.",
+    "yourHouse": "Your house",
+    "yourOtherHouse": "Your other house"
   }
 }

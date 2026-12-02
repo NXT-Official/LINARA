@@ -216,7 +216,7 @@ export function PayrollSummary({
           selected ? "bg-sage-tint/50" : ""
         }`}
       >
-        <Avatar initials={r.helper.initials} colorKey={r.helper.id} />
+        <Avatar single initials={r.helper.initials} colorKey={r.helper.id} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="block truncate text-item font-semibold text-foreground">
             {r.helper.name}

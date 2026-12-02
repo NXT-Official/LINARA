@@ -3,16 +3,22 @@ import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const navigate = vi.fn();
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
     <a href={to} className={className}>
       {children}
     </a>
   ),
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigate,
 }));
 // Task cards show a grocery chip that needs the grocery provider; not under test here.
 vi.mock("@/features/groceries/components/palengke-chip", () => ({ PalengkeChip: () => null }));
+// The grocery provider reads the network; the Palengke card needs only its month figures.
+const grocery = vi.hoisted(() => ({
+  current: { spent: 4250, budget: 8000, remaining: 3750, runsAvailable: true },
+}));
+vi.mock("@/features/groceries/grocery-context", () => ({ useGrocery: () => grocery.current }));
 // The Supabase client is the network boundary; nothing here reaches it.
 vi.mock("@/lib/supabase", () => ({ supabaseClient: {}, createAuthedClient: vi.fn() }));
 vi.mock("@/features/dashboard/app-store-context", async (orig) => ({
@@ -23,6 +29,7 @@ vi.mock("@/features/dashboard/app-store-context", async (orig) => ({
   }),
 }));
 
+import { ScreenHeaderProvider, useScreenHeaderState } from "@/components/shared/screen-header";
 import type { Helper } from "@/features/people/people.types";
 import type { Task } from "@/features/tasks/task.types";
 
@@ -31,6 +38,7 @@ import { ManagerPassTab, type ManagerPassTabProps } from "./manager-pass-tab";
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  navigate.mockClear();
 });
 
 const noop = () => {};
@@ -50,7 +58,7 @@ function props(change: Partial<ManagerPassTabProps> = {}): ManagerPassTabProps {
     pendingLeave: [],
     helpers: [],
     activeHelpers: [],
-    shownDate: new Date(2026, 9, 29),
+    shownDate: new Date(2026, 9, 26),
     isToday: true,
     dayLoading: false,
     onShiftDay: noop,
@@ -78,259 +86,588 @@ function props(change: Partial<ManagerPassTabProps> = {}): ManagerPassTabProps {
   };
 }
 
+/** The header slot the top bar provides; without it the header pieces draw nothing. */
+function Slot({ children }: { children: ReactNode }) {
+  const { setSlot } = useScreenHeaderState();
+  return (
+    <>
+      <div ref={setSlot} data-testid="header-slot" />
+      {children}
+    </>
+  );
+}
+/** The rows inside one member's Overview card. */
+const rowsOf = (name: string) =>
+  within(screen.getByText(name).closest("section") as HTMLElement).queryAllByRole("listitem");
+const tab = (change: Partial<ManagerPassTabProps> = {}) => (
+  <ScreenHeaderProvider>
+    <Slot>
+      <ManagerPassTab {...props(change)} />
+    </Slot>
+  </ScreenHeaderProvider>
+);
+const renderTab = (change: Partial<ManagerPassTabProps> = {}) => render(tab(change));
+
+const rosa = {
+  id: "h1",
+  name: "Rosa Santos",
+  short: "Rosa",
+  initials: "RS",
+  station: "Yaya",
+  shift: "7:00-16:00",
+  teamId: null,
+} as Helper;
+const lita = { ...rosa, id: "h2", name: "Lita Cruz", short: "Lita", initials: "LC" } as Helper;
+const task = (id: string, title: string, over: Partial<Task> = {}): Task =>
+  ({
+    id,
+    title,
+    time: "9:00 AM",
+    helperId: "h1",
+    station: "Yaya",
+    status: "todo",
+    ...over,
+  }) as Task;
+
 describe("a household with no members yet", () => {
   it("leads with one next step: invite a member", () => {
-    render(<ManagerPassTab {...props()} />);
-    expect(screen.getByText("No members yet")).toBeTruthy();
+    renderTab({ quickUtos: undefined });
+    expect(screen.getByRole("heading", { name: "No members yet" })).toBeTruthy();
+    expect(screen.getByText("Invite your first member.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Invite a member" }).getAttribute("href")).toBe(
       "/manager/people",
     );
   });
 
   it("shows no availability chip for a helper who doesn't exist", () => {
-    render(<ManagerPassTab {...props()} />);
+    renderTab();
     expect(screen.queryByText(/your helper/)).toBeNull();
   });
 
   it("a remote admin isn't sent to invite (they can't)", () => {
-    render(<ManagerPassTab {...props({ isRemote: true })} />);
-    expect(screen.getByText("No members yet")).toBeTruthy();
+    renderTab({ isRemote: true });
+    expect(screen.getByRole("heading", { name: "No members yet" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Invite a member" })).toBeNull();
   });
 
   it("never uses an em dash in what it says", () => {
-    const { container } = render(<ManagerPassTab {...props()} />);
+    const { container } = renderTab();
     expect(container.textContent).not.toMatch(/—/);
+  });
+
+  it("with nobody to send to, New task stands alone and still opens the modal", () => {
+    const onNewTask = vi.fn();
+    renderTab({ quickUtos: undefined, onNewTask });
+    expect(screen.queryByText("Quick utos box")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "New task" }));
+    expect(onNewTask).toHaveBeenCalledTimes(1);
+  });
+
+  it("with no tasks either, the full empty state shows in every view", () => {
+    for (const view of ["line", "roll", "board"] as const) {
+      const { unmount } = renderTab({ view });
+      expect(screen.getByRole("heading", { name: "No members yet" })).toBeTruthy();
+      unmount();
+    }
+  });
+
+  it("with tasks but nobody accepted, the tasks come first and a small invite prompt follows", () => {
+    for (const view of ["line", "roll", "board"] as const) {
+      const { unmount } = renderTab({
+        view,
+        active: [task("a", "Laundry", { helperId: null })],
+      });
+      // No full empty state (a heading); a small prompt after the tasks instead.
+      expect(screen.queryByRole("heading", { name: "No members yet" })).toBeNull();
+      const laundry = screen.getByText("Laundry");
+      const prompt = screen.getByText("Invite your first member.");
+      expect(
+        laundry.compareDocumentPosition(prompt) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Invite a member" }).getAttribute("href")).toBe(
+        "/manager/people",
+      );
+      unmount();
+    }
+  });
+
+  it("Tasks view: the filter pills come before the invite prompt", () => {
+    renderTab({ view: "board", active: [task("a", "Laundry", { helperId: null })] });
+    const pills = screen.getByRole("group", { name: "Task status" });
+    const prompt = screen.getByText("Invite your first member.");
+    expect(pills.compareDocumentPosition(prompt) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("a remote admin gets the prompt text without an invite link", () => {
+    renderTab({ isRemote: true, active: [task("a", "Laundry", { helperId: null })] });
+    expect(screen.getByText("Invite your first member.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Invite a member" })).toBeNull();
+  });
+
+  it("an unassigned task in Tasks view shows a dashed Unassigned pill, not text in the meta line", () => {
+    renderTab({ view: "board", active: [task("a", "Laundry", { helperId: null })] });
+    expect(screen.getAllByText("Unassigned")).toHaveLength(1);
+    expect(screen.getByText("Unassigned").className).toMatch(/border-dashed/);
   });
 });
 
-describe("with a helper", () => {
-  const rosa: Helper = {
-    id: "h1",
-    name: "Rosa Santos",
-    short: "Rosa",
-    initials: "RS",
-    station: "Yaya",
-    shift: "7:00-16:00",
-    restDay: "Sun",
-    monthlyRate: 8000,
-    paydayInterval: "monthly",
-    phone: "",
-    defaultResolution: null,
-    effectiveResolution: "rest",
-    teamId: null,
-  } as Helper;
+describe("Palengke and Payroll due", () => {
+  it("shows Palengke with the real month figures, full width, linking to the Grocery list tab", () => {
+    renderTab({ activeHelpers: [rosa], helpers: [rosa] });
+    expect(screen.getByText("₱4,250")).toBeTruthy();
+    expect(screen.getByText("of ₱8,000 budget")).toBeTruthy();
+    expect(screen.queryByText("Payroll due")).toBeNull();
+    expect(screen.getByRole("link", { name: "Palengke" }).getAttribute("href")).toBe(
+      "/manager/pantry",
+    );
+  });
+});
 
-  it("no invite prompt", () => {
-    render(<ManagerPassTab {...props({ helpers: [rosa], activeHelpers: [rosa] })} />);
-    expect(screen.queryByText("No members yet")).toBeNull();
+describe("the header", () => {
+  it("puts the date, the day arrows and Plan ahead in the header slot", () => {
+    const onShiftDay = vi.fn();
+    renderTab({ onShiftDay });
+    const slot = within(screen.getByTestId("header-slot"));
+    expect(slot.getByText("Today")).toBeTruthy();
+    expect(slot.getByRole("heading", { name: "Mon, Oct 26" })).toBeTruthy();
+    fireEvent.click(slot.getByRole("button", { name: "Next day" }));
+    fireEvent.click(slot.getByRole("button", { name: "Previous day" }));
+    expect(onShiftDay).toHaveBeenNthCalledWith(1, 1);
+    expect(onShiftDay).toHaveBeenNthCalledWith(2, -1);
+    fireEvent.click(slot.getByRole("button", { name: "Plan ahead" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/manager/schedule" });
+  });
+
+  it("has no Day card of its own any more", () => {
+    renderTab();
+    expect(within(document.body).getAllByRole("button", { name: "Next day" })).toHaveLength(1);
+  });
+
+  it("on another day the label names it and Back to today stays", () => {
+    const onToday = vi.fn();
+    renderTab({ isToday: false, onToday, shownDate: new Date(2026, 9, 29) });
+    const slot = within(screen.getByTestId("header-slot"));
+    expect(slot.queryByText("Today")).toBeNull();
+    expect(slot.getByText("Thursday, October 29")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back to today" }));
+    expect(onToday).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws nothing in the header when there is no slot, and does not throw", () => {
+    render(<ManagerPassTab {...props()} />);
+    expect(screen.queryByRole("heading", { name: "Mon, Oct 26" })).toBeNull();
   });
 });
 
 describe("the summary card", () => {
-  const task = (id: string, status: Task["status"], title = `Task ${id}`): Task =>
-    ({ id, title, time: "9:00 AM", helperId: null, station: "Yaya", status }) as Task;
+  const t = (id: string, status: Task["status"], title = `Task ${id}`): Task =>
+    task(id, title, { helperId: null, status });
   const bar = () => screen.getByRole("progressbar", { name: "Tasks done today" });
 
-  it("says how many tasks are done, with the same numbers in the ring", () => {
-    const active = [task("a", "done"), task("b", "done"), task("c", "todo"), task("d", "todo")];
-    render(<ManagerPassTab {...props({ active })} />);
-    expect(screen.getByText("2 of 4 tasks done")).toBeTruthy();
+  it("says how many tasks are done, with the same numbers in the ring and the two counts", () => {
+    const active = [
+      t("a", "done"),
+      t("b", "done"),
+      t("c", "todo"),
+      t("d", "todo"),
+      t("e", "in_progress"),
+    ];
+    renderTab({ active });
+    expect(screen.getByText("2 of 5 done")).toBeTruthy();
     expect(bar().getAttribute("aria-valuenow")).toBe("2");
-    expect(bar().getAttribute("aria-valuemax")).toBe("4");
-    expect(bar().textContent).toBe("2/4");
-  });
-
-  it("one task is singular", () => {
-    render(<ManagerPassTab {...props({ active: [task("a", "done")] })} />);
-    expect(screen.getByText("1 of 1 task done")).toBeTruthy();
+    expect(bar().getAttribute("aria-valuemax")).toBe("5");
+    expect(bar().textContent).toBe("2/5");
+    expect(screen.getByText("1 in progress")).toBeTruthy();
+    expect(screen.getByText("2 to do")).toBeTruthy();
+    expect(screen.queryByText(/on hold/)).toBeNull();
   });
 
   it("an empty day says so and does not divide by zero", () => {
-    render(<ManagerPassTab {...props()} />);
-    expect(screen.getByText("No tasks today")).toBeTruthy();
+    renderTab();
+    expect(screen.getByText("No tasks yet")).toBeTruthy();
+    expect(screen.getByText("0 in progress")).toBeTruthy();
+    expect(screen.getByText("0 to do")).toBeTruthy();
     expect(bar().getAttribute("aria-valuenow")).toBe("0");
-    expect(screen.getByText("Nothing is waiting on you")).toBeTruthy();
+    expect(bar().textContent).toBe("0/0");
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("blocked tasks count as not done", () => {
-    render(<ManagerPassTab {...props({ active: [task("a", "blocked"), task("b", "done")] })} />);
-    expect(screen.getByText("1 of 2 tasks done")).toBeTruthy();
+  it("blocked tasks are not done and are counted on hold, not to do", () => {
+    renderTab({ active: [t("a", "blocked"), t("b", "done")] });
+    expect(screen.getByText("1 of 2 done")).toBeTruthy();
+    expect(screen.getByText("1 on hold")).toBeTruthy();
+    expect(screen.getByText("0 to do")).toBeTruthy();
   });
 
-  it("puts the most important thing in the one strip and keeps the rest one tap away", () => {
-    const blocked = [task("a", "blocked", "Laundry")];
+  it("End day asks first, and Reopen shows once the day is ended", () => {
+    const onEndDay = vi.fn();
+    const onReopenDay = vi.fn();
+    const a = renderTab({ onEndDay, onReopenDay });
+    fireEvent.click(screen.getByRole("button", { name: "End day" }));
+    expect(onEndDay).toHaveBeenCalledTimes(1);
+    expect(onReopenDay).not.toHaveBeenCalled();
+    a.unmount();
+    renderTab({ onEndDay, onReopenDay, boardClosed: true });
+    expect(screen.queryByRole("button", { name: "End day" })).toBeNull();
+    expect(screen.getByText("Day ended")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Reopen today" }));
+    expect(onReopenDay).toHaveBeenCalledTimes(1);
+  });
+
+  it("End day is for managers who can end it, and only on today", () => {
+    const a = renderTab({ canEndDay: false });
+    expect(screen.queryByRole("button", { name: "End day" })).toBeNull();
+    a.unmount();
+    renderTab({ isToday: false });
+    expect(screen.queryByRole("button", { name: "End day" })).toBeNull();
+  });
+
+  it("the alert row names the member, the reason and what is on hold, and opens the list", () => {
+    const blocked = [t("a", "blocked", "Laundry")];
+    blocked[0].helperId = "h1";
     blocked[0].blockReason = "Out of detergent";
-    const pastDue = [task("b", "todo", "Water the plants")];
-    render(<ManagerPassTab {...props({ active: blocked, blocked, pastDue })} />);
-    expect(screen.getByText("2 waiting on you")).toBeTruthy();
+    const pastDue = [task("b", "Water the plants")];
+    renderTab({
+      active: blocked,
+      blocked,
+      pastDue,
+      helpers: [rosa],
+      activeHelpers: [rosa],
+    });
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(screen.getByRole("status").textContent).toContain(
-      "Laundry is on hold: Out of detergent",
-    );
-    expect(screen.queryByText("Water the plants")).toBeNull();
+    const alert = screen.getByRole("status");
+    expect(alert.textContent).toContain("Rosa needs you:");
+    expect(alert.textContent).toContain("Out of detergent");
+    expect(alert.textContent).toContain("Laundry is on hold");
+    expect(within(alert).getByText("+1 more")).toBeTruthy();
+    expect(screen.queryByText("Water the plants", { selector: "p, h4, button" })).toBeNull();
 
-    const more = screen.getByRole("button", { name: "+1 more" });
-    expect(more.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(more);
-    const hide = screen.getByRole("button", { name: "Hide details" });
-    expect(hide.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("Water the plants")).toBeTruthy();
-    fireEvent.click(hide);
-    expect(screen.queryByText("Water the plants")).toBeNull();
+    const row = within(alert).getByRole("button");
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(row);
+    expect(row.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getAllByText("Water the plants").length).toBeGreaterThan(0);
+    fireEvent.click(row);
+    expect(row.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("a single thing waiting still opens its actions", () => {
-    const blocked = [task("a", "blocked", "Laundry")];
-    render(<ManagerPassTab {...props({ active: blocked, blocked })} />);
-    expect(screen.getByText("1 waiting on you")).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain("Laundry is on hold.");
-    fireEvent.click(screen.getByRole("button", { name: "See details" }));
+  it("a stuck task nobody owns reads as one plain sentence", () => {
+    const blocked = [t("a", "blocked", "Laundry")];
+    renderTab({ active: blocked, blocked });
+    const alert = screen.getByRole("status");
+    expect(alert.textContent).toContain("Laundry is on hold.");
+    expect(alert.textContent).not.toContain("needs you:");
+    fireEvent.click(within(alert).getByRole("button"));
     expect(screen.getByRole("button", { name: "Reschedule" })).toBeTruthy();
   });
 
-  it("a very long CJK task name stays in the strip and the page does not throw", () => {
+  it("a very long CJK task name stays in the alert and the page does not throw", () => {
     const name = "洗衣服和打扫厨房".repeat(30);
-    const blocked = [task("a", "blocked", name)];
-    render(<ManagerPassTab {...props({ active: blocked, blocked })} />);
+    const blocked = [t("a", "blocked", name)];
+    renderTab({ active: blocked, blocked });
     expect(screen.getByRole("status").textContent).toContain(name);
   });
 });
 
-describe("the Routines card", () => {
-  const rosa = {
-    id: "h1",
-    name: "Rosa Santos",
-    short: "Rosa",
-    initials: "RS",
-    station: "Yaya",
-    shift: "7:00-16:00",
-    teamId: null,
-  } as Helper;
-  const lita = { ...rosa, id: "h2", name: "Lita Cruz", short: "Lita", initials: "LC" } as Helper;
-  const task = (id: string, title: string, over: Partial<Task> = {}): Task =>
-    ({
-      id,
-      title,
-      time: "9:00 AM",
-      helperId: "h1",
-      station: "Yaya",
-      status: "todo",
-      ...over,
-    }) as Task;
-  const card = () => screen.getByText("Routines").closest(".shadow-soft") as HTMLElement;
+describe("quick request", () => {
+  it("sits under the summary with New task, and Today has no Routines card or List option", () => {
+    renderTab({ helpers: [rosa], activeHelpers: [rosa] });
+    expect(screen.getByText("Quick utos box")).toBeTruthy();
+    expect(screen.queryByText("Routines")).toBeNull();
+    expect(screen.queryByRole("button", { name: "List" })).toBeNull();
+  });
+});
 
-  it("opens on flat rows by default, in time order, and tapping a row opens that task", () => {
+describe("the view switch", () => {
+  const group = () => screen.getByRole("group", { name: "Today layout" });
+  const two = {
+    active: [task("a", "Laundry"), task("b", "Mop", { helperId: "h2", time: "10:00 AM" })],
+    helpers: [rosa, lita],
+    activeHelpers: [rosa, lita],
+  };
+
+  it("offers Overview, People and Tasks, and nothing else", () => {
+    renderTab(two);
+    expect(
+      within(group())
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Overview", "People", "Tasks"]);
+  });
+
+  it("opens on Overview for everyone, with no ?view= and nothing saved", () => {
+    renderTab({ ...two, view: undefined });
+    expect(
+      within(group()).getByRole("button", { name: "Overview" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByText("Rosa:")).toBeTruthy();
+  });
+
+  it.each([
+    ["line", "Overview"],
+    ["roll", "People"],
+    ["board", "Tasks"],
+  ] as const)("?view=%s selects %s", (view, name) => {
+    renderTab({ ...two, view });
+    expect(within(group()).getByRole("button", { name }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("a choice is saved on the device, reported, and used when the URL says nothing", () => {
+    const onViewChange = vi.fn();
+    const a = renderTab({ ...two, view: undefined, onViewChange });
+    fireEvent.click(within(group()).getByRole("button", { name: "Tasks" }));
+    expect(onViewChange).toHaveBeenCalledWith("board");
+    expect(window.localStorage.getItem("linara.passLayout")).toBe("board");
+    a.unmount();
+    renderTab({ ...two, view: undefined });
+    expect(
+      within(group()).getByRole("button", { name: "Tasks" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("an old saved flat-list choice, or junk, falls back to Overview", () => {
+    for (const saved of ["flat", "nonsense", ""]) {
+      window.localStorage.setItem("linara.passLayout", saved);
+      const { unmount } = renderTab({ ...two, view: undefined });
+      expect(
+        within(group()).getByRole("button", { name: "Overview" }).getAttribute("aria-pressed"),
+      ).toBe("true");
+      unmount();
+    }
+  });
+
+  it("the URL beats the saved choice", () => {
+    window.localStorage.setItem("linara.passLayout", "board");
+    renderTab({ ...two, view: "roll" });
+    expect(
+      within(group()).getByRole("button", { name: "People" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+});
+
+describe("Overview", () => {
+  it("is a card per member with their shift, progress and tasks; tapping a task opens it", () => {
     const onEditTask = vi.fn();
     const a = task("a", "Laundry", { time: "9:00 AM" });
     const b = task("b", "Breakfast", { time: "7:00 AM", status: "done" });
-    render(
-      <ManagerPassTab
-        {...props({
-          view: undefined,
-          active: [a, b],
-          helpers: [rosa],
-          activeHelpers: [rosa],
-          onEditTask,
-        })}
-      />,
-    );
-    const rows = within(card()).getAllByRole("listitem");
-    expect(rows.map((r) => r.textContent)).toEqual(["7:00 AMBreakfastDone", "9:00 AMLaundryTo do"]);
-    fireEvent.click(within(card()).getByRole("button", { name: /Laundry/ }));
-    expect(onEditTask).toHaveBeenCalledTimes(1);
+    renderTab({
+      active: [a, b],
+      helpers: [rosa],
+      activeHelpers: [rosa],
+      memberDays: { h1: { hours: "7 AM – 3 PM", off: null } },
+      onEditTask,
+    });
+    expect(screen.getByText("Rosa:")).toBeTruthy();
+    expect(screen.getByText("Yaya")).toBeTruthy();
+    expect(screen.getByText("7 AM – 3 PM")).toBeTruthy();
+    expect(screen.getAllByText("1/2")).toHaveLength(2);
+    const items = rowsOf("Rosa:");
+    expect(items.map((li) => li.textContent)).toEqual([
+      "7:00 AMDoneBreakfast",
+      "9:00 AMTo doLaundry",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: /Laundry/ }));
     expect(onEditTask).toHaveBeenCalledWith(a);
-    // One member: no avatars or names on the rows.
-    expect(within(card()).queryByText("Rosa")).toBeNull();
   });
 
-  it("names whose task it is when the household has several members", () => {
-    render(
-      <ManagerPassTab
-        {...props({
-          view: undefined,
-          active: [task("a", "Laundry"), task("b", "Mop", { helperId: "h2", time: "10:00 AM" })],
-          helpers: [rosa, lita],
-          activeHelpers: [rosa, lita],
-        })}
-      />,
-    );
-    expect(within(card()).getByText("Lita")).toBeTruthy();
-    expect(within(card()).getByText("Rosa")).toBeTruthy();
+  it("shows three tasks and a +N more that opens the rest, then Show less", () => {
+    const tasks = [1, 2, 3, 4, 5].map((n) => task(`t${n}`, `Task ${n}`, { time: `${n}:00 PM` }));
+    renderTab({ active: tasks, helpers: [rosa], activeHelpers: [rosa] });
+    expect(rowsOf("Rosa:")).toHaveLength(3);
+    const more = screen.getByRole("button", { name: "+2 more" });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    expect(rowsOf("Rosa:")).toHaveLength(5);
+    fireEvent.click(screen.getByRole("button", { name: "Show less" }));
+    expect(rowsOf("Rosa:")).toHaveLength(3);
   });
 
-  it("an empty day with members draws no rows and does not throw", () => {
-    render(
-      <ManagerPassTab {...props({ view: undefined, helpers: [rosa], activeHelpers: [rosa] })} />,
-    );
-    expect(within(card()).queryAllByRole("listitem")).toHaveLength(0);
-    expect(within(card()).getByText("No tasks today.")).toBeTruthy();
+  it("exactly three tasks has no +N more", () => {
+    const tasks = [1, 2, 3].map((n) => task(`t${n}`, `Task ${n}`, { time: `${n}:00 PM` }));
+    renderTab({ active: tasks, helpers: [rosa], activeHelpers: [rosa] });
+    expect(screen.queryByRole("button", { name: /more/ })).toBeNull();
+  });
+
+  it("an in-progress task carries the In progress chip", () => {
+    renderTab({
+      active: [task("a", "Laundry", { status: "in_progress" })],
+      helpers: [rosa],
+      activeHelpers: [rosa],
+    });
+    expect(screen.getByRole("button", { name: /Laundry/ }).textContent).toContain("In progress");
+  });
+
+  it("a member on a rest day with nothing planned is one Resting row with a Day off chip", () => {
+    renderTab({
+      helpers: [rosa],
+      activeHelpers: [rosa],
+      memberDays: { h1: { hours: "7 AM – 3 PM", off: "rest" } },
+    });
+    expect(screen.getByText("Resting")).toBeTruthy();
+    expect(screen.getByText("Day off")).toBeTruthy();
+    expect(screen.queryByText("7 AM – 3 PM")).toBeNull();
+    expect(screen.queryByText("No tasks today.")).toBeNull();
+  });
+
+  it("a member on leave who still has a task keeps the full card, so nothing is hidden", () => {
+    renderTab({
+      active: [task("a", "Laundry")],
+      helpers: [rosa],
+      activeHelpers: [rosa],
+      memberDays: { h1: { hours: null, off: "leave" } },
+    });
+    expect(screen.queryByText("Resting")).toBeNull();
+    expect(screen.getByRole("button", { name: /Laundry/ })).toBeTruthy();
+  });
+
+  it("a member with an empty day says so and does not throw", () => {
+    renderTab({ helpers: [rosa], activeHelpers: [rosa] });
+    expect(screen.getByText("No tasks today.")).toBeTruthy();
+    expect(rowsOf("Rosa:")).toHaveLength(0);
   });
 
   it("a remote manager sees the rows but cannot open them", () => {
-    render(
-      <ManagerPassTab
-        {...props({
-          view: undefined,
-          isRemote: true,
-          active: [task("a", "Laundry")],
-          helpers: [rosa],
-          activeHelpers: [rosa],
-        })}
-      />,
-    );
-    expect(within(card()).getAllByRole("listitem")).toHaveLength(1);
-    expect(within(card()).queryByRole("button", { name: /Laundry/ })).toBeNull();
+    renderTab({
+      isRemote: true,
+      active: [task("a", "Laundry")],
+      helpers: [rosa],
+      activeHelpers: [rosa],
+    });
+    expect(rowsOf("Rosa:")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /Laundry/ })).toBeNull();
   });
 
-  it("a household with no members yet still shows its tasks and the invite step", () => {
-    render(
-      <ManagerPassTab
-        {...props({ view: undefined, active: [task("a", "Laundry", { helperId: null })] })}
-      />,
-    );
-    expect(within(card()).getAllByRole("listitem")).toHaveLength(1);
-    expect(screen.getByText("No members yet")).toBeTruthy();
+  it("names every member, with long and CJK names kept whole", () => {
+    const long = { ...lita, short: "李小龙".repeat(20) } as Helper;
+    renderTab({ helpers: [rosa, long], activeHelpers: [rosa, long] });
+    expect(screen.getByText("Rosa:")).toBeTruthy();
+    expect(screen.getByText(`${long.short}:`)).toBeTruthy();
+  });
+});
+
+describe("People", () => {
+  const base = { view: "roll" as const, helpers: [rosa, lita], activeHelpers: [rosa, lita] };
+
+  it("says what each member is on: In progress, Next, or Rest day", () => {
+    renderTab({
+      ...base,
+      active: [
+        task("a", "Laundry", { status: "in_progress", time: "9:00 AM" }),
+        task("b", "Pick-up", { helperId: "h2", time: "3:30 PM" }),
+      ],
+      memberDays: { h1: { hours: null, off: null }, h2: { hours: null, off: null } },
+    });
+    expect(screen.getByText("In progress:")).toBeTruthy();
+    expect(screen.getByText("Laundry")).toBeTruthy();
+    expect(screen.getByText("Next:")).toBeTruthy();
+    expect(screen.getByText(/Pick-up, 3:30 PM/)).toBeTruthy();
   });
 
-  it("flat rows stay one tap away from the other layouts, and back, even from a ?view= link", () => {
-    const onViewChange = vi.fn();
-    render(
-      <ManagerPassTab
-        {...props({
-          view: "line",
-          active: [task("a", "Laundry")],
-          helpers: [rosa],
-          activeHelpers: [rosa],
-          onViewChange,
-        })}
-      />,
-    );
-    expect(within(card()).queryAllByRole("listitem")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "List" }));
-    expect(within(card()).getAllByRole("listitem")).toHaveLength(1);
-    expect(onViewChange).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "The Board" }));
-    expect(onViewChange).toHaveBeenCalledWith("board");
-    expect(within(card()).queryAllByRole("listitem")).toHaveLength(0);
+  it("a rest day with no tasks reads Rest day, leave reads On leave", () => {
+    renderTab({
+      ...base,
+      memberDays: {
+        h1: { hours: null, off: "rest" },
+        h2: { hours: null, off: "leave" },
+      },
+    });
+    expect(screen.getByText("Rest day")).toBeTruthy();
+    expect(screen.getByText("On leave")).toBeTruthy();
   });
 
-  it.each(["line", "roll", "board"] as const)(
-    "the %s layout draws no card inside the Routines card",
-    (view) => {
-      render(
-        <ManagerPassTab
-          {...props({
-            view,
-            active: [task("a", "Laundry"), task("b", "Mop", { helperId: "h2", time: "10:00 AM" })],
-            upcoming: [task("c", "Later", { helperId: "h1", time: "1:00 PM" })],
-            helpers: [rosa, lita],
-            activeHelpers: [rosa, lita],
-          })}
-        />,
-      );
-      expect(card().querySelectorAll(".shadow-soft, .rounded-card")).toHaveLength(0);
-    },
-  );
+  it("everything done reads All done; a late task reads Needs you first", () => {
+    const a = renderTab({
+      ...base,
+      active: [task("a", "Laundry", { status: "done" })],
+    });
+    expect(screen.getByText("All done")).toBeTruthy();
+    a.unmount();
+    renderTab({ ...base, active: [task("b", "Mop", { helperId: "h2", status: "blocked" })] });
+    expect(screen.getByText("Needs you:")).toBeTruthy();
+    expect(screen.getByText("Mop")).toBeTruthy();
+  });
+
+  it("a row opens that member's tasks, a second tap closes them", () => {
+    const onEditTask = vi.fn();
+    const a = task("a", "Laundry");
+    renderTab({ ...base, active: [a], onEditTask });
+    const row = screen.getByRole("button", { name: /Rosa:/ });
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(row);
+    expect(row.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /Laundry\s*$|9:00 AM.*Laundry/ }));
+    expect(onEditTask).toHaveBeenCalledWith(a);
+    fireEvent.click(row);
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("Tasks", () => {
+  const base = { view: "board" as const, helpers: [rosa, lita], activeHelpers: [rosa, lita] };
+  const pills = () => screen.getByRole("group", { name: "Task status" });
+
+  it("filters by To do, In progress and Done with their counts", () => {
+    renderTab({
+      ...base,
+      active: [
+        task("a", "Water the plants", { time: "11:00 AM" }),
+        task("b", "Fold clothes", { time: "2:00 PM" }),
+        task("c", "Laundry", { status: "in_progress", time: "9:00 AM" }),
+        task("d", "Breakfast", { status: "done", time: "7:00 AM" }),
+      ],
+    });
+    const names = within(pills())
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(names).toEqual(["To do 2", "In progress 1", "Done 1"]);
+    expect(screen.getByText("Water the plants")).toBeTruthy();
+    expect(screen.queryByText("Laundry")).toBeNull();
+    fireEvent.click(within(pills()).getByRole("button", { name: /In progress/ }));
+    expect(screen.getByText("Laundry")).toBeTruthy();
+    expect(screen.queryByText("Water the plants")).toBeNull();
+  });
+
+  it("an On hold pill appears only when something is on hold, and lists it", () => {
+    const a = renderTab({ ...base, active: [task("a", "Laundry")] });
+    expect(within(pills()).queryByRole("button", { name: /On hold/ })).toBeNull();
+    a.unmount();
+    renderTab({ ...base, active: [task("a", "Laundry", { status: "blocked" })] });
+    fireEvent.click(within(pills()).getByRole("button", { name: /On hold/ }));
+    expect(screen.getByText("Laundry")).toBeTruthy();
+  });
+
+  it("each task is a card with its time and member, and tapping it opens the task", () => {
+    const onEditTask = vi.fn();
+    const a = task("a", "Water the plants", { time: "11:00 AM" });
+    renderTab({ ...base, active: [a], onEditTask });
+    expect(screen.getByText(/11:00 AM\s+Rosa/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Water the plants" }));
+    expect(onEditTask).toHaveBeenCalledWith(a);
+  });
+
+  it("a remote manager cannot open a task card", () => {
+    renderTab({ ...base, isRemote: true, active: [task("a", "Water the plants")] });
+    expect(screen.queryByRole("button", { name: "Water the plants" })).toBeNull();
+  });
+
+  it("an empty day says nothing is left", () => {
+    renderTab({ ...base });
+    expect(screen.getByText("Nothing left for today.")).toBeTruthy();
+  });
+});
+
+describe("one level of card in each view", () => {
+  it.each(["line", "roll", "board"] as const)("the %s view has no card inside a card", (view) => {
+    const { container } = renderTab({
+      view,
+      active: [task("a", "Laundry"), task("b", "Mop", { helperId: "h2", time: "10:00 AM" })],
+      upcoming: [task("c", "Later", { time: "1:00 PM" })],
+      helpers: [rosa, lita],
+      activeHelpers: [rosa, lita],
+    });
+    const nested = Array.from(container.querySelectorAll(".shadow-soft")).filter((el) =>
+      el.parentElement?.closest(".shadow-soft"),
+    );
+    expect(nested).toHaveLength(0);
+  });
 });

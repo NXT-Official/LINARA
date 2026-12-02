@@ -35,6 +35,14 @@
     "hindiNaSaveAngAppointment": "预约未保存。",
     "hindiNaDeleteAngAppointment": "预约未删除。",
     "hindiNaRescheduleAngAppointment": "预约未改期。",
-    "aboutAppointments": "关于日程预约"
+    "aboutAppointments": "关于日程预约",
+    "tabEvents": "活动",
+    "eventsHeading": "固定活动",
+    "eventsTip": "为特定日期和时间安排的活动和任务，例如体检和送货。它们的准备任务会自动出现在日历的{word}。",
+    "eventsTipWord": "“今天”部分",
+    "eventsUpcoming": "即将到来",
+    "eventsAddNew": "新增",
+    "eventsPrepSummary_one": "{count} 项准备任务 - {names}",
+    "eventsPrepSummary_other": "{count} 项准备任务 - {names}"
   }
 }

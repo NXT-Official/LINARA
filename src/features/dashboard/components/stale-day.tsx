@@ -38,7 +38,7 @@ export function StaleDayNotice({
   };
 
   return (
-    <Card className="space-y-2">
+    <Card className="space-y-2 px-[18px] py-[18px]">
       <AlertStrip>
         <span className="font-semibold">
           {t("dashboard.thisBoardIsStillOn", {

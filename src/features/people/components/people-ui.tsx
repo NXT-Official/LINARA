@@ -1,11 +1,21 @@
-import { Check, Copy, X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, ChevronDown, Copy, X } from "lucide-react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from "react";
 
 import { HelpTip } from "@/components/shared/help-tip";
 import { StatusChip } from "@/components/shared/status-chip";
 import { Button } from "@/components/ui/button";
-import { CardTitle } from "@/components/ui/card";
+import { Card, CardTitle } from "@/components/ui/card";
 import { useT } from "@/lib/i18n/locale-context";
+
+import { COPY_BUTTON } from "@/features/pay/learn-more-tight";
+import { cn } from "@/lib/utils";
 
 /** A native select drawn like `Input`: 44px tall, 1.5px border, green when focused. */
 export const SELECT_CLASS =
@@ -111,5 +121,207 @@ export function InviteCodeBlock({ code }: { code: string }) {
         {copied ? t("people.copied") : t("people.copyCode")}
       </Button>
     </div>
+  );
+}
+
+/**
+ * The drawn section heading on People (hm-47): Bold title, a muted line under
+ * it, and one action on the right. Sits on the page background, not in a card.
+ */
+export function SectionHeading({
+  title,
+  sub,
+  action,
+  className,
+  small,
+}: {
+  /** The smaller 13.5px title ("Unused invite codes"); default is the 15.5px section title. */
+  small?: boolean;
+  title: ReactNode;
+  sub?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn("flex items-start justify-between gap-3 px-1 pb-[3px] pt-[6.5px]", className)}
+    >
+      <div className="min-w-0">
+        <h2
+          className={cn(
+            small ? "text-[13.5px]" : "text-[15.5px]",
+            "font-bold leading-[1.1] tracking-[-0.02em] text-foreground [overflow-wrap:anywhere]",
+          )}
+        >
+          {title}
+        </h2>
+        {sub ? <p className="mt-[3px] text-[11.5px] leading-[1.55] text-muted-ink">{sub}</p> : null}
+      </div>
+      {action ? <div className="mt-1.5 shrink-0">{action}</div> : null}
+    </div>
+  );
+}
+
+const PILL_TONE = {
+  grey: "bg-grey-chip text-muted-ink",
+  sage: "bg-sage-tint text-header-green",
+  apricot: "bg-apricot-tint text-apricot-deep",
+} as const;
+
+/** A small rounded label next to a name ("You", "Has not accepted yet"). */
+export function Pill({
+  tone = "grey",
+  children,
+}: {
+  tone?: keyof typeof PILL_TONE;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-chip font-semibold",
+        PILL_TONE[tone],
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** The class for a drawn button in apricot-deep with white words (Invite a manager). */
+/**
+ * The drawn invite buttons of a People heading (hm-47): 34px tall, 12.5px Bold
+ * words, radius 10. The 44px tap target is an invisible hit area around it.
+ */
+export const HEADING_BUTTON =
+  "relative h-[34px] min-h-0 gap-[7px] rounded-field px-[11px] text-[12.5px] font-bold [&_svg]:size-3.5 after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-['']";
+
+export const APRICOT_DEEP_BUTTON =
+  "bg-apricot-deep text-white hover:bg-apricot-deep/90 disabled:bg-neutral-tint disabled:text-faint disabled:opacity-100";
+
+/** Copy a code to the clipboard: outlined button that says "Copied" for a moment. */
+export function CopyCodeButton({ code, name }: { code: string; name?: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Clipboard refused: the code is on screen to read out.
+    }
+  };
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className={cn("shrink-0", COPY_BUTTON, "text-[11.5px]")}
+      onClick={copy}
+      aria-live="polite"
+      aria-label={name ? t("people.copyCodeFor", { name }) : undefined}
+    >
+      {copied ? <Check /> : <Copy />}
+      {copied ? t("people.copied") : t("people.copy")}
+    </Button>
+  );
+}
+
+/** A drawn code: the code in a small grey monospaced pill. */
+export function CodePill({ code }: { code: string }) {
+  return (
+    <span
+      data-testid="code-pill"
+      className="rounded-[6px] bg-grey-chip px-[7px] py-px font-mono text-[11px] font-semibold leading-4 tabular-nums tracking-wider text-foreground"
+    >
+      {code}
+    </span>
+  );
+}
+
+/** A labelled select drawn as in the Edit member sheet (hm-35): soft fill, chevron on the right. */
+export function SheetSelect({
+  label,
+  className,
+  children,
+  ...props
+}: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
+  const id = useId();
+  return (
+    <div className={cn("min-w-0 flex-1", className)}>
+      <label htmlFor={id} className="mb-1.5 block text-item font-semibold text-foreground">
+        {label}
+      </label>
+      <div className="relative">
+        <select
+          id={id}
+          {...props}
+          className="h-11 w-full min-w-0 appearance-none truncate rounded-button border border-neutral-tint bg-background pl-3 pr-9 text-item text-foreground transition-[border-color] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-visible:border-header-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {children}
+        </select>
+        <ChevronDown
+          aria-hidden
+          className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-ink"
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One open invite code (hm-47, "Unused invite codes"): who or what it is for,
+ * the code in a grey pill, when it runs out, and Copy on the right. `children`
+ * is for a quiet extra action under the row (Cancel code).
+ */
+export function InviteCodeRow({
+  title,
+  code,
+  expires,
+  copyName,
+  children,
+}: {
+  title: ReactNode;
+  code: string;
+  /** "expires in 5 days"; left out when the code carries no expiry. */
+  expires?: ReactNode;
+  copyName?: string;
+  children?: ReactNode;
+}) {
+  const t = useT();
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[13.5px] font-bold leading-[1.25] text-foreground [overflow-wrap:anywhere]">
+            {title}
+          </div>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-muted-ink">
+            <span>{t("people.codeWord")}</span>
+            <CodePill code={code} />
+            {expires ? <span className="text-[10.5px]">{expires}</span> : null}
+          </div>
+        </div>
+        <CopyCodeButton code={code} name={copyName} />
+      </div>
+      {children}
+    </>
+  );
+}
+
+/** One code in its own card (Managers). */
+export function InviteCodeCard(props: Parameters<typeof InviteCodeRow>[0]) {
+  return (
+    <Card className="px-[14.5px] py-[13px]">
+      <InviteCodeRow {...props} />
+    </Card>
   );
 }

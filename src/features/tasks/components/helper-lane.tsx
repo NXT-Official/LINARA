@@ -1,31 +1,48 @@
-import { currentT } from "@/lib/i18n/current-t";
+import { useMemo, useState } from "react";
+
 import { Avatar } from "@/components/shared/avatar";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { StatusChip } from "@/components/shared/status-chip";
-import { useMemo, useState } from "react";
-
-import { stationHex, UNASSIGNED_HEX } from "@/features/people/people.constants";
 import type { Helper } from "@/features/people/people.types";
+import { BusyElsewhereNote } from "@/features/sharing/components/busy-elsewhere-note";
+import { useT } from "@/lib/i18n/locale-context";
+import { toHouseholdClock, toISODate } from "@/lib/time";
 
-import { lanePill, laneSummary } from "../lane.utils";
+import { laneSummary } from "../lane.utils";
 import { taskDayIso } from "../planner.utils";
 import type { Task } from "../task.types";
-import { BusyElsewhereNote } from "@/features/sharing/components/busy-elsewhere-note";
-import { TripChip } from "@/features/sharing/components/trip-chip";
-import { toHouseholdClock, toISODate } from "@/lib/time";
 import { byStart, taskWhen } from "../task.utils";
-import { CommentBadge } from "./comment-badge";
-import { LaneNowRow } from "./lane-now-row";
-import { useT } from "@/lib/i18n/locale-context";
-import { richText } from "@/lib/i18n/rich-text";
+import { LaneTaskRow } from "./today-task-rows";
 
-function laneDotClass(status: Task["status"], isLate: boolean): string {
-  if (status === "done") return "bg-header-green";
-  if (status === "in_progress") return "bg-apricot";
-  if (isLate) return "bg-rose-ink";
-  return "bg-ring-track";
+/** Tasks shown in a member's card before "+N more". */
+export const LANE_PREVIEW = 3;
+
+/** What a member's day is on the shown day: their shift hours, and whether they are off. */
+export type MemberDay = {
+  /** "7 AM – 3 PM", or null when no shift is set. */
+  hours: string | null;
+  /** Their weekly rest day, or approved leave for the whole day. */
+  off: "rest" | "leave" | null;
+};
+
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2";
+
+/** The member's avatar as drawn on Today (37px), resized from the shared one. */
+function LaneAvatar({ initials, colorKey }: { initials: string; colorKey: string }) {
+  return (
+    <span className="shrink-0 [&>div]:size-[37px] [&>div]:text-[12px]">
+      <Avatar size="lg" initials={initials} colorKey={colorKey} />
+    </span>
+  );
 }
 
+/**
+ * One member's card on Today > Overview (hm-09): who, their shift, how far
+ * through the day, then up to three tasks. "+N more" opens the rest in the
+ * same card (and the tasks coming up on later days). A member off for the
+ * day, with nothing planned, is a single row with a "Day off" chip.
+ */
 export function HelperLane({
   helper,
   tasks,
@@ -33,6 +50,7 @@ export function HelperLane({
   nowTs,
   unassigned = false,
   bare = false,
+  day,
   onOpenTask,
   onOpenPlan,
 }: {
@@ -41,6 +59,8 @@ export function HelperLane({
   unassigned?: boolean;
   /** Draw without its own card, border or shadow, for a card that already holds it. */
   bare?: boolean;
+  /** Their shift hours and whether they are off on the shown day. */
+  day?: MemberDay;
   /** Opens a task (edit, assign, updates). */
   onOpenTask?: (task: Task) => void;
   /** Opens the planner on a later day (YYYY-MM-DD). */
@@ -53,168 +73,137 @@ export function HelperLane({
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const color = unassigned ? UNASSIGNED_HEX : stationHex(helper.station);
   const summary = useMemo(() => laneSummary(tasks, nowTs), [tasks, nowTs]);
-  const { sorted, inProg, nowTask, nextTask, overdueIds: overdueSet } = summary;
-  const doneCount = summary.done;
+  const { sorted, overdueIds: overdueSet } = summary;
   const later = useMemo(() => [...laterTasks].sort(byStart), [laterTasks]);
-  // Two slots: today's now/next first; a later day's task only fills a gap,
-  // and says so rather than posing as "next up" today.
-  const rows: { label: string; task: Task; muted: boolean }[] = [];
-  if (nowTask)
-    rows.push({
-      label: inProg ? "Now" : currentT()("tasks.laneNextUp"),
-      task: nowTask,
-      muted: false,
-    });
-  if (nextTask) rows.push({ label: currentT()("tasks.laneNext"), task: nextTask, muted: true });
-  if (rows.length < 2 && later[0])
-    rows.push({ label: currentT()("tasks.laneComingUp"), task: later[0], muted: true });
-  const toAssign = sorted.filter((t) => t.status !== "done").length + later.length;
-  const pill = unassigned
-    ? {
-        text: `${toAssign} to assign`,
-        cls: "bg-grey-chip text-muted-ink",
-      }
-    : lanePill(summary);
+  const toAssign = sorted.filter((x) => x.status !== "done").length + later.length;
+  const cardClass = bare ? "" : "rounded-card border border-neutral-tint bg-card p-[14px]";
+
+  const name = (
+    <span
+      className={`block text-[11.5px] leading-[17px] ${unassigned ? "break-words" : "truncate"}`}
+    >
+      <span className="font-bold text-foreground">{helper.short}:</span>{" "}
+      <span className="font-medium text-muted-ink">
+        {unassigned ? t("tasks.onNoOnesPhoneYet") : helper.station}
+      </span>
+    </span>
+  );
+
+  // A rest day or leave with nothing planned: one row, not an empty lane.
+  if (!unassigned && day?.off && sorted.length === 0 && later.length === 0) {
+    return (
+      <section className={`flex items-center gap-[11px] ${cardClass}`}>
+        <LaneAvatar initials={helper.initials} colorKey={helper.id} />
+        <div className="min-w-0 flex-1">
+          {name}
+          <span className="block truncate text-[10.5px] leading-[17px] text-muted-ink">
+            {t("tasks.laneResting")}
+          </span>
+        </div>
+        <StatusChip status="todo" size="lg">
+          {t("tasks.laneDayOff")}
+        </StatusChip>
+      </section>
+    );
+  }
+
+  const shown = open ? sorted : sorted.slice(0, LANE_PREVIEW);
+  const hiddenToday = sorted.length - shown.length;
+  const more = hiddenToday + later.length;
+  const expandable = sorted.length > LANE_PREVIEW || later.length > 0;
 
   return (
-    <section
-      className={
-        bare
-          ? "border-t border-neutral-tint first:border-t-0"
-          : "overflow-hidden rounded-card bg-card shadow-soft"
-      }
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex min-h-11 w-full items-center gap-3 p-3 text-left transition-colors duration-200 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green motion-reduce:transition-none"
-      >
-        <Avatar size="lg" initials={helper.initials} colorKey={helper.id} />
+    <section className={cardClass}>
+      <div className="flex items-center gap-[11px]">
+        <LaneAvatar initials={helper.initials} colorKey={helper.id} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-2">
-            <span className="text-item font-semibold text-foreground">{helper.short}</span>
-            <span className="text-small font-semibold text-muted-ink">
-              {unassigned ? t("tasks.onNoOnesPhoneYet") : helper.station}
+          {name}
+          {!unassigned && day?.hours && (
+            <span className="block truncate text-[10.5px] leading-[17px] text-muted-ink">
+              {day.hours}
             </span>
-          </div>
+          )}
           {!unassigned && (
             <BusyElsewhereNote helperId={helper.id} dayIso={toISODate(toHouseholdClock(nowTs))} />
           )}
-          {/* Progress means nothing until someone is doing them. */}
-          {!unassigned && (
-            <div className="mt-1.5 flex items-center gap-2.5">
-              <div className="flex-1">
-                <ProgressBar
-                  tone="green"
-                  value={doneCount}
-                  max={sorted.length}
-                  label={t("tasks.of", { doneCount, length: sorted.length })}
-                />
-              </div>
-              <span className="shrink-0 text-small font-semibold text-muted-ink tabular-nums">
-                {richText(t("tasks.of"), { doneCount: doneCount, length: sorted.length })}
-              </span>
-            </div>
-          )}
         </div>
-        <span
-          className={`ml-1 max-w-[42%] shrink-0 truncate rounded-full px-2.5 py-1 text-small font-semibold ${pill.cls}`}
-        >
-          {pill.text}
-        </span>
-      </button>
+        {unassigned ? (
+          <span className="max-w-[42%] shrink-0 truncate rounded-full bg-grey-chip px-2.5 py-1 text-[11px] font-semibold leading-[14px] text-muted-ink">
+            {t("tasks.laneToAssign", { count: toAssign })}
+          </span>
+        ) : (
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="text-[12px] text-muted-ink tabular-nums">
+              {summary.done}/{sorted.length}
+            </span>
+            <div className="w-[52px]">
+              <ProgressBar
+                tone="green"
+                value={summary.done}
+                max={sorted.length}
+                label={t("tasks.of", { doneCount: summary.done, length: sorted.length })}
+              />
+            </div>
+          </div>
+        )}
+      </div>
 
-      {rows.length > 0 && (
-        <div className={`grid gap-2 pb-3 sm:grid-cols-2 ${bare ? "" : "px-4"}`}>
-          {rows.map((r) => (
-            <LaneNowRow
-              key={r.task.id}
-              label={r.label}
-              task={r.task}
-              when={taskWhen(r.task, nowTs)}
-              color={color}
-              late={overdueSet.has(r.task.id)}
-              muted={r.muted}
-              bare={bare}
-              onOpen={onOpenTask ? () => onOpenTask(r.task) : undefined}
-            />
+      {sorted.length === 0 && later.length === 0 ? (
+        <p className="mt-2 text-[11px] text-muted-ink">{t("tasks.noTasksToday")}</p>
+      ) : (
+        <ul className="mt-[11px]">
+          {shown.map((task) => (
+            <li key={task.id}>
+              <LaneTaskRow
+                task={task}
+                when={taskWhen(task, nowTs)}
+                late={overdueSet.has(task.id)}
+                onOpen={onOpenTask ? () => onOpenTask(task) : undefined}
+              />
+            </li>
           ))}
+        </ul>
+      )}
+
+      {open && later.length > 0 && (
+        <div className="mt-1 border-t border-neutral-tint pt-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-small font-semibold text-muted-ink">{t("tasks.comingUp")}</span>
+            {onOpenPlan && taskDayIso(later[0]) && (
+              <button
+                type="button"
+                onClick={() => onOpenPlan(taskDayIso(later[0])!)}
+                className={`inline-flex min-h-11 shrink-0 items-center rounded-field px-1 text-small font-semibold text-header-green hover:underline ${FOCUS}`}
+              >
+                {t("tasks.seeInThePlanner")}
+              </button>
+            )}
+          </div>
+          <ul>
+            {later.map((task) => (
+              <li key={task.id}>
+                <LaneTaskRow
+                  task={task}
+                  when={taskWhen(task, nowTs)}
+                  onOpen={onOpenTask ? () => onOpenTask(task) : undefined}
+                />
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
-      {open && (
-        <div className="border-t border-neutral-tint px-2 py-2">
-          {sorted.length === 0 ? (
-            <div className="px-3 py-2 text-small text-muted-ink">{t("tasks.noTasksToday")}</div>
-          ) : (
-            sorted.map((task) => {
-              const isLate = overdueSet.has(task.id);
-              const dotCls = laneDotClass(task.status, isLate);
-              return (
-                <div key={task.id} className="flex items-start gap-2.5 rounded-button px-2 py-2">
-                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dotCls}`} />
-                  <span className="w-16 shrink-0 pt-0.5 text-small font-semibold tabular-nums text-muted-ink">
-                    {taskWhen(task, nowTs)}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div
-                      className={`text-body ${task.status === "done" ? "text-faint line-through" : "text-foreground"}`}
-                    >
-                      {onOpenTask ? (
-                        <button
-                          type="button"
-                          onClick={() => onOpenTask(task)}
-                          className="rounded-field text-left underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
-                        >
-                          {task.title}
-                        </button>
-                      ) : (
-                        task.title
-                      )}
-                    </div>
-                    <TripChip from={task.from} to={task.to} />
-                    {task.note && (
-                      <div className="mt-0.5 line-clamp-2 text-small italic text-muted-ink">
-                        "{task.note}"
-                      </div>
-                    )}
-                  </div>
-                  <CommentBadge taskId={task.id} />
-                  {isLate && <StatusChip status="onhold">{t("tasks.late")}</StatusChip>}
-                </div>
-              );
-            })
-          )}
-          {later.length > 0 && (
-            <>
-              <div className="flex items-baseline justify-between gap-2 px-3 pb-1 pt-3">
-                <span className="text-small font-semibold text-muted-ink">
-                  {t("tasks.comingUp")}
-                </span>
-                {onOpenPlan && taskDayIso(later[0]) && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenPlan(taskDayIso(later[0])!)}
-                    className="inline-flex min-h-11 shrink-0 items-center rounded-field px-1 text-small font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
-                  >
-                    {t("tasks.seeInThePlanner")}
-                  </button>
-                )}
-              </div>
-              {later.map((t) => (
-                <div key={t.id} className="flex items-start gap-2.5 rounded-button px-2 py-2">
-                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full border border-ring-track" />
-                  <span className="w-16 shrink-0 pt-0.5 text-small font-semibold tabular-nums text-muted-ink">
-                    {taskWhen(t, nowTs)}
-                  </span>
-                  <div className="min-w-0 flex-1 text-body text-muted-ink">{t.title}</div>
-                </div>
-              ))}
-            </>
-          )}
+      {expandable && (
+        <div className="-mb-0.5 flex justify-start pl-[96px]">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            className={`-my-[9.5px] inline-flex min-h-11 items-center rounded-field px-2 text-[12px] font-medium text-header-green transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:underline active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 ${FOCUS}`}
+          >
+            {open ? t("tasks.laneLess") : t("tasks.laneMore", { count: more })}
+          </button>
         </div>
       )}
     </section>

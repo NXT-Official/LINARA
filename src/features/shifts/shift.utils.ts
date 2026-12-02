@@ -22,11 +22,16 @@ export const isRestDay = (weekday: Weekday, schedule: HelperSchedule): boolean =
 export const daysUntilRestDay = (weekday: Weekday, weeklyRestDay: number): number =>
   (weeklyRestDay - WEEKDAY_TO_REST_DAY_INDEX[weekday] + 7) % 7;
 
-export const summarizeSchedule = (schedule: HelperSchedule): string => {
-  const shift = `${fmtHM12(schedule.shiftStart)} – ${fmtHM12(schedule.shiftEnd)}`;
+/** "6:00 AM" -> "6 AM": the drawn short form, minutes only when there are some. */
+const compactHM12 = (hm: string): string => fmtHM12(hm).replace(":00 ", " ");
+
+/** "6:00 AM – 7:00 PM"; `compact` gives the drawn "6 AM - 7 PM" for tight cells. */
+export const summarizeSchedule = (schedule: HelperSchedule, compact = false): string => {
+  const f = compact ? compactHM12 : fmtHM12;
+  const shift = `${f(schedule.shiftStart)}${compact ? " - " : " – "}${f(schedule.shiftEnd)}`;
   const brk =
     schedule.breakStart && schedule.breakEnd
-      ? ` · break ${fmtHM12(schedule.breakStart)}–${fmtHM12(schedule.breakEnd)}`
+      ? ` · break ${f(schedule.breakStart)}–${f(schedule.breakEnd)}`
       : "";
   return shift + brk;
 };

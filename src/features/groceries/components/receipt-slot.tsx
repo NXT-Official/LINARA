@@ -36,22 +36,22 @@ const when = (iso: string) =>
  * or the month's receipts outside a run in History, where `onAdded` allows
  * adding one (to no run) and refreshes the list.
  */
-export function ReceiptSlot({
-  compact,
+/**
+ * The "Add receipt" control: a hidden file picker (the camera on a phone) and
+ * the button that opens it. `variant="link"` is the Bold camera link of the
+ * History heading (hm-30); the default is the outlined button.
+ */
+export function AddReceiptButton({
   runId,
-  receipts,
   onAdded,
+  variant = "button",
 }: {
-  compact?: boolean;
   runId?: string;
-  receipts?: GroceryReceipt[];
   onAdded?: () => void;
-} = {}) {
+  variant?: "button" | "link";
+}) {
   const t = useT();
   const ctx = useGrocery();
-  const readOnly = receipts !== undefined && !onAdded;
-  const list = receipts ?? ctx.receipts.filter((r) => r.runId === runId);
-  const [preview, setPreview] = useState<{ url: string; takenAt?: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -73,7 +73,12 @@ export function ReceiptSlot({
       .finally(() => setUploading(false));
   };
 
-  const addButton = (
+  const icon = uploading ? (
+    <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+  ) : (
+    <Camera aria-hidden />
+  );
+  return (
     <>
       <input
         ref={fileInput}
@@ -87,19 +92,53 @@ export function ReceiptSlot({
           e.target.value = "";
         }}
       />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={uploading}
-        onClick={() => fileInput.current?.click()}
-        className="min-h-11"
-      >
-        {uploading ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Camera />}
-        {uploading ? t("groceries.adding") : t("groceries.addReceipt")}
-      </Button>
+      {variant === "link" ? (
+        <button
+          type="button"
+          disabled={uploading}
+          onClick={() => fileInput.current?.click()}
+          className="-my-2 inline-flex min-h-11 items-center gap-1.5 rounded-field px-1 text-item font-bold text-header-green outline-none transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:underline focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100 [&>svg]:size-4"
+        >
+          {icon}
+          {uploading ? t("groceries.adding") : t("groceries.addReceipt")}
+        </button>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={uploading}
+          onClick={() => fileInput.current?.click()}
+          className="min-h-11"
+        >
+          {icon}
+          {uploading ? t("groceries.adding") : t("groceries.addReceipt")}
+        </Button>
+      )}
     </>
   );
+}
+
+export function ReceiptSlot({
+  compact,
+  runId,
+  receipts,
+  onAdded,
+  hideAdd,
+}: {
+  compact?: boolean;
+  runId?: string;
+  receipts?: GroceryReceipt[];
+  onAdded?: () => void;
+  /** The page puts the add control elsewhere (History's heading). */
+  hideAdd?: boolean;
+} = {}) {
+  const t = useT();
+  const ctx = useGrocery();
+  const readOnly = receipts !== undefined && !onAdded;
+  const list = receipts ?? ctx.receipts.filter((r) => r.runId === runId);
+  const [preview, setPreview] = useState<{ url: string; takenAt?: string } | null>(null);
+  const addButton = hideAdd ? null : <AddReceiptButton runId={runId} onAdded={onAdded} />;
 
   const shots = list.map((r) => ({
     id: r.id,
@@ -144,7 +183,9 @@ export function ReceiptSlot({
           />
         ))}
       </ListRows>
-      {!compact && !readOnly && <div className="mt-2 flex justify-end">{addButton}</div>}
+      {!compact && !readOnly && addButton && (
+        <div className="mt-2 flex justify-end">{addButton}</div>
+      )}
       {preview && (
         <Modal onClose={() => setPreview(null)} bare closeOnBackdrop>
           <figure className="flex flex-col items-center gap-2">

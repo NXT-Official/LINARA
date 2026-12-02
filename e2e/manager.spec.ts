@@ -77,9 +77,9 @@ test.describe("manager", () => {
   test("logging out asks first, and Cancel stays signed in", async ({ page }) => {
     await page.goto("/manager/pass");
     await page.getByRole("button", { name: "Account" }).click();
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("button", { name: "Log out" }).click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("heading", { name: "Sign out?" })).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Log out" })).toBeVisible();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/\/manager\/pass/);

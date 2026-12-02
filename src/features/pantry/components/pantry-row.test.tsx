@@ -22,7 +22,6 @@ function show(it: PantryItem) {
     onAdjust: vi.fn(),
     onSetQty: vi.fn(),
     onEdit: vi.fn(),
-    onRemove: vi.fn(),
   };
   render(<PantryRow item={it} {...fns} />);
   return fns;
@@ -38,9 +37,9 @@ describe("PantryRow status chip", () => {
     expect(screen.queryByText("Out")).toBeNull();
   });
 
-  it("says Running low under the keep-at-least amount, and Out at zero, both on hold", () => {
+  it("says Running low (apricot) under the keep-at-least amount, and Out (rose) at zero", () => {
     show(item({ qty: 1, par: 2 }));
-    expect(chipStatus("Running low")).toBe("onhold");
+    expect(chipStatus("Running low")).toBe("onit");
     cleanup();
     show(item({ qty: 0, par: 2 }));
     expect(chipStatus("Out")).toBe("onhold");
@@ -66,15 +65,20 @@ describe("PantryRow controls", () => {
     ]);
   });
 
-  it("removing needs a second tap, and Keep backs out without removing", () => {
+  it("has no remove control of its own: removing lives in the editor", () => {
+    show(item());
+    expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
+  });
+
+  it("a double tap on plus sends two steps, one per tap, never a batch", () => {
     const f = show(item());
-    fireEvent.click(screen.getByRole("button", { name: "Remove Rice" }));
-    expect(f.onRemove).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Keep" }));
-    expect(f.onRemove).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Remove Rice" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    expect(f.onRemove).toHaveBeenCalledWith("p1");
+    const plus = screen.getByRole("button", { name: "One more Rice" });
+    fireEvent.click(plus);
+    fireEvent.click(plus);
+    expect(f.onAdjust.mock.calls).toEqual([
+      ["p1", 1],
+      ["p1", 1],
+    ]);
   });
 
   it("a typed count saves on Enter; garbage is ignored", () => {

@@ -1,11 +1,8 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Send, Zap } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { HelpTip, LearnMore } from "@/components/shared/help-tip";
-import { QuickChip } from "@/components/shared/quick-chip";
-import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import type { Helper } from "@/features/people/people.types";
 import { HelperPicker } from "@/features/teams/components/helper-picker";
 
@@ -23,11 +20,11 @@ const SENT_FOR_MS = 20_000;
  */
 export function QuickUtosLauncher({
   onSend,
-  helperName,
   activeHelpers,
   selectedHelperId,
   onSelectHelper,
   gateCancelCount = 0,
+  footer,
 }: {
   /** Goes through the availability gate. Resolves false when nothing was sent. */
   onSend: (content: string) => void | boolean | Promise<boolean | void>;
@@ -38,6 +35,8 @@ export function QuickUtosLauncher({
   onSelectHelper: (helperId: string) => void;
   /** Goes up each time the manager backs out of the availability gate: those chips were not sent. */
   gateCancelCount?: number;
+  /** Sits at the bottom of the card (Today puts its New task button here). */
+  footer?: ReactNode;
 }) {
   const t = useT();
   const [draft, setDraft] = useState("");
@@ -110,14 +109,10 @@ export function QuickUtosLauncher({
 
   const title = t("utos.quickRequests");
   return (
-    <Card>
-      <CardTitle className="flex items-center gap-2">
+    <Card className="px-[18px] pb-[17px] pt-[18px]">
+      <CardTitle className="flex h-[29px] items-center gap-2.5 text-[14.5px] font-bold">
+        <Zap aria-hidden strokeWidth={0} className="size-4 shrink-0 fill-current text-apricot" />
         {title}
-        <HelpTip
-          title={title}
-          body={t("utos.quickRequestsTip", { helperName })}
-          label={t("dashboard.aboutScreen", { title })}
-        />
       </CardTitle>
 
       {activeHelpers.length > 1 ? (
@@ -133,16 +128,33 @@ export function QuickUtosLauncher({
         </div>
       ) : null}
 
-      <div className="mt-1 flex flex-wrap gap-x-2">
+      {/* Drawn chips are 31px tall, 7px apart across and 6.5px between rows; each keeps a 44px hit area (negative margins) */}
+      <div className="-mr-[11px] mt-2 flex flex-wrap gap-x-[7px] gap-y-[6px]">
         {QUICK_UTOS_PRESETS.map((preset) => (
-          <QuickChip key={preset} sent={sent.has(preset)} onSend={() => void sendPreset(preset)}>
-            {preset}
-          </QuickChip>
+          <button
+            key={preset}
+            type="button"
+            aria-pressed={sent.has(preset)}
+            onClick={() => {
+              if (!sent.has(preset)) void sendPreset(preset);
+            }}
+            className="group -my-[7px] inline-flex min-h-11 items-center rounded-full py-[7px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+          >
+            <span
+              className={`inline-flex min-h-[30px] items-center whitespace-nowrap rounded-full border px-[13px] text-[11.5px] font-medium transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-active:scale-95 motion-reduce:transition-none motion-reduce:group-active:scale-100 ${
+                sent.has(preset)
+                  ? "border-header-green bg-header-green text-white"
+                  : "border-neutral-tint bg-background text-foreground group-hover:border-header-green"
+              }`}
+            >
+              {preset}
+            </span>
+          </button>
         ))}
       </div>
 
-      <div className="mt-2 flex items-center gap-2">
-        <Input
+      <div className="relative mt-[14px]">
+        <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -150,18 +162,22 @@ export function QuickUtosLauncher({
           }}
           aria-label={t("utos.typeAQuickUtos")}
           placeholder={t("utos.typeAQuickUtos")}
-          className="min-w-0 flex-1"
+          className="block h-[46px] w-full min-w-0 rounded-button border-[1.5px] border-neutral-tint bg-background pl-3.5 pr-14 text-[12.5px] font-normal text-foreground placeholder:text-faint focus-visible:border-header-green focus-visible:outline-none"
         />
-        <Button variant="apricot" onClick={sendCustom} disabled={!draft.trim()}>
-          {t("utos.send")}
-        </Button>
+        <button
+          type="button"
+          onClick={sendCustom}
+          disabled={!draft.trim()}
+          aria-label={t("utos.send")}
+          className="group absolute right-[2.5px] top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-field outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-80"
+        >
+          <span className="grid size-[36.5px] place-items-center rounded-field bg-apricot text-apricot-ink transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:bg-apricot/90 group-active:scale-95 motion-reduce:transition-none motion-reduce:group-active:scale-100">
+            <Send aria-hidden className="size-[15px]" />
+          </span>
+        </button>
       </div>
 
-      <LearnMore
-        linkLabel={t("utos.learnMore")}
-        body={t("utos.needItTrackedTimedOr")}
-        className="mt-1"
-      />
+      {footer ? <div className="mt-3">{footer}</div> : null}
     </Card>
   );
 }

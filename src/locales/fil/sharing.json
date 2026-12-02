@@ -35,6 +35,9 @@
     "errPlaceExists": "May lugar nang may ganoong pangalan",
     "errAddPlace": "Hindi maidagdag ang lugar",
     "aboutPlaces": "Tungkol sa Mga lugar",
-    "aboutAlsoWorkingHere": "Tungkol sa mga ibinahaging miyembro"
+    "aboutAlsoWorkingHere": "Tungkol sa mga ibinahaging miyembro",
+    "placesIntro": "I-save ang mga lugar na madalas puntahan at pinanggagalingan ng iyong sambahayan.",
+    "yourHouse": "Ang iyong bahay",
+    "yourOtherHouse": "Isa mo pang bahay"
   }
 }

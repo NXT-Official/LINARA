@@ -7,7 +7,7 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import { cleanup, render, screen } from "@testing-library/react";
-import { Calendar, CreditCard, ShoppingBasket, Sun, User } from "lucide-react";
+import { Box, Calendar, NotepadText, Users, Wallet } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { BottomNav, type BottomNavItem } from "./bottom-nav";
@@ -25,7 +25,7 @@ const PATHS = [
 ] as const;
 
 function items(labels: string[]): BottomNavItem[] {
-  const icons = [Sun, Calendar, ShoppingBasket, CreditCard, User];
+  const icons = [NotepadText, Calendar, Box, Wallet, Users];
   return labels.map((label, i) => ({ to: PATHS[i], label, Icon: icons[i] }));
 }
 
@@ -61,12 +61,18 @@ describe("BottomNav", () => {
     },
   );
 
-  it("draws the short bar under the current tab only", async () => {
+  it("puts the sage pill behind the current tab's icon only, with a Bold label", async () => {
     await renderAt("/manager/pantry", items(LABELS));
-    const withBar = screen
-      .getAllByRole("link")
-      .filter((l) => l.querySelector("span[aria-hidden].bg-header-green"));
-    expect(withBar.map((l) => l.textContent)).toEqual(["Pantry"]);
+    const links = screen.getAllByRole("link");
+    const withPill = links.filter((l) => l.querySelector('[data-pill="on"]'));
+    expect(withPill.map((l) => l.textContent)).toEqual(["Pantry"]);
+    expect(withPill[0].querySelector('[data-pill="on"]')!.className).toContain("bg-sage-tint");
+    expect(withPill[0].className).toContain("font-bold");
+    expect(withPill[0].className).toContain("text-header-green");
+    const idle = links.find((l) => l.textContent === "Today")!;
+    expect(idle.className).toContain("text-muted-ink");
+    expect(idle.className).toContain("font-medium");
+    expect(idle.querySelector('[data-pill="on"]')).toBeNull();
   });
 
   it("marks no tab current on a page that is not a tab (Plans)", async () => {

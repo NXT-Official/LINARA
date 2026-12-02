@@ -77,7 +77,26 @@ describe("firstNeed keeps the order of the Needs you list", () => {
     expect(n).toEqual({
       key: "dashboard.todayAlertBlocked",
       values: { task: "Laundry", reason: "Out of detergent" },
+      lead: "Rosa",
+      reason: { text: "Out of detergent" },
+      detail: { key: "dashboard.todayAlertOnHold", values: { task: "Laundry" } },
     });
+  });
+
+  it("a stuck task nobody has yet has no name to lead with: one plain sentence", () => {
+    const n = firstNeed(
+      base({ blocked: [task({ helperId: null, blockReason: "Out of detergent" })] }),
+      when,
+      peso,
+    );
+    expect(n?.lead).toBeUndefined();
+    expect(n?.detail).toBeUndefined();
+    expect(n?.key).toBe("dashboard.todayAlertBlocked");
+  });
+
+  it("a stuck task of someone who is not on the list has no name either", () => {
+    const n = firstNeed(base({ blocked: [task({ helperId: "gone" })] }), when, peso);
+    expect(n?.lead).toBeUndefined();
   });
 
   it("a stuck task with no reason still says it is on hold", () => {
@@ -91,6 +110,9 @@ describe("firstNeed keeps the order of the Needs you list", () => {
     expect(n).toEqual({
       key: "dashboard.todayAlertPastDue",
       values: { task: "Laundry", when: "9:00 AM" },
+      lead: "Rosa",
+      reason: { key: "dashboard.todayAlertLateTask", values: { task: "Laundry" } },
+      detail: { key: "dashboard.todayAlertLateWhen", values: { when: "9:00 AM" } },
     });
   });
 

@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useState } from "react";
 
+import { Avatar } from "@/components/shared/avatar";
 import { Modal } from "@/components/shared/modal";
 import { Field } from "@/components/shared/field";
 import { Button } from "@/components/ui/button";
@@ -12,11 +13,17 @@ import { useT } from "@/lib/i18n/locale-context";
 
 export function EditAppointmentModal({
   appointment,
+  preps = [],
   onClose,
+  onRemove,
   onSave,
 }: {
   appointment: Appointment;
+  /** Its prep tasks, read only: they move with it. */
+  preps?: { id: string; title: string; meta: string; helperId: string | null; initials: string }[];
   onClose: () => void;
+  /** Removes the appointment (and with it, as before, whatever the store does with its prep). */
+  onRemove?: () => void;
   onSave: (patch: { title: string; date: string; time: string }) => void;
 }) {
   const t = useT();
@@ -59,7 +66,30 @@ export function EditAppointmentModal({
           </Field>
         </div>
       </div>
-      <div className="mt-5 flex items-center justify-end gap-2">
+      {preps.length > 0 && (
+        <div className="mt-4">
+          <h4 className="text-item font-bold text-foreground">{t("appointments.prepTasks")}</h4>
+          <ul className="mt-1.5 divide-y divide-neutral-tint rounded-field border border-neutral-tint">
+            {preps.map((p) => (
+              <li key={p.id} className="flex items-center gap-2.5 px-3 py-2">
+                <Avatar initials={p.initials} colorKey={p.helperId ?? p.id} />
+                <div className="min-w-0">
+                  <div className="break-words text-item font-semibold text-foreground">
+                    {p.title}
+                  </div>
+                  <div className="break-words text-small text-muted-ink">{p.meta}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+        {onRemove && (
+          <Button variant="ghost" className="mr-auto text-rose-ink" onClick={onRemove}>
+            {t("appointments.removeAppointment")}
+          </Button>
+        )}
         <Button variant="outline" onClick={onClose}>
           {t("appointments.cancel")}
         </Button>

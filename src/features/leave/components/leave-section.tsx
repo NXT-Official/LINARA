@@ -4,12 +4,12 @@ import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
-import { HelpTip } from "@/components/shared/help-tip";
-import { ListRow, ListRows } from "@/components/shared/list-row";
+import { ListRow } from "@/components/shared/list-row";
 import { StatusChip, type ChipStatus } from "@/components/shared/status-chip";
 import { Button } from "@/components/ui/button";
-import { Card, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { fmtHoursMinutes } from "@/features/ledger/ledger.utils";
+import { SectionHeading } from "@/features/people/components/people-ui";
 import type { Helper } from "@/features/people/people.types";
 import type { RecordLeaveInput } from "@/features/shifts/hooks/use-time-off";
 import { parseISODate } from "@/lib/time";
@@ -132,140 +132,126 @@ export function LeaveSection({
   const pendingCount = leave.filter((l) => l.status === "pending").length;
 
   return (
-    <Card>
-      <div className="flex items-center justify-between gap-3">
-        <CardTitle className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 truncate">{t("leave.leave")}</span>
-          <HelpTip
-            title={t("leave.leave")}
-            body={t("leave.whatEachHelperHasLeft")}
-            label={t("leave.aboutLeave")}
-          />
-        </CardTitle>
-        <StatusChip status={pendingCount > 0 ? "onit" : "todo"}>
-          {t("leave.waitingCount", { count: pendingCount })}
-        </StatusChip>
-      </div>
+    <div className="flex flex-col gap-2">
+      <SectionHeading
+        title={t("leave.leave")}
+        sub={t("leave.whatEachHelperHasLeft")}
+        action={
+          <StatusChip status={pendingCount > 0 ? "onit" : "todo"}>
+            {t("leave.waitingCount", { count: pendingCount })}
+          </StatusChip>
+        }
+      />
 
       {policy && (
-        <div className="mt-3">
+        <Card>
           <LeaveRules policy={policy} canChange={canManage} onChange={changePolicy} />
-        </div>
+        </Card>
       )}
 
-      <ListRows className="mt-2">
-        {helpers.map((h) => {
-          const b = balances[h.id];
-          const hers = leave.filter((l) => l.helperId === h.id);
-          return (
-            <div key={h.id} className="py-1">
-              <ListRow
-                leading={<Avatar initials={h.initials} colorKey={h.id} />}
-                title={h.name}
-                meta={
-                  <>
-                    {!b
-                      ? t("leave.loading")
-                      : b.silYearEnd
-                        ? t("leave.silDaysLeftUntil", {
-                            days: b.silDays,
-                            total: policy?.silDaysPerYear ?? 5,
-                            date: shortDate(b.silYearEnd),
-                          })
-                        : b.silEligibleFrom
-                          ? t("leave.silStartsOn", { date: longDate(b.silEligibleFrom) })
-                          : t("leave.silStartsAfterYear")}
-                    {b
-                      ? t("leave.restOwedSuffix", { time: fmtHoursMinutes(b.restOwedMinutes) })
-                      : ""}
-                  </>
-                }
-                trailing={
-                  canManage && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="min-h-11"
-                      onClick={() => setRecordingFor(h)}
-                    >
-                      <Plus /> {t("leave.recordLeave")}
-                    </Button>
-                  )
-                }
-              />
+      {helpers.map((h) => {
+        const b = balances[h.id];
+        const hers = leave.filter((l) => l.helperId === h.id);
+        return (
+          <Card key={h.id}>
+            <ListRow
+              leading={<Avatar single initials={h.initials} colorKey={h.id} size="lg" />}
+              title={h.name}
+              meta={
+                <>
+                  {!b
+                    ? t("leave.loading")
+                    : b.silYearEnd
+                      ? t("leave.silDaysLeftUntil", {
+                          days: b.silDays,
+                          total: policy?.silDaysPerYear ?? 5,
+                          date: shortDate(b.silYearEnd),
+                        })
+                      : b.silEligibleFrom
+                        ? t("leave.silStartsOn", { date: longDate(b.silEligibleFrom) })
+                        : t("leave.silStartsAfterYear")}
+                  {b ? t("leave.restOwedSuffix", { time: fmtHoursMinutes(b.restOwedMinutes) }) : ""}
+                </>
+              }
+              trailing={
+                canManage && (
+                  <Button size="sm" className="min-h-11" onClick={() => setRecordingFor(h)}>
+                    <Plus /> {t("leave.recordLeave")}
+                  </Button>
+                )
+              }
+            />
 
-              <label className="flex min-h-11 flex-wrap items-center gap-2 text-small text-muted-ink">
-                {t("leave.unpaidLeaveCounts")}
-                <select
-                  value={payDaysFor(h.id)}
-                  disabled={!canManage}
-                  onChange={(e) => onSetPayDays(h.id, Number(e.target.value) as 365 | 313 | 261)}
-                  className="h-11 min-w-0 rounded-field border-[1.5px] border-neutral-tint bg-white px-2 text-body text-foreground focus-visible:border-header-green focus-visible:outline-none disabled:opacity-60"
-                >
-                  {PAY_DAYS_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-                <span>{richText(t("leave.aDayIsMonthlyPay"), { value: payDaysFor(h.id) })}</span>
-              </label>
+            <label className="flex min-h-11 flex-wrap items-center gap-2 text-small text-muted-ink">
+              {t("leave.unpaidLeaveCounts")}
+              <select
+                value={payDaysFor(h.id)}
+                disabled={!canManage}
+                onChange={(e) => onSetPayDays(h.id, Number(e.target.value) as 365 | 313 | 261)}
+                className="h-11 min-w-0 rounded-button border border-neutral-tint bg-background px-2 text-body text-foreground focus-visible:border-header-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 disabled:opacity-60"
+              >
+                {PAY_DAYS_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+              <span>{richText(t("leave.aDayIsMonthlyPay"), { value: payDaysFor(h.id) })}</span>
+            </label>
 
-              {hers.length > 0 && (
-                <ul>
-                  {hers.slice(0, SHOWN).map((l) => {
-                    const cancellable =
-                      canManage &&
-                      (l.status === "pending" ||
-                        (l.status === "approved" && l.startDate > todayIso));
-                    return (
-                      <li key={l.id} className="border-t border-neutral-tint">
-                        <ListRow
-                          leading={<Avatar initials={h.initials} colorKey={h.id} />}
-                          title={LEAVE_KIND_LABEL[l.kind]}
-                          meta={`${dates(l)} · ${t("leave.daysCount", { count: l.days })} · ${LEAVE_REASON_LABEL[l.reason]}`}
-                          trailing={
-                            <span className="flex items-center gap-1">
-                              <StatusChip status={LEAVE_CHIP[l.status]}>
-                                {LEAVE_STATUS_LABEL[l.status]}
-                              </StatusChip>
-                              {cancellable && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="min-h-11"
-                                  onClick={() => onCancel(l.id)}
-                                >
-                                  {t("leave.cancel")}
-                                </Button>
-                              )}
-                            </span>
-                          }
-                        />
-                        {l.helperAck === "disputed" && (
-                          <p className="pb-2 pl-10 text-body font-semibold text-rose-ink">
-                            {l.helperAckNote
-                              ? t("leave.disputesThisWithNote", {
-                                  short: h.short,
-                                  note: l.helperAckNote,
-                                })
-                              : t("leave.disputesThis", { short: h.short })}
-                          </p>
-                        )}
-                        {l.helperAck === "pending" && (
-                          <p className="pb-2 pl-10 text-small text-muted-ink">
-                            {richText(t("leave.waitingForToConfirm"), { short: h.short })}
-                          </p>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          );
-        })}
-      </ListRows>
+            {hers.length > 0 && (
+              <ul className="mt-1">
+                {hers.slice(0, SHOWN).map((l) => {
+                  const cancellable =
+                    canManage &&
+                    (l.status === "pending" || (l.status === "approved" && l.startDate > todayIso));
+                  return (
+                    <li key={l.id} className="border-t border-neutral-tint">
+                      <ListRow
+                        leading={<Avatar single initials={h.initials} colorKey={h.id} />}
+                        title={LEAVE_KIND_LABEL[l.kind]}
+                        meta={`${dates(l)} · ${t("leave.daysCount", { count: l.days })} · ${LEAVE_REASON_LABEL[l.reason]}`}
+                        trailing={
+                          <span className="flex items-center gap-1">
+                            <StatusChip status={LEAVE_CHIP[l.status]}>
+                              {LEAVE_STATUS_LABEL[l.status]}
+                            </StatusChip>
+                            {cancellable && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="min-h-11"
+                                onClick={() => onCancel(l.id)}
+                              >
+                                {t("leave.cancel")}
+                              </Button>
+                            )}
+                          </span>
+                        }
+                      />
+                      {l.helperAck === "disputed" && (
+                        <p className="pb-2 pl-10 text-body font-semibold text-rose-ink">
+                          {l.helperAckNote
+                            ? t("leave.disputesThisWithNote", {
+                                short: h.short,
+                                note: l.helperAckNote,
+                              })
+                            : t("leave.disputesThis", { short: h.short })}
+                        </p>
+                      )}
+                      {l.helperAck === "pending" && (
+                        <p className="pb-2 pl-10 text-small text-muted-ink">
+                          {richText(t("leave.waitingForToConfirm"), { short: h.short })}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+        );
+      })}
 
       {recordingFor && (
         <RecordLeaveModal
@@ -279,6 +265,6 @@ export function LeaveSection({
           silHintText={silHint(policy)}
         />
       )}
-    </Card>
+    </div>
   );
 }

@@ -16,6 +16,23 @@ const OPTIONS = [
 ] as const;
 
 describe("Segmented", () => {
+  it("draws the 40px pill and 44px track only for size lg, and still reports taps", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <Segmented label="Layout" options={OPTIONS} value="a" onChange={onChange} />,
+    );
+    const md = screen.getByRole("button", { name: "チーム" });
+    expect(md.className).not.toContain("min-h-10");
+    rerender(
+      <Segmented label="Layout" options={OPTIONS} value="a" onChange={onChange} size="lg" />,
+    );
+    const lg = screen.getByRole("button", { name: "チーム" });
+    expect(lg.className).toContain("min-h-10");
+    expect(screen.getByRole("group", { name: "Layout" }).className).toContain("border");
+    fireEvent.click(lg);
+    expect(onChange).toHaveBeenCalledWith("b");
+  });
+
   it("exposes the chosen option with aria-pressed and reports a tap", () => {
     const onChange = vi.fn();
     render(<Segmented label="Layout" options={OPTIONS} value="a" onChange={onChange} />);
@@ -44,14 +61,33 @@ describe("Segmented", () => {
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 
-  it("selected is green with white words, others are plain with a border", () => {
+  it("chosen option is a white pill with Bold ink words, others are muted, on a grey track", () => {
     render(<Segmented label="Layout" options={OPTIONS} value="a" onChange={() => {}} />);
-    const on = screen.getByRole("button", { name: "Every team" }).firstElementChild!;
-    const off = screen.getByRole("button", { name: "チーム" }).firstElementChild!;
-    expect(on.className).toContain("bg-header-green");
-    expect(on.className).toContain("text-white");
-    expect(off.className).toContain("border-neutral-tint");
-    expect(off.className).toContain("bg-background");
+    const on = screen.getByRole("button", { name: "Every team" });
+    const off = screen.getByRole("button", { name: "チーム" });
+    expect(on.className).toContain("bg-white");
+    expect(on.className).toContain("font-bold");
+    expect(off.className).toContain("text-muted-ink");
+    expect(off.className).not.toContain("bg-white");
+    expect(screen.getByRole("group", { name: "Layout" }).className).toContain("bg-grey-chip");
+  });
+
+  it("fills the track with equal-width options by default, natural widths with equal={false}", () => {
+    const { rerender } = render(
+      <Segmented label="Layout" options={OPTIONS} value="a" onChange={() => {}} />,
+    );
+    for (const b of screen.getAllByRole("button")) expect(b.className).toContain("flex-1");
+    rerender(
+      <Segmented label="Layout" options={OPTIONS} value="a" onChange={() => {}} equal={false} />,
+    );
+    for (const b of screen.getAllByRole("button")) expect(b.className).not.toContain("flex-1");
+  });
+
+  it("truncates a very long label instead of overflowing the track", () => {
+    render(<Segmented label="Layout" options={OPTIONS} value="c" onChange={() => {}} />);
+    const long = screen.getByText("x".repeat(120));
+    expect(long.className).toContain("truncate");
+    expect(long.closest("button")!.className).toContain("min-w-0");
   });
 });
 

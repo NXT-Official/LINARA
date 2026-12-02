@@ -1,11 +1,10 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { Loader2, Plus, Repeat, Trash2, X } from "lucide-react";
+import { ChevronRight, Loader2, Plus, Repeat, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { Field } from "@/components/shared/field";
 import { LearnMore } from "@/components/shared/help-tip";
-import { ListRow, ListRows } from "@/components/shared/list-row";
 import { Modal } from "@/components/shared/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +13,7 @@ import { parseAmount } from "@/features/pantry/pantry.utils";
 import { HelperPicker } from "@/features/teams/components/helper-picker";
 
 import { useGrocery } from "../grocery-context";
+import { ROW_CARD, RowIcon } from "./market-run-row";
 import type { GroceryTemplate, TemplateDraft, TemplateItem } from "../grocery.types";
 import { WEEKDAYS, fmtPeso, fmtQty, isoDate, nextDue } from "../grocery.utils";
 import { useT } from "@/lib/i18n/locale-context";
@@ -44,60 +44,73 @@ export function RepeatsList({ onStarted }: { onStarted: (runId: string) => void 
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <LearnMore linkLabel={t("groceries.learnMore")} body={t("groceries.theRunsYouMakeEvery")} />
-        <Button type="button" onClick={() => setEditing("new")}>
-          <Plus /> {t("groceries.newRepeat")}
-        </Button>
-      </div>
+      <LearnMore
+        linkLabel={t("groceries.learnMore")}
+        body={richText(t("groceries.repeatsHelp"), {
+          a: <strong>{t("groceries.repeatsHelpA")}</strong>,
+          b: <strong>{t("groceries.repeatsHelpB")}</strong>,
+        })}
+      />
       {ctx.templates.length === 0 ? (
         <p className="py-4 text-center text-body text-muted-ink">
           {t("groceries.noRepeatsYetMakeOne")}
         </p>
       ) : (
-        <ListRows>
+        <div className={ROW_CARD}>
           {ctx.templates.map((item) => {
             const meta = [
               item.weekday === null
                 ? t("groceries.noFixedDay")
-                : t("groceries.everyDay", { day: WEEKDAYS[item.weekday] }),
+                : t("groceries.everyWeekDay", { day: WEEKDAYS[item.weekday] }),
               item.teamId && teams.teamById.get(item.teamId)?.name,
-              t("groceries.itemCount", { count: item.items.length }),
               item.cashDefault !== null && `${fmtPeso(item.cashDefault)} cash`,
             ].filter(Boolean);
             return (
-              <ListRow
-                key={item.id}
-                leading={<Repeat aria-hidden className="size-4 text-muted-ink" />}
-                title={
-                  <button
-                    type="button"
-                    onClick={() => setEditing(item)}
-                    className="-my-2 block min-h-11 max-w-full truncate rounded-field text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
-                    aria-label={t("groceries.editItem", { name: item.title })}
-                  >
-                    {item.title}
-                  </button>
-                }
-                meta={meta.join(" · ")}
-                trailing={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={starting !== null}
-                    onClick={() => void start(item)}
-                  >
-                    {richText(t("groceries.start"), {
-                      value: starting === item.id && <Loader2 className="animate-spin" />,
-                    })}
-                  </Button>
-                }
-              />
+              <div key={item.id} className="flex items-center gap-3 py-3">
+                <RowIcon tone="sage">
+                  <Repeat />
+                </RowIcon>
+                <button
+                  type="button"
+                  onClick={() => setEditing(item)}
+                  aria-label={t("groceries.editItem", { name: item.title })}
+                  className="-my-1 flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-field py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:opacity-70 motion-reduce:active:opacity-100"
+                >
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="break-words text-item font-bold text-foreground">
+                      {item.title}
+                    </span>
+                    <span className="break-words text-small text-muted-ink">
+                      {meta.join(" · ")}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-item font-bold tabular-nums text-muted-ink">
+                    {t("groceries.itemCount", { count: item.items.length })}
+                  </span>
+                  <ChevronRight aria-hidden className="size-4 shrink-0 text-faint" />
+                </button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11 shrink-0"
+                  disabled={starting !== null}
+                  onClick={() => void start(item)}
+                >
+                  {richText(t("groceries.start"), {
+                    value: starting === item.id && <Loader2 className="animate-spin" />,
+                  })}
+                </Button>
+              </div>
             );
           })}
-        </ListRows>
+        </div>
       )}
+      <div className="flex justify-center">
+        <Button type="button" variant="outline" onClick={() => setEditing("new")}>
+          <Plus aria-hidden /> {t("groceries.addRepeatingItem")}
+        </Button>
+      </div>
       {editing && (
         <TemplateModal
           template={editing === "new" ? undefined : editing}

@@ -144,3 +144,25 @@ export function sortOpenRuns(runs: GroceryRun[]): GroceryRun[] {
       a.createdAt.localeCompare(b.createdAt),
   );
 }
+
+/** The parts of the Grocery list tab, in the order of its pills; "history" opens from the spend card. */
+export const GROCERY_VIEWS = ["needed", "runs", "repeats", "history"] as const;
+export type GroceryView = (typeof GROCERY_VIEWS)[number];
+
+/** What the Needed add row offers for a unit. Units are stored as typed, so a line's own unit is always kept. */
+export const UNITS = [
+  "pcs",
+  "kg",
+  "g",
+  "L",
+  "ml",
+  "pack",
+  "bundle",
+  "tray",
+  "dozen",
+  "bottle",
+  "can",
+  "box",
+  "gal",
+  "tank",
+];

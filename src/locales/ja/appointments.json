@@ -35,6 +35,14 @@
     "hindiNaSaveAngAppointment": "予定を保存できませんでした。",
     "hindiNaDeleteAngAppointment": "予定を削除できませんでした。",
     "hindiNaRescheduleAngAppointment": "予定を変更できませんでした。",
-    "aboutAppointments": "予定について"
+    "aboutAppointments": "予定について",
+    "tabEvents": "予定",
+    "eventsHeading": "固定の予定",
+    "eventsTip": "診察や配達など、日時が決まっている予定とタスクです。準備タスクは自動的にカレンダーの{word}に表示されます。",
+    "eventsTipWord": "「今日」セクション",
+    "eventsUpcoming": "今後の予定",
+    "eventsAddNew": "追加",
+    "eventsPrepSummary_one": "準備タスク {count}件 - {names}",
+    "eventsPrepSummary_other": "準備タスク {count}件 - {names}"
   }
 }

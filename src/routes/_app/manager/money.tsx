@@ -6,9 +6,9 @@ import { ManagerMoneyPage } from "@/features/dashboard/pages/manager-money-page"
 
 type MoneySearch = {
   /**
-   * Whose pay to open on, from a link that's about one helper (Needs You).
-   * Without it Money opens on the default helper, which on a multi-helper
-   * household is the wrong person (MULTI_HELPER_HANDLING.md).
+   * The member whose money page is open: the member's id. Absent is the member
+   * list. Links about one member (Needs You) carry it, so they never open on
+   * the wrong person in a multi-member household (MULTI_HELPER_HANDLING.md).
    */
   helper?: string;
 };
@@ -24,5 +24,13 @@ export const Route = createFileRoute("/_app/manager/money")({
 
 function ManagerMoneyRoute() {
   const { helper } = Route.useSearch();
-  return <ManagerMoneyPage focusHelperId={helper} />;
+  const navigate = Route.useNavigate();
+  return (
+    <ManagerMoneyPage
+      focusHelperId={helper}
+      // A new history entry each way, so the browser's Back also returns to the list.
+      onOpenMember={(id) => void navigate({ search: { helper: id } })}
+      onCloseMember={() => void navigate({ search: {} })}
+    />
+  );
 }

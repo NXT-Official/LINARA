@@ -326,7 +326,7 @@ export function PayslipHistory({
             return (
               <div key={p.id}>
                 <ListRow
-                  leading={<Avatar initials={helper.initials} colorKey={helper.id} />}
+                  leading={<Avatar single initials={helper.initials} colorKey={helper.id} />}
                   title={
                     p.kind === "thirteenth_month"
                       ? `13th-month pay ${p.cutoffEnd.slice(0, 4)}`

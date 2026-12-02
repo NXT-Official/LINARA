@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Invite } from "../people.types";
 import { HelperRow } from "./helper-row";
 
-vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+const toastError = vi.fn();
+vi.mock("sonner", () => ({ toast: { error: (m: string) => toastError(m), success: vi.fn() } }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
 const invite = (over: Partial<Invite> = {}): Invite => ({
   id: "h-1",
@@ -30,7 +34,6 @@ const invite = (over: Partial<Invite> = {}): Invite => ({
 
 const baseProps = {
   canInvite: true,
-  compact: false,
   teamName: null,
   labels: [],
   selectable: false,
@@ -46,20 +49,103 @@ const baseProps = {
 const avatarOf = (container: HTMLElement) =>
   container.querySelector<HTMLElement>('[aria-hidden="true"].rounded-full');
 
+const openSheet = () =>
+  fireEvent.click(screen.getByRole("button", { name: /Account has been set-up|Invited/ }));
+const sheet = () => within(screen.getByRole("dialog", { name: "Edit member" }));
+
 describe("HelperRow", () => {
-  it("shows an active member as a row with a done chip and the small line", () => {
+  it("shows an active member as a row with the set-up line and no sheet until tapped", () => {
     const { container } = render(<HelperRow {...baseProps} inv={invite()} />);
     expect(screen.getByText("Rosa Dela Cruz")).toBeTruthy();
-    expect(screen.getByText("Active").closest("[data-status]")?.getAttribute("data-status")).toBe(
-      "done",
-    );
-    expect(screen.getByText(/Cook · Live-in · 6:00 AM – 7:00 PM · Rest: Sunday/)).toBeTruthy();
-    expect(avatarOf(container)?.textContent).toBe("RD");
-    // Nothing to send or cancel for someone already in.
-    expect(screen.queryByRole("button", { name: "Show code" })).toBeNull();
+    expect(screen.getByText("Account has been set-up")).toBeTruthy();
+    expect(screen.queryByText("Has not accepted yet")).toBeNull();
+    expect(avatarOf(container)?.textContent).toBe("R");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("shows a pending invite as on it, with its code and the two invite actions", () => {
+  it("shows a pending invite as Invited with the not-accepted pill", () => {
+    render(<HelperRow {...baseProps} inv={invite({ status: "pending" })} />);
+    expect(screen.getByText("Invited")).toBeTruthy();
+    expect(screen.getByText("Has not accepted yet")).toBeTruthy();
+    expect(screen.queryByText("Account has been set-up")).toBeNull();
+  });
+
+  it("opens the Edit member sheet with the station and the living arrangement", () => {
+    render(
+      <HelperRow
+        {...baseProps}
+        stations={["Cook", "Driver"]}
+        onSetStation={vi.fn()}
+        inv={invite()}
+      />,
+    );
+    openSheet();
+    expect((sheet().getByLabelText("Station") as HTMLSelectElement).value).toBe("Cook");
+    const lives = sheet().getByLabelText("Lives") as HTMLSelectElement;
+    expect(lives.value).toBe("live-in");
+    // Where they live can't be changed from here.
+    expect(lives.disabled).toBe(true);
+  });
+
+  it("saves a new station once, even on a double tap, and closes", async () => {
+    let release: () => void = () => {};
+    const onSetStation = vi.fn(() => new Promise<void>((r) => (release = r)));
+    render(
+      <HelperRow
+        {...baseProps}
+        stations={["Cook", "Driver"]}
+        onSetStation={onSetStation}
+        inv={invite()}
+      />,
+    );
+    openSheet();
+    const save = sheet().getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(sheet().getByLabelText("Station"), { target: { value: "Driver" } });
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    fireEvent.click(save);
+    expect(onSetStation).toHaveBeenCalledTimes(1);
+    expect(onSetStation).toHaveBeenCalledWith("Driver");
+    release();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("keeps the sheet open and shows the error when saving fails", async () => {
+    const onSetStation = vi.fn(async () => {
+      throw new Error("station gone");
+    });
+    render(
+      <HelperRow
+        {...baseProps}
+        stations={["Cook", "Driver"]}
+        onSetStation={onSetStation}
+        inv={invite()}
+      />,
+    );
+    openSheet();
+    fireEvent.change(sheet().getByLabelText("Station"), { target: { value: "Driver" } });
+    fireEvent.click(sheet().getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("station gone"));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("cannot change a station or remove anyone without manage rights", () => {
+    render(
+      <HelperRow
+        {...baseProps}
+        canInvite={false}
+        stations={["Cook"]}
+        onSetStation={vi.fn()}
+        inv={invite()}
+      />,
+    );
+    openSheet();
+    expect((sheet().getByLabelText("Station") as HTMLSelectElement).disabled).toBe(true);
+    expect(sheet().queryByRole("button", { name: /Remove from household/ })).toBeNull();
+  });
+
+  it("shows a pending invite's code in the sheet with Show code and Cancel invite", async () => {
     const onShowCode = vi.fn();
     const onCancelInvite = vi.fn();
     render(
@@ -70,14 +156,106 @@ describe("HelperRow", () => {
         onCancelInvite={onCancelInvite}
       />,
     );
-    expect(
-      screen.getByText("Invited, pending").closest("[data-status]")?.getAttribute("data-status"),
-    ).toBe("onit");
-    expect(screen.getByText("K7PQ2MXA")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Show code" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(onShowCode).toHaveBeenCalledTimes(1);
-    expect(onCancelInvite).toHaveBeenCalledTimes(1);
+    openSheet();
+    expect(sheet().getByText("K7PQ2MXA")).toBeTruthy();
+    fireEvent.click(sheet().getByRole("button", { name: "Show code" }));
+    await waitFor(() => expect(onShowCode).toHaveBeenCalledTimes(1));
+    openSheet();
+    fireEvent.click(sheet().getByRole("button", { name: "Cancel invite" }));
+    await waitFor(() => expect(onCancelInvite).toHaveBeenCalledTimes(1));
+  });
+
+  it("hides cancel from someone who cannot manage members, but still shows the code", () => {
+    render(<HelperRow {...baseProps} canInvite={false} inv={invite({ status: "pending" })} />);
+    openSheet();
+    expect(sheet().queryByRole("button", { name: "Cancel invite" })).toBeNull();
+    expect(sheet().getByRole("button", { name: "Show code" })).toBeTruthy();
+  });
+
+  it("removes from household through the end-employment handler, once, after the sheet closes", async () => {
+    const onEnd = vi.fn();
+    render(<HelperRow {...baseProps} onEnd={onEnd} inv={invite()} />);
+    openSheet();
+    expect(onEnd).not.toHaveBeenCalled();
+    const remove = sheet().getByRole("button", { name: /Remove from household/ });
+    fireEvent.click(remove);
+    fireEvent.click(remove);
+    await waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("flags a wage below the regional minimum with a dot on the row, not a third line", () => {
+    render(<HelperRow {...baseProps} inv={invite({ wagePHP: 3000 })} />);
+    expect(screen.getByRole("img", { name: "Below minimum" })).toBeTruthy();
+    expect(screen.queryByText("Below minimum")).toBeNull();
+  });
+
+  it("keeps a notice of leaving and flags reachable: named on the dot, and the notice in the sheet", () => {
+    render(
+      <HelperRow
+        {...baseProps}
+        inv={invite({ noticeLastDay: "2026-12-20", flags: [{ id: "f1", field: "Phone", at: 0 }] })}
+      />,
+    );
+    const dot = screen.getByRole("img", { name: /Leaving.*1 flag/ });
+    expect(dot).toBeTruthy();
+    // No "1 flag" pill under the status line.
+    expect(screen.queryByText("1 flag")).toBeNull();
+    openSheet();
+    expect(sheet().getByText(/Leaving/)).toBeTruthy();
+  });
+
+  it("draws no dot when there is nothing to flag", () => {
+    render(<HelperRow {...baseProps} inv={invite()} />);
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("puts the drawn part of the sheet before More, and the extra actions after it", () => {
+    render(<HelperRow {...baseProps} inv={invite()} onEditTeam={vi.fn()} />);
+    openSheet();
+    const body = screen.getByRole("dialog", { name: "Edit member" });
+    const remove = within(body).getByRole("button", { name: /Remove from household/ });
+    const more = within(body).getByRole("separator");
+    const teams = within(body).getByRole("button", { name: /Teams & houses/ });
+    expect(remove.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(more.compareDocumentPosition(teams) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows the Has not accepted yet pill on an invited row and Cancel invite, not Remove", () => {
+    render(<HelperRow {...baseProps} inv={invite({ status: "pending" })} />);
+    expect(screen.getByText("Has not accepted yet")).toBeTruthy();
+    openSheet();
+    expect(sheet().getByRole("button", { name: /Cancel invite/ })).toBeTruthy();
+    expect(sheet().queryByRole("button", { name: /Remove from household/ })).toBeNull();
+  });
+
+  it("adds a station from the sheet and picks it for the member; double tap adds once", async () => {
+    const onAddStation = vi.fn(async () => {});
+    render(
+      <HelperRow
+        {...baseProps}
+        inv={invite()}
+        stations={["Cook", "Yaya"]}
+        onSetStation={vi.fn(async () => {})}
+        onAddStation={onAddStation}
+      />,
+    );
+    openSheet();
+    fireEvent.click(sheet().getByRole("button", { name: "Add station" }));
+    fireEvent.change(sheet().getByLabelText("New station's name"), {
+      target: { value: "  Guard " },
+    });
+    const add = sheet().getByRole("button", { name: "Add" });
+    fireEvent.click(add);
+    fireEvent.click(add);
+    await waitFor(() => expect(onAddStation).toHaveBeenCalledTimes(1));
+    expect(onAddStation).toHaveBeenCalledWith("Guard");
+  });
+
+  it("offers no Add station when stations cannot be edited", () => {
+    render(<HelperRow {...baseProps} inv={invite()} stations={["Cook"]} />);
+    openSheet();
+    expect(sheet().queryByRole("button", { name: "Add station" })).toBeNull();
   });
 
   it("keeps a person's colour the same whatever name is shown, and gives others their own", () => {
@@ -89,7 +267,6 @@ describe("HelperRow", () => {
     );
     expect(avatarOf(b.container)?.className).toBe(first);
     b.unmount();
-    // Across many ids the palette is used, not a single colour.
     const classes = new Set<string>();
     for (let i = 0; i < 12; i++) {
       const r = render(<HelperRow {...baseProps} inv={invite({ id: `person-${i}` })} />);
@@ -99,41 +276,6 @@ describe("HelperRow", () => {
     expect(classes.size).toBeGreaterThan(1);
   });
 
-  it("hides every action from someone who cannot manage members", () => {
-    render(<HelperRow {...baseProps} canInvite={false} inv={invite({ status: "pending" })} />);
-    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /End employment/ })).toBeNull();
-    // Reading the code is still allowed.
-    expect(screen.getByRole("button", { name: "Show code" })).toBeTruthy();
-  });
-
-  it("ends employment through its handler only when asked, once per tap", () => {
-    const onEnd = vi.fn();
-    render(<HelperRow {...baseProps} onEnd={onEnd} inv={invite()} />);
-    expect(onEnd).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /End employment/ }));
-    expect(onEnd).toHaveBeenCalledTimes(1);
-  });
-
-  it("in a large household opens and closes the details with the chevron", () => {
-    render(<HelperRow {...baseProps} compact inv={invite()} />);
-    expect(screen.queryByRole("button", { name: /End employment/ })).toBeNull();
-    const more = screen.getByRole("button", { name: "More about Rosa Dela Cruz" });
-    expect(more.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(more);
-    expect(screen.getByRole("button", { name: /End employment/ })).toBeTruthy();
-    const less = screen.getByRole("button", { name: "Less about Rosa Dela Cruz" });
-    expect(less.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(less);
-    expect(screen.queryByRole("button", { name: /End employment/ })).toBeNull();
-  });
-
-  it("flags a wage under the regional minimum as on hold, in a compact row too", () => {
-    render(<HelperRow {...baseProps} compact inv={invite({ wagePHP: 3000 })} />);
-    const chip = screen.getByText("Below minimum").closest("[data-status]");
-    expect(chip?.getAttribute("data-status")).toBe("onhold");
-  });
-
   it("copes with a very long CJK name and a selectable checkbox", () => {
     const long = "王小明".repeat(60);
     const onSelect = vi.fn();
@@ -141,8 +283,7 @@ describe("HelperRow", () => {
       <HelperRow {...baseProps} selectable onSelect={onSelect} inv={invite({ name: long })} />,
     );
     expect(screen.getByText(long).className).toContain("truncate");
-    const box = screen.getByRole("checkbox", { name: `Select ${long}` });
-    fireEvent.click(box);
+    fireEvent.click(screen.getByRole("checkbox", { name: `Select ${long}` }));
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 

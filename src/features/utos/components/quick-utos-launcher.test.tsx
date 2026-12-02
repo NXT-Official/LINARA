@@ -167,3 +167,25 @@ describe("recipient", () => {
     expect(screen.getByText("Send a small ask to")).toBeTruthy();
   });
 });
+
+describe("drawn card", () => {
+  it("the card can hold a footer", () => {
+    setup(vi.fn(), { footer: <button type="button">Footer action</button> });
+    expect(screen.getByRole("button", { name: "Footer action" })).toBeTruthy();
+  });
+
+  it("the icon send button sends the typed text on tap, once, and is off when empty", () => {
+    const onSend = vi.fn();
+    setup(onSend);
+    const send = screen.getByRole("button", { name: "Send" }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    fireEvent.change(screen.getByPlaceholderText("Type a quick request…"), {
+      target: { value: "More rice" },
+    });
+    fireEvent.click(send);
+    fireEvent.click(send);
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend).toHaveBeenCalledWith("More rice");
+    expect(send.disabled).toBe(true);
+  });
+});

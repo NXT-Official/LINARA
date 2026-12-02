@@ -2,11 +2,11 @@ import { Check, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { HelpTip } from "@/components/shared/help-tip";
 import { Button } from "@/components/ui/button";
-import { Card, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
+import { SectionHeading } from "@/features/people/components/people-ui";
 import { PlanGate } from "@/features/plan/components/plan-gate";
 
 import { LABEL_TONES, labelToneSwatch } from "../teams.constants";
@@ -61,118 +61,116 @@ export function TeamsLabelsSection({ canEdit }: { canEdit: boolean }) {
   const empty = teams.teams.length === 0 && teams.labels.length === 0;
 
   return (
-    <Card>
-      <CardTitle className="flex min-w-0 items-center gap-2">
-        <h2 className="min-w-0 truncate">{t("teams.teamsAndLabels")}</h2>
-        <HelpTip
-          title={t("teams.aboutTeamsAndLabels")}
-          body={t("teams.teamsAndLabelsHelp")}
-          label={t("teams.aboutTeamsAndLabels")}
-        />
-      </CardTitle>
+    <div className="flex flex-col gap-2">
+      <SectionHeading
+        title={t("teams.teamsAndLabels")}
+        sub={t("teams.teamsAndLabelsHelp")}
+        className="pt-4"
+      />
+      <Card>
+        {empty && <p className="mt-2 text-body text-muted-ink">{t("teams.noTeamsOrLabelsYet")}</p>}
 
-      {empty && <p className="mt-2 text-body text-muted-ink">{t("teams.noTeamsOrLabelsYet")}</p>}
-
-      {teams.teams.length > 0 && (
-        <div className="mt-2">
-          <h3 className="text-small font-semibold text-muted-ink">{t("teams.teams")}</h3>
-          <ul className="divide-y divide-neutral-tint">
-            {teams.teams.map((t) => (
-              <TeamRow
-                key={t.id}
-                team={t}
-                count={teamCount(t.id)}
-                canEdit={canEdit}
-                busy={busy}
-                onRename={(name) => run(() => teams.renameTeam(t.id, name))}
-                onDelete={() => run(() => teams.deleteTeam(t.id))}
-              />
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {teams.labels.length > 0 && (
-        <div className="mt-2">
-          <h3 className="text-small font-semibold text-muted-ink">{t("teams.labels")}</h3>
-          <ul className="divide-y divide-neutral-tint">
-            {teams.labels.map((l) => (
-              <LabelRow
-                key={l.id}
-                label={l}
-                count={labelCount(l.id)}
-                canEdit={canEdit}
-                busy={busy}
-                onSave={(name, tone) => run(() => teams.updateLabel(l.id, name, tone))}
-                onDelete={() => run(() => teams.deleteLabel(l.id))}
-              />
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {canEdit &&
-        (adding ? (
-          <div className="mt-3 flex items-center gap-2">
-            <Input
-              autoFocus
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void add();
-                if (e.key === "Escape") setAdding(null);
-              }}
-              maxLength={adding === "team" ? 40 : 30}
-              placeholder={adding === "team" ? t("teams.egKitchen") : t("teams.egNightShift")}
-              aria-label={adding === "team" ? t("teams.newTeamSName") : t("teams.newLabelSName")}
-              className="min-w-0 flex-1"
-            />
-            <Button
-              type="button"
-              onClick={add}
-              disabled={!draft.trim() || busy}
-              className="shrink-0"
-            >
-              {busy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-              ) : (
-                t("teams.add")
-              )}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setAdding(null)}
-              className="shrink-0"
-            >
-              {t("teams.cancel")}
-            </Button>
+        {teams.teams.length > 0 && (
+          <div className="mt-2">
+            <h3 className="text-small font-semibold text-muted-ink">{t("teams.teams")}</h3>
+            <ul className="divide-y divide-neutral-tint">
+              {teams.teams.map((t) => (
+                <TeamRow
+                  key={t.id}
+                  team={t}
+                  count={teamCount(t.id)}
+                  canEdit={canEdit}
+                  busy={busy}
+                  onRename={(name) => run(() => teams.renameTeam(t.id, name))}
+                  onDelete={() => run(() => teams.deleteTeam(t.id))}
+                />
+              ))}
+            </ul>
           </div>
-        ) : (
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setDraft("");
-                setAdding("team");
-              }}
-            >
-              <Plus aria-hidden /> {t("teams.newTeam2")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setDraft("");
-                setAdding("label");
-              }}
-            >
-              <Plus aria-hidden /> {t("teams.newLabel")}
-            </Button>
+        )}
+
+        {teams.labels.length > 0 && (
+          <div className="mt-2">
+            <h3 className="text-small font-semibold text-muted-ink">{t("teams.labels")}</h3>
+            <ul className="divide-y divide-neutral-tint">
+              {teams.labels.map((l) => (
+                <LabelRow
+                  key={l.id}
+                  label={l}
+                  count={labelCount(l.id)}
+                  canEdit={canEdit}
+                  busy={busy}
+                  onSave={(name, tone) => run(() => teams.updateLabel(l.id, name, tone))}
+                  onDelete={() => run(() => teams.deleteLabel(l.id))}
+                />
+              ))}
+            </ul>
           </div>
-        ))}
-    </Card>
+        )}
+
+        {canEdit &&
+          (adding ? (
+            <div className="mt-3 flex items-center gap-2">
+              <Input
+                autoFocus
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void add();
+                  if (e.key === "Escape") setAdding(null);
+                }}
+                maxLength={adding === "team" ? 40 : 30}
+                placeholder={adding === "team" ? t("teams.egKitchen") : t("teams.egNightShift")}
+                aria-label={adding === "team" ? t("teams.newTeamSName") : t("teams.newLabelSName")}
+                className="min-w-0 flex-1"
+              />
+              <Button
+                type="button"
+                onClick={add}
+                disabled={!draft.trim() || busy}
+                className="shrink-0"
+              >
+                {busy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+                ) : (
+                  t("teams.add")
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setAdding(null)}
+                className="shrink-0"
+              >
+                {t("teams.cancel")}
+              </Button>
+            </div>
+          ) : (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setDraft("");
+                  setAdding("team");
+                }}
+              >
+                <Plus aria-hidden /> {t("teams.newTeam2")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setDraft("");
+                  setAdding("label");
+                }}
+              >
+                <Plus aria-hidden /> {t("teams.newLabel")}
+              </Button>
+            </div>
+          ))}
+      </Card>
+    </div>
   );
 }
 

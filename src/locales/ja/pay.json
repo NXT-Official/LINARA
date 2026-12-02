@@ -101,7 +101,9 @@
       "none": "{name}さんはまだGCashまたはMayaの口座を登録していません。ご本人のLinaraアプリで登録してもらってください。",
       "number": "{wallet}の番号",
       "numberUnconfirmed": "招待時の番号",
-      "copyNumber": "口座番号をコピー"
+      "copyNumber": "口座番号をコピー",
+      "help": "{name}さんがLinaraアプリに登録した口座です。ご自身のGCashまたはMayaから送ってください。Linaraはお金を扱いません。",
+      "helpNone": "ご自身のGCashまたはMayaから送ってください。Linaraはお金を扱いません。"
     },
     "payByGcashOrMayaTo": "{name}にGCashまたはMayaで支払う",
     "payViaGcashTo": "{name}にGCashで支払う",
@@ -159,6 +161,34 @@
     "helpPayroll": "今回の締め期間の各メンバーの給与です。行をタップすると、下に給与明細と支払いボタンが開きます。ここでは支払いは行われません。",
     "helpPayslips": "今回の締め期間を支払うか、Linara の外で支払ったことを記録します。過去の給与明細は下に並びます。",
     "helpMissed": "支払われないまま締まった期間と、13か月目の給与です。それぞれ支払うか、Linara の外で支払ったことを記録できます。",
-    "unpaidChip": "未払い"
+    "unpaidChip": "未払い",
+    "money": {
+      "waitingOnYou": "対応待ち",
+      "requestsWaiting_one": "休みの申請 {count} 件",
+      "requestsWaiting_other": "休みの申請 {count} 件",
+      "review": "確認する",
+      "needAccount_one": "{count} 人が受取口座を未登録",
+      "needAccount_other": "{count} 人が受取口座を未登録",
+      "seeWho": "誰か見る",
+      "searchMembers": "メンバーを検索",
+      "filteringRequests": "休みの申請があるメンバーを表示中",
+      "filteringAccounts": "受取口座が必要なメンバーを表示中",
+      "showAll": "全員を表示",
+      "membersCount_one": "メンバー {count} 人",
+      "membersCount_other": "メンバー {count} 人",
+      "restOwedColumn": "未消化の休息",
+      "noMatch": "「{query}」に一致するメンバーはいません。",
+      "nothingToShow": "表示するメンバーがいません。",
+      "noAccountPill": "GCash・Mayaは未登録",
+      "allSet": "問題なし",
+      "emptyHeading": "まだ{word}がいません",
+      "emptyAccent": "メンバー",
+      "emptyBody": "メンバーが参加すると、給料の送り先と未消化の休息がここに表示されます。",
+      "overviewFailed": "読み込めなかった情報があります。ページを更新するか、後でもう一度お試しください。",
+      "loading": "メンバーを読み込み中",
+      "back": "メンバー一覧に戻る",
+      "payLabel": "給料",
+      "learnMore": "詳しく見る"
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import { useState } from "react";
 
 import { PANTRY_CATEGORIES, type PantryCategory, type PantryItem } from "../pantry.types";
@@ -24,12 +24,15 @@ export function PantryItemModal({
   defaultName,
   onClose,
   onSave,
+  onRemove,
 }: {
   initial?: PantryItem;
   /** A name typed in the card's add field, for a new item. */
   defaultName?: string;
   onClose: () => void;
   onSave: (item: Omit<PantryItem, "id">) => void;
+  /** Editing only: removes the item, after a second tap. */
+  onRemove?: () => void;
 }) {
   const t = useT();
   const [name, setName] = useState(initial?.name ?? defaultName ?? "");
@@ -39,6 +42,8 @@ export function PantryItemModal({
   const [category, setCategory] = useState<PantryCategory>(initial?.category ?? "Pantry");
   // Errors show once she's tried to save, and then follow her typing.
   const [tried, setTried] = useState(false);
+  // Removing takes a second tap (client feedback, 2026-10-02: deletes shouldn't be one tap).
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
   const errors = tried ? pantryItemErrors({ name, qty, unit, par }) : {};
 
   const save = () => {
@@ -128,7 +133,48 @@ export function PantryItemModal({
           </select>
         </Field>
       </div>
+      {confirmingRemove && initial && (
+        <div
+          role="alert"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-field bg-rose-chip px-3 py-2 text-body text-rose-ink"
+        >
+          <span className="min-w-0 break-words">
+            {t("pantry.removeConfirm", { name: initial.name })}
+          </span>
+          <span className="flex shrink-0 items-center gap-1">
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              className="min-h-11"
+              onClick={onRemove}
+            >
+              {t("pantry.remove")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="min-h-11"
+              onClick={() => setConfirmingRemove(false)}
+            >
+              {t("pantry.keep")}
+            </Button>
+          </span>
+        </div>
+      )}
       <div className="mt-5 flex items-center justify-end gap-2">
+        {initial && onRemove && !confirmingRemove && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="mr-auto text-muted-ink hover:text-destructive"
+            onClick={() => setConfirmingRemove(true)}
+            aria-label={t("pantry.removeItem", { name: initial.name })}
+          >
+            <Trash2 /> {t("pantry.remove")}
+          </Button>
+        )}
         <Button type="button" variant="outline" onClick={onClose}>
           {t("pantry.cancel")}
         </Button>

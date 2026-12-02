@@ -101,7 +101,9 @@
       "none": "{name} aún no ha agregado una cuenta de GCash o Maya. Pídele que la agregue en su app Linara.",
       "number": "Número de {wallet}",
       "numberUnconfirmed": "Número de la invitación",
-      "copyNumber": "Copiar el número de cuenta"
+      "copyNumber": "Copiar el número de cuenta",
+      "help": "La cuenta que {name} guardó en su app Linara. Envía el pago desde tu propio GCash o Maya. Linara no mueve dinero.",
+      "helpNone": "Envía el pago desde tu propio GCash o Maya. Linara no mueve dinero."
     },
     "payByGcashOrMayaTo": "Pagar a {name} por GCash o Maya",
     "payViaGcashTo": "Pagar a {name} por GCash",
@@ -159,6 +161,34 @@
     "helpPayroll": "El pago de cada miembro en este corte. Toca una fila para abrir sus recibos y los botones de pago más abajo. Aquí no se paga nada.",
     "helpPayslips": "Paga este corte o registra que se pagó fuera de Linara. Los recibos anteriores aparecen debajo.",
     "helpMissed": "Cortes que cerraron sin pago y la paga del mes 13. Cada uno se puede pagar o registrar como pagado fuera de Linara.",
-    "unpaidChip": "Sin pagar"
+    "unpaidChip": "Sin pagar",
+    "money": {
+      "waitingOnYou": "Esperan tu respuesta",
+      "requestsWaiting_one": "{count} solicitud de tiempo libre",
+      "requestsWaiting_other": "{count} solicitudes de tiempo libre",
+      "review": "Revisar",
+      "needAccount_one": "{count} miembro necesita una cuenta de pago",
+      "needAccount_other": "{count} miembros necesitan una cuenta de pago",
+      "seeWho": "Ver quiénes",
+      "searchMembers": "Buscar miembros",
+      "filteringRequests": "Mostrando miembros con solicitudes de tiempo libre",
+      "filteringAccounts": "Mostrando miembros que necesitan una cuenta de pago",
+      "showAll": "Mostrar todos los miembros",
+      "membersCount_one": "{count} miembro",
+      "membersCount_other": "{count} miembros",
+      "restOwedColumn": "Descanso adeudado",
+      "noMatch": "Ningún miembro coincide con “{query}”.",
+      "nothingToShow": "No hay miembros que mostrar.",
+      "noAccountPill": "Aún sin GCash ni Maya",
+      "allSet": "Todo listo",
+      "emptyHeading": "Aún no hay {word}",
+      "emptyAccent": "miembros",
+      "emptyBody": "Los datos de pago y el descanso adeudado aparecerán aquí cuando se una un miembro.",
+      "overviewFailed": "No se pudieron cargar algunos datos. Actualiza la página o inténtalo más tarde.",
+      "loading": "Cargando miembros",
+      "back": "Volver a los miembros",
+      "payLabel": "Pago",
+      "learnMore": "Saber más"
+    }
   }
 }

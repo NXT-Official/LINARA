@@ -5,13 +5,14 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Avatar } from "@/components/shared/avatar";
-import { ListRow, ListRows } from "@/components/shared/list-row";
+import { LearnMore } from "@/components/shared/help-tip";
 import { Modal } from "@/components/shared/modal";
-import { StatusChip } from "@/components/shared/status-chip";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { LimitNotice } from "@/features/plan/components/plan-gate";
+import { inMobileApp } from "@/lib/mobile-app";
+import { Link } from "@tanstack/react-router";
 import { useCanAdd } from "@/features/plan/hooks/use-can-add";
 import { hasFeature } from "@/features/plan/plan.logic";
 import { usePlan } from "@/features/plan/plan.store";
@@ -23,7 +24,17 @@ import {
 } from "../household.actions";
 import { adminPermSummary, adminTypeLabel, managerRoleType } from "../people.constants";
 import type { Admin, ManagerInvite, ManagerRole } from "../people.types";
-import { InviteCodeBlock, ROW_ACTION, SELECT_CLASS, SectionTitle, SheetHeader } from "./people-ui";
+import {
+  APRICOT_DEEP_BUTTON,
+  HEADING_BUTTON,
+  InviteCodeBlock,
+  InviteCodeCard,
+  Pill,
+  ROW_ACTION,
+  SELECT_CLASS,
+  SectionHeading,
+  SheetHeader,
+} from "./people-ui";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -82,30 +93,55 @@ export function ManagersSection() {
       }),
     );
 
+  const canInvite = multiManager && isPrimary;
+  // The plan has no room for another co-manager: say so and point at the plan.
+  const atLimit = canInvite && !managerCheck.ok && managerCheck.reason === "limit";
+  const daysLeft = (iso: string) =>
+    Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
+
   return (
-    <Card>
-      <SectionTitle
+    <div className="flex flex-col gap-2">
+      <SectionHeading
         title={t("people.managers")}
-        tip={t("people.theGrownUpsWhoRun")}
-        count={admins.length}
+        sub={t("people.managersSub")}
+        action={
+          canInvite ? (
+            <Button
+              type="button"
+              className={`${HEADING_BUTTON} ${APRICOT_DEEP_BUTTON}`}
+              onClick={() => setInviting(true)}
+              disabled={!managerCheck.ok}
+            >
+              <Plus /> {t("people.inviteAManager")}
+            </Button>
+          ) : null
+        }
       />
 
-      <ListRows>
-        {admins.map((a) => {
-          const isYou = currentAdmin?.id === a.id;
-          const confirming = confirm?.admin.id === a.id ? confirm.kind : null;
-          return (
-            <div key={a.id} className="py-1">
-              <ListRow
-                leading={<Avatar initials={a.initials} colorKey={a.id} size="md" />}
-                title={a.name}
-                meta={isYou ? `${t("people.you")} · ${a.location}` : a.location}
-                trailing={<StatusChip status="todo">{adminTypeLabel[a.type]}</StatusChip>}
-              />
-              <div className="space-y-1 pb-1 pl-11">
+      {admins.map((a) => {
+        const isYou = currentAdmin?.id === a.id;
+        const confirming = confirm?.admin.id === a.id ? confirm.kind : null;
+        const hasControls = multiManager && ((isPrimary && !isYou) || (isYou && !isPrimary));
+        return (
+          <Card key={a.id} className="px-[14.5px] py-[13px]">
+            <div className="flex items-center gap-3">
+              <Avatar single initials={a.initials} colorKey={a.id} size="row" />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="min-w-0 text-[13.5px] font-bold text-foreground [overflow-wrap:anywhere]">
+                    {a.name}
+                  </span>
+                  {isYou && <Pill>{t("people.you")}</Pill>}
+                  <Pill tone="sage">{adminTypeLabel[a.type]}</Pill>
+                </div>
+                <div className="mt-0.5 text-[11.5px] text-muted-ink">{a.location}</div>
+              </div>
+            </div>
+            {hasControls && (
+              <div className="space-y-1 pt-2">
                 <div className="text-small text-muted-ink">{adminPermSummary[a.type]}</div>
 
-                {multiManager && isPrimary && !isYou && (
+                {isPrimary && !isYou && (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     {confirming === "remove" ? (
                       <ConfirmInline
@@ -171,7 +207,7 @@ export function ManagersSection() {
                   </div>
                 )}
 
-                {multiManager && isYou && !isPrimary && (
+                {isYou && !isPrimary && (
                   <div className="pt-1">
                     {confirming === "leave" ? (
                       <ConfirmInline
@@ -195,62 +231,76 @@ export function ManagersSection() {
                   </div>
                 )}
               </div>
-            </div>
-          );
-        })}
-      </ListRows>
+            )}
+          </Card>
+        );
+      })}
 
-      {multiManager && isPrimary && (
-        <div className="mt-3 border-t border-neutral-tint pt-3">
-          {invites.length > 0 && (
-            <div className="mb-3">
-              <div className="text-small font-semibold text-muted-ink">
-                {t("people.codesNotUsedYet")}
-              </div>
-              <ListRows>
-                {invites.map((inv) => (
-                  <div key={inv.id} className="py-1">
-                    <ListRow
-                      title={<span className="tabular-nums tracking-wider">{inv.code}</span>}
-                      meta={richText(t("people.until"), {
-                        value: adminTypeLabel[managerRoleType[inv.role]],
-                        value2: whenExpires(inv.expiresAt),
-                      })}
-                      trailing={<StatusChip status="onit">{t("people.invitedPending")}</StatusChip>}
-                    />
-                    <div className="flex justify-end">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className={`${ROW_ACTION} text-rose-ink hover:bg-rose-chip`}
-                        onClick={() =>
-                          run(
-                            `revoke-${inv.id}`,
-                            async () => {
-                              if (!token) return;
-                              await revokeManagerInviteFn({ data: { token, inviteId: inv.id } });
-                              refreshInvites();
-                            },
-                            currentT()("people.codeCancelled"),
-                          )
-                        }
-                        disabled={busy === `revoke-${inv.id}`}
-                      >
-                        {t("people.cancelCode")}
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </ListRows>
-            </div>
-          )}
-          <Button type="button" onClick={() => setInviting(true)} disabled={!managerCheck.ok}>
-            <Plus /> {t("people.inviteAManager")}
-          </Button>
-          <LimitNotice check={managerCheck} className="mt-2" />
+      {canInvite && invites.length > 0 && (
+        <>
+          <div className="px-1 pt-1 text-small font-semibold text-muted-ink">
+            {t("people.codesNotUsedYet")}
+          </div>
+          {invites.map((inv) => {
+            const days = daysLeft(inv.expiresAt);
+            return (
+              <InviteCodeCard
+                key={inv.id}
+                title={adminTypeLabel[managerRoleType[inv.role]]}
+                code={inv.code}
+                expires={
+                  days === 0 ? t("people.expiresToday") : t("people.expiresInDays", { count: days })
+                }
+              >
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className={`${ROW_ACTION} text-rose-ink hover:bg-rose-chip`}
+                    onClick={() =>
+                      run(
+                        `revoke-${inv.id}`,
+                        async () => {
+                          if (!token) return;
+                          await revokeManagerInviteFn({ data: { token, inviteId: inv.id } });
+                          refreshInvites();
+                        },
+                        currentT()("people.codeCancelled"),
+                      )
+                    }
+                    disabled={busy === `revoke-${inv.id}`}
+                  >
+                    {t("people.cancelCode")}
+                  </Button>
+                </div>
+              </InviteCodeCard>
+            );
+          })}
+        </>
+      )}
+
+      {atLimit && (
+        <div className="flex items-center justify-between gap-3 rounded-card bg-apricot-tint px-4 py-1 text-body text-apricot-deep">
+          <span className="min-w-0 py-2">
+            {t("people.addCoManagerNow")}
+            <span className="sr-only"> {managerCheck.ok ? "" : managerCheck.message}</span>
+          </span>
+          <Link
+            to="/manager/plan"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-field font-bold text-apricot-deep underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+          >
+            {inMobileApp() ? t("plan.seeYourPlan") : t("people.upgradePlan")}
+          </Link>
         </div>
       )}
+      {canInvite && !atLimit && <LimitNotice check={managerCheck} />}
+
+      <LearnMore
+        linkLabel={t("people.learnMore")}
+        body={t("people.managersLearnMore")}
+        className="self-start"
+      />
 
       {inviting && (
         <InviteManagerModal
@@ -261,7 +311,7 @@ export function ManagersSection() {
           }}
         />
       )}
-    </Card>
+    </div>
   );
 }
 

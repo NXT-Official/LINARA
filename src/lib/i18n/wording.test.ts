@@ -104,18 +104,18 @@ describe("en wording rules", () => {
     for (const [k, v] of withLaw) expect([k, /Batas Kasambahay/.test(v)]).toEqual([k, true]);
   });
 
-  it("the four status chips read exactly To do, On it, Done, On hold", () => {
+  it("the four status chips read exactly To do, In progress, Done, On hold", () => {
     expect([
       EN["tasks.chipOpen"],
       EN["tasks.doing"],
       EN["tasks.doneLabel"],
       EN["tasks.onHold"],
-    ]).toEqual(["To do", "On it", "Done", "On hold"]);
+    ]).toEqual(["To do", "In progress", "Done", "On hold"]);
     // The other places the same states are named must agree.
-    expect(EN["tasks.toneDoing"]).toBe("On it");
+    expect(EN["tasks.toneDoing"]).toBe("In progress");
     expect(EN["tasks.toneHeld"]).toBe("On hold");
     expect(EN["tasks.toneDone"]).toBe("Done");
-    expect(EN["tasks.doingLabel"]).toBe("On it");
+    expect(EN["tasks.doingLabel"]).toBe("In progress");
     expect(EN["tasks.chipDone"]).toBe("Done");
   });
 });

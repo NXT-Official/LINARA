@@ -35,6 +35,9 @@
     "errPlaceExists": "その名前の場所はすでにあります",
     "errAddPlace": "場所を追加できませんでした",
     "aboutPlaces": "場所について",
-    "aboutAlsoWorkingHere": "共有メンバーについて"
+    "aboutAlsoWorkingHere": "共有メンバーについて",
+    "placesIntro": "世帯がよく行き来する場所を保存します。",
+    "yourHouse": "あなたの家",
+    "yourOtherHouse": "あなたの他の家"
   }
 }

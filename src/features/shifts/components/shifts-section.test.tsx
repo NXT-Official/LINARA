@@ -24,18 +24,47 @@ const store = (
   update: ScheduleStore["update"] = vi.fn(async () => {}),
 ): ScheduleStore => ({ byHelper, update }) as unknown as ScheduleStore;
 
+const editRow = (name: string) =>
+  screen.getByRole("button", { name: (n) => n.startsWith(`Edit shift: ${name},`) });
+
 describe("ShiftsSection", () => {
-  it("says so when there is nobody to schedule", () => {
-    render(<ShiftsSection schedules={store({})} helpers={[]} />);
-    expect(screen.getByText("No active members yet.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  it.each([
+    [1, "1 member"],
+    [2, "2 members"],
+  ])("counts %i active members with the right singular or plural", (n, text) => {
+    const list = Array.from({ length: n }, (_, i) => invite(`h${i}`, `Member ${i}`));
+    const by = Object.fromEntries(list.map((h) => [h.id, sched(0)]));
+    render(<ShiftsSection schedules={store(by)} helpers={list} />);
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.queryByText("1 members")).toBeNull();
   });
 
-  it("shows one row with shift, rest day and an Edit button", () => {
+  it("shows the empty state with a Go to People button when there is nobody", () => {
+    const onGoToPeople = vi.fn();
+    render(<ShiftsSection schedules={store({})} helpers={[]} onGoToPeople={onGoToPeople} />);
+    expect(screen.getByRole("heading", { name: "No members yet" })).toBeTruthy();
+    expect(screen.getByText("members").className).toContain("text-accent-word");
+    expect(screen.getByText(/Invite a member from/).textContent).toBe(
+      "Invite a member from People to set their shift.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Go to People" }));
+    expect(onGoToPeople).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: /Edit shift/ })).toBeNull();
+  });
+
+  it("leaves the button out when there is nowhere to go", () => {
+    render(<ShiftsSection schedules={store({})} helpers={[]} />);
+    expect(screen.queryByRole("button", { name: "Go to People" })).toBeNull();
+  });
+
+  it("shows one row with name, role, hours and a Working / Rest day legend", () => {
     render(<ShiftsSection schedules={store({ a: sched(0) })} helpers={[invite("a", "Rosa")]} />);
     expect(screen.getByText("Rosa")).toBeTruthy();
-    expect(screen.getByText(/Rest: Sunday/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
+    expect(screen.getByText("Kitchen")).toBeTruthy();
+    expect(screen.getByText("6:00 AM – 6:00 PM")).toBeTruthy();
+    expect(screen.getByText("Working")).toBeTruthy();
+    expect(screen.getByText("Rest day")).toBeTruthy();
+    expect(editRow("Rosa").getAttribute("aria-label")).toContain("rest day Sunday");
     expect(screen.queryByRole("status")).toBeNull();
   });
 
@@ -51,11 +80,22 @@ describe("ShiftsSection", () => {
     expect(screen.getByText("玛丽亚·桑托斯")).toBeTruthy();
   });
 
+  it("skips a member who has no schedule yet instead of crashing", () => {
+    render(
+      <ShiftsSection
+        schedules={store({ a: sched(0) })}
+        helpers={[invite("a", "Rosa"), invite("b", "Nobody")]}
+      />,
+    );
+    expect(screen.queryByText("Nobody")).toBeNull();
+  });
+
   it("is look-only when read only", () => {
     render(
       <ShiftsSection schedules={store({ a: sched(0) })} helpers={[invite("a", "Rosa")]} readOnly />,
     );
-    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.getByText("Rosa")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Edit shift/ })).toBeNull();
   });
 
   it("warns when everyone rests the same day, and not for one member", () => {
@@ -70,7 +110,29 @@ describe("ShiftsSection", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("saves once on a double tap and closes", async () => {
+  it("opens the editor with the member's hours and rest day, and Cancel saves nothing", () => {
+    const update = vi.fn(async () => {});
+    render(
+      <ShiftsSection
+        schedules={store({ a: sched(0) }, update as unknown as ScheduleStore["update"])}
+        helpers={[invite("a", "Rosa")]}
+      />,
+    );
+    fireEvent.click(editRow("Rosa"));
+    const dialog = screen.getByRole("dialog", { name: "Shift" });
+    expect((within(dialog).getByLabelText("Starts") as HTMLInputElement).value).toBe("06:00");
+    expect((within(dialog).getByLabelText("Ends") as HTMLInputElement).value).toBe("18:00");
+    expect(
+      within(dialog).getByRole("button", { name: "Sunday" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      within(dialog).getByRole("button", { name: "Monday" }).getAttribute("aria-pressed"),
+    ).toBe("false");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("saves the changed hours and rest day, once on a double tap, and closes", async () => {
     let finish: () => void = () => {};
     const update = vi.fn(() => new Promise<void>((r) => (finish = r)));
     render(
@@ -79,12 +141,21 @@ describe("ShiftsSection", () => {
         helpers={[invite("a", "Rosa")]}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(editRow("Rosa"));
+    fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "07:30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Wednesday" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     fireEvent.click(screen.getByRole("button", { name: /Saving/ }));
     expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith("a", {
+      shiftStart: "07:30",
+      shiftEnd: "18:00",
+      weeklyRestDay: 3,
+      breakStart: undefined,
+      breakEnd: undefined,
+    });
     finish();
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("shows the reason when the save fails and stays open", async () => {
@@ -97,7 +168,7 @@ describe("ShiftsSection", () => {
         helpers={[invite("a", "Rosa")]}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(editRow("Rosa"));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("Shift must end after it starts")).toBeTruthy();

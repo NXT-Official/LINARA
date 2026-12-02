@@ -1,10 +1,8 @@
 import { dateLocale } from "@/lib/i18n/date-locale";
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { ChevronLeft, ChevronRight, Loader2, ReceiptText, Search } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 import { matchesQuery } from "@/components/shared/list-filter.utils";
-import { ListRow, ListRows } from "@/components/shared/list-row";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { shortNameOf } from "@/features/people/people.utils";
@@ -12,7 +10,8 @@ import { shortNameOf } from "@/features/people/people.utils";
 import type { GroceryHistory } from "../grocery.types";
 import { fmtPeso, fmtQty, monthBounds, reconcile, spentOn, unpricedCount } from "../grocery.utils";
 import { useGroceryHistory } from "../hooks/use-grocery-history";
-import { ReceiptSlot } from "./receipt-slot";
+import { MarketRunRow, ROW_CARD, RowIcon } from "./market-run-row";
+import { AddReceiptButton, ReceiptSlot } from "./receipt-slot";
 import { RunModal } from "./run-modal";
 import { RunStatusPill } from "./run-status-pill";
 import { useT } from "@/lib/i18n/locale-context";
@@ -26,13 +25,49 @@ const day = (iso: string) =>
   });
 
 /**
- * Past runs, a month at a time: when each closed, who went, what it cost
- * against the cash and whether the change balanced, and what was bought
- * outside any run, with the receipts taken outside one (this month's can be
- * added to here). Opening a run shows its lines and receipts (receipts are
- * kept two months; the figures stay).
+ * The drawn 28px square (back, previous and next month) with a 44px hit area
+ * around it: the button is the target, the span is what is seen.
  */
-export function HistoryView() {
+function NavSquare({
+  onClick,
+  label,
+  disabled,
+  children,
+}: {
+  onClick: () => void;
+  label: string;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className="group -my-2 grid size-11 shrink-0 place-items-center rounded-field outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 disabled:cursor-not-allowed"
+    >
+      <span
+        aria-hidden
+        className="grid size-7 place-items-center rounded-field border border-neutral-tint bg-white text-foreground shadow-soft transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:bg-background group-active:scale-90 group-disabled:text-faint group-disabled:opacity-60 motion-reduce:transition-none motion-reduce:group-active:scale-100 [&>svg]:size-4"
+      >
+        {children}
+      </span>
+    </button>
+  );
+}
+
+const LABEL = "text-small font-semibold uppercase tracking-wide text-muted-ink";
+
+/**
+ * Grocery history (hm-30): a back button and title, a month switcher, a
+ * search, then that month's closed runs (when each closed, who went, what it
+ * cost against the cash and whether the change balanced) and what was bought
+ * outside any run, with the receipts taken outside one (this month's can be
+ * added to from the heading). Opening a run shows its lines and receipts
+ * (receipts are kept two months; the figures stay).
+ */
+export function HistoryView({ onBack }: { onBack?: () => void }) {
   const t = useT();
   const { teams, activeHelpers } = useAppStores();
   const [month, setMonth] = useState(() => monthBounds(new Date()).start);
@@ -50,26 +85,31 @@ export function HistoryView() {
   const runsSpent = history.runs.reduce((s, r) => s + spentOn(r.items), 0);
   const outsideSpent = spentOn(history.outside);
   const looseReceipts = history.outsideReceipts;
+  const showReceipts = !query.trim() && (looseReceipts.length > 0 || isThisMonth);
   // This month keeps the section for adding a receipt bought outside a run.
-  const showOutside =
-    outside.length > 0 || (!query.trim() && (looseReceipts.length > 0 || isThisMonth));
+  const showOutside = outside.length > 0 || showReceipts;
 
   return (
     <div className="space-y-3">
+      <div className="flex items-center gap-3">
+        {onBack && (
+          <NavSquare onClick={onBack} label={t("groceries.back")}>
+            <ChevronLeft />
+          </NavSquare>
+        )}
+        <h2 className="min-w-0 break-words text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
+          {t("groceries.groceryHistory")}
+        </h2>
+      </div>
+
       <div className="flex items-center justify-between gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          onClick={() => shift(-1)}
-          aria-label={t("groceries.previousMonth")}
-        >
+        <NavSquare onClick={() => shift(-1)} label={t("groceries.previousMonth")}>
           <ChevronLeft />
-        </Button>
+        </NavSquare>
         <div className="min-w-0 text-center">
-          <div className="text-item font-bold text-foreground">{label}</div>
+          <div className="text-date-line font-bold text-foreground">{label}</div>
           {state === "ready" && (
-            <div className="text-small tabular-nums text-muted-ink">
+            <div className="text-item font-normal tabular-nums text-muted-ink">
               {t("groceries.runsSpent", {
                 count: history.runs.length,
                 amount: fmtPeso(runsSpent + outsideSpent),
@@ -77,25 +117,26 @@ export function HistoryView() {
             </div>
           )}
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          onClick={() => shift(1)}
-          disabled={isThisMonth}
-          aria-label={t("groceries.nextMonth")}
-        >
+        <NavSquare onClick={() => shift(1)} disabled={isThisMonth} label={t("groceries.nextMonth")}>
           <ChevronRight />
-        </Button>
+        </NavSquare>
       </div>
 
-      {(history.runs.length > 0 || history.outside.length > 0 || looseReceipts.length > 0) && (
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("groceries.findARunOrAn")}
-          aria-label={t("groceries.searchThisMonthSRuns")}
-        />
+      {state !== "error" && (
+        <div className="relative">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-ink"
+          />
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("groceries.findARunOrAn")}
+            aria-label={t("groceries.searchThisMonthSRuns")}
+            className="rounded-button pl-9 shadow-soft [&::-webkit-search-cancel-button]:hidden"
+          />
+        </div>
       )}
 
       {state === "loading" ? (
@@ -124,103 +165,115 @@ export function HistoryView() {
       ) : (
         <>
           {runs.length > 0 && (
-            <ListRows>
-              {runs.map((r) => {
-                const spent = spentOn(r.items);
-                const { gap } = reconcile(r, spent);
-                // A gap with costs still missing is most likely those costs.
-                const costsMissing = gap !== null && gap !== 0 && unpricedCount(r.items) > 0;
-                const who = r.shopperIds
-                  .map((id) => activeHelpers.find((h) => h.id === id))
-                  .map((h) => h && shortNameOf(h.name))
-                  .filter(Boolean);
-                const meta = [
-                  r.closedAt && day(r.closedAt),
-                  r.teamId && teams.teamById.get(r.teamId)?.name,
-                  who.length > 0 && who.join(", "),
-                  r.receipts.length > 0 &&
-                    t("groceries.receiptCount", { count: r.receipts.length }),
-                ].filter(Boolean);
-                return (
-                  <ListRow
-                    key={r.id}
-                    onClick={() => setOpen(r)}
-                    title={
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="truncate">{r.title}</span>
-                        {r.status === "cancelled" && <RunStatusPill status="cancelled" />}
-                      </span>
-                    }
-                    meta={meta.join(" · ")}
-                    trailing={
-                      <span className="text-right text-small tabular-nums">
-                        {(r.status === "done" || spent > 0) && (
-                          <span className="block font-semibold text-foreground">
-                            {fmtPeso(spent)}
-                            {r.cashGiven !== null && (
-                              <span className="font-normal text-muted-ink">
-                                {" "}
-                                / {fmtPeso(r.cashGiven)}
-                              </span>
-                            )}
-                          </span>
-                        )}
-                        {costsMissing ? (
-                          <span className="block font-semibold text-apricot-deep">
-                            {t("groceries.costsMissing")}
-                          </span>
-                        ) : (
-                          gap !== null && (
-                            <span
-                              className={`block font-semibold ${gap === 0 ? "text-header-green" : "text-status-late-ink"}`}
-                            >
-                              {gap === 0
-                                ? t("groceries.balanced")
-                                : gap > 0
-                                  ? t("groceries.amountShort", { amount: fmtPeso(gap) })
-                                  : t("groceries.amountOver", { amount: fmtPeso(-gap) })}
-                            </span>
-                          )
-                        )}
-                      </span>
-                    }
-                  />
-                );
-              })}
-            </ListRows>
-          )}
-          {showOutside && (
-            <div>
-              <div className="pt-2 text-small font-semibold text-muted-ink">
-                {richText(t("groceries.boughtOutsideARun"), {
-                  value: outside.length > 0 && <> · {fmtPeso(outsideSpent)}</>,
+            <section aria-label={t("groceries.marketRunsLabel")}>
+              <h3 className={`mb-1.5 px-1 ${LABEL}`}>{t("groceries.marketRunsLabel")}</h3>
+              <div className={ROW_CARD}>
+                {runs.map((r) => {
+                  const spent = spentOn(r.items);
+                  const { gap } = reconcile(r, spent);
+                  // A gap with costs still missing is most likely those costs.
+                  const costsMissing = gap !== null && gap !== 0 && unpricedCount(r.items) > 0;
+                  const who = r.shopperIds
+                    .map((id) => activeHelpers.find((h) => h.id === id))
+                    .map((h) => h && shortNameOf(h.name))
+                    .filter(Boolean);
+                  // The day is the Bold line; a run that never got a close date shows its name there instead.
+                  const sub = [
+                    r.closedAt && r.title,
+                    r.teamId && teams.teamById.get(r.teamId)?.name,
+                    who.length > 0 && who.join(", "),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+                  const notes: ReactNode[] = [];
+                  if (r.receipts.length > 0) {
+                    notes.push(t("groceries.receiptCount", { count: r.receipts.length }));
+                  }
+                  if (r.cashGiven !== null) {
+                    notes.push(t("groceries.cash", { value: fmtPeso(r.cashGiven) }));
+                  }
+                  if (costsMissing) {
+                    notes.push(
+                      <span className="font-semibold text-apricot-deep">
+                        {t("groceries.costsMissing")}
+                      </span>,
+                    );
+                  } else if (gap !== null) {
+                    notes.push(
+                      <span
+                        className={`font-semibold ${gap === 0 ? "text-header-green" : "text-status-late-ink"}`}
+                      >
+                        {gap === 0
+                          ? t("groceries.balanced")
+                          : gap > 0
+                            ? t("groceries.amountShort", { amount: fmtPeso(gap) })
+                            : t("groceries.amountOver", { amount: fmtPeso(-gap) })}
+                      </span>,
+                    );
+                  }
+                  return (
+                    <MarketRunRow
+                      key={r.id}
+                      tone={r.status === "cancelled" ? "neutral" : "sage"}
+                      title={r.closedAt ? day(r.closedAt) : r.title}
+                      pill={r.status === "cancelled" ? <RunStatusPill status="cancelled" /> : null}
+                      sub={sub}
+                      count={t("groceries.itemCount", { count: r.items.length })}
+                      amount={r.status === "done" || spent > 0 ? fmtPeso(spent) : undefined}
+                      notes={notes}
+                      onOpen={() => setOpen(r)}
+                    />
+                  );
                 })}
               </div>
-              <ListRows>
-                {outside.map((g) => (
-                  <ListRow
-                    key={g.id}
-                    title={g.name}
-                    meta={[g.boughtAt ? day(g.boughtAt) : "", fmtQty(g.qty, g.unit)]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    trailing={
-                      <span className="text-small tabular-nums text-muted-ink">
+            </section>
+          )}
+          {showOutside && (
+            <section>
+              <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+                <h3 className={`min-w-0 break-words ${LABEL}`}>
+                  {richText(t("groceries.boughtOutsideARun"), {
+                    value: outside.length > 0 && <> · {fmtPeso(outsideSpent)}</>,
+                  })}
+                </h3>
+                {showReceipts && isThisMonth && (
+                  <AddReceiptButton variant="link" onAdded={() => void refresh()} />
+                )}
+              </div>
+              {outside.length > 0 && (
+                <div className={ROW_CARD}>
+                  {outside.map((g) => (
+                    <div key={g.id} className="flex items-center gap-3 py-3">
+                      <RowIcon tone="neutral">
+                        <ReceiptText />
+                      </RowIcon>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="break-words text-item font-bold text-foreground">
+                          {g.name}
+                        </span>
+                        <span className="truncate text-small text-muted-ink">
+                          {[g.boughtAt ? day(g.boughtAt) : "", fmtQty(g.qty, g.unit)]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-item font-bold tabular-nums text-foreground">
                         {g.costPHP != null ? fmtPeso(g.costPHP) : "—"}
                       </span>
-                    }
-                  />
-                ))}
-              </ListRows>
-              {!query.trim() && (looseReceipts.length > 0 || isThisMonth) && (
+                    </div>
+                  ))}
+                </div>
+              )}
+              {showReceipts && (
                 <div className="mt-2">
                   <ReceiptSlot
                     receipts={looseReceipts}
                     onAdded={isThisMonth ? () => void refresh() : undefined}
+                    hideAdd
                   />
                 </div>
               )}
-            </div>
+            </section>
           )}
         </>
       )}

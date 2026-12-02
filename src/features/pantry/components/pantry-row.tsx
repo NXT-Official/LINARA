@@ -1,43 +1,45 @@
-import { Minus, Pencil, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Minus, Plus } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 
 import { StatusChip } from "@/components/shared/status-chip";
-import { ListRow } from "@/components/shared/list-row";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+import { cn } from "@/lib/utils";
 
 import type { PantryItem } from "../pantry.types";
 import { STOCK_LABEL, stockState, unitFor } from "../pantry.utils";
 
 /**
- * One line of the pantry: a list row (name, small "keep at least" line, a
- * rose chip when it is low or out) with the count controls under it. Rows
- * inside the card are split by dividers, never boxed. The name truncates;
- * the count controls sit on their own line so a long or CJK name never
- * pushes them off a phone.
+ * A 20px visual (the drawn stepper is a compact box). The 44px tall hit area
+ * (the pseudo-element) grows outward only, so the three targets never overlap.
+ */
+const STEP =
+  "relative grid size-5 shrink-0 place-items-center rounded-full text-foreground outline-none transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] after:absolute after:-top-3 after:-bottom-3 after:content-[''] hover:bg-foreground/10 active:scale-90 focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent motion-reduce:transition-none motion-reduce:active:scale-100";
+
+/**
+ * One line of a pantry card (hm-42): the name in Bold with a "Running low"
+ * pill (apricot) or "Out" pill (rose), a muted "Keep at least" line, and the
+ * count stepper on the right. Tapping the name opens the item editor, where
+ * removing lives. The stepper is tinted apricot while the item needs buying.
+ * The name wraps, so a long or CJK name never pushes the stepper off a phone.
  */
 export function PantryRow({
   item,
   onAdjust,
   onSetQty,
   onEdit,
-  onRemove,
 }: {
   item: PantryItem;
   onAdjust: (id: string, delta: number) => void;
   onSetQty: (id: string, qty: number) => void;
   onEdit: (item: PantryItem) => void;
-  onRemove: (id: string) => void;
 }) {
   const t = useT();
   const state = stockState(item);
   const [editing, setEditing] = useState(false);
-  // Removing takes a second click (client feedback, 2026-10-02: deletes
-  // shouldn't be one tap).
-  const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [draft, setDraft] = useState(String(item.qty));
+  const noteId = useId();
   useEffect(() => {
     setDraft(String(item.qty));
   }, [item.qty]);
@@ -47,41 +49,46 @@ export function PantryRow({
     setEditing(false);
   };
   return (
-    <div className="py-1">
-      <ListRow
-        title={
-          <button
-            type="button"
-            onClick={() => onEdit(item)}
-            className="group -my-2 inline-flex max-w-full min-h-11 items-center gap-1 rounded-field text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
-            aria-label={t("pantry.editItem", { name: item.name })}
-          >
-            <span className="truncate group-hover:underline">{item.name}</span>
-            <Pencil
-              aria-hidden
-              className="size-3 shrink-0 text-faint opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
-            />
-          </button>
-        }
-        meta={richText(t("pantry.keepAtLeast2"), {
-          par: item.par,
-          value: unitFor(item.par, item.unit),
-        })}
-        trailing={
-          state !== "ok" ? <StatusChip status="onhold">{STOCK_LABEL[state]}</StatusChip> : null
-        }
-      />
-      <div className="flex items-center justify-end gap-1">
-        <Button
+    <div className="flex items-center gap-3 py-3">
+      <button
+        type="button"
+        onClick={() => onEdit(item)}
+        aria-label={t("pantry.editItem", { name: item.name })}
+        aria-describedby={noteId}
+        className="-my-1 min-h-11 min-w-0 flex-1 rounded-field py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:opacity-70 motion-reduce:active:opacity-100"
+      >
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 break-words text-item font-bold text-foreground">
+            {item.name}
+          </span>
+          {state !== "ok" && (
+            <StatusChip status={state === "out" ? "onhold" : "onit"}>
+              {STOCK_LABEL[state]}
+            </StatusChip>
+          )}
+        </span>
+        <span id={noteId} className="mt-0.5 block break-words text-small text-muted-ink">
+          {richText(t("pantry.keepAtLeast2"), {
+            par: item.par,
+            value: unitFor(item.par, item.unit),
+          })}
+        </span>
+      </button>
+      <div
+        className={cn(
+          "flex h-7 shrink-0 items-center rounded-field px-1",
+          state === "ok" ? "bg-grey-chip" : "bg-apricot-tint",
+        )}
+      >
+        <button
           type="button"
-          variant="outline"
-          size="icon"
           onClick={() => onAdjust(item.id, -1)}
           disabled={item.qty <= 0}
           aria-label={t("pantry.oneLess", { name: item.name })}
+          className={`${STEP} after:-left-3 after:right-0`}
         >
-          <Minus />
-        </Button>
+          <Minus aria-hidden className="size-3" />
+        </button>
         {editing ? (
           <Input
             autoFocus
@@ -96,63 +103,27 @@ export function PantryRow({
               }
             }}
             aria-label={`${item.name} on hand`}
-            className="w-20 px-2 text-center tabular-nums"
+            className="h-9 w-16 px-1 text-center tabular-nums"
           />
         ) : (
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="min-h-11 min-w-16 rounded-field px-2 text-center text-item font-semibold tabular-nums text-foreground transition-colors duration-200 hover:bg-background active:bg-grey-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none"
             aria-label={t("pantry.editOnHand", { name: item.name })}
+            className="relative min-w-[2.125rem] whitespace-nowrap rounded-field px-1 text-center text-body tabular-nums text-foreground outline-none after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
           >
-            {item.qty}{" "}
-            <span className="text-small font-normal text-muted-ink">
-              {unitFor(item.qty, item.unit)}
-            </span>
+            <span className="font-bold">{item.qty}</span>{" "}
+            <span className="font-normal text-muted-ink">{unitFor(item.qty, item.unit)}</span>
           </button>
         )}
-        <Button
+        <button
           type="button"
-          variant="outline"
-          size="icon"
           onClick={() => onAdjust(item.id, 1)}
           aria-label={t("pantry.oneMore", { name: item.name })}
+          className={`${STEP} after:-right-3 after:left-0`}
         >
-          <Plus />
-        </Button>
-        {confirmingRemove ? (
-          <span className="ml-1 inline-flex items-center gap-1">
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              className="min-h-11"
-              onClick={() => onRemove(item.id)}
-            >
-              {t("pantry.remove")}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="min-h-11"
-              onClick={() => setConfirmingRemove(false)}
-            >
-              {t("pantry.keep")}
-            </Button>
-          </span>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="text-muted-ink"
-            onClick={() => setConfirmingRemove(true)}
-            aria-label={t("pantry.removeItem", { name: item.name })}
-          >
-            <Trash2 />
-          </Button>
-        )}
+          <Plus aria-hidden className="size-3" />
+        </button>
       </div>
     </div>
   );

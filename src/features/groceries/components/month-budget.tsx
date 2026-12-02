@@ -1,91 +1,105 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { Loader2, Settings2, X } from "lucide-react";
+import { ChevronRight, Loader2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { Modal } from "@/components/shared/modal";
+import { ProgressBar } from "@/components/shared/progress-bar";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { dateLocale } from "@/lib/i18n/date-locale";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 
 import { useGrocery } from "../grocery-context";
 import { fmtPeso, monthBounds } from "../grocery.utils";
-import { BudgetBar } from "./budget-bar";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
 /**
- * This month's palengke spend against the house's monthly budget, and each
- * team's against its own, from what was ticked bought this month (on a run
- * or not). The budgets are set from here.
+ * The card on top of the Grocery list tab (hm-26): "November spend - Edit
+ * budget", what was spent in Bold with the budget muted beside it, an apricot
+ * bar, and a "History" button. Over budget the amount and a "over by" line go
+ * rose, and the bar stays full. Each team's spend against its own budget sits
+ * under a divider. Spend counts what was ticked bought this month (on a run
+ * or not); the budgets are set from "Edit budget".
  */
-export function MonthBudget() {
+export function MonthBudget({ onHistory }: { onHistory?: () => void }) {
   const t = useT();
   const ctx = useGrocery();
   const { teams } = useAppStores();
   const [editing, setEditing] = useState(false);
   const label = monthBounds(new Date()).label;
+  const month = new Date().toLocaleDateString(dateLocale(), { month: "long" });
   const teamRows = teams.available
     ? teams.teams.filter(
         (t) => ctx.budgets.byTeam[t.id] !== undefined || (ctx.month.byTeam[t.id] ?? 0) > 0,
       )
     : [];
 
-  const hasBudget =
-    ctx.budgets.house !== null || teamRows.some((t) => ctx.budgets.byTeam[t.id] !== undefined);
-  const budgetsButton = (
-    <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(true)}>
-      {hasBudget ? (
-        <>
-          <Settings2 /> {t("groceries.budgets")}
-        </>
-      ) : (
-        t("groceries.setABudget")
-      )}
-    </Button>
-  );
+  const house = ctx.budgets.house;
+  const hasBudget = house !== null || teamRows.some((t) => ctx.budgets.byTeam[t.id] !== undefined);
+  const over = house !== null && ctx.month.total > house;
 
   return (
-    <div>
-      {ctx.budgets.house !== null ? (
-        <>
-          <div className="mb-1 flex items-center justify-between gap-2">
-            <div className="text-small font-semibold text-muted-ink">
-              {richText(t("groceries.soFar"), { label: label })}
-            </div>
-            {budgetsButton}
+    <Card>
+      <div className="flex items-center gap-1 text-body text-muted-ink">
+        <span className="min-w-0 break-words">{t("groceries.monthSpend", { month })}</span>
+        <span aria-hidden>{"-"}</span>
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="-my-3 inline-flex min-h-11 items-center rounded-field px-1 text-body font-bold text-accent-word outline-none transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:underline focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+        >
+          {hasBudget ? t("groceries.editBudget") : t("groceries.setABudget")}
+        </button>
+      </div>
+      <div className="mt-1 flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span
+              className={`text-screen-title font-bold tabular-nums ${over ? "text-status-late-ink" : "text-foreground"}`}
+            >
+              {fmtPeso(ctx.month.total)}
+            </span>
+            {house !== null && (
+              <span className="text-body tabular-nums text-muted-ink">{fmtPeso(house)}</span>
+            )}
           </div>
-          <BudgetBar spent={ctx.month.total} budget={ctx.budgets.house} label={label} />
-        </>
-      ) : (
-        // No house budget: one line, not a big number with nothing to measure it against.
-        <div className="flex items-center justify-between gap-2">
-          <p className="min-w-0 text-body text-muted-ink">
-            {ctx.month.total > 0
-              ? richText(t("groceries.boughtInSoFar"), {
-                  amount: (
-                    <span className="font-semibold tabular-nums text-foreground">
-                      {fmtPeso(ctx.month.total)}
-                    </span>
-                  ),
-                  label,
-                })
-              : t("groceries.nothingBoughtInYet", { label })}
-          </p>
-          {budgetsButton}
+          {house !== null && (
+            <div className="mt-2">
+              <ProgressBar value={ctx.month.total} max={house} label={label} tone="apricot" />
+              {over && (
+                <p className="mt-1 text-small font-semibold tabular-nums text-status-late-ink">
+                  {t("groceries.overBy", { amount: fmtPeso(ctx.month.total - house) })}
+                </p>
+              )}
+            </div>
+          )}
         </div>
-      )}
+        {onHistory && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onHistory}
+            className="min-h-11 shrink-0 font-bold"
+          >
+            {t("groceries.history")} <ChevronRight aria-hidden />
+          </Button>
+        )}
+      </div>
       {teamRows.length > 0 && (
         <ul className="mt-3 divide-y divide-neutral-tint border-t border-neutral-tint">
           {teamRows.map((t) => {
             const spent = ctx.month.byTeam[t.id] ?? 0;
             const budget = ctx.budgets.byTeam[t.id];
-            const over = budget !== undefined && spent > budget;
+            const overTeam = budget !== undefined && spent > budget;
             return (
               <li key={t.id} className="flex items-center justify-between gap-2 py-2 text-body">
                 <span className="truncate font-semibold text-foreground">{t.name}</span>
                 <span
-                  className={`tabular-nums ${over ? "font-semibold text-status-late-ink" : "text-muted-ink"}`}
+                  className={`tabular-nums ${overTeam ? "font-semibold text-status-late-ink" : "text-muted-ink"}`}
                 >
                   {fmtPeso(spent)}
                   {budget !== undefined && ` of ${fmtPeso(budget)}`}
@@ -96,7 +110,7 @@ export function MonthBudget() {
         </ul>
       )}
       {editing && <BudgetsModal onClose={() => setEditing(false)} />}
-    </div>
+    </Card>
   );
 }
 

@@ -174,7 +174,7 @@ export function MissedPeriodsCard({
               return (
                 <div key={period.fullStart}>
                   <ListRow
-                    leading={<Avatar initials={helper.initials} colorKey={helper.id} />}
+                    leading={<Avatar single initials={helper.initials} colorKey={helper.id} />}
                     title={label}
                     meta={
                       partial
@@ -207,7 +207,7 @@ export function MissedPeriodsCard({
       {showThirteenth && thirteenth && (
         <div className={missed.length > 0 ? "mt-2 border-t border-neutral-tint pt-2" : ""}>
           <ListRow
-            leading={<Avatar initials={helper.initials} colorKey={helper.id} />}
+            leading={<Avatar single initials={helper.initials} colorKey={helper.id} />}
             title={richText(t("pay.13thMonthPay"), { year: thirteenth.year })}
             trailing={
               <span className="text-item font-semibold tabular-nums text-foreground">

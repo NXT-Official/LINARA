@@ -47,8 +47,8 @@ export function LeaveRules({
   };
 
   return (
-    <div className="border-b border-neutral-tint pb-3">
-      <div className="text-item font-semibold text-foreground">{t("leave.leaveRules")}</div>
+    <div>
+      <div className="text-card-title font-bold text-foreground">{t("leave.leaveRules")}</div>
       <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-2.5 text-body text-foreground">
         <input
           type="checkbox"

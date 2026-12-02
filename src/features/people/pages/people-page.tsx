@@ -1,7 +1,7 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { toast } from "sonner";
 
-import { Segmented } from "@/components/shared/segmented";
+import { ScreenHeaderTabs, ScreenHeaderTitle } from "@/components/shared/screen-header";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { LeaveSection } from "@/features/leave/components/leave-section";
 import { setPayDaysPerYearFn } from "@/features/leave/leave.actions";
@@ -18,33 +18,16 @@ import { PeopleSection } from "../components/people-section";
 import { StationsSection } from "../components/stations-section";
 import { useT } from "@/lib/i18n/locale-context";
 
-export const PEOPLE_TABS = [
-  {
-    key: "staff",
-    get label() {
-      return currentT()("people.tabStaff");
-    },
-  },
-  {
-    key: "teams",
-    get label() {
-      return currentT()("people.tabStations");
-    },
-  },
-  {
-    key: "leave",
-    get label() {
-      return currentT()("people.tabLeave");
-    },
-  },
-] as const;
-export type PeopleTab = (typeof PEOPLE_TABS)[number]["key"];
+import { normalizePeopleTab, type PeopleTab } from "../people-tabs";
+
+const PANEL_ID = "people-panel";
 
 /**
- * The household roster, in three tabs: Members (managers, members and pending
- * invites, shared staff, past staff), Stations & teams (with places), and Leave (the rules and
- * each member's balance). Your account sits under every tab. One page of six
- * sections ran past 3,800px on a phone (UX review 2026-10-07).
+ * The household roster, in three tabs: Members (managers, members and unused
+ * invite codes, then past members), Stations and teams (stations, places, then
+ * teams and labels and shared members), and Leave (the rules and each member's
+ * balance). The plan summary and your account sit under every tab. The title
+ * and the tabs live in the green header (ScreenHeaderTitle, ScreenHeaderTabs).
  */
 export function PeoplePage({
   tab,
@@ -68,10 +51,12 @@ export function PeoplePage({
     timeOff,
     clock,
   } = useAppStores();
-  // Stations are always there (the five, before add-household-stations.sql),
-  // so the tab is too.
-  const tabs = PEOPLE_TABS;
-  const shown: PeopleTab = tabs.some((t) => t.key === tab) ? tab : "staff";
+  const tabs: { key: PeopleTab; label: string; controls: string }[] = [
+    { key: "members", label: t("people.tabStaff"), controls: PANEL_ID },
+    { key: "stations", label: t("people.tabStations"), controls: PANEL_ID },
+    { key: "leave", label: t("people.tabLeave"), controls: PANEL_ID },
+  ];
+  const shown: PeopleTab = normalizePeopleTab(tab) ?? "members";
   const { currentAdmin, adminType } = session;
   const canInvite = adminType === "primary" || adminType === "co";
   const authorName = currentAdmin?.name ?? currentT()("common.manager");
@@ -81,115 +66,124 @@ export function PeoplePage({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="-mx-1 overflow-x-auto px-1 py-1">
-        <Segmented
-          label={t("people.peopleSection")}
-          options={tabs}
-          value={shown}
-          onChange={onTabChange}
-        />
-      </div>
+      <ScreenHeaderTitle
+        title={t("dashboard.screenPeople")}
+        help={{
+          title: t("dashboard.screenPeople"),
+          body: t("dashboard.tipPeople"),
+          label: t("dashboard.aboutScreen", { title: t("dashboard.screenPeople") }),
+        }}
+      />
+      <ScreenHeaderTabs
+        label={t("people.peopleSection")}
+        tabs={tabs}
+        value={shown}
+        onChange={onTabChange}
+      />
 
-      {shown === "staff" && (
-        <>
-          <div>
+      <div
+        id={PANEL_ID}
+        role="tabpanel"
+        aria-label={tabs.find((x) => x.key === shown)?.label}
+        className="flex flex-col gap-2"
+      >
+        {shown === "members" && (
+          <>
             <ManagersSection />
-          </div>
-          <div>
-            <PeopleSection
-              invites={current}
-              canInvite={canInvite}
-              onInvite={async (data) => {
-                const invite = await invites.create(data, authorName);
-                // The labels chosen in the form were written with the invite.
-                if (data.labelIds?.length) teams.refresh().catch(() => {});
-                return invite;
-              }}
-              onCancelInvite={invites.cancel}
-              onUpdateWage={async (id, wage, effectiveFrom) => {
-                await invites.updateWage(id, wage, effectiveFrom);
-                // Each period's wage comes with the periods.
-                await payPeriods.refresh();
-              }}
-              payPeriods={payPeriods}
-              onSetPantryRole={invites.setPantryRole}
-              helpers={helpers}
-              activeHelpers={activeHelpers}
-              token={session.token}
-              onEndEmployment={async (id, lastDay, reassignTo) => {
-                await invites.endEmployment(id, lastDay, reassignTo);
-                // Her open tasks moved or went, and pending vales were declined.
-                await Promise.all([
-                  board.refresh(),
-                  vales.refresh(),
-                  payslips.refresh(),
-                  payPeriods.refresh(),
-                ]);
-              }}
-            />
-          </div>
-          <div className="empty:hidden">
-            <SharedStaffSection canEdit={canInvite} />
-          </div>
-          <div>
-            <PastStaffSection
-              pastStaff={past}
-              helpers={helpers}
-              payslips={payslips.payslips}
-              payPeriods={payPeriods}
-              vales={vales.vales}
-              token={session.token}
-              canPay={adminType !== null}
-              onPayNow={payslips.payNow}
-              onReconcile={payslips.reconcile}
-              onRecordOffApp={payslips.recordOffApp}
-              onWithdrawOffApp={payslips.withdrawOffApp}
-            />
-          </div>
-        </>
-      )}
-
-      {shown === "teams" && (
-        <>
-          <div>
-            <StationsSection canEdit={canInvite} />
-          </div>
-          {teams.available && (
             <div>
-              <TeamsLabelsSection canEdit={canInvite} />
+              <PeopleSection
+                invites={current}
+                canInvite={canInvite}
+                onInvite={async (data) => {
+                  const invite = await invites.create(data, authorName);
+                  // The labels chosen in the form were written with the invite.
+                  if (data.labelIds?.length) teams.refresh().catch(() => {});
+                  return invite;
+                }}
+                onCancelInvite={invites.cancel}
+                onUpdateWage={async (id, wage, effectiveFrom) => {
+                  await invites.updateWage(id, wage, effectiveFrom);
+                  // Each period's wage comes with the periods.
+                  await payPeriods.refresh();
+                }}
+                payPeriods={payPeriods}
+                onSetPantryRole={invites.setPantryRole}
+                helpers={helpers}
+                activeHelpers={activeHelpers}
+                token={session.token}
+                onEndEmployment={async (id, lastDay, reassignTo) => {
+                  await invites.endEmployment(id, lastDay, reassignTo);
+                  // Her open tasks moved or went, and pending vales were declined.
+                  await Promise.all([
+                    board.refresh(),
+                    vales.refresh(),
+                    payslips.refresh(),
+                    payPeriods.refresh(),
+                  ]);
+                }}
+              />
             </div>
-          )}
-          <div className="empty:hidden">
-            <PlacesSection canEdit={canInvite} />
-          </div>
-        </>
-      )}
+            <div>
+              <PastStaffSection
+                pastStaff={past}
+                helpers={helpers}
+                payslips={payslips.payslips}
+                payPeriods={payPeriods}
+                vales={vales.vales}
+                token={session.token}
+                canPay={adminType !== null}
+                onPayNow={payslips.payNow}
+                onReconcile={payslips.reconcile}
+                onRecordOffApp={payslips.recordOffApp}
+                onWithdrawOffApp={payslips.withdrawOffApp}
+              />
+            </div>
+          </>
+        )}
 
-      {shown === "leave" && (
-        <div>
-          <LeaveSection
-            helpers={employedHelpers}
-            leave={timeOff.leave}
-            token={session.token}
-            todayIso={toISODate(toHouseholdClock(clock.nowTs))}
-            canManage={canInvite}
-            payDaysFor={(id) =>
-              invites.helperProfiles.find((p) => p.id === id)?.pay_days_per_year ?? 365
-            }
-            onSetPayDays={(helperId, payDaysPerYear) => {
-              if (!session.token) return;
-              setPayDaysPerYearFn({ data: { token: session.token, helperId, payDaysPerYear } })
-                .then(() => invites.refresh())
-                .catch((err) => {
-                  console.error("[PeoplePage] Failed to save pay days:", err);
-                  toast.error(t("people.couldnTSaveThatSetting"));
-                });
-            }}
-            onRecord={timeOff.recordLeave}
-            onCancel={(id) => void timeOff.cancelLeave(id)}
-          />
-        </div>
-      )}
+        {shown === "stations" && (
+          <>
+            <StationsSection canEdit={canInvite} />
+            <div className="empty:hidden">
+              <PlacesSection canEdit={canInvite} />
+            </div>
+            {teams.available && (
+              <div>
+                <TeamsLabelsSection canEdit={canInvite} />
+              </div>
+            )}
+            <div className="empty:hidden">
+              <SharedStaffSection canEdit={canInvite} />
+            </div>
+          </>
+        )}
+
+        {shown === "leave" && (
+          <div>
+            <LeaveSection
+              helpers={employedHelpers}
+              leave={timeOff.leave}
+              token={session.token}
+              todayIso={toISODate(toHouseholdClock(clock.nowTs))}
+              canManage={canInvite}
+              payDaysFor={(id) =>
+                invites.helperProfiles.find((p) => p.id === id)?.pay_days_per_year ?? 365
+              }
+              onSetPayDays={(helperId, payDaysPerYear) => {
+                if (!session.token) return;
+                setPayDaysPerYearFn({ data: { token: session.token, helperId, payDaysPerYear } })
+                  .then(() => invites.refresh())
+                  .catch((err) => {
+                    console.error("[PeoplePage] Failed to save pay days:", err);
+                    toast.error(t("people.couldnTSaveThatSetting"));
+                  });
+              }}
+              onRecord={timeOff.recordLeave}
+              onCancel={(id) => void timeOff.cancelLeave(id)}
+            />
+          </div>
+        )}
+      </div>
 
       <div>
         <PlanSummary />

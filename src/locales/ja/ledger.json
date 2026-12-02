@@ -69,6 +69,23 @@
     "statusPending": "保留中",
     "statusApproved": "承認済み",
     "statusDeclined": "却下",
-    "statusCancelled": "キャンセル済み"
+    "statusCancelled": "キャンセル済み",
+    "restOwedLabel": "未消化の休息",
+    "addedThisMonth": "今月 +{time}",
+    "learnMore": "詳しく見る",
+    "restOwedHelp": "{name}さんも自分のアプリで同じ数字を見られます。ここに休息が加わるのは、シフト時間外の仕事だけです。",
+    "restOwedLead": "シフト時間外の仕事で得た休息です。お金ではなく、休みとして消化されます。",
+    "premiumThisMonth": "今月の休日割増分 {time}",
+    "timeOffRequests": "休みの申請",
+    "waitingCount": "{count} 件待ち",
+    "noTimeOffRequests": "休みの申請はありません。{name}さんは自分のアプリから休みを申請できます。",
+    "quotedNote": "「{note}」",
+    "offShiftTitle": "シフト時間外の仕事 - {month}",
+    "offShiftHelp": "メンバーのシフト時間外にした仕事がここに並びます。項目をタップすると、分数や精算方法を調整できます。",
+    "noOffShift": "今月のシフト時間外の仕事はありません。確認するものはありません。",
+    "defaultLead": "シフト時間外の仕事の精算方法です。",
+    "defaultHelp": "「対応可能」にしていても、シフト時間外の仕事は未消化の休息に加算されます。",
+    "notSetLine": "{word} · 既定はたまった休息時間",
+    "notSetWord": "未設定"
   }
 }

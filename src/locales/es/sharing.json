@@ -35,6 +35,9 @@
     "errPlaceExists": "Ya hay un lugar con ese nombre",
     "errAddPlace": "No se pudo añadir el lugar",
     "aboutPlaces": "Sobre Lugares",
-    "aboutAlsoWorkingHere": "Sobre los miembros compartidos"
+    "aboutAlsoWorkingHere": "Sobre los miembros compartidos",
+    "placesIntro": "Guarda los lugares a los que tu hogar viaja con frecuencia.",
+    "yourHouse": "Tu casa",
+    "yourOtherHouse": "Tu otra casa"
   }
 }

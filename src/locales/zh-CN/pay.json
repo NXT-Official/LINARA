@@ -101,7 +101,9 @@
       "none": "{name} 还没有添加 GCash 或 Maya 账户。请让他们在自己的 Linara 应用中添加。",
       "number": "{wallet} 号码",
       "numberUnconfirmed": "邀请时填写的号码",
-      "copyNumber": "复制账号"
+      "copyNumber": "复制账号",
+      "help": "{name} 在 Linara 应用中保存的账户。请用你自己的 GCash 或 Maya 转账。Linara 不经手任何款项。",
+      "helpNone": "请用你自己的 GCash 或 Maya 转账。Linara 不经手任何款项。"
     },
     "payByGcashOrMayaTo": "通过 GCash 或 Maya 向 {name} 付款",
     "payViaGcashTo": "通过 GCash 向 {name} 付款",
@@ -159,6 +161,34 @@
     "helpPayroll": "本结算周期每位成员的工资。点按一行可在下方打开其工资单和支付按钮。此处不会支付任何款项。",
     "helpPayslips": "支付本结算周期，或记录已在 Linara 之外支付。更早的工资单列在下方。",
     "helpMissed": "已结束但未支付的结算周期，以及第十三个月工资。每一项都可以支付，或记录为已在 Linara 之外支付。",
-    "unpaidChip": "未支付"
+    "unpaidChip": "未支付",
+    "money": {
+      "waitingOnYou": "等你处理",
+      "requestsWaiting_one": "{count} 条调休申请",
+      "requestsWaiting_other": "{count} 条调休申请",
+      "review": "查看",
+      "needAccount_one": "{count} 位成员需要收款账户",
+      "needAccount_other": "{count} 位成员需要收款账户",
+      "seeWho": "查看是谁",
+      "searchMembers": "搜索成员",
+      "filteringRequests": "正在显示有调休申请的成员",
+      "filteringAccounts": "正在显示需要收款账户的成员",
+      "showAll": "显示全部成员",
+      "membersCount_one": "{count} 位成员",
+      "membersCount_other": "{count} 位成员",
+      "restOwedColumn": "待补休",
+      "noMatch": "没有成员匹配“{query}”。",
+      "nothingToShow": "没有可显示的成员。",
+      "noAccountPill": "还没有 GCash 或 Maya",
+      "allSet": "一切就绪",
+      "emptyHeading": "还没有{word}",
+      "emptyAccent": "成员",
+      "emptyBody": "成员加入后，工资收款信息和待补休会显示在这里。",
+      "overviewFailed": "部分信息无法加载。请刷新页面或稍后再试。",
+      "loading": "正在加载成员",
+      "back": "返回成员列表",
+      "payLabel": "工资",
+      "learnMore": "了解更多"
+    }
   }
 }

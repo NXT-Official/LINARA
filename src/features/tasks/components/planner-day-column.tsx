@@ -1,4 +1,4 @@
-import { CalendarClock, Camera, GripVertical, Plus, Repeat } from "lucide-react";
+import { Camera, Plus, Repeat } from "lucide-react";
 import type { DragEvent } from "react";
 
 import type { Appointment } from "@/features/appointments/appointment.types";
@@ -12,20 +12,21 @@ import { TripChip } from "@/features/sharing/components/trip-chip";
 import { isMovable, type RoutineGhost } from "../planner.utils";
 import { isPastDue, timeSpan } from "../task.utils";
 import { CommentBadge } from "./comment-badge";
-import { useListText, useT } from "@/lib/i18n/locale-context";
+import { dayItems, type DayItem } from "./planner-items";
+import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
 /** Drag-and-drop wiring the planner hands each day and each task. */
 export type PlannerDrag = {
   /** The task being dragged, if any. */
   draggingId: string | null;
-  /** The drop target a dragged task is over: a day, or "day|person" on By person. */
+  /** The drop target a dragged task is over: a day, or "day|person" on Members. */
   overDay: string | null;
   start: (task: Task, e: DragEvent) => void;
   end: () => void;
   /**
    * Handlers that make an element a drop target for `dayIso`, or {} when it
-   * can't be one. With `helperId` (By person), a drop also hands the task to
+   * can't be one. With `helperId` (Members), a drop also hands the task to
    * that person; null there means Unassigned.
    */
   dropTarget: (
@@ -37,6 +38,9 @@ export type PlannerDrag = {
     onDrop?: (e: DragEvent) => void;
   };
 };
+
+const FOCUS_INSET =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green";
 
 /** The one status chip a task needs, if any. */
 function StatusTag({ task, nowTs }: { task: Task; nowTs: number }) {
@@ -79,12 +83,60 @@ function StatusTag({ task, nowTs }: { task: Task; nowTs: number }) {
   return null;
 }
 
+/** The dashed "Unassigned" pill that stands where a member's avatar would. */
+function UnassignedPill() {
+  const t = useT();
+  return (
+    <span className="shrink-0 rounded-full border border-dashed border-ring-track px-2.5 py-1 text-chip font-bold text-muted-ink">
+      {t("tasks.unassigned")}
+    </span>
+  );
+}
+
+/** The small repeat mark after a title that comes from a routine. */
+function RepeatMark() {
+  const t = useT();
+  return (
+    <Repeat
+      role="img"
+      aria-label={t("tasks.planRepeats")}
+      className="ml-1.5 inline size-3.5 shrink-0 align-[-2px] text-faint"
+    />
+  );
+}
+
+/** A day's heading chip: "Lourdes off", or a time-off note. */
+export function DayChip({ children }: { children: string }) {
+  return (
+    <span className="max-w-full truncate rounded-full bg-grey-chip px-2.5 py-1 text-chip font-bold text-muted-ink">
+      {children}
+    </span>
+  );
+}
+
+/** The square "+" that adds a task on a day: drawn 32px, 44px to tap. */
+export function AddDayButton({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="group grid size-11 shrink-0 place-items-center rounded-button outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+    >
+      <span className="grid size-8 place-items-center rounded-button bg-grey-chip/70 text-foreground transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:bg-grey-chip group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100">
+        <Plus className="size-4" aria-hidden />
+      </span>
+    </button>
+  );
+}
+
 export function PlannerTaskRow({
   task,
   helpers,
   nowTs,
   offLabel = null,
   hideWho = false,
+  singleLine = false,
   drag,
   onOpen,
 }: {
@@ -93,8 +145,10 @@ export function PlannerTaskRow({
   nowTs: number;
   /** "off shift" or "time off": planned when its helper is off, so doing it then is after-hours work. */
   offLabel?: string | null;
-  /** By person already says whose it is. */
+  /** Members already says whose it is. */
   hideWho?: boolean;
+  /** One line, truncating (Month, hm-17); the full title is in the tooltip and the editor. */
+  singleLine?: boolean;
   /** Absent: this task can't be dragged (remote view). */
   drag?: PlannerDrag;
   onOpen?: () => void;
@@ -110,59 +164,68 @@ export function PlannerTaskRow({
 
   const body = (
     <>
-      <span className="flex flex-wrap items-center justify-between gap-x-2">
-        <span className="whitespace-nowrap text-small font-semibold tabular-nums text-muted-ink">
-          {timeSpan(task)}
-        </span>
-        <span className="flex items-center gap-1">
-          <CommentBadge taskId={task.id} />
-          <StatusTag task={task} nowTs={nowTs} />
-        </span>
+      <span className="w-16 shrink-0 pt-0.5 text-small tabular-nums text-muted-ink">
+        {timeSpan(task)}
       </span>
-      <span
-        className={`mt-0.5 line-clamp-2 break-words text-item font-semibold ${
-          done ? "text-faint line-through" : "text-foreground"
-        }`}
-      >
-        {task.title}
-      </span>
-      {(task.from || task.to) && (
-        <span className="mt-0.5 block">
-          <TripChip from={task.from} to={task.to} />
-        </span>
-      )}
-      {cancelled && task.cancelledBy && (
-        <span className="mt-0.5 block truncate text-small text-muted-ink">
-          {richText(t("tasks.by"), { cancelledBy: task.cancelledBy })}
-        </span>
-      )}
-      {task.appointmentTitle && (
-        <span className="mt-0.5 flex min-w-0 items-center gap-1 text-small text-apricot-deep">
-          <CalendarClock className="h-3 w-3 shrink-0" aria-hidden />
-          <span className="truncate">
+      <span className="min-w-0 flex-1">
+        {singleLine ? (
+          <span className="flex min-w-0 items-center">
+            <span
+              title={task.title}
+              className={`min-w-0 truncate text-item font-medium ${
+                done ? "text-faint line-through" : "text-foreground"
+              }`}
+            >
+              {task.title}
+            </span>
+            {task.routineId && <RepeatMark />}
+          </span>
+        ) : (
+          <>
+            <span
+              className={`break-words text-item font-medium ${
+                done ? "text-faint line-through" : "text-foreground"
+              }`}
+            >
+              {task.title}
+            </span>
+            {task.routineId && <RepeatMark />}
+          </>
+        )}
+        {(task.from || task.to) && (
+          <span className="mt-0.5 block">
+            <TripChip from={task.from} to={task.to} />
+          </span>
+        )}
+        {cancelled && task.cancelledBy && (
+          <span className="mt-0.5 block truncate text-small text-muted-ink">
+            {richText(t("tasks.by"), { cancelledBy: task.cancelledBy })}
+          </span>
+        )}
+        {task.appointmentTitle && (
+          <span className="mt-0.5 block break-words text-small text-apricot-deep">
             {richText(t("tasks.for2"), { appointmentTitle: task.appointmentTitle })}
           </span>
-        </span>
-      )}
-      {(!hideWho || off) && (
-        <span className="mt-1 flex min-w-0 items-center gap-1.5 text-small text-muted-ink">
-          {!hideWho && (
-            <>
-              {task.helperId && (
-                <Avatar size="sm" initials={helper.initials} colorKey={task.helperId} />
-              )}
-              <span className="truncate">
-                {task.helperId ? helper.short : t("tasks.unassigned")}
-              </span>
-            </>
-          )}
-          {off && (
-            <span className="shrink-0 font-semibold text-apricot-deep">
-              {hideWho ? off.charAt(0).toUpperCase() + off.slice(1) : `· ${off}`}
-            </span>
-          )}
-        </span>
-      )}
+        )}
+        {off && (
+          <span className="mt-0.5 block text-small font-semibold text-apricot-deep">{off}</span>
+        )}
+      </span>
+      <span className="flex shrink-0 items-center gap-1.5">
+        <CommentBadge taskId={task.id} />
+        <StatusTag task={task} nowTs={nowTs} />
+        {!hideWho &&
+          (task.helperId ? (
+            <Avatar
+              size="md"
+              initials={helper.initials}
+              colorKey={task.helperId}
+              label={helper.short}
+            />
+          ) : (
+            <UnassignedPill />
+          ))}
+      </span>
     </>
   );
 
@@ -171,7 +234,7 @@ export function PlannerTaskRow({
       draggable={movable}
       onDragStart={movable ? (e) => drag.start(task, e) : undefined}
       onDragEnd={movable ? drag.end : undefined}
-      className={`group relative transition-opacity motion-reduce:transition-none ${
+      className={`transition-opacity motion-reduce:transition-none ${
         dragging ? "opacity-40" : ""
       } ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
     >
@@ -179,18 +242,12 @@ export function PlannerTaskRow({
         <button
           type="button"
           onClick={onOpen}
-          className="block w-full px-3 py-2.5 text-left transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
+          className={`flex min-h-11 w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-background active:bg-grey-chip/60 ${FOCUS_INSET}`}
         >
           {body}
         </button>
       ) : (
-        <div className="px-3 py-2.5">{body}</div>
-      )}
-      {movable && (
-        <GripVertical
-          aria-hidden
-          className="pointer-events-none absolute right-1 bottom-2.5 hidden h-4 w-4 text-faint group-hover:block"
-        />
+        <div className="flex w-full items-start gap-3 px-3 py-3">{body}</div>
       )}
     </li>
   );
@@ -208,74 +265,149 @@ export function RoutineGhostRow({
 }) {
   const t = useT();
   const { routine } = ghost;
+  const helper = ghost.helperId ? findHelper(ghost.helperId, helpers) : null;
   return (
-    <li className="px-3 py-2.5 opacity-70" title={t("tasks.fromARoutineItBecomes")}>
-      <span className="flex flex-wrap items-center justify-between gap-x-2">
-        <span className="whitespace-nowrap text-small font-semibold tabular-nums text-muted-ink">
-          {routine.time}
-        </span>
-        <span className="inline-flex items-center gap-0.5 text-small font-semibold text-muted-ink">
-          <Repeat className="h-3 w-3" aria-hidden /> {t("tasks.routine")}
-        </span>
+    <li
+      className="flex items-start gap-3 px-3 py-3 opacity-70"
+      title={t("tasks.fromARoutineItBecomes")}
+    >
+      <span className="w-16 shrink-0 pt-0.5 text-small tabular-nums text-muted-ink">
+        {routine.time}
       </span>
-      <span className="mt-0.5 line-clamp-2 block text-body text-muted-ink">{routine.title}</span>
-      {!hideWho && (
-        <span className="mt-1 block truncate text-small text-muted-ink">
-          {ghost.helperId ? findHelper(ghost.helperId, helpers).short : t("tasks.unassigned")}
-        </span>
-      )}
-      {!ghost.helperId && (
-        <span className="mt-0.5 block text-small text-muted-ink">
-          {richText(t("tasks.isOffThen"), { short: findHelper(routine.helperId, helpers).short })}
-        </span>
-      )}
-    </li>
-  );
-}
-
-/** An appointment, and how many prep tasks hang off it. Opens Appointments to edit. */
-export function PlannerAppointmentRow({
-  appointment: a,
-  prepCount,
-  onOpen,
-}: {
-  appointment: Appointment;
-  prepCount: number;
-  onOpen?: () => void;
-}) {
-  const t = useT();
-  const body = (
-    <>
-      <CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-apricot-deep" />
-      <span className="min-w-0 text-small">
-        <span className="block font-semibold tabular-nums text-muted-ink">{a.time}</span>
-        <span className="block text-body text-foreground">{a.title}</span>
-        {prepCount > 0 && (
-          <span className="block text-muted-ink">{t("tasks.prepTasks", { count: prepCount })}</span>
+      <span className="min-w-0 flex-1">
+        <span className="break-words text-item font-medium text-muted-ink">{routine.title}</span>
+        <RepeatMark />
+        {!ghost.helperId && (
+          <span className="mt-0.5 block text-small text-muted-ink">
+            {richText(t("tasks.isOffThen"), {
+              short: findHelper(routine.helperId, helpers).short,
+            })}
+          </span>
         )}
       </span>
-    </>
-  );
-  return (
-    <li>
-      {onOpen ? (
-        <button
-          type="button"
-          onClick={onOpen}
-          className="flex w-full items-start gap-1.5 px-3 py-2.5 text-left transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
-        >
-          {body}
-        </button>
-      ) : (
-        <div className="flex items-start gap-1.5 px-3 py-2.5">{body}</div>
-      )}
+      {!hideWho &&
+        (helper ? (
+          <Avatar size="md" initials={helper.initials} colorKey={helper.id} label={helper.short} />
+        ) : (
+          <UnassignedPill />
+        ))}
     </li>
   );
 }
 
 /**
- * One day of the week board: who's off, what's fixed (appointments), and the
- * day's tasks in time order. A drop target for tasks dragged from another day.
+ * An event (appointment) on a day: apricot-tint row, its prep tasks on a
+ * second muted line, an "Event" chip on the right. Opens Events to edit.
+ */
+export function PlannerAppointmentRow({
+  appointment: a,
+  prepTitles = [],
+  onOpen,
+}: {
+  appointment: Appointment;
+  /** Titles of the prep tasks that hang off it, across the range shown. */
+  prepTitles?: string[];
+  onOpen?: () => void;
+}) {
+  const t = useT();
+  const body = (
+    <>
+      <span className="w-16 shrink-0 pt-0.5 text-small tabular-nums text-muted-ink">{a.time}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-item font-medium text-foreground">{a.title}</span>
+        {prepTitles.length > 0 && (
+          <span className="mt-0.5 block break-words text-small text-muted-ink">
+            {t("tasks.planPrepLine", { title: prepTitles.join(", ") })}
+          </span>
+        )}
+      </span>
+      <span className="shrink-0 rounded-full bg-apricot-tint px-3 py-1 text-chip font-bold text-apricot-deep">
+        {t("tasks.planEventChip")}
+      </span>
+    </>
+  );
+  return (
+    <li className="bg-apricot-tint/40">
+      {onOpen ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          className={`flex min-h-11 w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-apricot-tint/70 active:bg-apricot-tint ${FOCUS_INSET}`}
+        >
+          {body}
+        </button>
+      ) : (
+        <div className="flex w-full items-start gap-3 px-3 py-3">{body}</div>
+      )}
+    </li>
+  );
+}
+
+/** A day's rows, in the order given: the same row design in Week, List, Month and a Members cell. */
+export function DayRows({
+  items,
+  prepTitles,
+  helpers,
+  nowTs,
+  offLabel,
+  hideWho = false,
+  singleLine = false,
+  drag,
+  onOpenTask,
+  onOpenAppointment,
+  className = "",
+}: {
+  items: DayItem[];
+  prepTitles: Map<string, string[]>;
+  helpers: Helper[];
+  nowTs: number;
+  offLabel: (task: Task) => string | null;
+  hideWho?: boolean;
+  singleLine?: boolean;
+  drag?: PlannerDrag;
+  onOpenTask?: (task: Task) => void;
+  onOpenAppointment?: (appointment: Appointment) => void;
+  className?: string;
+}) {
+  return (
+    <ul className={`divide-y divide-neutral-tint ${className}`}>
+      {items.map((item) =>
+        item.kind === "appointment" ? (
+          <PlannerAppointmentRow
+            key={`a-${item.appointment.id}`}
+            appointment={item.appointment}
+            prepTitles={prepTitles.get(item.appointment.id)}
+            onOpen={onOpenAppointment ? () => onOpenAppointment(item.appointment) : undefined}
+          />
+        ) : item.kind === "task" ? (
+          <PlannerTaskRow
+            key={item.task.id}
+            task={item.task}
+            helpers={helpers}
+            nowTs={nowTs}
+            offLabel={offLabel(item.task)}
+            hideWho={hideWho}
+            singleLine={singleLine}
+            drag={drag}
+            onOpen={onOpenTask ? () => onOpenTask(item.task) : undefined}
+          />
+        ) : (
+          <RoutineGhostRow
+            key={`g-${item.ghost.routine.id}`}
+            ghost={item.ghost}
+            helpers={helpers}
+            hideWho={hideWho}
+          />
+        ),
+      )}
+    </ul>
+  );
+}
+
+/**
+ * One day of the week: a card with its heading ("Tue 17", a Today pill, who's
+ * off, "+"), then the day's events, tasks and routine copies in time order. An
+ * empty day is one line. A drop target for tasks dragged from another day.
  */
 export function PlannerDayColumn({
   dayIso,
@@ -286,7 +418,7 @@ export function PlannerDayColumn({
   tasks,
   ghosts = [],
   appointments,
-  prepCounts,
+  prepTitles,
   offToday,
   timeOffNotes = [],
   helpers,
@@ -309,8 +441,8 @@ export function PlannerDayColumn({
   /** Routines that will spawn this day. */
   ghosts?: RoutineGhost[];
   appointments: Appointment[];
-  /** Prep tasks per appointment id, across the range shown. */
-  prepCounts: Map<string, number>;
+  /** Prep task titles per appointment id, across the range shown. */
+  prepTitles: Map<string, string[]>;
   /** Short names of helpers whose rest day this is. */
   offToday: string[];
   /** "Rosa off 1:00 PM – 5:00 PM", "Rosa asked off …": time off on this day. */
@@ -326,9 +458,12 @@ export function PlannerDayColumn({
   className?: string;
 }) {
   const t = useT();
-  const listText = useListText();
   const isOver = drag?.overDay === dayIso;
   const empty = tasks.length === 0 && appointments.length === 0 && ghosts.length === 0;
+  const chips = [
+    ...(offToday.length > 0 ? [t("tasks.planOffChip", { names: offToday.join(", ") })] : []),
+    ...timeOffNotes,
+  ];
 
   return (
     <section
@@ -338,84 +473,62 @@ export function PlannerDayColumn({
           : t("tasks.dayLabel", { weekday, label })
       }
       {...(drag && !isPast ? drag.dropTarget(dayIso) : {})}
-      className={`${className} min-w-0 flex-col rounded-card bg-card shadow-soft ring-1 transition-shadow ${
-        isOver ? "ring-2 ring-header-green" : isToday ? "ring-header-green/40" : "ring-neutral-tint"
+      className={`${className} min-w-0 flex-col overflow-hidden rounded-card bg-card shadow-soft transition-shadow motion-reduce:transition-none ${
+        isOver
+          ? "border-[1.5px] border-header-green ring-2 ring-header-green"
+          : isToday
+            ? "border-[1.5px] border-header-green"
+            : "border border-neutral-tint"
       }`}
     >
-      <header className="flex items-baseline gap-2 border-b border-neutral-tint px-3 pt-2.5 pb-2">
+      <header
+        className={`flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 ${
+          empty ? "" : "border-b border-neutral-tint"
+        }`}
+      >
         <span
-          className={`text-small font-semibold ${isToday ? "text-header-green" : "text-muted-ink"}`}
-        >
-          {weekday}
-        </span>
-        <span
-          className={`text-card-title font-semibold leading-none tabular-nums ${
+          className={`flex min-h-11 min-w-[5.9rem] items-center gap-2 text-item font-bold ${
             isPast ? "text-muted-ink" : "text-foreground"
           }`}
         >
-          {label}
+          <span>
+            {weekday} {label}
+          </span>
+          {isToday && (
+            <span className="rounded-full bg-header-green px-2.5 py-1 text-chip font-bold text-white">
+              {t("tasks.today")}
+            </span>
+          )}
         </span>
-        {isToday && (
-          <span className="ml-auto text-small font-semibold text-header-green">
-            {t("tasks.today")}
+        {chips.map((c) => (
+          <DayChip key={c}>{c}</DayChip>
+        ))}
+        {empty && chips.length === 0 && (
+          <span className="min-w-0 flex-1 text-body text-faint">
+            {isPast ? t("tasks.nothingWasPlannedShort") : t("tasks.nothingPlannedShort")}
+          </span>
+        )}
+        {onAdd && (
+          <span className="ml-auto">
+            <AddDayButton
+              onClick={onAdd}
+              label={t("tasks.addTaskOn", { day: `${weekday} ${label}` })}
+            />
           </span>
         )}
       </header>
 
-      {offToday.length > 0 && (
-        <p className="px-3 pt-2 text-small text-muted-ink">
-          {t("tasks.dayOffList", { names: listText(offToday) })}
-        </p>
-      )}
-      {timeOffNotes.map((note) => (
-        <p key={note} className="px-3 pt-2 text-small text-muted-ink">
-          {note}
-        </p>
-      ))}
-
-      {empty ? (
-        // Said once, on today and past days; an empty day ahead is just its
-        // header and Add task, so a week of them reads as one quiet list.
-        isToday || isPast ? (
-          <p className="px-3 py-3 text-body text-muted-ink">
-            {isPast ? t("tasks.nothingWasPlanned") : t("tasks.nothingPlannedYet")}
-          </p>
-        ) : null
-      ) : (
-        <ul className="divide-y divide-neutral-tint">
-          {appointments.map((a) => (
-            <PlannerAppointmentRow
-              key={a.id}
-              appointment={a}
-              prepCount={prepCounts.get(a.id) ?? 0}
-              onOpen={onOpenAppointment ? () => onOpenAppointment(a) : undefined}
-            />
-          ))}
-          {tasks.map((t) => (
-            <PlannerTaskRow
-              key={t.id}
-              task={t}
-              helpers={helpers}
-              nowTs={nowTs}
-              offLabel={offLabel(t)}
-              drag={drag}
-              onOpen={onOpenTask ? () => onOpenTask(t) : undefined}
-            />
-          ))}
-          {ghosts.map((g) => (
-            <RoutineGhostRow key={g.routine.id} ghost={g} helpers={helpers} />
-          ))}
-        </ul>
-      )}
-
-      {onAdd && (
-        <button
-          type="button"
-          onClick={onAdd}
-          className="mt-auto flex min-h-11 items-center gap-1.5 border-t border-neutral-tint px-3 py-2.5 text-small font-semibold text-header-green transition-colors duration-200 motion-reduce:transition-none hover:bg-background active:bg-grey-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
-        >
-          <Plus className="h-3.5 w-3.5" /> {t("tasks.addTask")}
-        </button>
+      {!empty && (
+        <DayRows
+          items={dayItems(appointments, tasks, ghosts)}
+          prepTitles={prepTitles}
+          helpers={helpers}
+          nowTs={nowTs}
+          offLabel={offLabel}
+          drag={drag}
+          onOpenTask={onOpenTask}
+          onOpenAppointment={onOpenAppointment}
+        />
       )}
     </section>
   );

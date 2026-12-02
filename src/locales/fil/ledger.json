@@ -69,6 +69,23 @@
     "statusPending": "Naghihintay",
     "statusApproved": "Aprubado",
     "statusDeclined": "Tinanggihan",
-    "statusCancelled": "Kinansela"
+    "statusCancelled": "Kinansela",
+    "restOwedLabel": "Utang na pahinga",
+    "addedThisMonth": "+{time} ngayong buwan",
+    "learnMore": "Alamin pa",
+    "restOwedHelp": "Nakikita ni {name} ang parehong numero sa sarili niyang app. Ang trabaho lang sa labas ng shift ang nagdaragdag ng pahinga rito.",
+    "restOwedLead": "Pahinga na naipon mula sa trabaho sa labas ng shift. Kinukuha ito bilang pahinga, hindi binabayaran ng pera.",
+    "premiumThisMonth": "{time} ngayong buwan na may dagdag-bayad sa rest day",
+    "timeOffRequests": "Mga hiling na time-off",
+    "waitingCount": "{count} naghihintay",
+    "noTimeOffRequests": "Walang hiling na time-off. Puwedeng humingi ng time-off si {name} sa sarili niyang app.",
+    "quotedNote": "“{note}”",
+    "offShiftTitle": "Trabaho sa labas ng shift - {month}",
+    "offShiftHelp": "Nakalista rito ang trabahong ginawa sa labas ng shift ng miyembro. I-tap ang isang entry para baguhin ang minuto nito o kung paano ito babayaran.",
+    "noOffShift": "Walang trabaho sa labas ng shift ngayong buwan. Walang susuriin.",
+    "defaultLead": "Paano binabayaran ang trabaho sa labas ng shift.",
+    "defaultHelp": "Nagdaragdag pa rin ng utang na pahinga ang trabaho sa labas ng shift, kahit naka-mark na Available.",
+    "notSetLine": "{word} · default sa naipong pahinga",
+    "notSetWord": "Hindi naka-set"
   }
 }

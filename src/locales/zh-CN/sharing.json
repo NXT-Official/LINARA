@@ -35,6 +35,9 @@
     "errPlaceExists": "已有同名地点",
     "errAddPlace": "无法添加地点",
     "aboutPlaces": "关于地点",
-    "aboutAlsoWorkingHere": "关于共享成员"
+    "aboutAlsoWorkingHere": "关于共享成员",
+    "placesIntro": "保存您的家庭经常往返的地点。",
+    "yourHouse": "您的住所",
+    "yourOtherHouse": "您的其他住所"
   }
 }
