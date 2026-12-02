@@ -192,12 +192,13 @@ function ChooseModal({ onClose }: { onClose: () => void }) {
  */
 export function OverLimitBanner() {
   const t = useT();
-  const { subscription: sub, selection } = usePlan();
+  const { subscription: sub, selection, known } = usePlan();
   const usage = usePlanUsage();
   const [choosing, setChoosing] = useState(false);
   const over = overLimits(sub, usage);
   const restricted = sub.status === "restricted";
-  if (!restricted && over.length === 0) return null;
+  // Nothing to say about a plan that isn't known yet.
+  if (!known || (!restricted && over.length === 0)) return null;
 
   const text = restricted ? t("plan.bannerRestricted") : t("plan.bannerOver");
 

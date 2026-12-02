@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TOKEN, uid } from "@/test/ids";
 
 // Boundaries only: the server-function wrapper, the Supabase client and push.
 // The handlers are the real code.
@@ -46,9 +47,11 @@ vi.mock("@/lib/supabase", () => ({
 
 import { createAppointmentFn, setAppointmentLocationFn } from "./appointment.actions";
 
+const APPT = uid(1);
+
 const set = (location: string | null) =>
   setAppointmentLocationFn({
-    data: { token: "t", appointmentId: "a1", location },
+    data: { token: TOKEN, appointmentId: APPT, location },
   } as Parameters<typeof setAppointmentLocationFn>[0]);
 
 beforeEach(() => {
@@ -61,7 +64,7 @@ describe("setAppointmentLocationFn", () => {
     db.reply = { data: "St. Luke's", error: null };
     expect(await set("St. Luke's")).toEqual({ status: "saved", location: "St. Luke's" });
     expect(db.calls).toEqual([
-      ["set_appointment_location", { p_appointment_id: "a1", p_location: "St. Luke's" }],
+      ["set_appointment_location", { p_appointment_id: APPT, p_location: "St. Luke's" }],
     ]);
   });
 
@@ -73,7 +76,7 @@ describe("setAppointmentLocationFn", () => {
   it("clears with null and reports null", async () => {
     db.reply = { data: null, error: null };
     expect(await set(null)).toEqual({ status: "saved", location: null });
-    expect(db.calls[0][1]).toEqual({ p_appointment_id: "a1", p_location: null });
+    expect(db.calls[0][1]).toEqual({ p_appointment_id: APPT, p_location: null });
   });
 
   it("reports unsupported, without throwing, when the function is missing (PGRST202)", async () => {
@@ -109,7 +112,7 @@ describe("create keeps its parameters", () => {
     db.reply = { data: "new-id", error: null };
     await createAppointmentFn({
       data: {
-        token: "t",
+        token: TOKEN,
         title: "Pedia",
         scheduledTimeIso: "2026-12-05T08:00:00.000Z",
         preps: [],

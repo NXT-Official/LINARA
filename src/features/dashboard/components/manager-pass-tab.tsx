@@ -12,9 +12,9 @@ import {
 } from "react";
 
 import { Col, PageColumns } from "@/components/shared/desktop-layout";
-import { useReplay } from "@/lib/motion/use-replay";
+import { useEntrance } from "@/lib/motion/use-entrance";
 import { EmptyState } from "@/components/shared/empty-state";
-import { LoadingCard } from "./loading-card";
+import { DayListSkeleton, SummaryLineBar, TodaySkeleton } from "./today-skeleton";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import { ScreenHeaderAction, ScreenHeaderDay } from "@/components/shared/screen-header";
 import { Segmented } from "@/components/shared/segmented";
@@ -41,7 +41,6 @@ import { SuggestionsInbox } from "@/features/tasks/components/suggestions-inbox"
 import { TheBoardStatusLists } from "@/features/tasks/components/the-board-status-lists";
 import type { Task } from "@/features/tasks/task.types";
 import { taskWhen } from "@/features/tasks/task.utils";
-import { useMounted } from "@/hooks/use-mounted";
 import { dateLocale } from "@/lib/i18n/date-locale";
 import { formatSimDate } from "@/lib/time";
 
@@ -214,7 +213,6 @@ export function ManagerPassTab({
   }, []);
   const passMode: PassMode = view ?? stored ?? "line";
   const navigate = useNavigate();
-  const mounted = useMounted();
   const openPlan = (day: string) => void navigate({ to: "/manager/schedule", search: { day } });
   const updatePassMode = (m: PassMode) => {
     setStored(m);
@@ -344,7 +342,7 @@ export function ManagerPassTab({
   // Only say something the counts above don't already say. Anything waiting
   // on a decision is Needs You's job, directly below.
   const dayNote = dayLoading
-    ? currentT()("dashboard.dayLoading")
+    ? null
     : !isToday
       ? active.length === 0
         ? currentT()("dashboard.dayNothingPlanned")
@@ -384,7 +382,12 @@ export function ManagerPassTab({
   // On load and on each day change the summary card rises into the band and
   // the day under it fades in (phone: a small slide the way the arrow points).
   const dayKey = shownDate.toDateString();
-  const dayMotion = useReplay(dayKey, { initial: true });
+  // Once per visit and per day, when the day's content is on screen (never on
+  // a skeleton, never again when a re-read lands): rises when it was ready on
+  // its first frame; fades in place when a skeleton stood there first.
+  const entrance = useEntrance(dayLoading ? null : dayKey);
+  const riseAttr = entrance.mode === "rise" ? entrance.play : undefined;
+  const fadeAttr = entrance.mode === "fade" ? entrance.play : undefined;
   const dayDir = useRef(0);
   const shiftDay = (days: -1 | 1) => {
     dayDir.current = days;
@@ -412,286 +415,318 @@ export function ManagerPassTab({
         }
       />
 
-      {/* Blocks sit 10px apart, as drawn (hm-09). Desktop: the day's summary and quick actions on the left, the day itself on the right. */}
-      <PageColumns className="gap-2.5 lg:gap-6">
-        <Col span={5} sticky className="gap-2.5 lg:gap-4">
-          {/* Summary: over the green band, so a little more lifted than other cards. */}
-          <Card className="px-[18px] py-[18px] shadow-raised" data-rise={dayMotion}>
-            {!isToday && (
-              <div className="mb-2 flex justify-end">
-                <Button variant="outline" size="sm" onClick={onToday}>
-                  {t("dashboard.backToToday")}
-                </Button>
-              </div>
-            )}
-            <div className="flex items-center gap-2.5 min-[360px]:gap-[17px]">
-              <ProgressRing
-                value={counts.done}
-                max={total}
-                label={t("dashboard.todayTasksProgress")}
-                size={58}
-                labelClassName="text-[13.5px]"
-              >
-                {dayLoading ? "…" : `${counts.done}/${total}`}
-              </ProgressRing>
-              <div className="min-w-0 flex-1">
-                <p className="break-words text-[14.5px] font-bold leading-[1.25] text-foreground">
-                  {dayLoading
-                    ? t("common.loadingScreen")
-                    : total === 0
-                      ? t("dashboard.todayNoTasks")
-                      : t("dashboard.todayTasksDone", { done: counts.done, total, count: total })}
-                </p>
-                <ul className="mt-1 text-[11.5px] leading-[19px] text-muted-ink">
-                  <li className="flex items-center gap-2">
-                    <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-apricot" />
-                    {t("dashboard.todayInProgress", { count: counts.inProg })}
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-ring-track" />
-                    {t("dashboard.todayToDo", { count: counts.todo })}
-                  </li>
-                  {counts.hold > 0 && (
-                    <li className="flex items-center gap-2">
-                      <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-rose-ink" />
-                      {t("dashboard.todayOnHoldCount", { count: counts.hold })}
-                    </li>
-                  )}
-                </ul>
-              </div>
-              {isToday && canEndDay && (
-                <Button
-                  variant="outline"
-                  // Drawn 35px tall; the pseudo-element grows the hit area to 44px.
-                  className="relative h-[35px] min-h-0 shrink-0 gap-1.5 px-3 text-[11.75px] font-bold before:absolute before:inset-x-0 before:-inset-y-[5px] before:content-[''] [&_svg]:size-3.5"
-                  onClick={boardClosed ? onReopenDay : onEndDay}
-                >
-                  {boardClosed ? <Sun aria-hidden /> : <Moon aria-hidden />}
-                  {boardClosed ? t("dashboard.reopenToday") : t("dashboard.todayEndDay")}
-                </Button>
+      {/* Nothing of today read yet (a cold load): the whole day as a skeleton of the same
+          blocks, replaced in one step, so nothing real moves when it arrives. */}
+      {dayLoading && isToday ? (
+        <TodaySkeleton canEndDay={canEndDay} />
+      ) : (
+        /* Blocks sit 10px apart, as drawn (hm-09). Desktop: the day's summary and quick actions on the left, the day itself on the right. */
+        <PageColumns className="gap-2.5 lg:gap-6">
+          <Col span={5} sticky className="gap-2.5 lg:gap-4">
+            {/* Summary: over the green band, so a little more lifted than other cards. */}
+            <Card
+              className="px-[18px] py-[18px] shadow-raised"
+              data-rise={riseAttr}
+              data-fade={fadeAttr}
+              style={{ "--motion-shift": "0px" } as CSSProperties}
+            >
+              {!isToday && (
+                <div className="mb-2 flex justify-end">
+                  <Button variant="outline" size="sm" onClick={onToday}>
+                    {t("dashboard.backToToday")}
+                  </Button>
+                </div>
               )}
-            </div>
-            {((isToday && boardClosed) || onShift || activeHelpers.length > 0) && (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {isToday && boardClosed && (
-                  <StatusChip status="done" size="lg">
-                    {t("dashboard.dayEnded")}
-                  </StatusChip>
-                )}
-                {onShift ? (
-                  // The count depends on the clock: shown once mounted, like the
-                  // single-helper chip, so the server's render doesn't disagree.
-                  <span suppressHydrationWarning>
-                    <StatusChip status="done" size="lg">
-                      <span className="tabular-nums">
-                        {mounted ? `${onShift.on} of ${onShift.total}` : "…"}
-                      </span>
-                      &nbsp;{t("dashboard.onShift")}
-                    </StatusChip>
-                  </span>
-                ) : activeHelpers.length > 0 ? (
-                  <RosaStatusChip status={rosaStatus} helperName={helperName} />
-                ) : null}
-              </div>
-            )}
-            {dayNote && <p className="mt-2 text-[11px] text-muted-ink">{dayNote}</p>}
-            {need && (
-              <div role="status" className="mt-[15px]">
-                <button
-                  type="button"
-                  aria-expanded={showNeeds}
-                  aria-controls={needsId}
-                  onClick={() => setShowNeeds((v) => !v)}
-                  className={`flex min-h-11 w-full items-center gap-3.5 rounded-[13px] bg-apricot-tint py-[13px] pl-3.5 pr-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] press-row motion-reduce:transition-none ${FOCUS}`}
+              <div className="flex items-center gap-2.5 min-[360px]:gap-[17px]">
+                <ProgressRing
+                  value={counts.done}
+                  max={total}
+                  label={t("dashboard.todayTasksProgress")}
+                  size={58}
+                  labelClassName="text-[13.5px]"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="flex size-5 shrink-0 items-center justify-center rounded-full bg-apricot text-chip font-bold text-white"
-                  >
-                    {"!"}
-                  </span>
-                  <span className="min-w-0 flex-1 break-words text-[12.5px] leading-[17.5px] text-foreground">
-                    {need.lead ? (
-                      <span className="block">
-                        <span className="font-bold text-apricot-deep">
-                          {t("dashboard.todayNeedsYou", { name: need.lead })}
-                        </span>{" "}
-                        {needText(need.reason)}
-                      </span>
+                  {dayLoading ? <SummaryLineBar className="w-7" /> : `${counts.done}/${total}`}
+                </ProgressRing>
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-[14.5px] font-bold leading-[1.25] text-foreground">
+                    {dayLoading ? (
+                      <SummaryLineBar className="w-40" label={t("common.loadingScreen")} />
+                    ) : total === 0 ? (
+                      t("dashboard.todayNoTasks")
                     ) : (
-                      <span className="block">{t(need.key, need.values)}</span>
+                      t("dashboard.todayTasksDone", { done: counts.done, total, count: total })
                     )}
-                    {/* The second, muted line: the detail, and how many more wait. */}
-                    {(need.lead || waiting > 1) && (
-                      <span className="block text-[11.5px] text-muted-ink">
-                        {need.lead ? needText(need.detail) : null}
-                        {need.lead && needText(need.detail) && waiting > 1 ? " · " : null}
-                        {waiting > 1 && (
-                          <span className="font-semibold tabular-nums text-apricot-deep">
-                            {t("dashboard.todayMoreWaiting", { count: waiting - 1 })}
-                          </span>
-                        )}
-                      </span>
+                  </p>
+                  <ul className="mt-1 text-[11.5px] leading-[19px] text-muted-ink">
+                    <li className="flex items-center gap-2">
+                      <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-apricot" />
+                      {dayLoading ? (
+                        <SummaryLineBar className="w-20" />
+                      ) : (
+                        t("dashboard.todayInProgress", { count: counts.inProg })
+                      )}
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span
+                        aria-hidden
+                        className="size-[7px] shrink-0 rounded-full bg-ring-track"
+                      />
+                      {dayLoading ? (
+                        <SummaryLineBar className="w-16" />
+                      ) : (
+                        t("dashboard.todayToDo", { count: counts.todo })
+                      )}
+                    </li>
+                    {counts.hold > 0 && (
+                      <li className="flex items-center gap-2">
+                        <span
+                          aria-hidden
+                          className="size-[7px] shrink-0 rounded-full bg-rose-ink"
+                        />
+                        {t("dashboard.todayOnHoldCount", { count: counts.hold })}
+                      </li>
                     )}
-                  </span>
-                  <ChevronRight
-                    aria-hidden
-                    className={`size-4 shrink-0 text-muted-ink transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${showNeeds ? "rotate-90" : ""}`}
-                  />
-                  <span className="sr-only">
-                    {showNeeds ? t("dashboard.todayHideDetails") : t("dashboard.todaySeeDetails")}
-                  </span>
-                </button>
+                  </ul>
+                </div>
+                {isToday && canEndDay && (
+                  <Button
+                    variant="outline"
+                    // Drawn 35px tall; the pseudo-element grows the hit area to 44px.
+                    className="relative h-[35px] min-h-0 shrink-0 gap-1.5 px-3 text-[11.75px] font-bold before:absolute before:inset-x-0 before:-inset-y-[5px] before:content-[''] [&_svg]:size-3.5"
+                    onClick={boardClosed ? onReopenDay : onEndDay}
+                  >
+                    {boardClosed ? <Sun aria-hidden /> : <Moon aria-hidden />}
+                    {boardClosed ? t("dashboard.reopenToday") : t("dashboard.todayEndDay")}
+                  </Button>
+                )}
               </div>
-            )}
-          </Card>
-
-          {/* Needs you: the full list behind the alert row */}
-          {showNeeds && (
-            <NeedsYou
-              id={needsId}
-              blocked={blocked}
-              pastDue={pastDue}
-              nowTs={nowTs}
-              onEditTask={isRemote ? undefined : onEditTask}
-              onCancelTask={isRemote ? undefined : onCancelTask}
-              pendingVales={pendingVales}
-              helpers={helpers}
-              onReschedule={onReschedule}
-              onDecideVale={onDecideVale}
-              flaggedInvites={flaggedInvites}
-              onResolveFlag={onResolveFlag}
-              owedPay={owedPay}
-              disputedPayments={disputedPayments}
-              notices={notices}
-              pendingLeave={pendingLeave}
-              leaveTaskCounts={leaveTaskCounts}
-              onDecideLeave={onDecideLeave}
-            />
-          )}
-
-          {/* Quick request, with New task inside it. With nobody to send to, New task stands alone. */}
-          {quickUtos ?? (
-            <Card className="px-[18px] py-[18px]">
-              <NewTaskButton onClick={onNewTask} />
+              {((isToday && boardClosed) || onShift || activeHelpers.length > 0) && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {isToday && boardClosed && (
+                    <StatusChip status="done" size="lg">
+                      {t("dashboard.dayEnded")}
+                    </StatusChip>
+                  )}
+                  {onShift ? (
+                    // The count depends on the clock. The page is never drawn on the server
+                    // (the session gate renders it client-only), so it shows at once: a
+                    // "…" first would change the chip's width a frame later.
+                    <span suppressHydrationWarning>
+                      <StatusChip status="done" size="lg">
+                        <span className="tabular-nums">{`${onShift.on} of ${onShift.total}`}</span>
+                        &nbsp;{t("dashboard.onShift")}
+                      </StatusChip>
+                    </span>
+                  ) : activeHelpers.length > 0 ? (
+                    <RosaStatusChip status={rosaStatus} helperName={helperName} />
+                  ) : null}
+                </div>
+              )}
+              {dayNote && <p className="mt-2 text-[11px] text-muted-ink">{dayNote}</p>}
+              {need && (
+                <div role="status" className="mt-[15px]">
+                  <button
+                    type="button"
+                    aria-expanded={showNeeds}
+                    aria-controls={needsId}
+                    onClick={() => setShowNeeds((v) => !v)}
+                    className={`flex min-h-11 w-full items-center gap-3.5 rounded-[13px] bg-apricot-tint py-[13px] pl-3.5 pr-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] press-row motion-reduce:transition-none ${FOCUS}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="flex size-5 shrink-0 items-center justify-center rounded-full bg-apricot text-chip font-bold text-white"
+                    >
+                      {"!"}
+                    </span>
+                    <span className="min-w-0 flex-1 break-words text-[12.5px] leading-[17.5px] text-foreground">
+                      {need.lead ? (
+                        <span className="block">
+                          <span className="font-bold text-apricot-deep">
+                            {t("dashboard.todayNeedsYou", { name: need.lead })}
+                          </span>{" "}
+                          {needText(need.reason)}
+                        </span>
+                      ) : (
+                        <span className="block">{t(need.key, need.values)}</span>
+                      )}
+                      {/* The second, muted line: the detail, and how many more wait. */}
+                      {(need.lead || waiting > 1) && (
+                        <span className="block text-[11.5px] text-muted-ink">
+                          {need.lead ? needText(need.detail) : null}
+                          {need.lead && needText(need.detail) && waiting > 1 ? " · " : null}
+                          {waiting > 1 && (
+                            <span className="font-semibold tabular-nums text-apricot-deep">
+                              {t("dashboard.todayMoreWaiting", { count: waiting - 1 })}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </span>
+                    <ChevronRight
+                      aria-hidden
+                      className={`size-4 shrink-0 text-muted-ink transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${showNeeds ? "rotate-90" : ""}`}
+                    />
+                    <span className="sr-only">
+                      {showNeeds ? t("dashboard.todayHideDetails") : t("dashboard.todaySeeDetails")}
+                    </span>
+                  </button>
+                </div>
+              )}
             </Card>
-          )}
-        </Col>
 
-        <Col
-          span={7}
-          className="gap-2.5 lg:gap-4 lg:pt-[3.25rem]"
-          data-fade={dayMotion}
-          style={{ "--motion-shift": `${dayDir.current * 16}px` } as CSSProperties}
-        >
-          {/* The day: Overview (a card per member), People (compact list) or Tasks (by status) */}
-          <Segmented
-            label={t("dashboard.passLayout")}
-            options={[
-              { key: "line", label: t("dashboard.todayViewOverview") },
-              { key: "roll", label: t("dashboard.todayViewPeople") },
-              { key: "board", label: t("dashboard.todayViewTasks") },
-            ]}
-            value={passMode}
-            onChange={updatePassMode}
-            size="lg"
-            className="mt-[9px] lg:mt-0"
-            panelId={viewPanelId}
-          />
-          {/* The chosen view: it cross-fades when Overview / People / Tasks changes. */}
-          <div id={viewPanelId} className="flex min-w-0 flex-col gap-2.5 lg:gap-4">
-            <StaffScopeBar api={staff} shown={shownHelpers.length} total={activeHelpers.length} />
-            {/* Still reading the day: a quiet placeholder, never "no tasks" or "invite a member". */}
-            {dayLoading && <LoadingCard />}
-            {!dayLoading && noMembers && !hasTasks && emptyMembers}
-            {dayLoading ? null : passMode === "board" ? (
-              (!noMembers || active.length > 0 || upcoming.length > 0) && (
-                <TheBoardStatusLists
-                  tasks={scopedActive}
-                  upcoming={scopedUpcoming}
-                  helpers={helpers}
-                  nowTs={nowTs}
-                  onOpenTask={isRemote ? undefined : onEditTask}
-                  onOpenPlan={openPlan}
-                />
-              )
-            ) : (
-              <>
-                {/* Tasks nobody has yet: managers only, until one is assigned (tap a task). */}
-                {!filtering && (unassignedTasks.length > 0 || unassignedLater.length > 0) && (
-                  <HelperLane
-                    unassigned
-                    helper={UNASSIGNED_HELPER}
-                    tasks={unassignedTasks}
-                    upcoming={unassignedLater}
+            {/* Needs you: the full list behind the alert row */}
+            {showNeeds && (
+              <NeedsYou
+                id={needsId}
+                blocked={blocked}
+                pastDue={pastDue}
+                nowTs={nowTs}
+                onEditTask={isRemote ? undefined : onEditTask}
+                onCancelTask={isRemote ? undefined : onCancelTask}
+                pendingVales={pendingVales}
+                helpers={helpers}
+                onReschedule={onReschedule}
+                onDecideVale={onDecideVale}
+                flaggedInvites={flaggedInvites}
+                onResolveFlag={onResolveFlag}
+                owedPay={owedPay}
+                disputedPayments={disputedPayments}
+                notices={notices}
+                pendingLeave={pendingLeave}
+                leaveTaskCounts={leaveTaskCounts}
+                onDecideLeave={onDecideLeave}
+              />
+            )}
+
+            {/* Quick request, with New task inside it. With nobody to send to, New task stands alone. */}
+            {quickUtos ?? (
+              <Card className="px-[18px] py-[18px]">
+                <NewTaskButton onClick={onNewTask} />
+              </Card>
+            )}
+          </Col>
+
+          <Col
+            span={7}
+            className="gap-2.5 lg:gap-4 lg:pt-[3.25rem]"
+            data-fade={entrance.play}
+            style={
+              {
+                "--motion-shift": entrance.mode === "fade" ? "0px" : `${dayDir.current * 16}px`,
+              } as CSSProperties
+            }
+          >
+            {/* The day: Overview (a card per member), People (compact list) or Tasks (by status) */}
+            <Segmented
+              label={t("dashboard.passLayout")}
+              options={[
+                { key: "line", label: t("dashboard.todayViewOverview") },
+                { key: "roll", label: t("dashboard.todayViewPeople") },
+                { key: "board", label: t("dashboard.todayViewTasks") },
+              ]}
+              value={passMode}
+              onChange={updatePassMode}
+              size="lg"
+              className="mt-[9px] lg:mt-0"
+              panelId={viewPanelId}
+            />
+            {/* The chosen view: it cross-fades when Overview / People / Tasks changes. */}
+            <div id={viewPanelId} className="flex min-w-0 flex-col gap-2.5 lg:gap-4">
+              <StaffScopeBar api={staff} shown={shownHelpers.length} total={activeHelpers.length} />
+              {/* Still reading the day: a quiet placeholder, never "no tasks" or "invite a member". */}
+              {dayLoading && (
+                <DayListSkeleton lanes={Math.max(1, Math.min(shownHelpers.length, 4))} />
+              )}
+              {!dayLoading && noMembers && !hasTasks && emptyMembers}
+              {dayLoading ? null : passMode === "board" ? (
+                (!noMembers || active.length > 0 || upcoming.length > 0) && (
+                  <TheBoardStatusLists
+                    tasks={scopedActive}
+                    upcoming={scopedUpcoming}
+                    helpers={helpers}
                     nowTs={nowTs}
                     onOpenTask={isRemote ? undefined : onEditTask}
                     onOpenPlan={openPlan}
                   />
-                )}
-                {noMembers
-                  ? null
-                  : shownHelpers.length === 0
-                    ? noMatch
-                    : groups
-                      ? groups.map((g) => {
-                          const sums = g.items.map((h) => summaries.get(h.id)!);
-                          const done = sums.reduce((n, x) => n + x.done, 0);
-                          const groupTotal = sums.reduce((n, x) => n + x.total, 0);
-                          const attention = sums.reduce((n, x) => n + x.overdueIds.size, 0);
-                          return (
-                            <BareTeamGroup
-                              key={g.key}
-                              title={g.title}
-                              count={g.items.length}
-                              summary={
-                                groupTotal === 0
-                                  ? t("dashboard.nothingToday")
-                                  : t("dashboard.doneOfTotal", { done, total: groupTotal })
-                              }
-                              attention={attention}
-                              defaultOpen={groups.length === 1 || !large}
-                            >
-                              {people(g.items)}
-                            </BareTeamGroup>
-                          );
-                        })
-                      : people(ordered)}
-              </>
+                )
+              ) : (
+                <>
+                  {/* Tasks nobody has yet: managers only, until one is assigned (tap a task). */}
+                  {!filtering && (unassignedTasks.length > 0 || unassignedLater.length > 0) && (
+                    <HelperLane
+                      unassigned
+                      helper={UNASSIGNED_HELPER}
+                      tasks={unassignedTasks}
+                      upcoming={unassignedLater}
+                      nowTs={nowTs}
+                      onOpenTask={isRemote ? undefined : onEditTask}
+                      onOpenPlan={openPlan}
+                    />
+                  )}
+                  {noMembers
+                    ? null
+                    : shownHelpers.length === 0
+                      ? noMatch
+                      : groups
+                        ? groups.map((g) => {
+                            const sums = g.items.map((h) => summaries.get(h.id)!);
+                            const done = sums.reduce((n, x) => n + x.done, 0);
+                            const groupTotal = sums.reduce((n, x) => n + x.total, 0);
+                            const attention = sums.reduce((n, x) => n + x.overdueIds.size, 0);
+                            return (
+                              <BareTeamGroup
+                                key={g.key}
+                                title={g.title}
+                                count={g.items.length}
+                                summary={
+                                  groupTotal === 0
+                                    ? t("dashboard.nothingToday")
+                                    : t("dashboard.doneOfTotal", { done, total: groupTotal })
+                                }
+                                attention={attention}
+                                defaultOpen={groups.length === 1 || !large}
+                              >
+                                {people(g.items)}
+                              </BareTeamGroup>
+                            );
+                          })
+                        : people(ordered)}
+                </>
+              )}
+
+              {!dayLoading && noMembers && hasTasks && inviteNudge}
+            </div>
+
+            {belowMain}
+
+            {/* Remote-admin OFW glance */}
+            {isRemote && (
+              <RemoteGlance active={active} helperName={helperName} adminName={authorName} />
             )}
 
-            {!dayLoading && noMembers && hasTasks && inviteNudge}
-          </div>
+            {/* Suggestions from remote admins (approve onto the board) */}
+            {!isRemote && suggestions.length > 0 && (
+              <SuggestionsInbox
+                suggestions={suggestions}
+                helpers={helpers}
+                onApprove={onApproveSuggestion}
+                onDismiss={onDismissSuggestion}
+              />
+            )}
+            {isRemote && suggestions.length > 0 && (
+              <MySuggestions
+                suggestions={suggestions}
+                helpers={helpers}
+                onWithdraw={onDismissSuggestion}
+                adminName={authorName}
+              />
+            )}
 
-          {belowMain}
-
-          {/* Remote-admin OFW glance */}
-          {isRemote && (
-            <RemoteGlance active={active} helperName={helperName} adminName={authorName} />
-          )}
-
-          {/* Suggestions from remote admins (approve onto the board) */}
-          {!isRemote && suggestions.length > 0 && (
-            <SuggestionsInbox
-              suggestions={suggestions}
-              helpers={helpers}
-              onApprove={onApproveSuggestion}
-              onDismiss={onDismissSuggestion}
-            />
-          )}
-          {isRemote && suggestions.length > 0 && (
-            <MySuggestions
-              suggestions={suggestions}
-              helpers={helpers}
-              onWithdraw={onDismissSuggestion}
-              adminName={authorName}
-            />
-          )}
-
-          {/* Palengke (plan rule of Pantry) and Payroll due (pay and HR switch): each hides itself */}
-          <SpendAndPayday />
-        </Col>
-      </PageColumns>
+            {/* Palengke (plan rule of Pantry) and Payroll due (pay and HR switch): each hides itself */}
+            <SpendAndPayday />
+          </Col>
+        </PageColumns>
+      )}
     </>
   );
 }

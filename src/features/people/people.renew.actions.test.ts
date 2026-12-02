@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TOKEN, uid } from "@/test/ids";
 
 // Boundaries only: the server-function wrapper, the Supabase client and the locale cookie.
 vi.mock("@tanstack/react-start", () => ({
@@ -51,8 +52,9 @@ vi.mock("@/lib/supabase", () => ({
 
 import { renewHelperInviteFn } from "./people.actions";
 
-const renew = (helperId = "h1") =>
-  renewHelperInviteFn({ data: { token: "t", helperId } } as Parameters<
+const HP = uid(2);
+const renew = (helperId = HP) =>
+  renewHelperInviteFn({ data: { token: TOKEN, helperId } } as Parameters<
     typeof renewHelperInviteFn
   >[0]);
 
@@ -65,16 +67,16 @@ beforeEach(() => {
 describe("renewHelperInviteFn", () => {
   it("calls renew_helper_invite with the member's id and reads the one row it returns", async () => {
     db.reply = {
-      data: { helper_id: "h1", code: "NEWCDE", expires_at: "2026-12-09T00:00:00Z" },
+      data: { helper_id: HP, code: "NEWCDE", expires_at: "2026-12-09T00:00:00Z" },
       error: null,
     };
     expect(await renew()).toEqual({
       status: "renewed",
-      helperId: "h1",
+      helperId: HP,
       code: "NEWCDE",
       expiresAt: "2026-12-09T00:00:00Z",
     });
-    expect(db.calls).toEqual([["renew_helper_invite", { p_helper_id: "h1" }]]);
+    expect(db.calls).toEqual([["renew_helper_invite", { p_helper_id: HP }]]);
     expect(db.singles).toBe(1);
   });
 

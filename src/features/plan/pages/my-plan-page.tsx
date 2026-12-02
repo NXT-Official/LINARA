@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { PageColumns } from "@/components/shared/desktop-layout";
 import { Modal } from "@/components/shared/modal";
 import { HelpTip } from "@/components/shared/help-tip";
+import { SkeletonListCard, SkeletonRegion } from "@/components/shared/skeletons";
 import { StatusChip } from "@/components/shared/status-chip";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -860,16 +861,26 @@ function ReturnNotice({
   );
 }
 
-/** The manager's plan, usage and add-ons: the real ones where billing is live, else a sample. */
-export function MyPlanPage({
-  buyAddon,
-  upgradeTo,
-  onUpgradeUsed,
-  onBuyAddonUsed,
-  paymentId,
-  paymentResult,
-  onPaymentSeen,
-}: {
+/**
+ * The manager's plan, usage and add-ons: the real ones where billing is live,
+ * else a sample. Until the real answer lands (not known, or only the
+ * remembered plan), a skeleton: this page sells and changes the plan, so
+ * nothing on it is drawn from a guess.
+ */
+export function MyPlanPage(props: MyPlanPageProps = {}) {
+  const { known, remembered } = usePlan();
+  if (!known || remembered) {
+    return (
+      <SkeletonRegion className="flex flex-col gap-2 lg:gap-4">
+        <SkeletonListCard rows={3} rowHeight={64} />
+        <SkeletonListCard rows={2} rowHeight={56} />
+      </SkeletonRegion>
+    );
+  }
+  return <LoadedPlanPage {...props} />;
+}
+
+type MyPlanPageProps = {
   /** From a limit message: open the add-on purchase with this one already added. */
   buyAddon?: string;
   onBuyAddonUsed?: () => void;
@@ -881,7 +892,17 @@ export function MyPlanPage({
   /** Which way Xendit sent them back. */
   paymentResult?: "paid" | "failed";
   onPaymentSeen?: () => void;
-} = {}) {
+};
+
+function LoadedPlanPage({
+  buyAddon,
+  upgradeTo,
+  onUpgradeUsed,
+  onBuyAddonUsed,
+  paymentId,
+  paymentResult,
+  onPaymentSeen,
+}: MyPlanPageProps) {
   const t = useT();
   const listText = useListText();
   const { subscription: sub, payments, live, testMode, owner, paymentsOpen } = usePlan();

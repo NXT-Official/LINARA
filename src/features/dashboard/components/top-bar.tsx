@@ -46,10 +46,13 @@ export function TopBar() {
   const t = useT();
   const { session, isOnline, isOfflineSimulated, setOfflineSimulated } = useAppStores();
   const authed = session.status === "authed";
+  // The stored session is still being checked: the frame keeps every slot's
+  // size (pill, links, account) so nothing moves when it settles.
+  const pending = session.status === "loading";
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const screen = screenInfoFor(pathname);
   const title = screen ? t(screen.title) : "";
-  const { setSlot, setActionsSlot, hasTitle, hasTabs, overlap, overlapDesktop } =
+  const { setSlot, setActionsSlot, hasTitle, hasTabs, overlap, overlapDesktop, shape } =
     useScreenHeaderState();
   // Desktop: the current page's pill glides between the links.
   const navRef = useRef<HTMLElement>(null);
@@ -98,7 +101,26 @@ export function TopBar() {
               }
             </span>
           </Link>
-          <div className="min-w-0">{authed && <HouseholdSwitcher />}</div>
+          {/* Desktop: a set width, so the links never move when the name arrives or changes length. */}
+          <div className="min-w-0 lg:w-[13.5rem] lg:shrink-0">
+            {authed ? <HouseholdSwitcher /> : pending ? <HouseholdPillSkeleton /> : null}
+          </div>
+          {pending && (
+            // The links' row while the session is checked: the same items, inert
+            // and hidden from assistive technology (not yet a landmark), so the
+            // row has its final width and the real links replace it in place.
+            <div aria-hidden inert className="relative hidden shrink-0 items-center gap-1 lg:flex">
+              {MANAGER_NAV.map(({ to, label, Icon }) => (
+                <span
+                  key={to}
+                  className="inline-flex h-11 items-center gap-2 rounded-full px-2.5 text-switcher font-medium text-white/80 xl:px-4"
+                >
+                  <Icon className="size-4 shrink-0" aria-hidden />
+                  {label}
+                </span>
+              ))}
+            </div>
+          )}
           {authed && (
             <nav
               ref={navRef}
@@ -158,13 +180,35 @@ export function TopBar() {
                 )}
               </button>
             )}
-            {authed && <AccountButton />}
+            {authed ? (
+              <AccountButton />
+            ) : pending ? (
+              <span aria-hidden className="grid size-11 shrink-0 place-items-center">
+                <span className="size-9 rounded-full bg-white/15" />
+              </span>
+            ) : null}
           </div>
         </div>
 
         {/* Row 2 on desktop: the page's header pieces, then the page actions. */}
-        <div className="relative lg:mt-3 lg:flex lg:items-center lg:gap-6">
-          {!hasTitle && (
+        {/* flow-root: a first child's top margin stays inside (no collapsing), so the row
+            keeps one box whether the route's placeholder or the page's pieces fill it. */}
+        <div className="relative flow-root lg:mt-3 lg:flex lg:items-center lg:gap-6">
+          {shape === "day" && (
+            // Today's date row before the page has drawn it: the same heights
+            // (label line, 44px arrow row), the date a bar.
+            <div aria-hidden className="relative -mb-2 mt-[18px] pl-1 lg:mb-0 lg:mt-0 lg:pl-0">
+              <p className="min-h-4 truncate text-switcher text-white/75">{title}</p>
+              <div className="flex h-11 items-center gap-3">
+                <span className="size-7 rounded-[8px] bg-white/15" />
+                <span className="text-date-line font-bold leading-[1.1]">
+                  <span className="inline-block h-[0.75em] w-[6.5rem] rounded-[6px] bg-white/20 align-middle" />
+                </span>
+                <span className="size-7 rounded-[8px] bg-white/15" />
+              </div>
+            </div>
+          )}
+          {!hasTitle && shape !== "day" && (
             <div className="relative mt-6 flex items-center gap-2 pl-1 lg:mt-0 lg:shrink-0 lg:pl-0">
               <h1 className="min-w-0 truncate text-screen-title font-bold leading-[1.1] tracking-[-0.02em] text-white">
                 {title}
@@ -179,6 +223,17 @@ export function TopBar() {
               )}
             </div>
           )}
+          {shape === "tabs" && (
+            // The sub-tabs' row before the page has drawn them: same height, on the edge.
+            <div
+              aria-hidden
+              className="relative -ml-1.5 mt-3 flex h-11 items-center gap-6 px-2.5 lg:ml-0 lg:mt-0"
+            >
+              <span className="inline-block h-2.5 w-14 rounded-[6px] bg-white/20" />
+              <span className="inline-block h-2.5 w-14 rounded-[6px] bg-white/15" />
+              <span className="inline-block h-2.5 w-14 rounded-[6px] bg-white/15" />
+            </div>
+          )}
           {/* Where the page's header pieces appear (flex column; pieces carry their order). */}
           <div
             ref={setSlot}
@@ -190,9 +245,36 @@ export function TopBar() {
             ref={setActionsSlot}
             className="hidden shrink-0 items-center gap-2 lg:flex"
             data-page-actions-slot
+            // Page actions wait for a settled session (the page itself is inert until then).
+            inert={!authed || undefined}
           />
         </div>
       </div>
     </header>
+  );
+}
+
+/**
+ * The household pill's shape while the session is checked: the same box,
+ * logo tile and two text lines (as bars of the lines' own height), so the
+ * real pill replaces it in place.
+ */
+export function HouseholdPillSkeleton() {
+  return (
+    <div
+      aria-hidden
+      data-pill-skeleton=""
+      className="flex min-h-11 min-w-0 max-w-full items-center gap-2.5 rounded-[14px] bg-white/10 p-1.5 pr-3 lg:py-1 lg:pl-4"
+    >
+      <span className="h-8 w-8 shrink-0 rounded-[9px] bg-header-green-deep lg:hidden" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-switcher font-bold">
+          <span className="inline-block h-[0.75em] w-28 rounded-[6px] bg-white/20 align-middle" />
+        </span>
+        <span className="text-small">
+          <span className="inline-block h-[0.75em] w-20 rounded-[6px] bg-white/15 align-middle" />
+        </span>
+      </span>
+    </div>
   );
 }

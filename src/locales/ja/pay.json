@@ -149,6 +149,7 @@
     "errNoPayoutAttempt": "この給与明細の送金試行は見つかりません。",
     "errXenditUnreachable": "現在Xenditに接続できません。しばらくしてからもう一度お試しください。",
     "errPayoutNotConfirmed": "Xenditが送金を受け取ったか確認できませんでした。確認のため保留中です。再試行する前にXenditで確認してください。",
+    "errPayoutRejected": "Xenditがこの送金を受け付けませんでした。支払いは行われていません。口座情報を確認してもう一度お試しください。",
     "errPayoutDuplicate": "Xenditがこの送金を重複として報告しました。確認のため保留中です。",
     "staleUnsent": "送信が完了しませんでした。Xenditに届いたかどうかは不明です。再度支払う前に確認してください。",
     "staleUnconfirmed": "Xenditは受け付けましたが、確認が届いていません。決済済みか確認してください。",

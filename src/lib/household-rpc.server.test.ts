@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TOKEN } from "@/test/ids";
 
 /**
  * The six database functions that act on "the household the account is in
@@ -180,7 +181,7 @@ const SPECS: Record<string, Spec> = {
   leaveHouseholdFn: {
     fn: leaveHouseholdFn as unknown as Run,
     rpc: "leave_household",
-    input: { token: "t" },
+    input: { token: TOKEN },
     oldArgs: undefined,
     okNew: { household_id: H2, user_type: "co_manager" },
     okOld: { household_id: H3, user_type: "primary_manager" },
@@ -190,7 +191,7 @@ const SPECS: Record<string, Spec> = {
   setManagerRoleFn: {
     fn: setManagerRoleFn as unknown as Run,
     rpc: "set_manager_role",
-    input: { token: "t", userId: OTHER, role: "co_manager" },
+    input: { token: TOKEN, userId: OTHER, role: "co_manager" },
     oldArgs: { p_user_id: OTHER, p_role: "co_manager" },
     okNew: null,
     okOld: null,
@@ -200,7 +201,7 @@ const SPECS: Record<string, Spec> = {
   removeManagerFn: {
     fn: removeManagerFn as unknown as Run,
     rpc: "remove_manager",
-    input: { token: "t", userId: OTHER },
+    input: { token: TOKEN, userId: OTHER },
     oldArgs: { p_user_id: OTHER },
     okNew: null,
     okOld: null,
@@ -210,7 +211,7 @@ const SPECS: Record<string, Spec> = {
   createManagerInviteFn: {
     fn: createManagerInviteFn as unknown as Run,
     rpc: "create_manager_invite",
-    input: { token: "t", role: "co_manager" },
+    input: { token: TOKEN, role: "co_manager" },
     oldArgs: { p_role: "co_manager" },
     okNew: { id: "inv-new", code: "NEWCODE1", role: "co_manager", expires_at: ISO },
     okOld: { id: "inv-old", code: "OLDCODE1", role: "co_manager", expires_at: ISO },
@@ -220,7 +221,7 @@ const SPECS: Record<string, Spec> = {
   createAppointmentFn: {
     fn: createAppointmentFn as unknown as Run,
     rpc: "create_appointment_with_preps",
-    input: { token: "t", title: "Dentist", scheduledTimeIso: ISO, preps: [PREP] },
+    input: { token: TOKEN, title: "Dentist", scheduledTimeIso: ISO, preps: [PREP] },
     oldArgs: {
       p_title: "Dentist",
       p_scheduled_time: ISO,
@@ -235,7 +236,7 @@ const SPECS: Record<string, Spec> = {
   spawnRoutineTasksFn: {
     fn: spawnRoutineTasksFn as unknown as Run,
     rpc: "spawn_routine_tasks",
-    input: { token: "t" },
+    input: { token: TOKEN },
     oldArgs: undefined,
     okNew: 5,
     okOld: 3,

@@ -4,6 +4,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { createAuthedClient } from "@/lib/supabase";
 import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 import { pushToHelper } from "@/features/notifications/push";
+import { R } from "@/lib/input-rules";
+import { input, oneOf, optional } from "@/lib/input-validation";
 
 export interface QuickUtosRow {
   id: string;
@@ -24,7 +26,12 @@ export interface QuickUtosRow {
  * this app only ever tracks the current device's helper.
  */
 export const listUtosFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string }) => data)
+  .validator(
+    input<{ token: string; helperId: string }>({
+      token: R.token,
+      helperId: R.id,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token, helperId } = data;
 
@@ -45,7 +52,7 @@ export const listUtosFn = createServerFn({ method: "POST" })
 /** Sends a quick utos to a helper. */
 export const insertUtoFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       helperId: string;
       senderName: string;
@@ -53,7 +60,15 @@ export const insertUtoFn = createServerFn({ method: "POST" })
       afterHours?: boolean;
       emergency?: boolean;
       waiting?: boolean;
-    }) => data,
+    }>({
+      token: R.token,
+      helperId: R.id,
+      senderName: R.personName,
+      content: R.quickRequest,
+      afterHours: R.optionalBool,
+      emergency: R.optionalBool,
+      waiting: R.optionalBool,
+    }),
   )
   .handler(async ({ data, context }) => {
     const { token, helperId, senderName, content, afterHours, emergency, waiting } = data;
@@ -96,7 +111,13 @@ export const insertUtoFn = createServerFn({ method: "POST" })
 
 /** Acknowledges a quick utos (helper taps "Seen" / "Done"). */
 export const ackUtoFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; utoId: string; state: "seen" | "done" }) => data)
+  .validator(
+    input<{ token: string; utoId: string; state: "seen" | "done" }>({
+      token: R.token,
+      utoId: R.id,
+      state: oneOf(["seen", "done"] as const),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { token, utoId, state } = data;
 
@@ -124,7 +145,12 @@ export const ackUtoFn = createServerFn({ method: "POST" })
  * delete, not a soft-clear, matching that intent.
  */
 export const clearAllUtosForHelpersFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperIds: string[] }) => data)
+  .validator(
+    input<{ token: string; helperIds: string[] }>({
+      token: R.token,
+      helperIds: R.helperIds,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { token, helperIds } = data;
     if (helperIds.length === 0) return { helperIds };
@@ -154,7 +180,12 @@ export const clearAllUtosForHelpersFn = createServerFn({ method: "POST" })
  * from listUtosFn/useUtos.
  */
 export const listUtosForHelpersFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperIds: string[] }) => data)
+  .validator(
+    input<{ token: string; helperIds: string[] }>({
+      token: R.token,
+      helperIds: R.helperIds,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token, helperIds } = data;
     if (helperIds.length === 0) return [];
@@ -185,13 +216,20 @@ export interface ParsedUtos {
  */
 export const routeUtosFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       prompt: string;
       helperId: string;
       helperStatus: "on_shift" | "available" | "off";
       senderType?: "manager" | "helper";
-    }) => data,
+    }>({
+      token: R.token,
+      prompt: R.quickRequestPrompt,
+      // The send gate sends "" when no one is picked yet (use-send-gate.ts).
+      helperId: R.idOrEmpty,
+      helperStatus: oneOf(["on_shift", "available", "off"] as const),
+      senderType: optional(oneOf(["manager", "helper"] as const)),
+    }),
   )
   .handler(async ({ data }) => {
     const { token, prompt, helperId, helperStatus, senderType = "manager" } = data;

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TOKEN } from "@/test/ids";
 
 /**
  * signEvidenceDownloadsFn hands out links to private photos, so it is attacked
@@ -74,7 +75,7 @@ import { signEvidenceDownloadsFn } from "./grocery.actions";
 
 const call = (paths: unknown, context: unknown = { shownHouseholdId: H1 }) =>
   (signEvidenceDownloadsFn as unknown as (o: unknown) => Promise<Record<string, string | null>>)({
-    data: { token: "tok", paths },
+    data: { token: TOKEN, paths },
     context,
   });
 
@@ -109,10 +110,14 @@ describe("signEvidenceDownloadsFn", () => {
     ["a path climbing out", `${H1}/receipts/../../${H2}/receipts/1.jpg`],
     ["the household folder itself", `${H1}/receipts/`],
     ["the household id alone", H1],
-    ["an empty string", ""],
   ])("never signs %s", async (_label, path) => {
     const out = await call([path]);
     expect(out[path]).toBeNull();
+    expect(db.signCalls).toEqual([]);
+  });
+
+  it("refuses an empty path before anything is signed (new contract: the validator rejects it)", async () => {
+    await expect(call([""])).rejects.toMatchObject({ code: "INVALID_INPUT" });
     expect(db.signCalls).toEqual([]);
   });
 

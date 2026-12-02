@@ -149,6 +149,7 @@
     "errNoPayoutAttempt": "此工资单没有找到付款尝试记录。",
     "errXenditUnreachable": "目前无法连接 Xendit。请稍后再试。",
     "errPayoutNotConfirmed": "无法确认 Xendit 是否收到付款。已暂停待审核。重试前请先查看 Xendit。",
+    "errPayoutRejected": "Xendit 未接受此次付款。尚未支付任何款项。请检查账户信息后重试。",
     "errPayoutDuplicate": "Xendit 报告此付款重复。已暂停待审核。",
     "staleUnsent": "此次发送未完成。可能已到达 Xendit，也可能没有。再次付款前请先核实。",
     "staleUnconfirmed": "Xendit 已接收但从未确认。请查看是否已结算。",

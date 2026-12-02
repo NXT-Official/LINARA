@@ -1,5 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 
+import { observingFetch } from "./supabase-fetch";
+
 const supabaseUrl = process.env.SUPABASE_URL || "";
 const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || "";
 
@@ -27,6 +29,9 @@ export function createAuthedClient(token: string) {
       detectSessionInUrl: false,
     },
     global: {
+      // Remembers which error texts the database wrote for people, and keeps
+      // an HTML error page from ever becoming a message (supabase-fetch.ts).
+      fetch: observingFetch,
       headers: {
         Authorization: `Bearer ${token}`,
       },

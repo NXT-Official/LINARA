@@ -1,12 +1,27 @@
-import type { ReactNode } from "react";
+import { useRouterState } from "@tanstack/react-router";
+import { useLayoutEffect, useMemo, type ReactNode } from "react";
 
-import { ScreenHeaderProvider, useScreenHeaderState } from "@/components/shared/screen-header";
+import {
+  ScreenHeaderProvider,
+  useScreenHeaderState,
+  type HeaderFallback,
+} from "@/components/shared/screen-header";
+import { markPageRendered } from "@/lib/motion/view-transitions";
 import { cn } from "@/lib/utils";
 
+import { screenInfoFor } from "../nav.constants";
 import { TopBar } from "./top-bar";
+
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : () => {};
 
 function Well({ children }: { children: ReactNode }) {
   const { overlap, overlapDesktop } = useScreenHeaderState();
+  // Tells a waiting page transition that this location's page is drawn
+  // (lib/motion/view-transitions.ts, `waitForPageRender`).
+  const href = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).href });
+  useIsoLayoutEffect(() => {
+    markPageRendered(href);
+  }, [href]);
   return (
     <main
       // What moves in a page transition (lib/motion/view-transitions); the header and bottom bar stay.
@@ -34,8 +49,16 @@ function Well({ children }: { children: ReactNode }) {
  * fixed bottom bar plus the safe-area inset (and the Fab, see `FAB_CLEARANCE`).
  */
 export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const info = screenInfoFor(pathname);
+  const shape = info?.shape;
+  const overlap = info?.overlap;
+  const fallback = useMemo<HeaderFallback>(
+    () => (shape ? { shape, overlap } : null),
+    [shape, overlap],
+  );
   return (
-    <ScreenHeaderProvider>
+    <ScreenHeaderProvider fallback={fallback}>
       <div className="min-h-screen bg-background">
         <TopBar />
         <Well>{children}</Well>

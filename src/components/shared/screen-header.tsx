@@ -60,6 +60,8 @@ type State = {
   overlap: boolean;
   /** On desktop only Today (`ScreenHeaderDay`) lets its first card overlap the band. */
   overlapDesktop: boolean;
+  /** The route's header shape while its page has claimed nothing yet (else null). */
+  shape?: "day" | "tabs" | "title" | null;
 };
 const StateCtx = createContext<State>({
   setSlot: () => {},
@@ -68,13 +70,23 @@ const StateCtx = createContext<State>({
   hasTabs: false,
   overlap: true,
   overlapDesktop: true,
+  shape: null,
 });
 
 /** Layout effect where there is a DOM, plain effect on the server. */
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /** Wraps the top bar and the content well (AppShell). */
-export function ScreenHeaderProvider({ children }: { children: ReactNode }) {
+/** The header a route will have, used until its page has claimed one (see nav.constants). */
+export type HeaderFallback = { shape: "day" | "tabs" | "title"; overlap?: boolean } | null;
+
+export function ScreenHeaderProvider({
+  children,
+  fallback = null,
+}: {
+  children: ReactNode;
+  fallback?: HeaderFallback;
+}) {
   const [slot, setSlotState] = useState<HTMLElement | null>(null);
   const [actionsSlot, setActionsSlotState] = useState<HTMLElement | null>(null);
   const [claims, setClaims] = useState<Record<string, Claim>>({});
@@ -93,7 +105,21 @@ export function ScreenHeaderProvider({ children }: { children: ReactNode }) {
   const ctx = useMemo<Ctx>(() => ({ slot, actionsSlot, claim }), [slot, actionsSlot, claim]);
 
   const state = useMemo<State>(() => {
-    const list = Object.values(claims);
+    const real = Object.values(claims);
+    // Nothing claimed yet (the server's paint, a session being checked): the
+    // route's known shape stands in, so the header does not grow later.
+    const shape = real.length === 0 && fallback ? fallback.shape : null;
+    const list: Claim[] =
+      shape && fallback
+        ? [
+            {
+              title: false,
+              tabs: shape === "tabs",
+              overlap: fallback.overlap,
+              day: shape === "day",
+            },
+          ]
+        : real;
     const hasTitle = list.some((c) => c.title);
     const hasTabs = list.some((c) => c.tabs);
     const explicit = list.map((c) => c.overlap).filter((v): v is boolean => v !== undefined);
@@ -105,8 +131,9 @@ export function ScreenHeaderProvider({ children }: { children: ReactNode }) {
       hasTabs,
       overlap,
       overlapDesktop: overlap && list.some((c) => c.day),
+      shape,
     };
-  }, [claims]);
+  }, [claims, fallback]);
 
   return (
     <StateCtx.Provider value={state}>
@@ -408,7 +435,21 @@ export function ScreenHeaderDay({
               aria-busy={loading || undefined}
               className="min-w-0 truncate text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-white"
             >
-              {loading ? "…" : date}
+              {loading ? (
+                // A bar exactly as wide as the date it waits for (the date is held,
+                // invisible, in CSS only: not read out, not in the text), so
+                // nothing beside it moves when the date settles.
+                <span
+                  aria-hidden
+                  data-skeleton-bar=""
+                  data-text={date}
+                  className="relative inline-block align-top after:invisible after:content-[attr(data-text)]"
+                >
+                  <span className="absolute inset-x-0 top-1/2 h-[0.75em] -translate-y-1/2 animate-pulse rounded-[6px] bg-white/20 motion-reduce:animate-none" />
+                </span>
+              ) : (
+                date
+              )}
             </h1>
             <ArrowButton onClick={onNext} label={nextLabel} disabled={loading}>
               <ChevronRight className="h-4 w-4" />

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TOKEN, uid } from "@/test/ids";
 
 // Boundaries only: the server-function wrapper (which here also runs the
 // validator, as the real one does), the Supabase client and the locale cookie.
@@ -19,6 +20,8 @@ vi.mock("@tanstack/react-start", () => ({
 }));
 vi.mock("@/lib/i18n/locale-cookie", () => ({ readLocale: () => "en" }));
 
+const M1 = uid(1);
+
 type Result = { data: unknown; error: { message: string } | null };
 const db = vi.hoisted(() => ({
   user: { id: "u1" } as { id: string } | null,
@@ -26,7 +29,7 @@ const db = vi.hoisted(() => ({
     household_id: string | null;
     user_type: string;
   } | null,
-  update: { data: [{ id: "m1" }], error: null } as Result,
+  update: { data: [{ id: "00000000-0000-4000-8000-000000000001" }], error: null } as Result,
   updates: [] as unknown[],
   filters: [] as [string, unknown][],
 }));
@@ -57,15 +60,15 @@ vi.mock("@/lib/supabase", () => ({
 
 import { setHelperEmploymentFn } from "./stations.actions";
 
-const call = (employment: unknown, helperId = "m1") =>
+const call = (employment: unknown, helperId = M1) =>
   setHelperEmploymentFn({
-    data: { token: "t", helperId, employment: employment as "live-in" },
+    data: { token: TOKEN, helperId, employment: employment as "live-in" },
   } as Parameters<typeof setHelperEmploymentFn>[0]);
 
 beforeEach(() => {
   db.user = { id: "u1" };
   db.profile = { household_id: "h1", user_type: "primary_manager" };
-  db.update = { data: [{ id: "m1" }], error: null };
+  db.update = { data: [{ id: M1 }], error: null };
   db.updates = [];
   db.filters = [];
 });
@@ -78,7 +81,7 @@ describe("setHelperEmploymentFn", () => {
       await expect(call("live-out")).resolves.toEqual({ ok: true });
       expect(db.updates).toEqual([{ employment: "live-out" }]);
       expect(db.filters).toEqual([
-        ["id", "m1"],
+        ["id", M1],
         ["household_id", "h1"],
       ]);
     },
@@ -128,7 +131,7 @@ describe("setHelperEmploymentFn", () => {
 
   it("says so when no row changed (another household's member, or gone)", async () => {
     db.update = { data: [], error: null };
-    await expect(call("live-out", "someone-elses")).rejects.toThrow(
+    await expect(call("live-out", uid(99))).rejects.toThrow(
       "Couldn't change where that person lives",
     );
   });

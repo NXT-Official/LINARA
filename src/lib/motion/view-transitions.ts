@@ -147,11 +147,55 @@ function takeSwap(): { dir: 1 | -1 } | null {
   return p && Date.now() - p.at < 1000 ? p : null;
 }
 
+/* ------------------------------------------------- The new page's first frame */
+
+/**
+ * The router's commit can resolve before React has drawn the new page; a
+ * picture taken then would show an empty or half-drawn well that swaps a
+ * moment later (a flicker). The app shell reports each location once React
+ * has committed it (`markPageRendered`, from a layout effect), and a page
+ * transition waits for that before its "new" picture, never longer than
+ * `RENDER_WAIT_MS` so a navigation is never held up.
+ */
+export const RENDER_WAIT_MS = 150;
+let renderedHref: string | null = null;
+const renderWaiters = new Set<{ href: string; done: () => void }>();
+
+export function markPageRendered(href: string): void {
+  renderedHref = href;
+  for (const w of [...renderWaiters]) {
+    if (w.href === href) {
+      renderWaiters.delete(w);
+      w.done();
+    }
+  }
+}
+
+/** Resolves once `href` has been drawn, or after `ms` at the latest. */
+export function waitForPageRender(href: string, ms: number = RENDER_WAIT_MS): Promise<void> {
+  if (renderedHref === href) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const w = {
+      href,
+      done: () => {
+        clearTimeout(timer);
+        resolve();
+      },
+    };
+    const timer = setTimeout(() => {
+      renderWaiters.delete(w);
+      resolve();
+    }, ms);
+    renderWaiters.add(w);
+  });
+}
+
 /* ------------------------------------------------------- Router navigations */
 
 export interface NavLocation {
   pathname: string;
   search: Record<string, unknown>;
+  href?: string;
 }
 
 /** The five pages, in bar order. */
@@ -243,9 +287,18 @@ export function installRouterTransitions(router: RouterLike): () => void {
     const swap = takeSwap();
     if (isTraverse(action)) return fn();
     const from = router.state.resolvedLocation ?? router.state.location;
-    const kind = classifyNavigation(from, router.latestLocation, swap);
+    const to = router.latestLocation;
+    const kind = classifyNavigation(from, to, swap);
     if (!kind) return fn();
-    return runViewTransition(fn, { ...kind, resetScroll: true });
+    return runViewTransition(
+      async () => {
+        await fn();
+        // The "new" picture is taken when the new page has drawn its first
+        // frame (its cached content or its skeleton), not an empty well.
+        if (to.href) await waitForPageRender(to.href);
+      },
+      { ...kind, resetScroll: true },
+    );
   };
   return () => {
     unsubscribe();

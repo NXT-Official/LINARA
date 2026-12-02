@@ -20,6 +20,8 @@ import type {
   PayslipKind,
   ThirteenthMonth,
 } from "./pay.types";
+import { LIMITS, R } from "@/lib/input-rules";
+import { input, list, obj, oneOf, optional } from "@/lib/input-validation";
 
 export interface PayslipRow {
   id: string;
@@ -155,7 +157,11 @@ function attemptStatusFromXendit(status: string | undefined): AttemptStatus | nu
  * helper_profiles, same pattern as listValesFn/listLedgerEntriesFn.
  */
 export const listPayslipsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token } = data;
 
@@ -188,7 +194,12 @@ export interface HouseholdCutoff {
  * on screen after a successful payout).
  */
 export const getHouseholdCutoffFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; paydayInterval: PaydayInterval }) => data)
+  .validator(
+    input<{ token: string; paydayInterval: PaydayInterval }>({
+      token: R.token,
+      paydayInterval: oneOf(["semi_monthly", "monthly"] as const),
+    }),
+  )
   .handler(async ({ data }) => {
     const { token, paydayInterval } = data;
 
@@ -251,7 +262,12 @@ async function readHelperPayCutoff(
 }
 
 export const getHelperPayCutoffFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string }) => data)
+  .validator(
+    input<{ token: string; helperId: string }>({
+      token: R.token,
+      helperId: R.id,
+    }),
+  )
   .handler(async ({ data }) => readHelperPayCutoff(createAuthedClient(data.token), data.helperId));
 
 /**
@@ -262,7 +278,12 @@ export const getHelperPayCutoffFn = createServerFn({ method: "POST" })
  * O36). One that fails comes back empty and is logged.
  */
 export const listPayPeriodsForFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperIds: string[] }) => data)
+  .validator(
+    input<{ token: string; helperIds: string[] }>({
+      token: R.token,
+      helperIds: R.helperIds,
+    }),
+  )
   .handler(async ({ data }): Promise<Record<string, PayPeriod[]>> => {
     const client = createAuthedClient(data.token);
     const entries = await mapLimit(data.helperIds, 8, (helperId) =>
@@ -304,7 +325,12 @@ async function readPayPeriods(
 
 /** 13th-month pay for one employment, this year (or the year she left). */
 export const getThirteenthMonthFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string }) => data)
+  .validator(
+    input<{ token: string; helperId: string }>({
+      token: R.token,
+      helperId: R.id,
+    }),
+  )
   .handler(async ({ data }): Promise<ThirteenthMonth | null> => {
     const client = createAuthedClient(data.token);
     const { data: rows, error } = await client.rpc("thirteenth_month_due", {
@@ -342,8 +368,17 @@ export type UnpaidLeaveDue = { days: number; deduction: number };
  */
 export const getUnpaidLeaveDueFn = createServerFn({ method: "POST" })
   .validator(
-    (data: { token: string; items: { helperId: string; cutoffEnd: string; final?: boolean }[] }) =>
-      data,
+    input<{ token: string; items: { helperId: string; cutoffEnd: string; final?: boolean }[] }>({
+      token: R.token,
+      items: list(
+        obj<{ helperId: string; cutoffEnd: string; final?: boolean }>({
+          helperId: R.id,
+          cutoffEnd: R.day,
+          final: R.optionalBool,
+        }),
+        { max: LIMITS.helpers },
+      ),
+    }),
   )
   .handler(async ({ data }): Promise<UnpaidLeaveDue[]> => {
     const client = createAuthedClient(data.token);
@@ -428,7 +463,7 @@ async function componentsForPayment(
  */
 export const recordOffAppPaymentFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       helperId: string;
       method: PaymentMethod;
@@ -436,7 +471,15 @@ export const recordOffAppPaymentFn = createServerFn({ method: "POST" })
       note?: string;
       cutoffStart?: string;
       kind?: PayslipKind;
-    }) => data,
+    }>({
+      token: R.token,
+      helperId: R.id,
+      method: oneOf(["PH_GCASH", "PH_PAYMAYA", "CASH", "BANK_TRANSFER", "OTHER"] as const),
+      paidOn: R.day,
+      note: R.optionalLongNote,
+      cutoffStart: R.optionalDay,
+      kind: optional(oneOf(["regular", "thirteenth_month"] as const)),
+    }),
   )
   .handler(async ({ data, context }) => {
     assertPayHrEnabled();
@@ -475,7 +518,12 @@ export const recordOffAppPaymentFn = createServerFn({ method: "POST" })
  */
 export const previewPaymentFn = createServerFn({ method: "POST" })
   .validator(
-    (data: { token: string; helperId: string; cutoffStart?: string; kind?: PayslipKind }) => data,
+    input<{ token: string; helperId: string; cutoffStart?: string; kind?: PayslipKind }>({
+      token: R.token,
+      helperId: R.id,
+      cutoffStart: R.optionalDay,
+      kind: optional(oneOf(["regular", "thirteenth_month"] as const)),
+    }),
   )
   .handler(async ({ data }) => {
     assertPayHrEnabled();
@@ -518,7 +566,12 @@ export const previewPaymentFn = createServerFn({ method: "POST" })
 
 /** Takes back a payment recorded outside Linara that she hasn't confirmed. */
 export const withdrawOffAppPaymentFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; payslipId: string }) => data)
+  .validator(
+    input<{ token: string; payslipId: string }>({
+      token: R.token,
+      payslipId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     assertPayHrEnabled();
     const client = createAuthedClient(data.token);
@@ -590,14 +643,20 @@ interface XenditPayoutResponse {
  */
 export const initiatePayoutFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       helperId: string;
       channelCode: PayoutChannelCode;
       /** A missed period's start; omitted means the current (or final) one. */
       cutoffStart?: string;
       kind?: PayslipKind;
-    }) => data,
+    }>({
+      token: R.token,
+      helperId: R.id,
+      channelCode: oneOf(["PH_GCASH", "PH_PAYMAYA"] as const),
+      cutoffStart: R.optionalDay,
+      kind: optional(oneOf(["regular", "thirteenth_month"] as const)),
+    }),
   )
   .handler(async ({ data, context }) => {
     assertPayHrEnabled();
@@ -803,7 +862,8 @@ export const initiatePayoutFn = createServerFn({ method: "POST" })
     // insufficient balance, ...). Safe to retry -- vales are freed in Postgres.
     const message = body.message || body.errors?.[0]?.message || `Xendit error ${response.status}`;
     await recordAttempt(authedClient, attemptId, "failed", { failureReason: message });
-    throw new Error(message);
+    // Xendit's own words stay in the attempt record; the screen gets ours.
+    throw new Error(currentT()("pay.errPayoutRejected"));
   });
 
 /**
@@ -833,7 +893,12 @@ export const initiatePayoutFn = createServerFn({ method: "POST" })
  * because "we couldn't ask" must never be recorded as "it didn't happen".
  */
 export const reconcilePayoutFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; payslipId: string }) => data)
+  .validator(
+    input<{ token: string; payslipId: string }>({
+      token: R.token,
+      payslipId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     assertPayHrEnabled();
     const { token, payslipId } = data;

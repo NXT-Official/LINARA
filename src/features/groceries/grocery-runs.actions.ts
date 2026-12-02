@@ -17,6 +17,47 @@ import type {
   TemplateDraft,
   TemplateItem,
 } from "./grocery.types";
+import { LIMITS, R } from "@/lib/input-rules";
+import {
+  input,
+  list,
+  nullable,
+  obj,
+  oneOf,
+  optional,
+  text,
+  textOrEmpty,
+} from "@/lib/input-validation";
+
+const TEMPLATE_ITEM = obj<TemplateItem>({
+  name: R.itemName,
+  qty: R.quantity,
+  unit: R.unit,
+  pantryItemId: R.idOrNull,
+});
+
+/** grocery_runs.title and grocery_templates.title are CHECKed to 60 characters. */
+const RUN_TITLE = text("title", { max: 60 });
+const NOTE_300 = textOrEmpty("note", { max: LIMITS.longNote, lines: true });
+
+const RUN_DRAFT = obj<RunDraft>({
+  title: RUN_TITLE,
+  teamId: R.idOrNull,
+  shopOn: R.nullableDay,
+  ticketId: R.idOrNull,
+  note: NOTE_300,
+  cashGiven: R.nullableMoney,
+  shopperIds: R.ids(100),
+});
+
+const TEMPLATE_DRAFT = obj<TemplateDraft>({
+  title: RUN_TITLE,
+  teamId: R.idOrNull,
+  weekday: nullable(R.weekday),
+  cashDefault: R.nullableMoney,
+  shopperIds: R.ids(100),
+  items: list(TEMPLATE_ITEM, { max: 200 }),
+});
 
 // --------------------------------------------------------------------------
 // Grocery runs, repeats and budgets (supabase/add-grocery-runs.sql,
@@ -167,7 +208,13 @@ async function legacyBoard(client: Client): Promise<GroceryBoard> {
  * History is fetched a month at a time by listGroceryHistoryFn.
  */
 export const listGroceryBoardFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; monthStart: string; dayStart: string }) => data)
+  .validator(
+    input<{ token: string; monthStart: string; dayStart: string }>({
+      token: R.token,
+      monthStart: R.when,
+      dayStart: R.when,
+    }),
+  )
   .handler(async ({ data }): Promise<GroceryBoard> => {
     const client = createAuthedClient(data.token);
     const runsRes = await client
@@ -275,7 +322,13 @@ export const listGroceryBoardFn = createServerFn({ method: "POST" })
 
 /** One month of closed runs, with their lines and receipts, and what was bought (and receipts taken) outside a run. */
 export const listGroceryHistoryFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; from: string; to: string }) => data)
+  .validator(
+    input<{ token: string; from: string; to: string }>({
+      token: R.token,
+      from: R.when,
+      to: R.when,
+    }),
+  )
   .handler(async ({ data }): Promise<GroceryHistory> => {
     const client = createAuthedClient(data.token);
     const runsRes = await client
@@ -395,14 +448,21 @@ async function moveLines(client: Client, itemIds: string[], runId: string | null
  */
 export const saveGroceryRunFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       id?: string;
       draft: RunDraft;
       itemIds?: string[];
       newItems?: TemplateItem[];
       send?: boolean;
-    }) => data,
+    }>({
+      token: R.token,
+      id: optional(R.id),
+      draft: RUN_DRAFT,
+      itemIds: optional(R.ids()),
+      newItems: optional(list(TEMPLATE_ITEM, { max: 200 })),
+      send: R.optionalBool,
+    }),
   )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
@@ -465,13 +525,19 @@ export const saveGroceryRunFn = createServerFn({ method: "POST" })
 
 export const setGroceryRunStatusFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       id: string;
       status: RunStatus;
       cashGiven?: number | null;
       changeReturned?: number | null;
-    }) => data,
+    }>({
+      token: R.token,
+      id: R.id,
+      status: oneOf(["draft", "pending", "ready", "done", "cancelled"] as const),
+      cashGiven: R.optionalNullableMoney,
+      changeReturned: R.optionalNullableMoney,
+    }),
   )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
@@ -491,7 +557,12 @@ export const setGroceryRunStatusFn = createServerFn({ method: "POST" })
 
 /** Only a draft or a run waiting for approval; its lines go back to the pool. */
 export const deleteGroceryRunFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; id: string }) => data)
+  .validator(
+    input<{ token: string; id: string }>({
+      token: R.token,
+      id: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     await requireShownHousehold(client, context);
@@ -507,7 +578,13 @@ export const deleteGroceryRunFn = createServerFn({ method: "POST" })
 
 /** Lines onto a run, or back to the pool (`runId` null). */
 export const moveGroceryItemsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; itemIds: string[]; runId: string | null }) => data)
+  .validator(
+    input<{ token: string; itemIds: string[]; runId: string | null }>({
+      token: R.token,
+      itemIds: R.ids(),
+      runId: R.idOrNull,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     await requireShownHousehold(client, context);
@@ -516,7 +593,13 @@ export const moveGroceryItemsFn = createServerFn({ method: "POST" })
 
 /** Makes or replaces a repeat, its items included. */
 export const saveGroceryTemplateFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; id?: string; draft: TemplateDraft }) => data)
+  .validator(
+    input<{ token: string; id?: string; draft: TemplateDraft }>({
+      token: R.token,
+      id: optional(R.id),
+      draft: TEMPLATE_DRAFT,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     const scope = await requireShownHousehold(client, context);
@@ -564,7 +647,12 @@ export const saveGroceryTemplateFn = createServerFn({ method: "POST" })
   });
 
 export const deleteGroceryTemplateFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; id: string }) => data)
+  .validator(
+    input<{ token: string; id: string }>({
+      token: R.token,
+      id: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     await requireShownHousehold(client, context);
@@ -580,7 +668,13 @@ export const deleteGroceryTemplateFn = createServerFn({ method: "POST" })
 
 /** A draft run from a repeat (start_grocery_run). */
 export const startGroceryTemplateFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; id: string; shopOn: string | null }) => data)
+  .validator(
+    input<{ token: string; id: string; shopOn: string | null }>({
+      token: R.token,
+      id: R.id,
+      shopOn: R.nullableDay,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     await requireShownHousehold(client, context);
@@ -594,7 +688,13 @@ export const startGroceryTemplateFn = createServerFn({ method: "POST" })
 
 /** The house's monthly budget (`teamId` null) or a team's; `amount` null removes it. */
 export const setGroceryBudgetFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; teamId: string | null; amount: number | null }) => data)
+  .validator(
+    input<{ token: string; teamId: string | null; amount: number | null }>({
+      token: R.token,
+      teamId: R.idOrNull,
+      amount: R.nullableMoney,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     const scope = await requireShownHousehold(client, context);

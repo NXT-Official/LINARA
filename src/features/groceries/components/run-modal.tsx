@@ -1,6 +1,6 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { ChevronRight, Loader2, Plus, Repeat, X } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Field } from "@/components/shared/field";
@@ -103,6 +103,7 @@ export function RunModal({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [pickingFromPool, setPickingFromPool] = useState(!run);
   const [busy, setBusy] = useState<string | null>(null);
+  const running = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [lineName, setLineName] = useState("");
   const [lineQty, setLineQty] = useState("1");
@@ -134,6 +135,10 @@ export function RunModal({
 
   /** Runs one step; shows the error here (the store already toasted). */
   const step = async (label: string, work: () => Promise<unknown>, done?: string) => {
+    // `busy` only disables the buttons after a repaint: a second click in the
+    // same frame would start the work twice (two drafts from one double click).
+    if (running.current) return false;
+    running.current = true;
     setBusy(label);
     setError(null);
     try {
@@ -144,6 +149,7 @@ export function RunModal({
       setError(err instanceof Error ? err.message : currentT()("groceries.didntSave"));
       return false;
     } finally {
+      running.current = false;
       setBusy(null);
     }
   };

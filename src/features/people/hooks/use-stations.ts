@@ -34,6 +34,8 @@ export function useStations({
   onRosterChange: () => Promise<void>;
 }) {
   const [snapshot, setSnapshot] = useState<StationsSnapshot>(EMPTY);
+  // The first read has finished (or failed): the screen shows its skeleton until then.
+  const [loaded, setLoaded] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!token) return;
@@ -42,7 +44,9 @@ export function useStations({
 
   useEffect(() => {
     if (!ready || !token) return;
-    refresh().catch((err) => console.error("[useStations] Failed to load stations:", err));
+    refresh()
+      .catch((err) => console.error("[useStations] Failed to load stations:", err))
+      .finally(() => setLoaded(true));
   }, [ready, token, refresh]);
 
   const need = () => {
@@ -78,6 +82,7 @@ export function useStations({
   return {
     /** False until add-household-stations.sql is applied: the five, and no editing. */
     available: snapshot.available,
+    loaded,
     stations: snapshot.stations,
     /** Names in list order, for pickers. */
     names: snapshot.stations.map((s) => s.name),

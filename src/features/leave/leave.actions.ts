@@ -11,6 +11,8 @@ import type {
   LeaveReason,
   LeaveRequest,
 } from "./leave.types";
+import { R } from "@/lib/input-rules";
+import { check, input, obj, oneOf } from "@/lib/input-validation";
 
 /**
  * Leave (supabase/add-leave.sql). Reads are plain selects under RLS; every
@@ -54,7 +56,11 @@ const toLeave = (r: LeaveRow): LeaveRequest => ({
 
 /** Every leave request in the household, newest first. */
 export const listLeaveFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const client = createAuthedClient(data.token);
     const { data: rows, error } = await client
@@ -69,7 +75,12 @@ export const listLeaveFn = createServerFn({ method: "POST" })
 
 /** SIL left and rest owed, per helper, from the functions the approval checks use. */
 export const getLeaveBalancesFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperIds: string[] }) => data)
+  .validator(
+    input<{ token: string; helperIds: string[] }>({
+      token: R.token,
+      helperIds: R.helperIds,
+    }),
+  )
   .handler(async ({ data }): Promise<LeaveBalance[]> => {
     const client = createAuthedClient(data.token);
     const { data: today, error: todayError } = await client.rpc("household_today");
@@ -100,12 +111,17 @@ export const getLeaveBalancesFn = createServerFn({ method: "POST" })
 
 export const decideLeaveFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       requestId: string;
       decision: "approved" | "declined";
       declineReason?: string;
-    }) => data,
+    }>({
+      token: R.token,
+      requestId: R.id,
+      decision: R.decision,
+      declineReason: R.optionalReason,
+    }),
   )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
@@ -121,7 +137,7 @@ export const decideLeaveFn = createServerFn({ method: "POST" })
 /** A manager records leave for her (she called in sick): approved at once; she confirms it in her app. */
 export const recordLeaveFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       helperId: string;
       kind: LeaveKind;
@@ -129,7 +145,15 @@ export const recordLeaveFn = createServerFn({ method: "POST" })
       startDate: string;
       endDate: string;
       note?: string;
-    }) => data,
+    }>({
+      token: R.token,
+      helperId: R.id,
+      kind: oneOf(["sil", "in_kind", "unpaid", "extra_paid"] as const),
+      reason: oneOf(["vacation", "sick", "family", "other"] as const),
+      startDate: R.day,
+      endDate: R.day,
+      note: R.optionalNote,
+    }),
   )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
@@ -146,7 +170,12 @@ export const recordLeaveFn = createServerFn({ method: "POST" })
   });
 
 export const cancelLeaveFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; requestId: string }) => data)
+  .validator(
+    input<{ token: string; requestId: string }>({
+      token: R.token,
+      requestId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     await requireShownHousehold(client, context);
@@ -156,7 +185,13 @@ export const cancelLeaveFn = createServerFn({ method: "POST" })
 
 /** The unpaid-leave divisor: 365, 313 or 261 (the column's CHECK refuses anything else). */
 export const setPayDaysPerYearFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string; payDaysPerYear: 365 | 313 | 261 }) => data)
+  .validator(
+    input<{ token: string; helperId: string; payDaysPerYear: 365 | 313 | 261 }>({
+      token: R.token,
+      helperId: R.id,
+      payDaysPerYear: oneOf([365, 313, 261] as const),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     await requireShownHousehold(client, context);
@@ -174,7 +209,11 @@ export const setPayDaysPerYearFn = createServerFn({ method: "POST" })
  * (People then hides the setting and the law's rule applies).
  */
 export const getLeavePolicyFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }): Promise<LeavePolicy | null> => {
     const client = createAuthedClient(data.token);
     const { data: row, error } = await client
@@ -196,13 +235,19 @@ export const getLeavePolicyFn = createServerFn({ method: "POST" })
  * (households_update_budget); the database also keeps days at 5 or more.
  */
 export const setLeavePolicyFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; policy: LeavePolicy }) => {
-    const days = data.policy.silDaysPerYear;
-    if (!Number.isInteger(days) || days < 5 || days > 30) {
-      throw new Error(currentT()("leave.errSilRange"));
-    }
-    return data;
-  })
+  .validator(
+    input<{ token: string; policy: LeavePolicy }>({
+      token: R.token,
+      policy: obj<LeavePolicy>({
+        silWaitsFirstYear: R.bool,
+        silDaysPerYear: check<number>(
+          { kind: "num", min: 5, max: 30, int: true },
+          (days) => typeof days === "number" && Number.isInteger(days) && days >= 5 && days <= 30,
+          () => currentT()("leave.errSilRange"),
+        ),
+      }),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     const scope = await requireShownHousehold(client, context);

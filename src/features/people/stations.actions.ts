@@ -5,6 +5,8 @@ import { createAuthedClient } from "@/lib/supabase";
 import { requireShownHousehold } from "@/lib/household-scope.server";
 
 import { DEFAULT_STATIONS, type Employment, type Station } from "./people.types";
+import { R } from "@/lib/input-rules";
+import { check, input } from "@/lib/input-validation";
 
 // A household's stations (supabase/add-household-stations.sql). Everyone in
 // it reads them; primary and co-managers change them. RLS and the table's
@@ -65,7 +67,11 @@ function stationError(error: { code?: string; message: string }): Error {
 
 /** The current household's stations, in list order, with how many people are on each. */
 export const listStationsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }): Promise<StationsSnapshot> => {
     const { client, householdId } = await currentHousehold(data.token);
     const [stations, staff] = await Promise.all([
@@ -105,7 +111,12 @@ export const listStationsFn = createServerFn({ method: "POST" })
   });
 
 export const createStationFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; name: string }) => data)
+  .validator(
+    input<{ token: string; name: string }>({
+      token: R.token,
+      name: R.station,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { client, householdId } = await requireEditor(data.token, context);
     const { error } = await client
@@ -117,7 +128,13 @@ export const createStationFn = createServerFn({ method: "POST" })
 
 /** Renames it, and with it everyone on it and the house's SOPs (a trigger does both). */
 export const renameStationFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; stationId: string; name: string }) => data)
+  .validator(
+    input<{ token: string; stationId: string; name: string }>({
+      token: R.token,
+      stationId: R.id,
+      name: R.station,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { client } = await requireEditor(data.token, context);
     const { data: rows, error } = await client
@@ -132,7 +149,12 @@ export const renameStationFn = createServerFn({ method: "POST" })
 
 /** Refused while anyone current is on it, and for a household's last one. */
 export const deleteStationFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; stationId: string }) => data)
+  .validator(
+    input<{ token: string; stationId: string }>({
+      token: R.token,
+      stationId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { client } = await requireEditor(data.token, context);
     const { data: rows, error } = await client
@@ -147,7 +169,13 @@ export const deleteStationFn = createServerFn({ method: "POST" })
 
 /** Puts one person, or a pending invite, on another of the household's stations. */
 export const setHelperStationFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string; station: Station }) => data)
+  .validator(
+    input<{ token: string; helperId: string; station: Station }>({
+      token: R.token,
+      helperId: R.id,
+      station: R.station,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { client } = await requireEditor(data.token, context);
     const { data: rows, error } = await client
@@ -163,11 +191,15 @@ export const setHelperStationFn = createServerFn({ method: "POST" })
 const EMPLOYMENTS: readonly Employment[] = ["live-in", "live-out"];
 
 /** Only the two stored values pass; anything else is refused before the database sees it. */
+const isEmployment = (value: unknown): value is Employment =>
+  typeof value === "string" && EMPLOYMENTS.includes(value as Employment);
+const employmentRule = check<Employment>(
+  { kind: "oneOf", allowed: EMPLOYMENTS },
+  isEmployment,
+  () => currentT()("people.errUnknownLives"),
+);
 function assertEmployment(value: unknown): Employment {
-  if (typeof value !== "string" || !EMPLOYMENTS.includes(value as Employment)) {
-    throw new Error(currentT()("people.errUnknownLives"));
-  }
-  return value as Employment;
+  return employmentRule(value, "employment");
 }
 
 /**
@@ -177,10 +209,13 @@ function assertEmployment(value: unknown): Employment {
  * database's helper_profiles_guard_own_update allows her availability only.
  */
 export const setHelperEmploymentFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string; employment: Employment }) => {
-    assertEmployment(data.employment);
-    return data;
-  })
+  .validator(
+    input<{ token: string; helperId: string; employment: Employment }>({
+      token: R.token,
+      helperId: R.id,
+      employment: employmentRule,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const employment = assertEmployment(data.employment);
     const { client, householdId, canEdit } = await currentHousehold(data.token, context);

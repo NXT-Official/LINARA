@@ -7,6 +7,8 @@ import { assertChanged, requireShownHousehold } from "@/lib/household-scope.serv
 
 import type { LedgerReason, LedgerResolution } from "./ledger.types";
 import { RESOLUTION_TO_RESOLUTION_TYPE, RESOLUTION_TYPE_TO_RESOLUTION } from "./ledger.utils";
+import { R } from "@/lib/input-rules";
+import { input, nullable, oneOf, optional } from "@/lib/input-validation";
 
 // LedgerReason (5 values) -> ledger_entries.source_type (4 values, CHECK
 // constraint). "available" and "override" both collapse to "overtime" --
@@ -55,7 +57,11 @@ export interface LedgerEntryRow {
  * household_id column of its own).
  */
 export const listLedgerEntriesFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token } = data;
 
@@ -94,7 +100,7 @@ export const listLedgerEntriesFn = createServerFn({ method: "POST" })
  */
 export const insertLedgerEntryFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       helperId: string;
       title: string;
@@ -104,7 +110,16 @@ export const insertLedgerEntryFn = createServerFn({ method: "POST" })
       resolution?: LedgerResolution;
       autoMinutes: number;
       doneTsIso: string;
-    }) => data,
+    }>({
+      token: R.token,
+      helperId: R.id,
+      title: R.title,
+      kind: oneOf(["task", "utos"] as const),
+      reason: oneOf(["available", "override", "emergency", "rest_day", "rest_break"] as const),
+      resolution: optional(oneOf(["rest", "premium"] as const)),
+      autoMinutes: R.minutes,
+      doneTsIso: R.when,
+    }),
   )
   .handler(async ({ data, context }) => {
     const { token, helperId, title, kind, reason, resolution, autoMinutes, doneTsIso } = data;
@@ -143,12 +158,17 @@ export const insertLedgerEntryFn = createServerFn({ method: "POST" })
  */
 export const updateLedgerEntryFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       entryId: string;
       adjustMinutes?: number;
       resolution?: LedgerResolution;
-    }) => data,
+    }>({
+      token: R.token,
+      entryId: R.id,
+      adjustMinutes: optional(R.signedMinutes),
+      resolution: optional(oneOf(["rest", "premium"] as const)),
+    }),
   )
   .handler(async ({ data, context }) => {
     const { token, entryId, adjustMinutes, resolution } = data;
@@ -192,7 +212,11 @@ export const updateLedgerEntryFn = createServerFn({ method: "POST" })
  */
 export const setHelperDefaultResolutionFn = createServerFn({ method: "POST" })
   .validator(
-    (data: { token: string; helperId: string; resolution: LedgerResolution | null }) => data,
+    input<{ token: string; helperId: string; resolution: LedgerResolution | null }>({
+      token: R.token,
+      helperId: R.id,
+      resolution: nullable(oneOf(["rest", "premium"] as const)),
+    }),
   )
   .handler(async ({ data, context }) => {
     const { token, helperId, resolution } = data;
@@ -235,7 +259,11 @@ export interface ValeRow {
  * same pattern as listHelperProfilesFn.
  */
 export const listValesFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token } = data;
 
@@ -259,7 +287,14 @@ export const listValesFn = createServerFn({ method: "POST" })
  * token may legitimately request one.
  */
 export const insertValeFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string; amount: number; reason: string }) => data)
+  .validator(
+    input<{ token: string; helperId: string; amount: number; reason: string }>({
+      token: R.token,
+      helperId: R.id,
+      amount: R.positiveMoney,
+      reason: R.reason,
+    }),
+  )
   .handler(async ({ data, context }) => {
     assertPayHrEnabled();
     const { token, helperId, amount, reason } = data;
@@ -285,7 +320,13 @@ export const insertValeFn = createServerFn({ method: "POST" })
  * something RLS alone should gate.
  */
 export const decideValeFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; valeId: string; decision: "approved" | "declined" }) => data)
+  .validator(
+    input<{ token: string; valeId: string; decision: "approved" | "declined" }>({
+      token: R.token,
+      valeId: R.id,
+      decision: R.decision,
+    }),
+  )
   .handler(async ({ data, context }) => {
     assertPayHrEnabled();
     const { token, valeId, decision } = data;

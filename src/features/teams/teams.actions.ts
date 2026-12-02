@@ -5,6 +5,8 @@ import { createAuthedClient } from "@/lib/supabase";
 import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 
 import type { Label, LabelTone, Team } from "./teams.types";
+import { LIMITS, R } from "@/lib/input-rules";
+import { check, input, text } from "@/lib/input-validation";
 
 // Teams and labels (supabase/add-teams-and-labels.sql). Every manager reads
 // them; primary and co-managers write them. RLS holds both rules; the check
@@ -33,12 +35,12 @@ function nameError(error: { code?: string; message: string }, what: "team" | "la
   return new Error(error.message);
 }
 
-const cleanName = (name: string, max: number) => {
-  const trimmed = name.trim().replace(/\s+/g, " ");
-  if (!trimmed) throw new Error(currentT()("sharing.errNameIt"));
-  if (trimmed.length > max) throw new Error(currentT()("sharing.errKeepTo", { max }));
-  return trimmed;
-};
+/** The colour must be one of the six the database knows. */
+const toneRule = check<LabelTone>(
+  { kind: "oneOf", allowed: TONES },
+  (v) => typeof v === "string" && TONES.includes(v as LabelTone),
+  () => currentT()("teams.errUnknownColour"),
+);
 
 export type TeamsSnapshot = {
   /** False until add-teams-and-labels.sql is applied: the UI hides teams. */
@@ -51,7 +53,11 @@ export type TeamsSnapshot = {
 
 /** Everything in one round trip's worth of queries, however many staff. */
 export const listTeamsAndLabelsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }): Promise<TeamsSnapshot> => {
     const client = createAuthedClient(data.token);
     const [teams, labels, assignments] = await Promise.all([
@@ -76,10 +82,12 @@ export const listTeamsAndLabelsFn = createServerFn({ method: "POST" })
   });
 
 export const createTeamFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; name: string }) => ({
-    ...data,
-    name: cleanName(data.name, 40),
-  }))
+  .validator(
+    input<{ token: string; name: string }>({
+      token: R.token,
+      name: text("name", { max: LIMITS.team, collapse: true }),
+    }),
+  )
   .handler(async ({ data, context }): Promise<Team> => {
     const { client, householdId } = await requireManager(data.token, context);
     const { data: row, error } = await client
@@ -93,10 +101,13 @@ export const createTeamFn = createServerFn({ method: "POST" })
   });
 
 export const renameTeamFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; teamId: string; name: string }) => ({
-    ...data,
-    name: cleanName(data.name, 40),
-  }))
+  .validator(
+    input<{ token: string; teamId: string; name: string }>({
+      token: R.token,
+      teamId: R.id,
+      name: text("name", { max: LIMITS.team, collapse: true }),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { client } = await requireManager(data.token, context);
     const { data: changed, error } = await client
@@ -110,7 +121,12 @@ export const renameTeamFn = createServerFn({ method: "POST" })
 
 /** Its helpers stay, on no team (ON DELETE SET NULL). */
 export const deleteTeamFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; teamId: string }) => data)
+  .validator(
+    input<{ token: string; teamId: string }>({
+      token: R.token,
+      teamId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { client } = await requireManager(data.token, context);
     const { data: gone, error } = await client
@@ -123,10 +139,13 @@ export const deleteTeamFn = createServerFn({ method: "POST" })
   });
 
 export const createLabelFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; name: string; tone: LabelTone }) => {
-    if (!TONES.includes(data.tone)) throw new Error(currentT()("teams.errUnknownColour"));
-    return { ...data, name: cleanName(data.name, 30) };
-  })
+  .validator(
+    input<{ token: string; name: string; tone: LabelTone }>({
+      token: R.token,
+      name: text("name", { max: LIMITS.label, collapse: true }),
+      tone: toneRule,
+    }),
+  )
   .handler(async ({ data, context }): Promise<Label> => {
     const { client, householdId } = await requireManager(data.token, context);
     const { data: row, error } = await client
@@ -140,10 +159,14 @@ export const createLabelFn = createServerFn({ method: "POST" })
   });
 
 export const updateLabelFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; labelId: string; name: string; tone: LabelTone }) => {
-    if (!TONES.includes(data.tone)) throw new Error(currentT()("teams.errUnknownColour"));
-    return { ...data, name: cleanName(data.name, 30) };
-  })
+  .validator(
+    input<{ token: string; labelId: string; name: string; tone: LabelTone }>({
+      token: R.token,
+      labelId: R.id,
+      name: text("name", { max: LIMITS.label, collapse: true }),
+      tone: toneRule,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { client } = await requireManager(data.token, context);
     const { data: changed, error } = await client
@@ -157,7 +180,12 @@ export const updateLabelFn = createServerFn({ method: "POST" })
 
 /** Comes off everyone who had it (ON DELETE CASCADE). */
 export const deleteLabelFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; labelId: string }) => data)
+  .validator(
+    input<{ token: string; labelId: string }>({
+      token: R.token,
+      labelId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { client } = await requireManager(data.token, context);
     const { data: gone, error } = await client
@@ -171,7 +199,13 @@ export const deleteLabelFn = createServerFn({ method: "POST" })
 
 /** One or many helpers onto a team, or onto none (null). */
 export const setHelpersTeamFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperIds: string[]; teamId: string | null }) => data)
+  .validator(
+    input<{ token: string; helperIds: string[]; teamId: string | null }>({
+      token: R.token,
+      helperIds: R.helperIds,
+      teamId: R.idOrNull,
+    }),
+  )
   .handler(async ({ data, context }) => {
     if (data.helperIds.length === 0) return;
     const { client } = await requireManager(data.token, context);
@@ -187,7 +221,14 @@ export const setHelpersTeamFn = createServerFn({ method: "POST" })
  * on People, and a single helper's chip.
  */
 export const setLabelOnHelpersFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; labelId: string; helperIds: string[]; on: boolean }) => data)
+  .validator(
+    input<{ token: string; labelId: string; helperIds: string[]; on: boolean }>({
+      token: R.token,
+      labelId: R.id,
+      helperIds: R.helperIds,
+      on: R.bool,
+    }),
+  )
   .handler(async ({ data, context }) => {
     if (data.helperIds.length === 0) return;
     const { client } = await requireManager(data.token, context);

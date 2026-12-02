@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TOKEN, uid } from "@/test/ids";
 
 const client = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock("@/lib/supabase", () => ({ createAuthedClient: () => client.current }));
@@ -77,6 +78,9 @@ const missingWrite = { code: "PGRST204", message: "Could not find the 'detail' c
 
 beforeEach(() => resetOptionalColumns());
 
+const HH = uid(1);
+const P1 = uid(2);
+
 describe("listSharingFn places", () => {
   it("reads the detail and says the field is available", async () => {
     fakeDb([
@@ -87,7 +91,7 @@ describe("listSharingFn places", () => {
         ],
       },
     ]);
-    const out = await listSharingFn({ data: { token: "t" } });
+    const out = await listSharingFn({ data: { token: TOKEN } });
     expect(out.places).toEqual([
       { id: "1", name: "School", detail: "Katipunan" },
       { id: "2", name: "Office", detail: null },
@@ -101,28 +105,28 @@ describe("listSharingFn places", () => {
       { data: [{ id: "1", name: "School" }] },
       { data: [{ id: "1", name: "School" }] },
     ]);
-    const first = await listSharingFn({ data: { token: "t" } });
+    const first = await listSharingFn({ data: { token: TOKEN } });
     expect(first.available).toBe(true);
     expect(first.places).toEqual([{ id: "1", name: "School", detail: null }]);
     expect(first.placeDetailAvailable).toBe(false);
-    await listSharingFn({ data: { token: "t" } });
+    await listSharingFn({ data: { token: TOKEN } });
     expect(ops.map((o) => o.select)).toEqual(["id, name, detail", "id, name", "id, name"]);
   });
 
   it("a real read failure still throws and isn't mistaken for a missing column", async () => {
     fakeDb([{ error: { code: "57014", message: "statement timeout" } }]);
-    await expect(listSharingFn({ data: { token: "t" } })).rejects.toThrow("statement timeout");
+    await expect(listSharingFn({ data: { token: TOKEN } })).rejects.toThrow("statement timeout");
   });
 });
 
 describe("createPlaceFn", () => {
   const create = (name: string, detail?: string) =>
-    createPlaceFn({ data: { token: "t", householdId: "h", name, detail } });
+    createPlaceFn({ data: { token: TOKEN, householdId: HH, name, detail } });
 
   it("sends the trimmed detail when there is one", async () => {
     const ops = fakeDb([{ data: { id: "9", name: "School", detail: "Katipunan" } }]);
     const out = await create("  School ", "  Katipunan  ");
-    expect(ops[0].payload).toEqual({ household_id: "h", name: "School", detail: "Katipunan" });
+    expect(ops[0].payload).toEqual({ household_id: HH, name: "School", detail: "Katipunan" });
     expect(out).toEqual({ id: "9", name: "School", detail: "Katipunan" });
   });
 
@@ -130,7 +134,7 @@ describe("createPlaceFn", () => {
     for (const detail of [undefined, "", "   ", "\n\t "]) {
       const ops = fakeDb([{ data: { id: "9", name: "School", detail: null } }]);
       await create("School", detail);
-      expect(ops[0].payload).toEqual({ household_id: "h", name: "School" });
+      expect(ops[0].payload).toEqual({ household_id: HH, name: "School" });
     }
   });
 
@@ -175,21 +179,21 @@ describe("createPlaceFn", () => {
     ]);
     const out = await create("School", "Katipunan");
     expect(out).toEqual({ id: "9", name: "School", detail: null });
-    expect(ops[1].payload).toEqual({ household_id: "h", name: "School" });
+    expect(ops[1].payload).toEqual({ household_id: HH, name: "School" });
     expect(ops[1].select).toBe("id, name");
     await create("Office", "Somewhere");
     // Remembered: the next add didn't try the detail again.
-    expect(ops[2].payload).toEqual({ household_id: "h", name: "Office" });
+    expect(ops[2].payload).toEqual({ household_id: HH, name: "Office" });
     expect(ops).toHaveLength(3);
   });
 });
 
 describe("updatePlaceFn", () => {
   const update = (name: string, detail?: string) =>
-    updatePlaceFn({ data: { token: "t", placeId: "p1", name, detail } });
+    updatePlaceFn({ data: { token: TOKEN, placeId: P1, name, detail } });
 
   it("renames and sets the detail in one write", async () => {
-    const ops = fakeDb([{ data: [{ id: "p1", name: "School", detail: "Katipunan" }] }]);
+    const ops = fakeDb([{ data: [{ id: P1, name: "School", detail: "Katipunan" }] }]);
     const out = await update("  School  ", " Katipunan ");
     expect(ops[0]).toMatchObject({
       op: "update",
@@ -200,20 +204,20 @@ describe("updatePlaceFn", () => {
 
   it("clearing the detail (blank or only spaces) sends null, never an empty string", async () => {
     for (const blank of ["", "   ", "\n"]) {
-      const ops = fakeDb([{ data: [{ id: "p1", name: "School", detail: null }] }]);
+      const ops = fakeDb([{ data: [{ id: P1, name: "School", detail: null }] }]);
       await update("School", blank);
       expect(ops[0].payload).toEqual({ name: "School", detail: null });
     }
   });
 
   it("leaves the detail alone when none is passed (rename only)", async () => {
-    const ops = fakeDb([{ data: [{ id: "p1", name: "Office", detail: "Keep" }] }]);
+    const ops = fakeDb([{ data: [{ id: P1, name: "Office", detail: "Keep" }] }]);
     await update("Office");
     expect(ops[0].payload).toEqual({ name: "Office" });
   });
 
   it("80 characters pass, 81 are refused before the database is asked", async () => {
-    const ops = fakeDb([{ data: [{ id: "p1", name: "A", detail: "x" }] }]);
+    const ops = fakeDb([{ data: [{ id: P1, name: "A", detail: "x" }] }]);
     await update("A", "x".repeat(80));
     expect((ops[0].payload as { detail: string }).detail).toHaveLength(80);
     const none = fakeDb([]);
@@ -223,7 +227,7 @@ describe("updatePlaceFn", () => {
 
   it("an empty or 41-character name is refused before the database is asked", async () => {
     const none = fakeDb([]);
-    await expect(update("   ")).rejects.toThrow("Give it a name");
+    await expect(update("   ")).rejects.toThrow("The name is required.");
     await expect(update("n".repeat(41))).rejects.toThrow(/40 characters/);
     expect(none).toHaveLength(0);
   });
@@ -246,11 +250,11 @@ describe("updatePlaceFn", () => {
   it("without the column: still renames, silently without the detail, and doesn't retry later", async () => {
     const ops = fakeDb([
       { error: missingWrite },
-      { data: [{ id: "p1", name: "School" }] },
-      { data: [{ id: "p1", name: "Office" }] },
+      { data: [{ id: P1, name: "School" }] },
+      { data: [{ id: P1, name: "Office" }] },
     ]);
     const out = await update("School", "Katipunan");
-    expect(out).toEqual({ id: "p1", name: "School", detail: null });
+    expect(out).toEqual({ id: P1, name: "School", detail: null });
     expect(ops[1].payload).toEqual({ name: "School" });
     expect(ops[1].select).toBe("id, name");
     await update("Office", "Elsewhere");

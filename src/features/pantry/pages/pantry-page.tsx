@@ -2,7 +2,7 @@ import { useEffect, useId } from "react";
 
 import { ScreenHeaderTabs, ScreenHeaderTitle } from "@/components/shared/screen-header";
 import { useAppStores } from "@/features/dashboard/app-store-context";
-import { LoadingCard } from "@/features/dashboard/components/loading-card";
+import { SkeletonListCard, SkeletonRegion } from "@/components/shared/skeletons";
 import { GrocerySection } from "@/features/groceries/components/grocery-section";
 import { useGrocery } from "@/features/groceries/grocery-context";
 import type { GroceryView } from "@/features/groceries/grocery.utils";
@@ -81,12 +81,16 @@ export function PantryPage({
         {/* Not "nothing in the pantry" until the first read has finished. */}
         {tab === "grocery" ? (
           grocery.loaded === false ? (
-            <LoadingCard />
+            <SkeletonRegion>
+              <SkeletonListCard rows={4} rowHeight={52} />
+            </SkeletonRegion>
           ) : (
             <GrocerySection view={view} onViewChange={(next) => onViewChange?.(next)} />
           )
         ) : pantry.loaded === false ? (
-          <LoadingCard />
+          <SkeletonRegion>
+            <SkeletonListCard rows={5} rowHeight={56} />
+          </SkeletonRegion>
         ) : (
           <PantrySection pantry={pantry} onViewGrocery={() => changeTab("grocery")} />
         )}

@@ -11,6 +11,10 @@ import {
   SIGNED_URL_EXPIRY_SECONDS,
   signEvidencePhotos,
 } from "@/lib/evidence-photo";
+import { LIMITS, R } from "@/lib/input-rules";
+import { input, list, optional, text } from "@/lib/input-validation";
+import { safeMessage } from "@/lib/server-errors.server";
+import { guardLegacyLong } from "@/lib/legacy-long.server";
 
 // --------------------------------------------------------------------------
 // Grocery list (`grocery_items`) -- closes the "spend dial reads real data"
@@ -62,14 +66,21 @@ export function toGroceryItem(row: GroceryItemRow): GroceryItem {
  * pantry item it restocks. */
 export const insertGroceryItemFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       name: string;
       qty: number;
       unit: string;
       pantryItemId?: string;
       runId?: string;
-    }) => data,
+    }>({
+      token: R.token,
+      name: R.itemName,
+      qty: R.quantity,
+      unit: R.unit,
+      pantryItemId: optional(R.id),
+      runId: optional(R.id),
+    }),
   )
   .handler(async ({ data, context }) => {
     const { token, name, qty, unit, pantryItemId, runId } = data;
@@ -102,13 +113,23 @@ export const insertGroceryItemFn = createServerFn({ method: "POST" })
 /** Fixes a planned item's name or amount. The UI only offers it before it's bought. */
 export const updateGroceryItemFn = createServerFn({ method: "POST" })
   .validator(
-    (data: { token: string; itemId: string; name: string; qty: number; unit: string }) => data,
+    input<{ token: string; itemId: string; name: string; qty: number; unit: string }>({
+      token: R.token,
+      itemId: R.id,
+      name: R.itemNameEdit,
+      qty: R.quantity,
+      unit: R.unitEdit,
+    }),
   )
   .handler(async ({ data, context }) => {
     const { token, itemId, name, qty, unit } = data;
 
     const authedClient = createAuthedClient(token);
     await requireShownHousehold(authedClient, context);
+    await guardLegacyLong(authedClient, "grocery_items", itemId, data, {
+      name: { column: "name", label: "name", max: LIMITS.itemName },
+      unit: { column: "unit", label: "unit", max: LIMITS.unit },
+    });
     const { data: changed, error } = await authedClient
       .from("grocery_items")
       .update({ name, qty, unit })
@@ -129,7 +150,13 @@ export const updateGroceryItemFn = createServerFn({ method: "POST" })
  * grocery_restock_pantry trigger moves the linked pantry count either way.
  */
 export const setGroceryItemBoughtFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; itemId: string; bought: boolean }) => data)
+  .validator(
+    input<{ token: string; itemId: string; bought: boolean }>({
+      token: R.token,
+      itemId: R.id,
+      bought: R.bool,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { token, itemId, bought } = data;
 
@@ -151,7 +178,13 @@ export const setGroceryItemBoughtFn = createServerFn({ method: "POST" })
 
 /** What a bought line cost; null clears it. */
 export const setGroceryItemCostFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; itemId: string; cost: number | null }) => data)
+  .validator(
+    input<{ token: string; itemId: string; cost: number | null }>({
+      token: R.token,
+      itemId: R.id,
+      cost: R.nullableMoney,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const authedClient = createAuthedClient(data.token);
     await requireShownHousehold(authedClient, context);
@@ -169,7 +202,12 @@ export const setGroceryItemCostFn = createServerFn({ method: "POST" })
  * items -- a manager curating the list, not erasing a helper's completed
  * purchase history. */
 export const deleteGroceryItemFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; itemId: string }) => data)
+  .validator(
+    input<{ token: string; itemId: string }>({
+      token: R.token,
+      itemId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { token, itemId } = data;
 
@@ -200,7 +238,12 @@ export const deleteGroceryItemFn = createServerFn({ method: "POST" })
  * policy is household-scoped only (see the migration's comment for why a
  * plain policy is safe here, unlike household creation). */
 export const updateHouseholdBudgetFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; budget: number }) => data)
+  .validator(
+    input<{ token: string; budget: number }>({
+      token: R.token,
+      budget: R.money,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { token, budget } = data;
 
@@ -270,7 +313,11 @@ export async function signReceipts(
  * nightly purge (supabase/add-evidence-photo-retention.sql).
  */
 export const listGroceryReceiptsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }): Promise<GroceryReceiptRow[]> => {
     const authedClient = createAuthedClient(data.token);
     // `*` so run_id comes along once add-grocery-runs.sql adds it.
@@ -299,7 +346,12 @@ const MAX_SIGN_PATHS = 200;
  * null, so the screen can say so.
  */
 export const signEvidenceDownloadsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; paths: string[] }) => data)
+  .validator(
+    input<{ token: string; paths: string[] }>({
+      token: R.token,
+      paths: list(text("path", { max: 300 }), { max: 200 }),
+    }),
+  )
   .handler(async ({ data, context }): Promise<Record<string, string | null>> => {
     const { paths } = data;
     if (
@@ -366,7 +418,14 @@ function jpegBytes(base64: string): Uint8Array {
  * phone; the list falls back to the full photo.
  */
 export const addGroceryReceiptFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; photo: string; thumb: string; runId?: string }) => data)
+  .validator(
+    input<{ token: string; photo: string; thumb: string; runId?: string }>({
+      token: R.token,
+      photo: R.photo,
+      thumb: R.photo,
+      runId: optional(R.id),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const photo = jpegBytes(data.photo);
 
@@ -379,7 +438,11 @@ export const addGroceryReceiptFn = createServerFn({ method: "POST" })
       contentType: "image/jpeg",
     });
     if (uploadError)
-      throw new Error(currentT()("groceries.errUploadReceipt", { reason: uploadError.message }));
+      throw new Error(
+        currentT()("groceries.errUploadReceipt", {
+          reason: safeMessage(uploadError.message, "addGroceryReceiptFn"),
+        }),
+      );
 
     try {
       const { error } = await bucket.upload(evidenceThumbPath(path), jpegBytes(data.thumb), {

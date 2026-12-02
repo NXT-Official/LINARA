@@ -6,6 +6,18 @@ import { requireShownHousehold } from "@/lib/household-scope.server";
 import { rpcInShownHousehold } from "@/lib/household-rpc.server";
 import { isMissingFeatureError } from "@/lib/optional-rpc";
 import { pushToHelper } from "@/features/notifications/push";
+import { LIMITS, R } from "@/lib/input-rules";
+import {
+  input,
+  list,
+  nullable,
+  num,
+  obj,
+  optional,
+  text,
+  textOrEmpty,
+} from "@/lib/input-validation";
+import { guardLegacyLong } from "@/lib/legacy-long.server";
 
 export interface ParsedSchedule {
   appointment: {
@@ -61,7 +73,13 @@ function atHouseholdHour(day: Date, hour: number, offset: string): Date {
  * Proxies to Supabase parse-scheduler Edge Function or runs local mock.
  */
 export const parseSchedulerFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; prompt: string; simDate?: string }) => data)
+  .validator(
+    input<{ token: string; prompt: string; simDate?: string }>({
+      token: R.token,
+      prompt: R.prompt,
+      simDate: R.optionalWhen,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token, prompt, simDate } = data;
     if (!token) throw new Error(currentT()("common.errors.signInToUse"));
@@ -214,7 +232,11 @@ export interface AppointmentRow {
  * (architecture.md Section 8) is a plain household-scoped FOR ALL policy, so
  * a direct authed select works -- no RPC needed for reads. */
 export const listAppointmentsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token } = data;
 
@@ -254,13 +276,28 @@ export function prepsToRpc(preps: PrepTicketDraft[]) {
  * create_appointment_with_preps). Manager-only, enforced inside the RPC. */
 export const createAppointmentFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       title: string;
       scheduledTimeIso: string;
       recipeType?: string;
       preps: PrepTicketDraft[];
-    }) => data,
+    }>({
+      token: R.token,
+      title: R.title,
+      scheduledTimeIso: R.when,
+      recipeType: optional(text("name", { max: 60 })),
+      preps: list(
+        obj<PrepTicketDraft>({
+          title: R.title,
+          notes: R.optionalNote,
+          helperId: R.idOrEmpty,
+          scheduledStartIso: R.when,
+          leadMinutes: num("minutes", { min: 0, max: 10_080, int: true }),
+        }),
+        { max: 20 },
+      ),
+    }),
   )
   .handler(async ({ data, context }) => {
     const { token, title, scheduledTimeIso, recipeType, preps } = data;
@@ -305,19 +342,28 @@ export const createAppointmentFn = createServerFn({ method: "POST" })
  * isn't pinged, and sees the heads-up on Today when she next opens the app. */
 export const rescheduleAppointmentFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       appointmentId: string;
       title: string;
       scheduledTimeIso: string;
       reachableHelperIds?: string[];
-    }) => data,
+    }>({
+      token: R.token,
+      appointmentId: R.id,
+      title: R.titleEdit,
+      scheduledTimeIso: R.when,
+      reachableHelperIds: optional(R.helperIds),
+    }),
   )
   .handler(async ({ data, context }) => {
     const { token, appointmentId, title, scheduledTimeIso, reachableHelperIds = [] } = data;
 
     const authedClient = createAuthedClient(token);
     await requireShownHousehold(authedClient, context);
+    await guardLegacyLong(authedClient, "appointments", appointmentId, data, {
+      title: { column: "title", label: "title", max: LIMITS.title },
+    });
     const { data: rows, error: fetchError } = await authedClient
       .from("tickets")
       .select("id, helper_id, status, scheduled_start, lead_minutes")
@@ -375,7 +421,12 @@ export const rescheduleAppointmentFn = createServerFn({ method: "POST" })
 /** Deletes an appointment; ON DELETE CASCADE (see the migration) takes care
  * of its prep tickets. Manager-only, enforced inside the RPC. */
 export const deleteAppointmentFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; appointmentId: string }) => data)
+  .validator(
+    input<{ token: string; appointmentId: string }>({
+      token: R.token,
+      appointmentId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { token, appointmentId } = data;
 
@@ -395,7 +446,13 @@ export const deleteAppointmentFn = createServerFn({ method: "POST" })
  * is the same as for a reschedule. "unsupported": the database has no such function or
  * column yet, so the caller keeps the app as it was (no location) without an error. */
 export const setAppointmentLocationFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; appointmentId: string; location: string | null }) => data)
+  .validator(
+    input<{ token: string; appointmentId: string; location: string | null }>({
+      token: R.token,
+      appointmentId: R.id,
+      location: nullable(textOrEmpty("location", { max: LIMITS.eventLocation })),
+    }),
+  )
   .handler(
     async ({
       data,

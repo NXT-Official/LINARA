@@ -43,10 +43,11 @@ import { useT } from "@/lib/i18n/locale-context";
  * the MULTI_HELPER_HANDLING.md failure mode this card previously embodied.
  */
 export function SpendAndPayday({ helper }: { helper?: Helper | null } = {}) {
-  const { subscription } = usePlan();
+  const { subscription, known } = usePlan();
   // Palengke follows the plan rule the Pantry screen uses; Payroll due stays
   // behind the pay and HR switch. Whichever shows alone takes the full width.
-  const showSpend = hasFeature(subscription, "pantry");
+  // Not shown before the plan is known, so it never appears and then goes.
+  const showSpend = known && hasFeature(subscription, "pantry");
   const showPay = PAY_HR_ENABLED;
   if (!showSpend && !showPay) return null;
   // Today draws them as two small cards side by side (hm-09); Money keeps the full cards.

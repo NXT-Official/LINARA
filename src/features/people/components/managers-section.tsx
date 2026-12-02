@@ -352,8 +352,9 @@ function ConfirmInline({
 function InviteManagerModal({ token, onClose }: { token: string | null; onClose: () => void }) {
   const t = useT();
   const [role, setRole] = useState<InviteRole>("co_manager");
-  const { subscription } = usePlan();
-  const remoteAllowed = hasFeature(subscription, "remote_admin");
+  const { subscription, known } = usePlan();
+  // Unknown plan: don't hide the option behind a lock that may be wrong; the database enforces it.
+  const remoteAllowed = !known || hasFeature(subscription, "remote_admin");
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<ManagerInvite | null>(null);
 

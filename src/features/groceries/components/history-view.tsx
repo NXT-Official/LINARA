@@ -1,8 +1,16 @@
 import { dateLocale } from "@/lib/i18n/date-locale";
-import { ChevronLeft, ChevronRight, Loader2, ReceiptText, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, ReceiptText, Search } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Col, PageColumns } from "@/components/shared/desktop-layout";
+import {
+  Bar,
+  SkeletonLabel,
+  SkeletonListCard,
+  SkeletonRegion,
+} from "@/components/shared/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
+import { RECEIPT_PHOTO_DAYS } from "@/lib/evidence-photo";
 import { matchesQuery } from "@/components/shared/list-filter.utils";
 import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
@@ -62,6 +70,27 @@ function NavSquare({
 const LABEL = "text-small font-semibold uppercase tracking-wide text-muted-ink";
 
 /**
+ * Where the export section will stand: its rule, its heading and closing line
+ * (static words, drawn as they will be, so the height matches), and its two
+ * buttons as bars.
+ */
+function HistoryExportSkeleton() {
+  const t = useT();
+  return (
+    <div aria-hidden className="flex flex-col gap-2 border-t border-neutral-tint pt-3 lg:gap-3">
+      <h3 className="px-1 text-small font-semibold uppercase tracking-wide text-muted-ink">
+        {t("groceries.exportHeading")}
+      </h3>
+      <Skeleton className="h-11 w-full rounded-button" />
+      <Skeleton className="h-11 w-full rounded-button" />
+      <p className="px-1 text-small text-muted-ink">
+        {t("groceries.retentionLine", { days: RECEIPT_PHOTO_DAYS })}
+      </p>
+    </div>
+  );
+}
+
+/**
  * Grocery history (hm-30): a back button and title, a month switcher, a
  * search, then that month's closed runs (when each closed, who went, what it
  * cost against the cash and whether the change balanced) and what was bought
@@ -112,14 +141,19 @@ export function HistoryView({ onBack }: { onBack?: () => void }) {
             </NavSquare>
             <div className="min-w-0 text-center">
               <div className="text-date-line font-bold text-foreground">{label}</div>
-              {state === "ready" && (
+              {state === "ready" ? (
                 <div className="text-item font-normal tabular-nums text-muted-ink">
                   {t("groceries.runsSpent", {
                     count: history.runs.length,
                     amount: fmtPeso(runsSpent + outsideSpent),
                   })}
                 </div>
-              )}
+              ) : state === "loading" ? (
+                // The totals line's own height, so it lands without moving anything.
+                <div aria-hidden className="flex h-[19.5px] items-center justify-center">
+                  <Bar className="h-2.5 w-28" />
+                </div>
+              ) : null}
             </div>
             <NavSquare
               onClick={() => shift(1)}
@@ -147,13 +181,20 @@ export function HistoryView({ onBack }: { onBack?: () => void }) {
             </div>
           )}
 
-          {state === "ready" && <HistoryExport history={history} month={month} label={label} />}
+          {state === "ready" ? (
+            <HistoryExport history={history} month={month} label={label} />
+          ) : state === "loading" ? (
+            <HistoryExportSkeleton />
+          ) : null}
         </Col>
         <Col span={7} className="gap-3">
           {state === "loading" ? (
-            <div className="grid place-items-center py-6">
-              <Loader2 className="size-5 animate-spin text-muted-ink motion-reduce:animate-none" />
-            </div>
+            <SkeletonRegion className="flex flex-col gap-3">
+              <div>
+                <SkeletonLabel className="mb-1.5" />
+                <SkeletonListCard title={false} rows={2} rowHeight={64} />
+              </div>
+            </SkeletonRegion>
           ) : state === "error" ? (
             <p className="py-4 text-center text-body text-muted-ink">
               {richText(t("groceries.couldnTLoad"), {

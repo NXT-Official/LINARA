@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TOKEN } from "@/test/ids";
 
 /**
  * A stale tab, or a second device, must never write into the household the
@@ -250,7 +251,7 @@ const ROW = "50000000-0000-4000-8000-000000000001";
 
 /** Enough of every field any write reads; each function picks what it needs. */
 const BASE = {
-  token: "tok",
+  token: TOKEN,
   helperId: HP,
   helperIds: [HP],
   ticketId: ROW,
@@ -325,7 +326,7 @@ const BASE = {
   autoMinutes: 5,
   doneTsIso: ISO,
   resolution: "rest",
-  method: "cash",
+  method: "CASH",
   paidOn: "2026-12-01",
   channelCode: "PH_GCASH",
   description: "d",
@@ -365,6 +366,9 @@ const OVERRIDES: Record<string, Record<string, unknown>> = {
   insertTicketFn: { helperId: null },
   insertLedgerEntryFn: { kind: "task", reason: "override" },
   recordLeaveFn: { kind: "sil", reason: "vacation" },
+  moveGroceryItemsFn: { runId: null },
+  recordOffAppPaymentFn: { kind: "regular" },
+  initiatePayoutFn: { kind: "regular" },
   setGroceryRunStatusFn: { status: "done" },
   setGroceryBudgetFn: { teamId: null },
 };

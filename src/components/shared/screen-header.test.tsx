@@ -344,7 +344,9 @@ describe("ScreenHeaderDay", () => {
   it("while the date is not settled it shows a placeholder, not the date, and holds the arrows", () => {
     const p = day({ loading: true });
     const h1 = screen.getByRole("heading", { level: 1 });
-    expect(h1.textContent).toBe("…");
+    // A skeleton bar the date's width, not a "…" or the date itself: no text at all.
+    expect(h1.textContent).toBe("");
+    expect(h1.querySelector("[data-skeleton-bar]")).not.toBeNull();
     expect(h1.getAttribute("aria-busy")).toBe("true");
     expect(screen.queryByText("Mon, Oct 26")).toBeNull();
     const prev = screen.getByRole("button", { name: "Previous day" }) as HTMLButtonElement;

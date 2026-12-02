@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-
 import type { PaydayInterval } from "@/features/people/people.types";
+
+import { useCachedQuery } from "@/lib/data-cache";
 
 import { getHouseholdCutoffFn, type HouseholdCutoff } from "../pay.actions";
 
@@ -31,28 +31,14 @@ export function useHouseholdCutoff({
   ready: boolean;
   paydayInterval: PaydayInterval | null | undefined;
 }): HouseholdCutoff | null {
-  const [cutoff, setCutoff] = useState<HouseholdCutoff | null>(null);
-
-  useEffect(() => {
-    if (!ready || !token || !paydayInterval) {
-      setCutoff(null);
-      return;
-    }
-
-    let cancelled = false;
-    getHouseholdCutoffFn({ data: { token, paydayInterval } })
-      .then((res) => {
-        if (!cancelled) setCutoff(res);
-      })
-      .catch((err) => {
-        if (!cancelled) setCutoff(null);
-        console.error("[useHouseholdCutoff] Failed to load the current cutoff:", err);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [ready, token, paydayInterval]);
+  // Stale-while-revalidate (lib/data-cache.ts): the last answer for this
+  // interval shows at once on a return visit while it is read again.
+  const query = useCachedQuery<HouseholdCutoff>(
+    ready && token && paydayInterval ? `cutoff|${paydayInterval}` : null,
+    () => getHouseholdCutoffFn({ data: { token: token!, paydayInterval: paydayInterval! } }),
+    { deps: [token] },
+  );
+  const cutoff = ready && token && paydayInterval ? (query.data ?? null) : null;
 
   return cutoff;
 }

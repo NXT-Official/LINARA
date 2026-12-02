@@ -3,6 +3,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { mapLimit } from "@/lib/map-limit";
 import { createAuthedClient } from "@/lib/supabase";
 import { requireShownHousehold } from "@/lib/household-scope.server";
+import { R } from "@/lib/input-rules";
+import { input } from "@/lib/input-validation";
 
 /**
  * Rest-off requests: the helper's route to actually *redeem* accrued rest
@@ -34,7 +36,11 @@ export interface RestOffRequestRow {
 
 /** Every rest-off request in the household. RLS scopes it via helper_profiles. */
 export const listRestOffRequestsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const authedClient = createAuthedClient(data.token);
     const { data: rows, error } = await authedClient
@@ -54,7 +60,12 @@ export const listRestOffRequestsFn = createServerFn({ method: "POST" })
  * as the same number" requirement.
  */
 export const getRestOwedBalanceFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string }) => data)
+  .validator(
+    input<{ token: string; helperId: string }>({
+      token: R.token,
+      helperId: R.id,
+    }),
+  )
   .handler(async ({ data }) => {
     const authedClient = createAuthedClient(data.token);
     const { data: minutes, error } = await authedClient.rpc("rest_owed_balance_minutes", {
@@ -71,7 +82,12 @@ export const getRestOwedBalanceFn = createServerFn({ method: "POST" })
  * logged, so nobody drops out of a household total.
  */
 export const getRestOwedBalancesFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperIds: string[] }) => data)
+  .validator(
+    input<{ token: string; helperIds: string[] }>({
+      token: R.token,
+      helperIds: R.helperIds,
+    }),
+  )
   .handler(async ({ data }): Promise<Record<string, number>> => {
     const authedClient = createAuthedClient(data.token);
     const entries = await mapLimit(data.helperIds, 8, async (helperId) => {
@@ -90,12 +106,17 @@ export const getRestOwedBalancesFn = createServerFn({ method: "POST" })
 /** Approve or decline. Manager-gated inside the RPC. */
 export const decideRestOffRequestFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       requestId: string;
       decision: "approved" | "declined";
       declineReason?: string;
-    }) => data,
+    }>({
+      token: R.token,
+      requestId: R.id,
+      decision: R.decision,
+      declineReason: R.optionalReason,
+    }),
   )
   .handler(async ({ data, context }) => {
     const authedClient = createAuthedClient(data.token);

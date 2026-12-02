@@ -3,6 +3,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { isEmailFormat } from "@/lib/email-format";
 import {
   AuthButton,
   AuthField,
@@ -19,9 +20,6 @@ import { richText } from "@/lib/i18n/rich-text";
 
 type Recovery = { accessToken: string; refreshToken: string };
 type Mode = "loading" | "request" | "sent" | "set" | "done" | "expired";
-
-/** Something@something.tld -- enough to catch typos; Supabase does the real check. */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Reads the recovery session Supabase appends to the emailed link as a URL
@@ -87,7 +85,7 @@ export function PasswordResetFlow() {
       return;
     }
     // Caught here so a typo never reaches Supabase (rate limit, raw error text).
-    if (!EMAIL_PATTERN.test(email.trim())) {
+    if (!isEmailFormat(email)) {
       toast.error(t("people.mukhangMaliAngEmailTingnan"));
       return;
     }

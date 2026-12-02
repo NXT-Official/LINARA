@@ -149,6 +149,7 @@
     "errNoPayoutAttempt": "Walang nakitang payout attempt para sa payslip na ito.",
     "errXenditUnreachable": "Hindi ma-contact ang Xendit ngayon. Subukan ulit mamaya.",
     "errPayoutNotConfirmed": "Hindi makumpirma kung natanggap ng Xendit ang payout. Naka-hold para i-review. Tingnan sa Xendit bago ulitin.",
+    "errPayoutRejected": "Hindi tinanggap ng Xendit ang payout na ito. Walang nabayaran. Suriin ang detalye ng account at subukan muli.",
     "errPayoutDuplicate": "Duplicate na naiulat ang Xendit para sa payout na ito. Naka-hold para i-review.",
     "staleUnsent": "Hindi ito natapos ipadala. Maaaring nakarating o hindi sa Xendit. Suriin bago magbayad ulit.",
     "staleUnconfirmed": "Tinanggap ito ng Xendit pero hindi kailanman kinumpirma. Suriin kung naayos na.",

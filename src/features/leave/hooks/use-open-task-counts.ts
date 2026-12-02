@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
-
+import { useCachedQuery } from "@/lib/data-cache";
 import { countOpenTasksBetweenFn } from "@/features/tasks/task.actions";
 
 import { leaveRangeIso } from "../leave.utils";
+
+const NO_COUNTS: Record<string, number> = {};
 
 type Span = { key: string; helperId: string; startDate: string; endDate: string };
 
@@ -12,38 +13,32 @@ type Span = { key: string; helperId: string; startDate: string; endDate: string 
  * still loading has no entry.
  */
 export function useOpenTaskCounts(token: string | null, spans: Span[]): Record<string, number> {
-  const [counts, setCounts] = useState<Record<string, number>>({});
   // Spans arrive as a fresh array every render; this string is what changes.
   const signature = spans
     .map((s) => `${s.key}|${s.helperId}|${s.startDate}|${s.endDate}`)
     .join(",");
-
-  useEffect(() => {
-    if (!token || !signature) return;
-    let cancelled = false;
-    const list = signature.split(",").map((part) => {
-      const [key, helperId, startDate, endDate] = part.split("|");
-      return { key, helperId, startDate, endDate };
-    });
-    Promise.all(
-      list.map(async (s) => {
-        const range = leaveRangeIso(s.startDate, s.endDate);
-        const n = await countOpenTasksBetweenFn({
-          data: { token, helperId: s.helperId, ...range },
-        });
-        return [s.key, n] as const;
-      }),
-    )
-      .then((entries) => {
-        if (!cancelled) setCounts(Object.fromEntries(entries));
-      })
-      .catch((err) => {
-        console.error("[useOpenTaskCounts] Failed to count tasks:", err);
+  // Stale-while-revalidate (lib/data-cache.ts).
+  const query = useCachedQuery<Record<string, number>>(
+    token && signature ? `openTaskCounts|${signature}` : null,
+    async () => {
+      const list = signature.split(",").map((part) => {
+        const [key, helperId, startDate, endDate] = part.split("|");
+        return { key, helperId, startDate, endDate };
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [token, signature]);
+      const entries = await Promise.all(
+        list.map(async (s) => {
+          const range = leaveRangeIso(s.startDate, s.endDate);
+          const n = await countOpenTasksBetweenFn({
+            data: { token: token!, helperId: s.helperId, ...range },
+          });
+          return [s.key, n] as const;
+        }),
+      );
+      return Object.fromEntries(entries);
+    },
+    { deps: [token] },
+  );
+  const counts = (token && signature && query.data) || NO_COUNTS;
 
   return counts;
 }

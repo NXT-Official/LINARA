@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-
 import { getRestOwedBalancesFn, listRestOffRequestsFn } from "@/features/ledger/rest-off.actions";
+import { useCachedQuery } from "@/lib/data-cache";
 import { mapLimit } from "@/lib/map-limit";
 
 import { getPayoutAccountFn } from "../payout-account.actions";
@@ -41,27 +40,23 @@ export function useMoneyOverview({
   ready: boolean;
   helperIds: string[];
 }): MoneyOverview {
-  const [state, setState] = useState<{ key: string; data: MoneyOverview }>({
-    key: "",
-    data: EMPTY,
-  });
   const key = helperIds.join(",");
-
-  useEffect(() => {
-    if (!ready || !token || helperIds.length === 0) return;
-    let live = true;
-    const ids = key.split(",");
-    const idSet = new Set(ids);
-    void (async () => {
+  // Stale-while-revalidate (lib/data-cache.ts): a return to Money shows the
+  // last overview at once while it is read again.
+  const query = useCachedQuery<MoneyOverview>(
+    ready && token && key ? `moneyOverview|${key}` : null,
+    async () => {
+      const ids = key.split(",");
+      const idSet = new Set(ids);
       const [requests, balances, accounts] = await Promise.all([
-        listRestOffRequestsFn({ data: { token } }).then(
+        listRestOffRequestsFn({ data: { token: token! } }).then(
           (rows) => ({ ok: true as const, rows }),
           (err) => {
             console.error("[MoneyOverview] Failed to load requests:", err);
             return { ok: false as const, rows: [] };
           },
         ),
-        getRestOwedBalancesFn({ data: { token, helperIds: ids } }).then(
+        getRestOwedBalancesFn({ data: { token: token!, helperIds: ids } }).then(
           (b) => ({ ok: true as const, b }),
           (err) => {
             console.error("[MoneyOverview] Failed to load rest owed:", err);
@@ -69,7 +64,7 @@ export function useMoneyOverview({
           },
         ),
         mapLimit(ids, 6, (helperId) =>
-          getPayoutAccountFn({ data: { token, helperId } }).then(
+          getPayoutAccountFn({ data: { token: token!, helperId } }).then(
             (a) => ({ helperId, ok: true as const, none: a.source === "none" }),
             (err) => {
               console.error("[MoneyOverview] Failed to load the payout account:", err);
@@ -78,29 +73,22 @@ export function useMoneyOverview({
           ),
         ),
       ]);
-      if (!live) return;
       const pending: Record<string, number> = {};
       for (const r of requests.rows) {
         if (r.status === "pending" && idSet.has(r.helper_id)) {
           pending[r.helper_id] = (pending[r.helper_id] ?? 0) + 1;
         }
       }
-      setState({
-        key,
-        data: {
-          loaded: true,
-          failed: !requests.ok || !balances.ok || accounts.some((a) => !a.ok),
-          pending,
-          noAccount: new Set(accounts.filter((a) => a.none).map((a) => a.helperId)),
-          balances: balances.b,
-        },
-      });
-    })();
-    return () => {
-      live = false;
-    };
-  }, [token, ready, key, helperIds.length]);
-
-  // A different set of members than the one read: say nothing until it is read again.
-  return useMemo(() => (state.key === key ? state.data : EMPTY), [state, key]);
+      return {
+        loaded: true,
+        failed: !requests.ok || !balances.ok || accounts.some((a) => !a.ok),
+        pending,
+        noAccount: new Set(accounts.filter((a) => a.none).map((a) => a.helperId)),
+        balances: balances.b,
+      };
+    },
+    { deps: [token] },
+  );
+  const shown = ready && token && key ? query.data : undefined;
+  return shown ?? EMPTY;
 }

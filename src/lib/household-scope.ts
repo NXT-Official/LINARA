@@ -1,3 +1,9 @@
+import {
+  clearDataCache,
+  freezeDataCache,
+  resetDataCacheForTests,
+  setCacheHousehold,
+} from "@/lib/data-cache";
 import { currentT } from "@/lib/i18n/current-t";
 
 /**
@@ -58,6 +64,8 @@ let loadedHousehold: string | null = null;
 /** Set by useSession whenever this tab enters a household (null when signed out). */
 export function setLoadedHousehold(householdId: string | null) {
   loadedHousehold = householdId;
+  // The data cache holds this household only: another one (or none) empties it.
+  setCacheHousehold(householdId);
 }
 
 /** The household this tab loaded and shows, or null before it has loaded one. */
@@ -89,6 +97,8 @@ export function householdChangedMessage(householdName: string | null): string {
  * for it. The same move a switch, a new household or a claimed code makes.
  */
 export function enterHousehold(householdId: string | null) {
+  // Nothing from the household being left survives, even before the reload.
+  clearDataCache();
   if (householdId) window.localStorage.setItem(HOUSEHOLD_ID_KEY, householdId);
   else window.localStorage.removeItem(HOUSEHOLD_ID_KEY);
   window.location.assign("/manager/pass");
@@ -115,6 +125,9 @@ export function announceHouseholdChange(
 ) {
   if (announced) return;
   announced = true;
+  // The screen is about to reload into another household: nothing more is
+  // kept or shown from the cache, and reads still in flight are discarded.
+  freezeDataCache();
   showReloadNotice(householdChangedMessage(change.householdName));
   window.setTimeout(go, RELOAD_DELAY_MS);
 }
@@ -162,4 +175,5 @@ function showReloadNotice(message: string) {
 export function resetHouseholdScopeForTests() {
   loadedHousehold = null;
   announced = false;
+  resetDataCacheForTests();
 }

@@ -3,6 +3,7 @@ import { Check, Lock } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AlertStrip } from "@/components/shared/alert-strip";
+import { Bar, SkeletonRegion } from "@/components/shared/skeletons";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { inMobileApp } from "@/lib/mobile-app";
@@ -46,7 +47,20 @@ export function PlanGate({
 }) {
   const t = useT();
   const listText = useListText();
-  const { subscription, owner, paymentsOpen } = usePlan();
+  const { subscription, owner, paymentsOpen, known } = usePlan();
+  // Not known yet: hold a card where either side will land, rather than flash the wrong one.
+  if (!known) {
+    return (
+      <SkeletonRegion>
+        <Card className="flex flex-col items-center px-4 py-6">
+          <Bar className="size-14 rounded-[14px]" />
+          <Bar className="mt-3 h-4 w-44 max-w-full" />
+          <Bar className="mt-2 h-3 w-56 max-w-full" />
+          <Bar className="mt-5 h-11 w-full rounded-button" />
+        </Card>
+      </SkeletonRegion>
+    );
+  }
   if (hasFeature(subscription, feature)) return <>{children}</>;
   const f = FEATURES.find((x) => x.key === feature);
   const from = cheapestPlanWith(feature);
@@ -123,8 +137,9 @@ export function PlanGate({
  */
 export function LimitNotice({ check, className = "" }: { check: AddCheck; className?: string }) {
   const t = useT();
-  const { subscription, paymentsOpen } = usePlan();
-  if (check.ok) return null;
+  const { subscription, paymentsOpen, known } = usePlan();
+  // No notice (and no upgrade prompt) off a plan that isn't known yet.
+  if (check.ok || !known) return null;
   const addon = check.reason === "limit" && check.limitKey ? addonFor(check.limitKey) : undefined;
   const canBuy = !!addon && paymentsOpen && !addonsBlocked(subscription) && !inMobileApp();
   const link =

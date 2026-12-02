@@ -1,6 +1,7 @@
+import { Bar, SkeletonRegion } from "@/components/shared/skeletons";
 import { weekdayName } from "@/lib/time";
 import { currentT } from "@/lib/i18n/current-t";
-import { ChevronLeft, ChevronRight, ListFilter as FilterLines, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, ListFilter as FilterLines } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -499,12 +500,6 @@ export function TaskPlanner({
             aria-live="polite"
           >
             <span className="min-w-0">{rangeLabel(view, anchor)}</span>
-            {tasks === null && (
-              <Loader2
-                className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
-                aria-label={t("tasks.loading")}
-              />
-            )}
           </p>
           <PlannerSquareButton
             onClick={() => go(1, (a) => stepAnchor(view, a, 1))}
@@ -592,7 +587,31 @@ export function TaskPlanner({
         data-fade={stepMotion}
         style={{ "--motion-shift": `${step.dir * 16}px` } as CSSProperties}
       >
-        {search.active ? (
+        {tasks === null && !search.active ? (
+          // Never read this week or month yet: a skeleton of its days, not
+          // "Nothing planned" on every day (the cache shows the last read otherwise).
+          <SkeletonRegion
+            label={t("tasks.loading")}
+            className="grid gap-2 lg:block lg:columns-2 lg:gap-x-4"
+          >
+            {Array.from(
+              {
+                length:
+                  view === "week" ? Math.min(days.length - (hideEarlier ? earlierCount : 0), 4) : 3,
+              },
+              (_, i) => (
+                <div
+                  key={i}
+                  aria-hidden
+                  className="flex min-h-[78px] flex-col gap-2 rounded-card bg-card px-4 py-3 shadow-soft lg:mb-4 lg:break-inside-avoid"
+                >
+                  <Bar className="h-3.5 w-16" />
+                  <Bar className="h-3 w-3/5" />
+                </div>
+              ),
+            )}
+          </SkeletonRegion>
+        ) : search.active ? (
           <PlannerSearchResults
             query={query}
             tasks={search.tasks}

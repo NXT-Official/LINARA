@@ -14,6 +14,9 @@ import type {
   MySubscription,
   Usage,
 } from "./plan.types";
+import { safeMessage } from "@/lib/server-errors.server";
+import { R } from "@/lib/input-rules";
+import { input, list, nullable, obj, oneOf, uuid } from "@/lib/input-validation";
 
 /**
  * Billing (supabase/add-billing.sql). Reads and the changes that cost nothing
@@ -149,7 +152,11 @@ export async function loadMyBilling(client: BillingClient): Promise<BillingLoad>
 
 /** The manager's plan, usage and payments; `missing` before billing is set up here. */
 export const getMyBillingFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(({ data }) => loadMyBilling(createAuthedClient(data.token)));
 
 /** What's on sale, signed out (the landing page); null before billing is set up. */
@@ -165,54 +172,84 @@ export const getCatalogFn = createServerFn({ method: "GET" }).handler(
 type Done = { ok: true } | { ok: false; message: string };
 
 export const changeToFreeFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }): Promise<Done> => {
     const { error } = await createAuthedClient(data.token).rpc("billing_change_to_free");
-    return error ? { ok: false, message: error.message } : { ok: true };
+    return error ? { ok: false, message: safeMessage(error.message, "billing") } : { ok: true };
   });
 
 /** Starts the plan's free trial (billing_start_trial): nothing is charged. */
 export const startTrialFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; planId: string }) => data)
+  .validator(
+    input<{ token: string; planId: string }>({
+      token: R.token,
+      planId: R.slug,
+    }),
+  )
   .handler(async ({ data }): Promise<Done> => {
     if (!paymentsOpen()) return { ok: false, message: tFor(readLocale())("plan.paymentsNotOpen") };
     const { error } = await createAuthedClient(data.token).rpc("billing_start_trial", {
       p_plan_id: data.planId,
     });
-    return error ? { ok: false, message: error.message } : { ok: true };
+    return error ? { ok: false, message: safeMessage(error.message, "billing") } : { ok: true };
   });
 
 export const cancelPlanFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }): Promise<Done> => {
     const { error } = await createAuthedClient(data.token).rpc("billing_cancel_plan");
-    return error ? { ok: false, message: error.message } : { ok: true };
+    return error ? { ok: false, message: safeMessage(error.message, "billing") } : { ok: true };
   });
 
 export const resumePlanFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }): Promise<Done> => {
     const { error } = await createAuthedClient(data.token).rpc("billing_resume_plan");
-    return error ? { ok: false, message: error.message } : { ok: true };
+    return error ? { ok: false, message: safeMessage(error.message, "billing") } : { ok: true };
   });
 
 export const removeAddonsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; addons: AddonLine[] }) => data)
+  .validator(
+    input<{ token: string; addons: AddonLine[] }>({
+      token: R.token,
+      addons: R.addons,
+    }),
+  )
   .handler(async ({ data }): Promise<Done> => {
     const { error } = await createAuthedClient(data.token).rpc("billing_remove_addons", {
       p_addons: data.addons,
     });
-    return error ? { ok: false, message: error.message } : { ok: true };
+    return error ? { ok: false, message: safeMessage(error.message, "billing") } : { ok: true };
   });
 
 export const saveSelectionFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; selection: ActiveSelection }) => data)
+  .validator(
+    input<{ token: string; selection: ActiveSelection }>({
+      token: R.token,
+      selection: obj<ActiveSelection>({
+        households: list(uuid, { max: 100 }),
+        kasambahay: list(uuid, { max: 200 }),
+      }),
+    }),
+  )
   .handler(async ({ data }): Promise<Done> => {
     const { error } = await createAuthedClient(data.token).rpc("billing_save_selection", {
       p_households: data.selection.households,
       p_kasambahay: data.selection.kasambahay,
     });
-    return error ? { ok: false, message: error.message } : { ok: true };
+    return error ? { ok: false, message: safeMessage(error.message, "billing") } : { ok: true };
   });
 
 export type CheckoutInput = {
@@ -227,7 +264,16 @@ export type CheckoutInput = {
 
 /** Opens a Xendit payment page for a plan or add-ons; the amount is worked out in the database. */
 export const startCheckoutFn = createServerFn({ method: "POST" })
-  .validator((data: CheckoutInput) => data)
+  .validator(
+    input<CheckoutInput>({
+      token: R.token,
+      kind: oneOf(["plan", "addons"] as const),
+      planId: nullable(R.slug),
+      cycle: nullable(oneOf(["monthly", "annual", "one_time"] as const)),
+      addons: R.addons,
+      returnUrl: R.url,
+    }),
+  )
   .handler(
     async ({
       data,
@@ -259,8 +305,12 @@ export const startCheckoutFn = createServerFn({ method: "POST" })
       if (!res.ok || !json?.invoiceUrl || !json.paymentId) {
         return {
           ok: false,
-          message: json?.error ?? tFor(readLocale())("plan.couldntStartPayment"),
+          message: safeMessage(json?.error, "startCheckoutFn"),
         };
+      }
+      // The browser goes straight to this address: only an https page.
+      if (!/^https:\/\//i.test(json.invoiceUrl)) {
+        return { ok: false, message: tFor(readLocale())("plan.couldntStartPayment") };
       }
       return { ok: true, invoiceUrl: json.invoiceUrl, paymentId: json.paymentId };
     },

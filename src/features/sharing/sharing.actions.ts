@@ -6,6 +6,8 @@ import { assertChanged, requireShownHousehold } from "@/lib/household-scope.serv
 import { withOptionalColumn } from "@/lib/optional-column";
 
 import type { FamilyHouse, SavedPlace, SharedHelperRow } from "./sharing.types";
+import { LIMITS, R } from "@/lib/input-rules";
+import { input, optional, text, textOrEmpty } from "@/lib/input-validation";
 
 // Shared staff and places (supabase/add-shared-staff-and-places.sql). RLS and
 // the triggers there hold every rule; these only read and write.
@@ -39,16 +41,9 @@ export type SharingSnapshot = {
 /** Key for the session memory of "this database has no household_places.detail yet". */
 const PLACE_DETAIL = "household_places.detail";
 export const PLACE_DETAIL_MAX = 80;
-const PLACE_NAME_MAX = 40;
 
-/** A detail as the database stores it: trimmed, 1 to 80 characters (code points), else null. Throws when too long. */
-function cleanDetail(raw: string): string | null {
-  const detail = raw.trim();
-  if (!detail) return null;
-  if ([...detail].length > PLACE_DETAIL_MAX)
-    throw new Error(currentT()("sharing.errDetailKeepTo", { max: PLACE_DETAIL_MAX }));
-  return detail;
-}
+/** A detail as the database stores it: trimmed, up to 80 characters (code points); blank means none. */
+const PLACE_DETAIL_TEXT = textOrEmpty("detail", { max: PLACE_DETAIL_MAX });
 
 const EMPTY: SharingSnapshot = {
   available: false,
@@ -76,7 +71,13 @@ export type SharedTimeOffRow = {
  * household, so it isn't otherwise readable here. Never the kind or reason.
  */
 export const listSharedTimeOffFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; from: string; to: string }) => data)
+  .validator(
+    input<{ token: string; from: string; to: string }>({
+      token: R.token,
+      from: R.when,
+      to: R.when,
+    }),
+  )
   .handler(async ({ data }): Promise<SharedTimeOffRow[]> => {
     const client = createAuthedClient(data.token);
     const { data: rows, error } = await client.rpc("shared_staff_time_off", {
@@ -101,7 +102,13 @@ export type BusyElsewhere = {
 
 /** When staff who work here are booked at the family's other houses: time, house and status only. */
 export const listBusyElsewhereFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; from: string; to: string }) => data)
+  .validator(
+    input<{ token: string; from: string; to: string }>({
+      token: R.token,
+      from: R.when,
+      to: R.when,
+    }),
+  )
   .handler(async ({ data }): Promise<BusyElsewhere[]> => {
     const client = createAuthedClient(data.token);
     const { data: rows, error } = await client.rpc("staff_elsewhere", {
@@ -128,7 +135,11 @@ export const listBusyElsewhereFn = createServerFn({ method: "POST" })
   });
 
 export const listSharingFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }): Promise<SharingSnapshot> => {
     const client = createAuthedClient(data.token);
     const [shared, elsewhere, covers, family, mine, places] = await Promise.all([
@@ -176,7 +187,14 @@ export const listSharingFn = createServerFn({ method: "POST" })
 
 /** She also works in that household (or, `on: false`, no longer does). */
 export const setHelperHouseholdFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string; householdId: string; on: boolean }) => data)
+  .validator(
+    input<{ token: string; helperId: string; householdId: string; on: boolean }>({
+      token: R.token,
+      helperId: R.id,
+      householdId: R.id,
+      on: R.bool,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     await requireShownHousehold(client, context);
@@ -198,7 +216,12 @@ export const setHelperHouseholdFn = createServerFn({ method: "POST" })
 /** A shared helper's team in this household. */
 export const setSharedTeamFn = createServerFn({ method: "POST" })
   .validator(
-    (data: { token: string; helperId: string; householdId: string; teamId: string | null }) => data,
+    input<{ token: string; helperId: string; householdId: string; teamId: string | null }>({
+      token: R.token,
+      helperId: R.id,
+      householdId: R.id,
+      teamId: R.idOrNull,
+    }),
   )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
@@ -215,7 +238,14 @@ export const setSharedTeamFn = createServerFn({ method: "POST" })
 
 /** She also covers this team (or no longer does). */
 export const setCoverFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string; teamId: string; on: boolean }) => data)
+  .validator(
+    input<{ token: string; helperId: string; teamId: string; on: boolean }>({
+      token: R.token,
+      helperId: R.id,
+      teamId: R.id,
+      on: R.bool,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     await requireShownHousehold(client, context);
@@ -234,14 +264,8 @@ export const setCoverFn = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
   });
 
-/** Name as the database wants it: trimmed, inner runs of spaces collapsed, 1 to 40 characters. */
-function cleanPlaceName(raw: string): string {
-  const name = raw.trim().replace(/\s+/g, " ");
-  if (!name) throw new Error(currentT()("sharing.errNameIt"));
-  if ([...name].length > PLACE_NAME_MAX)
-    throw new Error(currentT()("sharing.errKeepTo", { max: PLACE_NAME_MAX }));
-  return name;
-}
+/** A place's name as the database wants it: trimmed, inner runs of spaces collapsed, 1 to 40 characters. */
+const PLACE_NAME = text("name", { max: LIMITS.place, collapse: true });
 
 /** Maps the database's refusals of a place write to words. */
 function placeWriteError(error: { code?: string; message?: string }): Error {
@@ -251,12 +275,21 @@ function placeWriteError(error: { code?: string; message?: string }): Error {
   return new Error(error.message ?? currentT()("sharing.errSavePlace"));
 }
 
+type PlaceCreate = { token: string; householdId: string; name: string; detail?: string };
+type PlaceUpdate = { token: string; placeId: string; name: string; detail?: string };
+
 export const createPlaceFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; householdId: string; name: string; detail?: string }) => ({
-    ...data,
-    name: cleanPlaceName(data.name),
-    detail: data.detail === undefined ? null : cleanDetail(data.detail),
-  }))
+  .validator(
+    input<PlaceCreate, Omit<PlaceCreate, "detail"> & { detail: string | null }>(
+      {
+        token: R.token,
+        householdId: R.id,
+        name: PLACE_NAME,
+        detail: optional(PLACE_DETAIL_TEXT),
+      },
+      (d) => ({ ...d, detail: d.detail ? d.detail : null }),
+    ),
+  )
   .handler(async ({ data, context }): Promise<SavedPlace> => {
     const client = createAuthedClient(data.token);
     await requireShownHousehold(client, context);
@@ -286,11 +319,20 @@ export const createPlaceFn = createServerFn({ method: "POST" })
  * rows, which is said out loud here instead of looking like a save.
  */
 export const updatePlaceFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; placeId: string; name: string; detail?: string }) => ({
-    ...data,
-    name: cleanPlaceName(data.name),
-    detail: data.detail === undefined ? undefined : cleanDetail(data.detail),
-  }))
+  .validator(
+    input<PlaceUpdate, Omit<PlaceUpdate, "detail"> & { detail?: string | null }>(
+      {
+        token: R.token,
+        placeId: R.id,
+        name: PLACE_NAME,
+        detail: optional(PLACE_DETAIL_TEXT),
+      },
+      (d) => ({
+        ...d,
+        detail: d.detail === undefined ? undefined : d.detail || null,
+      }),
+    ),
+  )
   .handler(async ({ data, context }): Promise<SavedPlace> => {
     const client = createAuthedClient(data.token);
     await requireShownHousehold(client, context);
@@ -313,7 +355,12 @@ export const updatePlaceFn = createServerFn({ method: "POST" })
 
 /** Trips that went there keep their task; that end of the trip is cleared. */
 export const deletePlaceFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; placeId: string }) => data)
+  .validator(
+    input<{ token: string; placeId: string }>({
+      token: R.token,
+      placeId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     await requireShownHousehold(client, context);

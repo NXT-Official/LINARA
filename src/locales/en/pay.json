@@ -149,6 +149,7 @@
     "errNoPayoutAttempt": "No payout attempt found for this payslip.",
     "errXenditUnreachable": "Can't reach Xendit right now. Try again later.",
     "errPayoutNotConfirmed": "Couldn't confirm Xendit received the payout. It's on hold for review. Check Xendit before trying again.",
+    "errPayoutRejected": "Xendit didn't accept this payout. Nothing was paid. Check the account details and try again.",
     "errPayoutDuplicate": "Xendit reported a duplicate for this payout. It's on hold for review.",
     "staleUnsent": "This never finished sending. It may or may not have reached Xendit. Check before paying again.",
     "staleUnconfirmed": "Xendit accepted this but never confirmed it. Check whether it has settled.",

@@ -32,6 +32,7 @@ import {
   enterHousehold as enterHouseholdById,
   setLoadedHousehold,
 } from "@/lib/household-scope";
+import { freezeDataCache, setCacheUser } from "@/lib/data-cache";
 import { inMobileApp } from "@/lib/mobile-app";
 import { markSignedIn } from "@/lib/signed-in-cookie";
 import { setHouseholdTimeZone } from "@/lib/time";
@@ -126,6 +127,7 @@ export type Session = {
   admins: Admin[];
   currentAdmin: Admin | null;
   adminType: AdminType | null;
+  /** Null until the stored session has been checked (status "loading"): nothing reads with it unchecked. */
   token: string | null;
   userId: string | null;
   householdId: string | null;
@@ -139,6 +141,8 @@ export type Session = {
   households: HouseholdSummary[];
   /** The household you're in, by name (null until the list loads). */
   householdName: string | null;
+  /** The household list has been read once (or failed to): until then the name is unknown. */
+  householdsLoaded?: boolean;
   managers: ManagerMember[];
   refreshManagers: () => Promise<void>;
   /** These reload the dashboard into the household they leave the account in. */
@@ -168,6 +172,8 @@ export function useSession(): Session {
   const [multiManager, setMultiManager] = useState(false);
   const [households, setHouseholds] = useState<HouseholdSummary[]>([]);
   const [managers, setManagers] = useState<ManagerMember[]>([]);
+  // The household list has been read (or failed): the pill can show its name or its fallback.
+  const [householdsLoaded, setHouseholdsLoaded] = useState(false);
   // The newest token, without re-running effects at every renewal.
   const tokenRef = useRef<string | null>(null);
   tokenRef.current = token;
@@ -236,6 +242,7 @@ export function useSession(): Session {
     restore()
       .then(({ profile: result, current }) => {
         setToken(current);
+        setCacheUser(result.userId);
         setUserId(result.userId);
         if (result.status === "needs_bootstrap") {
           setLoadedHousehold(null);
@@ -252,6 +259,8 @@ export function useSession(): Session {
       .catch((err) => {
         console.error("[useSession] Failed to rehydrate manager session:", err);
         clear();
+        setLoadedHousehold(null);
+        setCacheUser(null);
         setToken(null);
         setStatus("anon");
       });
@@ -265,7 +274,9 @@ export function useSession(): Session {
     if (result.status === "helper") {
       return "helper";
     }
+    setCacheUser(result.userId);
     if (result.status === "needs_bootstrap") {
+      setLoadedHousehold(null);
       persist(auth.accessToken, auth.refreshToken, result.userId);
       setToken(auth.accessToken);
       setUserId(result.userId);
@@ -332,7 +343,9 @@ export function useSession(): Session {
 
   const logOut = useCallback(() => {
     clear();
+    // Empties the data cache (lib/data-cache.ts) before anything re-renders.
     setLoadedHousehold(null);
+    setCacheUser(null);
     setHouseholdTimeZone(null);
     setToken(null);
     setUserId(null);
@@ -395,9 +408,11 @@ export function useSession(): Session {
 
   useEffect(() => {
     if (status !== "authed" || !householdId) return;
-    refreshManagers().catch((err) => {
-      console.error("[useSession] Couldn't load households and managers:", err);
-    });
+    refreshManagers()
+      .catch((err) => {
+        console.error("[useSession] Couldn't load households and managers:", err);
+      })
+      .finally(() => setHouseholdsLoaded(true));
   }, [status, householdId, refreshManagers]);
 
   // A switch made in another tab, or on another device (one active
@@ -437,7 +452,11 @@ export function useSession(): Session {
       try {
         const profile = await getManagerProfileFn({ data: { token: current } });
         const now = profile.status === "authed" ? profile.householdId : null;
-        if (now !== householdId) await moved(now);
+        if (now !== householdId) {
+          // Nothing more from this household is kept or shown while the name is looked up.
+          freezeDataCache();
+          await moved(now);
+        }
       } catch {
         // Offline or a stale token: the renewal effect handles that.
       } finally {
@@ -450,6 +469,7 @@ export function useSession(): Session {
     const onFocus = () => void check();
     const onStorage = (e: StorageEvent) => {
       if (e.key === HOUSEHOLD_ID_KEY && e.newValue && e.newValue !== householdId) {
+        freezeDataCache();
         void moved(e.newValue, () => window.location.reload());
       }
     };
@@ -510,12 +530,15 @@ export function useSession(): Session {
     admins,
     currentAdmin: admin,
     adminType: admin?.type ?? null,
-    token,
+    // The page renders while the stored session is checked (skeletons, not a
+    // spinner); nothing may read with a token that has not been checked yet.
+    token: status === "loading" ? null : token,
     userId,
     householdId,
     multiManager,
     households,
     householdName: households.find((h) => h.isCurrent)?.name ?? null,
+    householdsLoaded,
     managers,
     refreshManagers,
     switchHousehold,

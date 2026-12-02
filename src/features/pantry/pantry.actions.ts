@@ -1,8 +1,12 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 
+import { PANTRY_CATEGORIES } from "./pantry.types";
 import { createAuthedClient } from "@/lib/supabase";
 import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
+import { LIMITS, R } from "@/lib/input-rules";
+import { input, oneOf } from "@/lib/input-validation";
+import { guardLegacyLong } from "@/lib/legacy-long.server";
 
 // --------------------------------------------------------------------------
 // Pantry stock levels (`pantry_items`) -- closes KNOWN_GAPS.md Open Gap #23.
@@ -27,7 +31,11 @@ export interface PantryItemRow {
 
 /** Lists every pantry item in the caller's household. */
 export const listPantryItemsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token } = data;
 
@@ -47,14 +55,21 @@ export const listPantryItemsFn = createServerFn({ method: "POST" })
 /** Adds a new pantry item, stocked at the given starting quantity/par. */
 export const insertPantryItemFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       name: string;
       qty: number;
       unit: string;
       par: number;
       category: string;
-    }) => data,
+    }>({
+      token: R.token,
+      name: R.itemName,
+      qty: R.stock,
+      unit: R.unit,
+      par: R.stock,
+      category: oneOf(PANTRY_CATEGORIES),
+    }),
   )
   .handler(async ({ data, context }) => {
     const { token, name, qty, unit, par, category } = data;
@@ -80,7 +95,13 @@ export const insertPantryItemFn = createServerFn({ method: "POST" })
  * client-side before calling this (same "single mutator, callers compute
  * the delta" shape the old local-only mock already had). */
 export const updatePantryItemQtyFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; itemId: string; qty: number }) => data)
+  .validator(
+    input<{ token: string; itemId: string; qty: number }>({
+      token: R.token,
+      itemId: R.id,
+      qty: R.stock,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { token, itemId, qty } = data;
 
@@ -103,20 +124,31 @@ export const updatePantryItemQtyFn = createServerFn({ method: "POST" })
 /** Changes an item's details (name, unit, par, shelf). Stock goes through updatePantryItemQtyFn. */
 export const updatePantryItemFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       itemId: string;
       name: string;
       unit: string;
       par: number;
       category: string;
-    }) => data,
+    }>({
+      token: R.token,
+      itemId: R.id,
+      name: R.itemNameEdit,
+      unit: R.unitEdit,
+      par: R.stock,
+      category: oneOf(PANTRY_CATEGORIES),
+    }),
   )
   .handler(async ({ data, context }) => {
     const { token, itemId, name, unit, par, category } = data;
 
     const authedClient = createAuthedClient(token);
     await requireShownHousehold(authedClient, context);
+    await guardLegacyLong(authedClient, "pantry_items", itemId, data, {
+      name: { column: "name", label: "name", max: LIMITS.itemName },
+      unit: { column: "unit", label: "unit", max: LIMITS.unit },
+    });
     const { data: changed, error } = await authedClient
       .from("pantry_items")
       .update({ name, unit, par, category, updated_at: new Date().toISOString() })
@@ -133,7 +165,12 @@ export const updatePantryItemFn = createServerFn({ method: "POST" })
 
 /** Removes a pantry item entirely. */
 export const deletePantryItemFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; itemId: string }) => data)
+  .validator(
+    input<{ token: string; itemId: string }>({
+      token: R.token,
+      itemId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { token, itemId } = data;
 

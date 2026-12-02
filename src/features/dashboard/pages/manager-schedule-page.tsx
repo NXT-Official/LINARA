@@ -14,7 +14,7 @@ import { TaskPlanner } from "@/features/tasks/components/task-planner";
 import type { Task } from "@/features/tasks/task.types";
 
 import { useAppStores } from "../app-store-context";
-import { LoadingCard } from "../components/loading-card";
+import { SkeletonListCard, SkeletonRegion } from "@/components/shared/skeletons";
 import { toHouseholdClock, toISODate } from "@/lib/time";
 import { useT } from "@/lib/i18n/locale-context";
 import { currentT } from "@/lib/i18n/current-t";
@@ -210,7 +210,11 @@ export function ManagerSchedulePage({
           }
         />
       )}
-      {tab === "events" && appointments.loaded === false && <LoadingCard />}
+      {tab === "events" && appointments.loaded === false && (
+        <SkeletonRegion>
+          <SkeletonListCard rows={2} rowHeight={64} />
+        </SkeletonRegion>
+      )}
       {tab === "events" && appointments.loaded !== false && (
         <AppointmentsSection
           appointments={appointments}
@@ -229,7 +233,11 @@ export function ManagerSchedulePage({
           onGoToPeople={onGoToPeople}
         />
       )}
-      {tab === "routines" && board.loaded === false && <LoadingCard />}
+      {tab === "routines" && board.loaded === false && (
+        <SkeletonRegion>
+          <SkeletonListCard rows={3} rowHeight={56} />
+        </SkeletonRegion>
+      )}
       {tab === "routines" && board.loaded !== false && (
         <RoutinesView
           routines={routines}

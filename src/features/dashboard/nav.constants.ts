@@ -43,16 +43,36 @@ export const MANAGER_NAV: BottomNavItem[] = [
   },
 ];
 
-export type ScreenInfo = { title: MessageKey; tip: MessageKey };
+/**
+ * `shape`: what the page's own header pieces will be (screen-header.tsx), so
+ * the header can take that size before the page has rendered them (the
+ * server's first paint, a session still being checked): no growth later.
+ * `overlap`: whether its first card overlaps the band (as the page claims it).
+ */
+export type ScreenInfo = {
+  title: MessageKey;
+  tip: MessageKey;
+  shape: "day" | "tabs" | "title";
+  overlap?: boolean;
+};
 
 /** The header title and its help text, by route. Plans is not a tab. */
 export const SCREEN_INFO: Record<string, ScreenInfo> = {
-  "/manager/pass": { title: "dashboard.screenToday", tip: "dashboard.tipToday" },
-  "/manager/schedule": { title: "dashboard.screenSchedule", tip: "dashboard.tipSchedule" },
-  "/manager/pantry": { title: "dashboard.screenPantry", tip: "dashboard.tipPantry" },
-  "/manager/money": { title: "dashboard.screenMoney", tip: "dashboard.tipMoney" },
-  "/manager/people": { title: "dashboard.screenPeople", tip: "dashboard.tipPeople" },
-  "/manager/plan": { title: "dashboard.screenPlans", tip: "dashboard.tipPlans" },
+  "/manager/pass": { title: "dashboard.screenToday", tip: "dashboard.tipToday", shape: "day" },
+  "/manager/schedule": {
+    title: "dashboard.screenSchedule",
+    tip: "dashboard.tipSchedule",
+    shape: "tabs",
+  },
+  "/manager/pantry": { title: "dashboard.screenPantry", tip: "dashboard.tipPantry", shape: "tabs" },
+  "/manager/money": {
+    title: "dashboard.screenMoney",
+    tip: "dashboard.tipMoney",
+    shape: "title",
+    overlap: false,
+  },
+  "/manager/people": { title: "dashboard.screenPeople", tip: "dashboard.tipPeople", shape: "tabs" },
+  "/manager/plan": { title: "dashboard.screenPlans", tip: "dashboard.tipPlans", shape: "title" },
 };
 
 /** The screen a pathname belongs to ("/manager/people/" and sub-paths count); null if none. */

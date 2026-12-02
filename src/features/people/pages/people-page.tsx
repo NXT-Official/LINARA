@@ -7,12 +7,13 @@ import { useAppStores } from "@/features/dashboard/app-store-context";
 import { LeaveSection } from "@/features/leave/components/leave-section";
 import { setPayDaysPerYearFn } from "@/features/leave/leave.actions";
 import { PlanSummary } from "@/features/plan/components/plan-summary";
+import { usePlan } from "@/features/plan/plan.store";
 import { PlacesSection } from "@/features/sharing/components/places-section";
 import { SharedStaffSection } from "@/features/sharing/components/shared-staff-section";
 import { TeamsLabelsSection } from "@/features/teams/components/teams-labels-section";
 import { toHouseholdClock, toISODate } from "@/lib/time";
 
-import { LoadingCard } from "@/features/dashboard/components/loading-card";
+import { PeopleSkeleton } from "../components/people-skeleton";
 
 import { AccountSection } from "../components/account-section";
 import { ManagersSection } from "../components/managers-section";
@@ -44,6 +45,8 @@ export function PeoplePage({
     session,
     invites,
     teams,
+    stations,
+    sharing,
     helpers,
     activeHelpers,
     employedHelpers,
@@ -60,10 +63,25 @@ export function PeoplePage({
     { key: "leave", label: t("people.tabLeave"), controls: PANEL_ID },
   ];
   const shown: PeopleTab = normalizePeopleTab(tab) ?? "members";
+  // The Stations and teams layout depends on the plan (Teams and labels is a
+  // plan feature), so that tab waits for it; the other tabs don't draw
+  // anything from the plan, and the plan card under them holds its own place.
+  const { known: planKnown } = usePlan();
   const { currentAdmin, adminType } = session;
   const canInvite = adminType === "primary" || adminType === "co";
   const authorName = currentAdmin?.name ?? currentT()("common.manager");
 
+  // What the open tab reads has arrived: until then a skeleton stands in for
+  // the tab, and the plan and account cards under it wait too, so they never
+  // jump down when the list lands (layout shift, owner's review 2026-12-02).
+  const panelReady =
+    shown === "stations"
+      ? stations?.loaded !== false &&
+        teams?.loaded !== false &&
+        sharing?.loaded !== false &&
+        planKnown
+      : // The managers card reads the roster with the household list.
+        invites.loaded !== false && session.householdsLoaded !== false;
   const current = invites.invites.filter((i) => i.status !== "ended");
   const past = invites.invites.filter((i) => i.status === "ended");
 
@@ -91,8 +109,8 @@ export function PeoplePage({
         className="flex flex-col gap-2 lg:gap-4"
       >
         {/* Members and leave are read from the roster: until it has loaded, say nothing about who is (not) there. */}
-        {shown !== "stations" && invites.loaded === false && <LoadingCard />}
-        {shown === "members" && invites.loaded !== false && (
+        {!panelReady && <PeopleSkeleton tab={shown} />}
+        {shown === "members" && panelReady && (
           <>
             <div>
               <PeopleSection
@@ -147,7 +165,7 @@ export function PeoplePage({
           </>
         )}
 
-        {shown === "stations" && (
+        {shown === "stations" && panelReady && (
           <PageColumns>
             {/* Phone order is stations, places, teams, shared members: the same order reads as two columns. */}
             <Col span={7}>
@@ -169,7 +187,7 @@ export function PeoplePage({
           </PageColumns>
         )}
 
-        {shown === "leave" && invites.loaded !== false && (
+        {shown === "leave" && panelReady && (
           <div>
             <LeaveSection
               helpers={employedHelpers}
@@ -197,22 +215,24 @@ export function PeoplePage({
         )}
       </div>
 
-      <PageColumns>
-        <Col span={7}>
-          <div>
-            <PlanSummary />
-          </div>
-        </Col>
-        <Col span={5}>
-          <div>
-            <AccountSection
-              token={session.token}
-              activeHelperCount={employedHelpers.length}
-              confirmName={session.currentAdmin?.name ?? ""}
-            />
-          </div>
-        </Col>
-      </PageColumns>
+      {panelReady && (
+        <PageColumns>
+          <Col span={7}>
+            <div>
+              <PlanSummary />
+            </div>
+          </Col>
+          <Col span={5}>
+            <div>
+              <AccountSection
+                token={session.token}
+                activeHelperCount={employedHelpers.length}
+                confirmName={session.currentAdmin?.name ?? ""}
+              />
+            </div>
+          </Col>
+        </PageColumns>
+      )}
     </div>
   );
 }

@@ -12,6 +12,57 @@ import { pushToHelper } from "@/features/notifications/push";
 import { TASK_SEARCH_LIMIT } from "./planner.utils";
 import { occurrenceId } from "./routine.utils";
 import type { Status } from "./task.types";
+import { LIMITS, R } from "@/lib/input-rules";
+import {
+  described,
+  input,
+  list,
+  nullable,
+  obj,
+  optional,
+  text,
+  textOrEmpty,
+  type Rule,
+} from "@/lib/input-validation";
+import { guardLegacyLong } from "@/lib/legacy-long.server";
+import { AppError } from "@/lib/app-error";
+
+/** "all", "unassigned" or one member's id. */
+const HELPER_FILTER: Rule<string> = described(
+  (v, field) => (v === "all" || v === "unassigned" ? v : R.id(v, field)),
+  { kind: "custom", sample: "all" },
+);
+
+const ROUTINE_TASK = obj<RoutineTaskInsert>({
+  series: R.id,
+  dayIso: R.day,
+  title: R.title,
+  notes: R.optionalNote,
+  helperId: R.idOrNull,
+  scheduledStartIso: R.when,
+  recurrence: list(R.recurrenceItem, { max: 8 }),
+  durationMinutes: optional(R.duration),
+  from: optional(R.placeRef),
+  to: optional(R.placeRef),
+});
+
+/** What a task edit may change; every key is optional and an absent one is left alone. */
+const TICKET_PATCH = obj<TicketPatch>({
+  status: optional(R.status),
+  photoEvidenceUrl: optional(nullable(R.photoRef)),
+  blockReason: optional(nullable(R.reason)),
+  queued: R.optionalBool,
+  suggested: R.optionalBool,
+  actualStart: optional(R.nullableWhen),
+  scheduledStartIso: R.optionalWhen,
+  title: optional(R.titleEdit),
+  notes: optional(nullable(R.noteEdit)),
+  helperId: optional(R.idOrNull),
+  from: optional(R.nullablePlaceRef),
+  to: optional(R.nullablePlaceRef),
+  durationMinutes: optional(nullable(R.duration)),
+  recurrence: optional(list(R.recurrenceItem, { max: 8 })),
+});
 
 export interface HouseStandardSOP {
   title: string;
@@ -27,7 +78,13 @@ export interface HouseStandardSOP {
  * Proxies request to Supabase edge function or runs local mock fallback.
  */
 export const generateSopFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; prompt: string; station?: string }) => data)
+  .validator(
+    input<{ token: string; prompt: string; station?: string }>({
+      token: R.token,
+      prompt: R.prompt,
+      station: optional(R.station),
+    }),
+  )
   .handler(async ({ data }) => {
     const { token, prompt, station } = data;
     if (!token) throw new Error(currentT()("common.errors.signInToUse"));
@@ -162,14 +219,23 @@ export const generateSopFn = createServerFn({ method: "POST" })
  */
 export const insertHouseSopFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       title: string;
       description: string;
       steps: string[];
       toolsRequired: string[];
       safetyProtocol: string;
-    }) => data,
+    }>({
+      token: R.token,
+      title: R.title,
+      description: textOrEmpty("description", { max: LIMITS.sopDescription, lines: true }),
+      steps: list(textOrEmpty("steps", { max: LIMITS.sopStep, lines: true }), {
+        max: LIMITS.sopList,
+      }),
+      toolsRequired: list(textOrEmpty("tools", { max: LIMITS.sopTool }), { max: LIMITS.sopList }),
+      safetyProtocol: textOrEmpty("safety", { max: LIMITS.sopDescription, lines: true }),
+    }),
   )
   .handler(async ({ data, context }) => {
     const { token, title, description, steps, toolsRequired, safetyProtocol } = data;
@@ -300,7 +366,12 @@ async function withSignedPhotos<T extends { photo_evidence_url: string | null }>
  * client-side startNewDay() keep/drop filter.
  */
 export const listTicketsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; sinceIso: string }) => data)
+  .validator(
+    input<{ token: string; sinceIso: string }>({
+      token: R.token,
+      sinceIso: R.when,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token, sinceIso } = data;
 
@@ -330,7 +401,13 @@ export const listTicketsFn = createServerFn({ method: "POST" })
  * on Schedule or in its Edit dialog (client feedback, 2026-10-02).
  */
 export const listTicketsBetweenFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; fromIso: string; toIso: string }) => data)
+  .validator(
+    input<{ token: string; fromIso: string; toIso: string }>({
+      token: R.token,
+      fromIso: R.when,
+      toIso: R.when,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token, fromIso, toIso } = data;
 
@@ -358,13 +435,19 @@ export const listTicketsBetweenFn = createServerFn({ method: "POST" })
  */
 export const searchTicketsFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       query: string;
       helper: string;
       helperIds?: string[];
       statuses: Status[];
-    }) => data,
+    }>({
+      token: R.token,
+      query: textOrEmpty("search", { max: 120 }),
+      helper: HELPER_FILTER,
+      helperIds: optional(R.helperIds),
+      statuses: list(R.status, { max: 5 }),
+    }),
   )
   .handler(async ({ data }) => {
     // PostgREST's or() is comma- and paren-delimited, and * and % are
@@ -400,7 +483,14 @@ export const searchTicketsFn = createServerFn({ method: "POST" })
  * those days would leave without anyone (LEAVE_PLAN.md step 4).
  */
 export const countOpenTasksBetweenFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string; fromIso: string; toIso: string }) => data)
+  .validator(
+    input<{ token: string; helperId: string; fromIso: string; toIso: string }>({
+      token: R.token,
+      helperId: R.id,
+      fromIso: R.when,
+      toIso: R.when,
+    }),
+  )
   .handler(async ({ data }) => {
     const client = createAuthedClient(data.token);
     const { count, error } = await client
@@ -420,7 +510,14 @@ export const countOpenTasksBetweenFn = createServerFn({ method: "POST" })
  * time stays as it was. Returns how many moved.
  */
 export const unassignOpenTasksBetweenFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string; fromIso: string; toIso: string }) => data)
+  .validator(
+    input<{ token: string; helperId: string; fromIso: string; toIso: string }>({
+      token: R.token,
+      helperId: R.id,
+      fromIso: R.when,
+      toIso: R.when,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     const scope = await requireShownHousehold(client, context);
@@ -446,7 +543,12 @@ export const unassignOpenTasksBetweenFn = createServerFn({ method: "POST" })
  */
 export const unassignForLeaveFn = createServerFn({ method: "POST" })
   .validator(
-    (data: { token: string; helperId: string; startDate: string; endDate: string }) => data,
+    input<{ token: string; helperId: string; startDate: string; endDate: string }>({
+      token: R.token,
+      helperId: R.id,
+      startDate: R.day,
+      endDate: R.day,
+    }),
   )
   .handler(
     async ({
@@ -484,7 +586,7 @@ export const unassignForLeaveFn = createServerFn({ method: "POST" })
 /** Creates one ticket -- addTask, and a new routine's first task. */
 export const insertTicketFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       title: string;
       notes?: string;
@@ -504,7 +606,24 @@ export const insertTicketFn = createServerFn({ method: "POST" })
       to?: PlaceRef | null;
       /** Only sent when set, for the same reason. */
       durationMinutes?: number | null;
-    }) => data,
+    }>({
+      token: R.token,
+      title: R.title,
+      notes: R.optionalNote,
+      helperId: R.idOrNull,
+      scheduledStartIso: R.when,
+      photoEvidenceUrl: optional(R.photoRef),
+      isAfterHours: R.optionalBool,
+      emergency: R.optionalBool,
+      suggested: R.optionalBool,
+      queued: R.optionalBool,
+      queuedForShift: R.optionalBool,
+      recurrence: optional(nullable(list(R.recurrenceItem, { max: 8 }))),
+      routineId: optional(R.id),
+      from: optional(R.nullablePlaceRef),
+      to: optional(R.nullablePlaceRef),
+      durationMinutes: optional(nullable(R.duration)),
+    }),
   )
   .handler(async ({ data, context }) => {
     const {
@@ -598,7 +717,11 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * (insertRoutineTasksFn).
  */
 export const spawnRoutineTasksFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data, context }): Promise<{ spawned: number } | null> => {
     const client = createAuthedClient(data.token);
     const scope = await requireShownHousehold(client, context);
@@ -621,7 +744,12 @@ export const spawnRoutineTasksFn = createServerFn({ method: "POST" })
  * going has a task at least weekly, so a few weeks back is plenty.
  */
 export const listRepeatingTicketsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; sinceIso: string }) => data)
+  .validator(
+    input<{ token: string; sinceIso: string }>({
+      token: R.token,
+      sinceIso: R.when,
+    }),
+  )
   .handler(async ({ data }) => {
     const client = createAuthedClient(data.token);
     const { data: rows, error } = await client
@@ -656,7 +784,12 @@ export type RoutineTaskInsert = {
  * and counted as already there rather than doubled. Returns how many it made.
  */
 export const insertRoutineTasksFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; tasks: RoutineTaskInsert[] }) => data)
+  .validator(
+    input<{ token: string; tasks: RoutineTaskInsert[] }>({
+      token: R.token,
+      tasks: list(ROUTINE_TASK, { max: LIMITS.batch }),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     const scope = await requireShownHousehold(client, context);
@@ -692,7 +825,12 @@ export const insertRoutineTasksFn = createServerFn({ method: "POST" })
  * tasks it changed.
  */
 export const stopRepeatFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; routineId: string }) => data)
+  .validator(
+    input<{ token: string; routineId: string }>({
+      token: R.token,
+      routineId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
     const scope = await requireShownHousehold(client, context);
@@ -754,13 +892,18 @@ function tripColumns(
  * them are just a patch onto one ticket row. */
 export const updateTicketFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       ticketId: string;
       patch: TicketPatch;
       /** Whoever has the task after this is reachable now (statusFor != off), so a move may ping her. */
       notifyHelper?: boolean;
-    }) => data,
+    }>({
+      token: R.token,
+      ticketId: R.id,
+      patch: TICKET_PATCH,
+      notifyHelper: R.optionalBool,
+    }),
   )
   .handler(async ({ data, context }) => {
     const { token, ticketId, patch, notifyHelper } = data;
@@ -782,6 +925,10 @@ export const updateTicketFn = createServerFn({ method: "POST" })
 
     const authedClient = createAuthedClient(token);
     await requireShownHousehold(authedClient, context);
+    await guardLegacyLong(authedClient, "tickets", ticketId, data, {
+      "patch.title": { column: "title", label: "title", max: LIMITS.title },
+      "patch.notes": { column: "notes", label: "note", max: LIMITS.note },
+    });
 
     // A finished task is the record of what she did: its title, assignee,
     // time and note stay as they were (client feedback, 2026-10-02). Status
@@ -825,6 +972,14 @@ export const updateTicketFn = createServerFn({ method: "POST" })
       .select("id");
 
     if (error) {
+      // A database without the "cancelled" status (before
+      // add-cancelled-tasks.sql): said as a refusal of the status field, so
+      // the board can fall back to deleting the task (use-task-board.ts).
+      if (error.code === "23514" && /tickets_status_check/.test(error.message ?? "")) {
+        throw new AppError("INVALID_INPUT", currentT()("common.validation.badRequest"), {
+          field: "patch.status",
+        });
+      }
       throw new Error(error.message);
     }
     assertChanged(changed);
@@ -905,7 +1060,12 @@ export async function scheduleChange(
 /** dismissSuggestion/withdraw -- a suggested task a manager or remote admin
  * discards outright, not just marked done. */
 export const deleteTicketFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; ticketId: string }) => data)
+  .validator(
+    input<{ token: string; ticketId: string }>({
+      token: R.token,
+      ticketId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { token, ticketId } = data;
 
@@ -929,7 +1089,11 @@ export const deleteTicketFn = createServerFn({ method: "POST" })
  * shot, in the household the screen showed (tickets_isolation alone would
  * pick whichever household the account is in now). */
 export const openQueuedTicketsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { token } = data;
 
@@ -964,7 +1128,11 @@ export const openQueuedTicketsFn = createServerFn({ method: "POST" })
 
 /** Reads the caller's household's current board-closed state and board date. */
 export const getBoardClosedFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token } = data;
 
@@ -1008,7 +1176,12 @@ export const getBoardClosedFn = createServerFn({ method: "POST" })
  * pattern as updateHouseholdBudgetFn, since `households`' UPDATE policy is
  * household-scoped only (see the migration's comment). */
 export const setBoardClosedFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; closed: boolean }) => data)
+  .validator(
+    input<{ token: string; closed: boolean }>({
+      token: R.token,
+      closed: R.bool,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { token, closed } = data;
 
@@ -1039,7 +1212,12 @@ export const setBoardClosedFn = createServerFn({ method: "POST" })
  * Same manager-only gating as setBoardClosedFn, since only primary/co
  * managers can normally trigger a day rollover by hand. */
 export const setBoardDateFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; date: string }) => data)
+  .validator(
+    input<{ token: string; date: string }>({
+      token: R.token,
+      date: R.day,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { token, date } = data;
 
@@ -1083,7 +1261,11 @@ export const setBoardDateFn = createServerFn({ method: "POST" })
  * plausibility-gap arithmetic, which needs an instant, not a day.
  */
 export const getServerNowFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token } = data;
 
@@ -1150,7 +1332,12 @@ const toComment = (row: TicketCommentRow): TicketComment => ({
 
 /** A task's updates, oldest first. Empty before the migration is applied. */
 export const listTicketCommentsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; ticketId: string }) => data)
+  .validator(
+    input<{ token: string; ticketId: string }>({
+      token: R.token,
+      ticketId: R.id,
+    }),
+  )
   .handler(async ({ data }) => {
     const authedClient = createAuthedClient(data.token);
     const { data: rows, error } = await authedClient
@@ -1179,7 +1366,11 @@ const COMMENT_ACTIVITY_DAYS = 60;
  * task cards. RLS already limits it to the threads this user can see.
  */
 export const listCommentActivityFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const authedClient = createAuthedClient(data.token);
     const since = new Date(Date.now() - COMMENT_ACTIVITY_DAYS * 86_400_000).toISOString();
@@ -1209,7 +1400,13 @@ export const listCommentActivityFn = createServerFn({ method: "POST" })
   });
 
 export const addTicketCommentFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; ticketId: string; body: string }) => data)
+  .validator(
+    input<{ token: string; ticketId: string; body: string }>({
+      token: R.token,
+      ticketId: R.id,
+      body: text("comment", { max: LIMITS.comment, lines: true }),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const body = data.body.trim();
     if (!body) throw new Error(currentT()("tasks.errWriteFirst"));
@@ -1228,7 +1425,12 @@ export const addTicketCommentFn = createServerFn({ method: "POST" })
 
 /** Only the author's own: RLS refuses anyone else's quietly (0 rows). */
 export const deleteTicketCommentFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; commentId: string }) => data)
+  .validator(
+    input<{ token: string; commentId: string }>({
+      token: R.token,
+      commentId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const authedClient = createAuthedClient(data.token);
     await requireShownHousehold(authedClient, context);

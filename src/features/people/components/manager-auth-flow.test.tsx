@@ -106,13 +106,31 @@ describe("sign in screen", () => {
     expect(logIn).not.toHaveBeenCalled();
   });
 
-  it("passes a malformed email on trimmed (the server decides), not mangled", async () => {
+  // PC manual test 2026-12-02 F5: a typo used to go to the server and come back
+  // as "Invalid login credentials". The reset form and the app already check.
+  it.each(["not-an-email", "a@b", "a b@c.com", "@c.com", "a@.com ", "a@@b.com"])(
+    "refuses the malformed email %j with a message and no request",
+    (bad) => {
+      render(<ManagerAuthFlow page="login" />);
+      fill(bad, "secret1");
+      fireEvent.click(signIn());
+      expect(h.toast.error).toHaveBeenCalledWith(
+        "That email looks wrong. Check it again, e.g. ben@gmail.com.",
+      );
+      expect(logIn).not.toHaveBeenCalled();
+    },
+  );
+
+  it("lets her fix a refused email and sign in", async () => {
     logIn.mockResolvedValue("needs_bootstrap");
     render(<ManagerAuthFlow page="login" />);
-    fill("  not-an-email  ", "secret1");
+    fill("ben@gmail", "secret1");
+    fireEvent.click(signIn());
+    expect(logIn).not.toHaveBeenCalled();
+    fill("  ben@gmail.com  ", "secret1");
     fireEvent.click(signIn());
     await waitFor(() =>
-      expect(logIn).toHaveBeenCalledWith({ email: "not-an-email", password: "secret1" }),
+      expect(logIn).toHaveBeenCalledWith({ email: "ben@gmail.com", password: "secret1" }),
     );
   });
 

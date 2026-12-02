@@ -671,3 +671,80 @@ describe("one level of card in each view", () => {
     expect(nested).toHaveLength(0);
   });
 });
+
+describe("Today while loading, and its entrance (owner's review 2026-12-02)", () => {
+  const summaryCard = () =>
+    screen.getByRole("button", { name: /End day/ }).closest(".rounded-card") as HTMLElement;
+  const at = (id: string, status: Task["status"]) => task(id, `Task ${id}`, { status });
+
+  it("a cold load is a skeleton: no spinner, no 'Loading…' on screen, no 0-then-N counts", () => {
+    const { container } = renderTab({ dayLoading: true });
+    expect(screen.getByRole("status", { name: "Loading…" })).toBeTruthy();
+    expect(container.querySelector(".animate-spin")).toBeNull();
+    expect(screen.queryByText(/in progress/)).toBeNull();
+    expect(screen.queryByText(/to do/)).toBeNull();
+    expect(screen.queryByText(/0\/0/)).toBeNull();
+    // The real blocks (and their controls) are not drawn under the skeleton.
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.queryByRole("button", { name: /End day/ })).toBeNull();
+  });
+
+  it("with the day already read, the summary rises on the first frame, once", () => {
+    renderTab({ dayLoading: false });
+    const card = summaryCard();
+    expect(card.getAttribute("data-rise")).toBe("a");
+    expect(card.hasAttribute("data-fade")).toBe(false);
+  });
+
+  it("a background re-read landing (new tasks, same day) replays nothing", () => {
+    const { rerender } = renderTab({ dayLoading: false });
+    const before = summaryCard().getAttribute("data-rise");
+    rerender(tab({ dayLoading: false, active: [at("1", "todo"), at("2", "done")] }));
+    rerender(tab({ dayLoading: false, active: [at("1", "done"), at("2", "done")] }));
+    expect(summaryCard().getAttribute("data-rise")).toBe(before);
+    expect(summaryCard().hasAttribute("data-fade")).toBe(false);
+  });
+
+  it("after a skeleton the content fades in where it stood, with no rise (no second movement)", () => {
+    const { rerender } = renderTab({ dayLoading: true });
+    rerender(tab({ dayLoading: false }));
+    const card = summaryCard();
+    expect(card.getAttribute("data-fade")).toBe("a");
+    expect(card.hasAttribute("data-rise")).toBe(false);
+    expect(card.style.getPropertyValue("--motion-shift")).toBe("0px");
+    // And it does not play again when the same day is re-read.
+    rerender(tab({ dayLoading: false, active: [at("1", "todo")] }));
+    expect(summaryCard().getAttribute("data-fade")).toBe("a");
+  });
+
+  it("moving to another day already read rises again; to one not read, waits, then fades", () => {
+    const { rerender } = renderTab({ dayLoading: false });
+    rerender(tab({ dayLoading: false, isToday: false, shownDate: new Date(2026, 9, 27) }));
+    expect(
+      (
+        screen
+          .getByRole("button", { name: /Back to today/i })
+          .closest(".rounded-card") as HTMLElement
+      ).getAttribute("data-rise"),
+    ).toBe("b");
+    rerender(tab({ dayLoading: true, isToday: false, shownDate: new Date(2026, 9, 28) }));
+    rerender(tab({ dayLoading: false, isToday: false, shownDate: new Date(2026, 9, 28) }));
+    const card = screen
+      .getByRole("button", { name: /Back to today/i })
+      .closest(".rounded-card") as HTMLElement;
+    expect(card.hasAttribute("data-rise")).toBe(false);
+    expect(card.getAttribute("data-fade")).toBe("a");
+  });
+
+  it("another day still loading shows bars for its numbers, never zeros", () => {
+    const { container } = renderTab({
+      dayLoading: true,
+      isToday: false,
+      shownDate: new Date(2026, 9, 28),
+    });
+    expect(screen.queryByText(/in progress/)).toBeNull();
+    expect(screen.queryByText(/0\/0/)).toBeNull();
+    expect(container.querySelectorAll("[data-skeleton-bar]").length).toBeGreaterThan(0);
+    expect(container.querySelector(".animate-spin")).toBeNull();
+  });
+});

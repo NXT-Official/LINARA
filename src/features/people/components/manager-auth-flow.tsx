@@ -4,6 +4,7 @@ import { AlertCircle, Home, Loader2, Smartphone, UserRound } from "lucide-react"
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { isEmailFormat } from "@/lib/email-format";
 import { openAppScreen } from "@/lib/mobile-app";
 
 import { useSession } from "../hooks/use-session";
@@ -117,6 +118,11 @@ export function ManagerAuthFlow({
   const submit = async () => {
     if (!email.trim() || !password.trim()) {
       toast.error(t("people.kumpletuhinMunaAngEmailAt"));
+      return;
+    }
+    // Caught here so a typo never reaches the server (rate limit, raw error text).
+    if (!isEmailFormat(email)) {
+      toast.error(t("people.mukhangMaliAngEmailTingnan"));
       return;
     }
     if (mode === "signup") {

@@ -40,6 +40,7 @@ import { firstRoutineDay, routinesDueOn, routinesFromTickets } from "../routine.
 import type { Recurrence, Routine, Status, Task } from "../task.types";
 import { decodeRecurrence, encodeRecurrence, movedFromLabel } from "../task.utils";
 import { useT } from "@/lib/i18n/locale-context";
+import { AppError } from "@/lib/app-error";
 
 export type AddTaskFlags = {
   afterHours?: boolean;
@@ -593,7 +594,9 @@ export function useTaskBoard({
         return refresh();
       })
       .catch((err: unknown) => {
-        if (err instanceof Error && err.message.includes("tickets_status_check")) {
+        // No "cancelled" status in this database yet (task.actions.ts says so
+        // as a refusal of patch.status): the old way, delete it.
+        if (err instanceof AppError && err.field === "patch.status") {
           return deleteTicketFn({ data: { token, ticketId: id } }).then(() => refresh());
         }
         throw err;

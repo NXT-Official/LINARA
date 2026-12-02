@@ -59,6 +59,9 @@ export function HouseholdSwitcher() {
   };
 
   const current = session.households.find((h) => h.isCurrent);
+  // Until the list is read the name is unknown: a bar of the name's line, not
+  // the word "Household" that then changes to the real name (and width).
+  const nameKnown = !!current || !!session.householdName || session.householdsLoaded !== false;
   const name = current?.name ?? session.householdName ?? t("people.household");
   const role = current
     ? adminTypeLabel[managerRoleType[current.role]]
@@ -67,7 +70,7 @@ export function HouseholdSwitcher() {
       : "";
 
   if (!session.multiManager || session.households.length === 0) {
-    return <HouseholdPill name={name} role={role} />;
+    return <HouseholdPill name={name} role={role} nameKnown={nameKnown} />;
   }
   const canStartHousehold = session.households.some((h) => h.role === "primary_manager");
 
@@ -206,6 +209,7 @@ export function HouseholdSwitcher() {
 function HouseholdPill({
   name,
   role,
+  nameKnown = true,
   busy = false,
   ariaLabel,
   buttonRef,
@@ -213,6 +217,7 @@ function HouseholdPill({
 }: {
   name: string;
   role: string;
+  nameKnown?: boolean;
   busy?: boolean;
   ariaLabel?: string;
   buttonRef?: React.Ref<HTMLButtonElement>;
@@ -227,7 +232,13 @@ function HouseholdPill({
         <LogoMark className="h-8 w-8" onHeader />
       </span>
       <span className="flex min-w-0 flex-1 flex-col text-left">
-        <span className="truncate text-switcher font-bold text-white">{name}</span>
+        {nameKnown ? (
+          <span className="truncate text-switcher font-bold text-white">{name}</span>
+        ) : (
+          <span aria-hidden className="text-switcher font-bold">
+            <span className="inline-block h-[0.75em] w-28 rounded-[6px] bg-white/20 align-middle" />
+          </span>
+        )}
         {role && <span className="truncate text-small text-white/75">{role}</span>}
       </span>
       {onClick &&

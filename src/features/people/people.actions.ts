@@ -7,6 +7,8 @@ import { createAuthedClient } from "@/lib/supabase";
 import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 import { isMissingFeatureError } from "@/lib/optional-rpc";
 import { rateForCutoff } from "@/features/pay/wage-rate";
+import { R } from "@/lib/input-rules";
+import { check, input, maybe, oneOf, optional } from "@/lib/input-validation";
 
 // The Supabase client here isn't generated against a Database type, so
 // .rpc() calls resolve to `{}` instead of the function's actual return
@@ -75,7 +77,7 @@ function generateInviteCode(): string {
  */
 export const inviteHelperFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       name: string;
       station: string;
       monthlyRate: number;
@@ -92,7 +94,22 @@ export const inviteHelperFn = createServerFn({ method: "POST" })
       teamId?: string | null;
       labelIds?: string[];
       token: string;
-    }) => data,
+    }>({
+      name: R.personName,
+      station: R.station,
+      monthlyRate: R.wage,
+      paydayInterval: oneOf(["semi_monthly", "monthly"] as const),
+      shiftStart: R.clock,
+      shiftEnd: R.clock,
+      dailyBreakDuration: optional(R.breakMinutes),
+      weeklyRestDay: R.weekday,
+      employment: optional(oneOf(["live-in", "live-out"] as const)),
+      phone: optional(R.phone),
+      startedOn: R.optionalDay,
+      teamId: maybe(R.id),
+      labelIds: optional(R.ids(50)),
+      token: R.token,
+    }),
   )
   .handler(async ({ data, context }) => {
     const {
@@ -200,7 +217,12 @@ export const inviteHelperFn = createServerFn({ method: "POST" })
  * the caller keeps the app as it was.
  */
 export const renewHelperInviteFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string }) => data)
+  .validator(
+    input<{ token: string; helperId: string }>({
+      token: R.token,
+      helperId: R.id,
+    }),
+  )
   .handler(
     async ({
       data,
@@ -251,7 +273,11 @@ export async function householdTimeZoneOf(
  * app.
  */
 export const resolveManagerLoginFn = createServerFn({ method: "POST" })
-  .validator((data: { accessToken: string }) => data)
+  .validator(
+    input<{ accessToken: string }>({
+      accessToken: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const authedClient = createAuthedClient(data.accessToken);
     const { data: user, error: userError } = await authedClient.auth.getUser(data.accessToken);
@@ -299,7 +325,11 @@ export const resolveManagerLoginFn = createServerFn({ method: "POST" })
  * and the caller can try again later.
  */
 export const refreshManagerSessionFn = createServerFn({ method: "POST" })
-  .validator((data: { refreshToken: string }) => data)
+  .validator(
+    input<{ refreshToken: string }>({
+      refreshToken: R.opaque,
+    }),
+  )
   .handler(async ({ data }) => {
     const client = createClient(
       process.env.SUPABASE_URL || "",
@@ -332,7 +362,13 @@ export const refreshManagerSessionFn = createServerFn({ method: "POST" })
  * triggered at login time instead.
  */
 export const finishBootstrapFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; fullName: string; householdName?: string }) => data)
+  .validator(
+    input<{ token: string; fullName: string; householdName?: string }>({
+      token: R.token,
+      fullName: R.personName,
+      householdName: optional(R.householdName),
+    }),
+  )
   .handler(async ({ data }) => {
     const { token, fullName, householdName } = data;
 
@@ -364,7 +400,11 @@ export const finishBootstrapFn = createServerFn({ method: "POST" })
  * re-fetches the profile it belongs to.
  */
 export const getManagerProfileFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token } = data;
 
@@ -415,7 +455,11 @@ export const getManagerProfileFn = createServerFn({ method: "POST" })
  * needed.
  */
 export const listHelperProfilesFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token } = data;
 
@@ -448,7 +492,11 @@ export type InviteFlagRow = {
  * foreign key. RLS (invite_flags_isolation) scopes it to the household.
  */
 export const listInviteFlagsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const authedClient = createAuthedClient(data.token);
     const { data: rows, error } = await authedClient
@@ -464,7 +512,12 @@ export const listInviteFlagsFn = createServerFn({ method: "POST" })
 
 /** "Mark resolved" in Needs You: removes the flag for good, not just from this tab. */
 export const resolveInviteFlagFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; flagId: string }) => data)
+  .validator(
+    input<{ token: string; flagId: string }>({
+      token: R.token,
+      flagId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const authedClient = createAuthedClient(data.token);
     await requireShownHousehold(authedClient, context);
@@ -488,7 +541,12 @@ export const resolveInviteFlagFn = createServerFn({ method: "POST" })
  * this path; covered by the existing household-scoped RLS policy.
  */
 export const cancelInviteFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string }) => data)
+  .validator(
+    input<{ token: string; helperId: string }>({
+      token: R.token,
+      helperId: R.id,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { token, helperId } = data;
 
@@ -539,7 +597,13 @@ export interface EmploymentEndPreview {
 }
 
 export const employmentEndPreviewFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string; lastDay: string }) => data)
+  .validator(
+    input<{ token: string; helperId: string; lastDay: string }>({
+      token: R.token,
+      helperId: R.id,
+      lastDay: R.day,
+    }),
+  )
   .handler(async ({ data }): Promise<EmploymentEndPreview> => {
     const authedClient = createAuthedClient(data.token);
     const { data: raw, error } = await authedClient.rpc("employment_end_preview", {
@@ -591,7 +655,12 @@ export const employmentEndPreviewFn = createServerFn({ method: "POST" })
  */
 export const endEmploymentFn = createServerFn({ method: "POST" })
   .validator(
-    (data: { token: string; helperId: string; lastDay: string; reassignTo: string | null }) => data,
+    input<{ token: string; helperId: string; lastDay: string; reassignTo: string | null }>({
+      token: R.token,
+      helperId: R.id,
+      lastDay: R.day,
+      reassignTo: R.idOrNull,
+    }),
   )
   .handler(async ({ data, context }) => {
     const authedClient = createAuthedClient(data.token);
@@ -617,7 +686,7 @@ export const endEmploymentFn = createServerFn({ method: "POST" })
  */
 export const updateHelperScheduleFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       helperId: string;
       shiftStart: string;
@@ -625,7 +694,15 @@ export const updateHelperScheduleFn = createServerFn({ method: "POST" })
       weeklyRestDay: number;
       breakStart?: string | null;
       breakEnd?: string | null;
-    }) => data,
+    }>({
+      token: R.token,
+      helperId: R.id,
+      shiftStart: R.clock,
+      shiftEnd: R.clock,
+      weeklyRestDay: R.weekday,
+      breakStart: maybe(R.clock),
+      breakEnd: maybe(R.clock),
+    }),
   )
   .handler(async ({ data, context }) => {
     const { token, helperId, shiftStart, shiftEnd, weeklyRestDay, breakStart, breakEnd } = data;
@@ -664,8 +741,12 @@ export const updateHelperScheduleFn = createServerFn({ method: "POST" })
  */
 export const updateHelperWageFn = createServerFn({ method: "POST" })
   .validator(
-    (data: { token: string; helperId: string; monthlyRate: number; effectiveFrom?: string }) =>
-      data,
+    input<{ token: string; helperId: string; monthlyRate: number; effectiveFrom?: string }>({
+      token: R.token,
+      helperId: R.id,
+      monthlyRate: R.wage,
+      effectiveFrom: R.optionalDay,
+    }),
   )
   .handler(async ({ data, context }) => {
     assertPayHrEnabled();
@@ -716,12 +797,17 @@ export const updateHelperWageFn = createServerFn({ method: "POST" })
  * (supabase/add-pantry-roles.sql).
  */
 export const updateHelperPantryRoleFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string; pantryRole: "lead" | "runner" }) => {
-    if (data.pantryRole !== "lead" && data.pantryRole !== "runner") {
-      throw new Error(currentT()("people.errUnknownPantryRole"));
-    }
-    return data;
-  })
+  .validator(
+    input<{ token: string; helperId: string; pantryRole: "lead" | "runner" }>({
+      token: R.token,
+      helperId: R.id,
+      pantryRole: check<"lead" | "runner">(
+        { kind: "oneOf", allowed: ["lead", "runner"] },
+        (role) => role === "lead" || role === "runner",
+        () => currentT()("people.errUnknownPantryRole"),
+      ),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { token, helperId, pantryRole } = data;
 
@@ -754,7 +840,13 @@ export const updateHelperPantryRoleFn = createServerFn({ method: "POST" })
  * client that later requests reuse.
  */
 export const completePasswordResetFn = createServerFn({ method: "POST" })
-  .validator((data: { accessToken: string; refreshToken: string; password: string }) => data)
+  .validator(
+    input<{ accessToken: string; refreshToken: string; password: string }>({
+      accessToken: R.token,
+      refreshToken: R.opaque,
+      password: R.password,
+    }),
+  )
   .handler(async ({ data }) => {
     if (data.password.length < 6) {
       throw new Error(currentT()("people.errPasswordShort"));
@@ -811,7 +903,11 @@ const toDeletionRequest = (row: AccountDeletionRow): AccountDeletionRequest => (
  * migration is applied, so the People page still loads.
  */
 export const getAccountDeletionFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const authedClient = createAuthedClient(data.token);
     const { data: row, error } = await authedClient
@@ -828,7 +924,12 @@ export const getAccountDeletionFn = createServerFn({ method: "POST" })
 
 /** Asks for this account to be deleted. Processed by hand within 30 days. */
 export const requestAccountDeletionFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; note?: string }) => data)
+  .validator(
+    input<{ token: string; note?: string }>({
+      token: R.token,
+      note: R.optionalLongNote,
+    }),
+  )
   .handler(async ({ data }) => {
     const authedClient = createAuthedClient(data.token);
     const { data: row, error } = await authedClient
@@ -842,7 +943,11 @@ export const requestAccountDeletionFn = createServerFn({ method: "POST" })
 
 /** Withdraws a pending deletion request; the account carries on as before. */
 export const cancelAccountDeletionFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const authedClient = createAuthedClient(data.token);
     const { error } = await authedClient.rpc("cancel_account_deletion");
