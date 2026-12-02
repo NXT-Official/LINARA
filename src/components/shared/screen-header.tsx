@@ -14,6 +14,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { useSlidingIndicator } from "@/lib/motion/sliding-indicator";
+import { announceSwap } from "@/lib/motion/view-transitions";
 import { cn } from "@/lib/utils";
 
 import { HelpTip } from "./help-tip";
@@ -227,11 +229,29 @@ export function ScreenHeaderTabs<K extends string>({
   useClaim({ title: false, tabs: true, overlap });
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const selected = tabs.some((t) => t.key === value) ? value : tabs[0]?.key;
+  // One underline glides (and stretches) to the chosen tab.
+  const listRef = useRef<HTMLDivElement>(null);
+  const lineRef = useRef<HTMLSpanElement>(null);
+  useSlidingIndicator({
+    containerRef: listRef,
+    indicatorRef: lineRef,
+    selector: '[aria-selected="true"] [data-underline]',
+    selected,
+    layoutKey: tabs.map((t) => `${t.key}:${t.label}:${t.count ?? ""}`).join("|"),
+  });
+
+  // The page under the tabs slides a few pixels the way the tabs moved.
+  const choose = (key: K) => {
+    const from = tabs.findIndex((t) => t.key === selected);
+    const to = tabs.findIndex((t) => t.key === key);
+    if (from >= 0 && to >= 0 && from !== to) announceSwap(to > from ? 1 : -1);
+    onChange(key);
+  };
 
   const move = (to: number) => {
     const next = tabs[(to + tabs.length) % tabs.length];
     if (!next) return;
-    onChange(next.key);
+    choose(next.key);
     const el = refs.current[next.key];
     el?.focus();
     el?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
@@ -250,11 +270,13 @@ export function ScreenHeaderTabs<K extends string>({
   return (
     <Piece order={2}>
       <div
+        ref={listRef}
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="-ml-1.5 mt-3 flex overflow-x-auto lg:ml-0 lg:mt-0 overscroll-x-contain pr-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative -ml-1.5 mt-3 flex overflow-x-auto lg:ml-0 lg:mt-0 overscroll-x-contain pr-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
+        <span ref={lineRef} aria-hidden className="slide-indicator rounded-full bg-apricot" />
         {tabs.map((tab) => {
           const active = tab.key === selected;
           const badge = tab.count === undefined ? null : countText(tab.count);
@@ -269,7 +291,7 @@ export function ScreenHeaderTabs<K extends string>({
               aria-selected={active}
               aria-controls={tab.controls}
               tabIndex={active ? 0 : -1}
-              onClick={() => onChange(tab.key)}
+              onClick={() => choose(tab.key)}
               className={cn(
                 "group relative flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 px-2.5 text-switcher text-white outline-none",
                 "cursor-pointer lg:rounded-t-[10px] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white",
@@ -281,7 +303,7 @@ export function ScreenHeaderTabs<K extends string>({
               {/* The bold twin reserves the bold width, so switching tabs never shifts the row. */}
               <span
                 data-text={tab.label}
-                className="whitespace-nowrap transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] after:invisible after:block after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-text)] group-active:scale-95 motion-reduce:transition-none motion-reduce:group-active:scale-100"
+                className="whitespace-nowrap after:invisible after:block after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-text)]"
               >
                 {tab.label}
               </span>
@@ -291,12 +313,16 @@ export function ScreenHeaderTabs<K extends string>({
                   {badge}
                 </span>
               )}
-              {active && (
-                <span
-                  aria-hidden
-                  className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-apricot"
-                />
-              )}
+              {/* Where the underline goes; drawn here only until the gliding one is placed. */}
+              <span
+                aria-hidden
+                data-underline=""
+                data-indicator-fill={active ? "on" : undefined}
+                className={cn(
+                  "absolute inset-x-2.5 bottom-0 h-0.5 rounded-full",
+                  active && "bg-apricot",
+                )}
+              />
             </button>
           );
         })}
@@ -349,7 +375,7 @@ function ArrowButton({
     >
       <span
         aria-hidden
-        className="grid h-7 w-7 place-items-center rounded-[8px] bg-white/15 text-white transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:bg-white/25 group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100"
+        className="grid h-7 w-7 place-items-center rounded-[8px] bg-white/15 text-white transition-transform duration-small ease-spring group-hover:bg-white/25 group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100"
       >
         {children}
       </span>
@@ -414,7 +440,7 @@ export function ScreenHeaderAction({
       disabled={disabled}
       className="group grid min-h-11 place-items-center rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-50"
     >
-      <span className="inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-[10px] bg-white/15 px-3 text-body font-medium text-white transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:bg-white/25 group-active:scale-95 motion-reduce:transition-none motion-reduce:group-active:scale-100">
+      <span className="inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-[10px] bg-white/15 px-3 text-body font-medium text-white group-hover:bg-white/25">
         {icon && (
           <span aria-hidden className="shrink-0 [&>svg]:h-4 [&>svg]:w-4">
             {icon}
@@ -462,7 +488,7 @@ export function ScreenHeaderDetail({
         >
           <span
             aria-hidden
-            className="grid h-9 w-9 place-items-center rounded-[10px] bg-white/15 text-white transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:bg-white/25 group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100"
+            className="grid h-9 w-9 place-items-center rounded-[10px] bg-white/15 text-white transition-transform duration-small ease-spring group-hover:bg-white/25 group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100"
           >
             <ArrowLeft className="h-4 w-4" />
           </span>

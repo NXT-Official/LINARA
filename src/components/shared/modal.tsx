@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 
 import { holdPointerShield } from "./click-guard";
@@ -78,6 +85,24 @@ export function Modal({
   // before focus goes back to whatever opened the dialog.
   useInertHeader(true);
 
+  // Centred cards (and every dialog from sm) grow from what opened them: set
+  // the origin before the first frame, while focus is still on the opener.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const from = document.activeElement;
+    if (!panel || bare || !(from instanceof HTMLElement) || from === document.body) return;
+    const wide = typeof matchMedia === "function" && matchMedia("(min-width: 640px)").matches;
+    if (placement !== "center" && !wide) return;
+    const r = panel.getBoundingClientRect();
+    const o = from.getBoundingClientRect();
+    if (!r.width || !o.width) return;
+    const ox = panel.offsetWidth / 2 + (o.left + o.width / 2 - (r.left + r.width / 2));
+    const oy = panel.offsetHeight / 2 + (o.top + o.height / 2 - (r.top + r.height / 2));
+    panel.style.transformOrigin = `${Math.round(ox)}px ${Math.round(oy)}px`;
+    // Mount only, like the opener capture below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
@@ -110,7 +135,6 @@ export function Modal({
   if (typeof document === "undefined") return null;
 
   const width = size === "lg" ? "sm:max-w-lg" : "sm:max-w-[30rem]";
-  const EASE = "ease-[cubic-bezier(0.2,0.8,0.2,1)]";
   const centred = placement === "center" && !bare;
   // Focus starts on the panel itself: a keyboard user sees where they are.
   const focusRing = "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green";
@@ -120,9 +144,8 @@ export function Modal({
       ? [
           "w-full max-w-[22rem] rounded-[24px] bg-card px-5 pb-5 pt-7 shadow-lift outline-none",
           focusRing,
-          "animate-in fade-in-0 zoom-in-95 duration-[200ms]",
-          EASE,
-          "motion-reduce:animate-none",
+          // Scales from 0.96 with a fade (styles.css, "Modal").
+          "m-modal-zoom motion-reduce:animate-none",
           "max-h-full overflow-y-auto overscroll-contain",
         ].join(" ")
       : [
@@ -133,9 +156,8 @@ export function Modal({
           focusRing,
           "sm:rounded-[20px] sm:pb-4 lg:rounded-[24px] lg:p-5",
           width,
-          "animate-in fade-in-0 slide-in-from-bottom duration-[240ms] sm:slide-in-from-bottom-2",
-          EASE,
-          "motion-reduce:animate-none",
+          // Rises with the sheet spring on a phone, scales in from sm (styles.css, "Modal").
+          "m-modal-sheet motion-reduce:animate-none",
           "max-h-full",
           scroll === "panel"
             ? "overflow-y-auto overscroll-contain"
@@ -146,7 +168,7 @@ export function Modal({
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex [--modal-pt:calc(var(--app-header-bottom,0px)+0.75rem)] lg:[--modal-pt:calc(var(--app-header-bottom,0px)+1.5rem)] animate-in fade-in-0 justify-center duration-200 motion-reduce:animate-none ${
+      className={`fixed inset-0 z-50 flex [--modal-pt:calc(var(--app-header-bottom,0px)+0.75rem)] lg:[--modal-pt:calc(var(--app-header-bottom,0px)+1.5rem)] m-modal-backdrop justify-center motion-reduce:animate-none ${
         bare
           ? "items-center bg-foreground/70 p-4"
           : centred

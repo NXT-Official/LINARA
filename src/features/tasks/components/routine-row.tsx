@@ -1,7 +1,8 @@
-import { Check, ChevronRight, Repeat, X } from "lucide-react";
+import { ChevronRight, Repeat, X } from "lucide-react";
 import { useState } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
+import { CheckMark } from "@/components/shared/check-mark";
 import { StatusChip } from "@/components/shared/status-chip";
 import { Button } from "@/components/ui/button";
 
@@ -26,16 +27,8 @@ export function RoutineCheck({
   label: string;
   onToggle?: () => void;
 }) {
-  const circle = (
-    <span
-      aria-hidden="true"
-      className={`flex size-5 items-center justify-center rounded-full ${
-        done ? "bg-header-green text-white" : "border-2 border-ring-track bg-card"
-      }`}
-    >
-      {done && <Check className="size-3" strokeWidth={3} />}
-    </span>
-  );
+  // Ticking fills the circle and draws the tick (CheckMark); unticking reverses.
+  const circle = <CheckMark done={done} tickClassName="size-3" />;
   if (!onToggle) {
     return <span className="flex size-11 shrink-0 items-center justify-center">{circle}</span>;
   }
@@ -45,7 +38,7 @@ export function RoutineCheck({
       onClick={onToggle}
       aria-pressed={done}
       aria-label={label}
-      className={`flex size-11 shrink-0 items-center justify-center rounded-full transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 ${FOCUS}`}
+      className={`flex size-11 shrink-0 items-center justify-center rounded-full ${FOCUS}`}
     >
       {circle}
     </button>

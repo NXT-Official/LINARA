@@ -37,7 +37,7 @@ export function TeamGroup({
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
-          className="flex min-h-11 w-full items-center gap-3 rounded-card px-3 py-2.5 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-background active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:active:scale-100"
+          className="flex min-h-11 w-full items-center gap-3 rounded-card px-3 py-2.5 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-background press-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none"
         >
           <ChevronDown
             className={`h-4 w-4 shrink-0 text-muted-ink transition-transform duration-200 motion-reduce:transition-none ${open ? "" : "-rotate-90"}`}

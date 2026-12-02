@@ -1,11 +1,13 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Wifi, WifiOff } from "lucide-react";
+import { useRef } from "react";
 
 import { HelpTip } from "@/components/shared/help-tip";
 import { LogoMark } from "@/components/shared/logo";
 import { HouseholdSwitcher } from "@/features/people/components/household-switcher";
 import { useScreenHeaderState } from "@/components/shared/screen-header";
 import { useT } from "@/lib/i18n/locale-context";
+import { useSlidingIndicator } from "@/lib/motion/sliding-indicator";
 import { cn } from "@/lib/utils";
 
 import { useAppStores } from "../app-store-context";
@@ -49,10 +51,22 @@ export function TopBar() {
   const title = screen ? t(screen.title) : "";
   const { setSlot, setActionsSlot, hasTitle, hasTabs, overlap, overlapDesktop } =
     useScreenHeaderState();
+  // Desktop: the current page's pill glides between the links.
+  const navRef = useRef<HTMLElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  useSlidingIndicator({
+    containerRef: navRef,
+    indicatorRef: pillRef,
+    selector: '[data-status="active"]',
+    selected: pathname,
+    layoutKey: authed ? "nav" : "",
+  });
 
   return (
     <header
       data-app-header
+      // Stays put while the page under it changes (lib/motion/view-transitions).
+      data-vt-name="app-header"
       // While a sheet or dialog is open the header is inert and lifted above
       // the dim layer (z-50), so it stays bright (hm-01, hm-07, hm-08).
       className="overflow-hidden rounded-b-[24px] bg-header-green pt-[env(safe-area-inset-top)] text-white [&[inert]]:relative [&[inert]]:z-[51]"
@@ -87,14 +101,21 @@ export function TopBar() {
           <div className="min-w-0">{authed && <HouseholdSwitcher />}</div>
           {authed && (
             <nav
+              ref={navRef}
               aria-label={t("common.primary")}
-              className="hidden shrink-0 items-center gap-1 lg:flex"
+              className="relative hidden shrink-0 items-center gap-1 lg:flex"
             >
+              <span
+                ref={pillRef}
+                aria-hidden
+                className="slide-indicator rounded-full bg-white/15"
+              />
               {MANAGER_NAV.map(({ to, label, Icon }) => (
                 <Link
                   key={to}
                   to={to}
-                  className="group inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-2.5 text-switcher font-medium text-white/80 xl:px-4 outline-none transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green active:scale-95 data-[status=active]:bg-white/15 data-[status=active]:font-bold data-[status=active]:text-white data-[status=active]:hover:bg-white/20 motion-reduce:transition-none motion-reduce:active:scale-100"
+                  data-indicator-fill=""
+                  className="group relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-2.5 text-switcher font-medium text-white/80 xl:px-4 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green data-[status=active]:bg-white/15 data-[status=active]:font-bold data-[status=active]:text-white data-[status=active]:hover:bg-white/20"
                 >
                   <Icon className="size-4 shrink-0" aria-hidden />
                   {label}

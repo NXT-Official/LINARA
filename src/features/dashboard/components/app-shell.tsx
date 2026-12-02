@@ -9,6 +9,8 @@ function Well({ children }: { children: ReactNode }) {
   const { overlap, overlapDesktop } = useScreenHeaderState();
   return (
     <main
+      // What moves in a page transition (lib/motion/view-transitions); the header and bottom bar stay.
+      data-vt-name="page"
       className={cn(
         "relative mx-auto w-full max-w-[30rem] px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]",
         // Desktop: the 75rem container, 32px side padding, no bottom bar.

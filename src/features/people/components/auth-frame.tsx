@@ -150,7 +150,7 @@ function DesktopBand() {
           <Link
             to="/login"
             className={cn(
-              "inline-flex min-h-11 items-center rounded-button bg-white/15 px-4 text-body font-semibold text-white hover:bg-white/25 active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green",
+              "inline-flex min-h-11 items-center rounded-button bg-white/15 px-4 text-body font-semibold text-white hover:bg-white/25 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green",
               motion,
             )}
           >
@@ -303,6 +303,9 @@ export function AuthFrame({
         )}
       >
         <main
+          // Sign-up steps slide (lib/motion/view-transitions): the card on the phone, the form side at lg.
+          data-vt-name="page"
+          data-vt-scope="phone"
           className={cn(
             "relative -mt-[71px] px-4",
             split ? "lg:contents" : "lg:mt-0 lg:px-8 lg:pb-16 lg:pt-12",
@@ -364,6 +367,8 @@ export function AuthFrame({
             {/* The form side. One structure: a plain block on the phone, the
                 right-hand panel at lg (centred when it fits, scrolling when not). */}
             <div
+              data-vt-name="page"
+              data-vt-scope="desktop"
               className={cn(
                 split
                   ? "lg:col-start-2 lg:row-span-7 lg:row-start-1 lg:flex lg:flex-col lg:justify-center lg:px-12 lg:py-12"
@@ -490,7 +495,7 @@ export function PasswordField({
             disabled={disabled}
             onClick={() => setShown((s) => !s)}
             className={cn(
-              "absolute right-0 top-0 grid h-[49px] w-11 place-items-center rounded-field text-muted-ink hover:text-foreground active:scale-90 disabled:opacity-50 motion-reduce:active:scale-100",
+              "absolute right-0 top-0 grid h-[49px] w-11 place-items-center rounded-field text-muted-ink hover:text-foreground active:scale-90 disabled:opacity-50",
               motion,
               focusRing,
             )}
@@ -578,7 +583,7 @@ export function ChoiceRow({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-3.5 rounded-card border-[1.5px] border-neutral-tint bg-white py-5 pl-4 pr-3 text-left hover:border-header-green active:scale-[0.99] motion-reduce:active:scale-100",
+        "flex w-full items-center gap-3.5 rounded-card border-[1.5px] border-neutral-tint bg-white py-5 pl-4 pr-3 text-left hover:border-header-green press-row",
         motion,
         focusRing,
       )}

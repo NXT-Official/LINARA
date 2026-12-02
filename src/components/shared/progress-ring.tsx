@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+
+import { useArmed } from "@/lib/motion/use-armed";
 
 import { clampFraction } from "./progress.utils";
 
@@ -23,6 +25,9 @@ export function ProgressRing({
   const stroke = (size * 6) / 56;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
+  // New values sweep the arc (stroke-dashoffset); the first paint does not.
+  const arcRef = useRef<SVGCircleElement>(null);
+  useArmed(arcRef);
   return (
     <div
       role="progressbar"
@@ -49,6 +54,7 @@ export function ProgressRing({
           className="stroke-neutral-tint"
         />
         <circle
+          ref={arcRef}
           data-arc
           cx={size / 2}
           cy={size / 2}

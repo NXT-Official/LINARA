@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -110,7 +110,8 @@ export function Col({
   sticky = false,
   children,
   className,
-}: {
+  ...rest
+}: Omit<HTMLAttributes<HTMLDivElement>, "children" | "className"> & {
   span?: ColumnCount;
   start?: ColumnCount;
   /**
@@ -127,6 +128,7 @@ export function Col({
 }) {
   return (
     <div
+      {...rest}
       className={cn(
         "flex min-w-0 flex-col gap-2 lg:gap-4",
         SPAN[span],

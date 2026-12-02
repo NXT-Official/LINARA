@@ -1,7 +1,9 @@
-import { Link, type LinkProps } from "@tanstack/react-router";
+import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
+import { useRef } from "react";
 
 import { useT } from "@/lib/i18n/locale-context";
+import { useSlidingIndicator } from "@/lib/motion/sliding-indicator";
 
 export type BottomNavItem = {
   to: LinkProps["to"];
@@ -17,15 +19,31 @@ export type BottomNavItem = {
  * `aria-current`) has a sage pill behind its icon and a bold green label;
  * the others are muted with a medium label. Never colour alone: the pill and
  * the weight change too. Modals (z-50) sit above it.
+ *
+ * Motion: one sage pill glides to the new tab (lib/motion/sliding-indicator);
+ * until it is placed the current tab's own pill shows. The bar keeps still
+ * during a page transition (its own view-transition name).
  */
 export function BottomNav({ items }: { items: BottomNavItem[] }) {
   const t = useT();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const rowRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  useSlidingIndicator({
+    containerRef: rowRef,
+    indicatorRef: pillRef,
+    selector: '[data-pill="on"]',
+    selected: pathname,
+    layoutKey: items.map((i) => i.to).join("|"),
+  });
   return (
     <nav
+      data-vt-name="bottom-nav"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-tint bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
       aria-label={t("common.primary")}
     >
-      <div className="mx-auto flex w-full max-w-[30rem] items-stretch">
+      <div ref={rowRef} className="relative mx-auto flex w-full max-w-[30rem] items-stretch">
+        <span ref={pillRef} aria-hidden className="slide-indicator rounded-full bg-sage-tint" />
         {items.map(({ to, label, Icon }) => (
           <Link
             key={to}
@@ -38,16 +56,14 @@ export function BottomNav({ items }: { items: BottomNavItem[] }) {
                 <span
                   aria-hidden
                   data-pill={isActive ? "on" : undefined}
+                  data-indicator-fill={isActive ? "on" : undefined}
                   className={`grid h-[30px] w-14 place-items-center rounded-full ${
                     isActive ? "bg-sage-tint" : "group-hover:bg-grey-chip"
                   }`}
                 >
-                  <Icon
-                    className="h-5 w-5 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100"
-                    aria-hidden
-                  />
+                  <Icon className="relative h-5 w-5 shrink-0" aria-hidden />
                 </span>
-                <span className="max-w-full truncate">{label}</span>
+                <span className="relative max-w-full truncate">{label}</span>
               </>
             )}
           </Link>

@@ -21,7 +21,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
           router.invalidate();
           reset();
         }}
-        className="mt-4 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-button bg-header-green px-5 text-item font-semibold text-white transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-header-green-deep active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+        className="mt-4 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-button bg-header-green px-5 text-item font-semibold text-white transition-[background-color,transform] duration-small ease-spring hover:bg-header-green-deep motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
       >
         {t("common.tryAgain")}
       </button>

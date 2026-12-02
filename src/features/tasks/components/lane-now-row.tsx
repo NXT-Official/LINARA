@@ -36,7 +36,7 @@ export function LaneNowRow({
         bare
           ? "rounded-field py-1.5"
           : `rounded-button border-[1.5px] border-neutral-tint px-3 py-2 ${muted ? "bg-card" : "bg-sage-tint"}`
-      } ${onOpen ? "hover:bg-background active:scale-[0.99] motion-reduce:active:scale-100" : ""}`}
+      } ${onOpen ? "hover:bg-background press-row" : ""}`}
       data-station-solid={color.solid}
     >
       <div className="flex items-center gap-1.5">

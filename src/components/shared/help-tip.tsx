@@ -24,14 +24,15 @@ const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2";
 
 const CIRCLE_BASE =
-  "inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full font-bold leading-none transition-transform duration-150 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none";
+  "inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full font-bold leading-none transition-transform duration-quick ease-spring motion-reduce:transition-none";
 
+// Grows from its "?" (Radix gives the anchor's side as the transform origin);
+// the exit is quicker. Reduced motion: a fade only.
 const BUBBLE_MOTION = [
-  "[overflow-wrap:anywhere] outline-none",
-  "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-[160ms]",
-  "data-[side=bottom]:slide-in-from-top-1 data-[side=top]:slide-in-from-bottom-1 data-[side=right]:slide-in-from-left-1 data-[side=left]:slide-in-from-right-1",
-  "ease-[cubic-bezier(0.2,0.8,0.2,1)]",
-  "motion-reduce:data-[side=bottom]:slide-in-from-top-0 motion-reduce:data-[side=top]:slide-in-from-bottom-0 motion-reduce:data-[side=right]:slide-in-from-left-0 motion-reduce:data-[side=left]:slide-in-from-right-0 motion-reduce:duration-[1ms]",
+  "[overflow-wrap:anywhere] outline-none origin-(--radix-popover-content-transform-origin)",
+  "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-small data-[state=open]:ease-spring-standard",
+  "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-quick data-[state=closed]:ease-spring",
+  "motion-reduce:zoom-in-100 motion-reduce:zoom-out-100",
 ].join(" ");
 
 /**

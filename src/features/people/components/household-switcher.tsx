@@ -129,7 +129,7 @@ export function HouseholdSwitcher() {
                 onClick={() => pick(h.id)}
                 disabled={!!switching}
                 aria-current={h.isCurrent ? "true" : undefined}
-                className={`flex min-h-14 w-full items-center gap-3 rounded-[14px] p-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100 ${
+                className={`flex min-h-14 w-full items-center gap-3 rounded-[14px] p-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 press-row disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none ${
                   h.isCurrent
                     ? "border-[1.5px] border-header-green bg-sage-tint/40"
                     : "border border-neutral-tint bg-white hover:border-header-green/50 hover:bg-background"
@@ -248,7 +248,7 @@ function HouseholdPill({
       onClick={onClick}
       aria-label={ariaLabel}
       aria-busy={busy}
-      className={`${base} cursor-pointer transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100`}
+      className={`${base} cursor-pointer transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green active:scale-[0.98] motion-reduce:transition-none`}
     >
       {body}
     </button>
@@ -273,7 +273,7 @@ function ActionRow({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left disabled:cursor-not-allowed disabled:opacity-60 transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-grey-chip/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100"
+      className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left disabled:cursor-not-allowed disabled:opacity-60 transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-grey-chip/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 press-row motion-reduce:transition-none"
     >
       <span
         aria-hidden

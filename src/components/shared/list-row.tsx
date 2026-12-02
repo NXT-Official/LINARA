@@ -49,7 +49,7 @@ export function ListRow({
       <button
         type="button"
         onClick={onClick}
-        className={`${base} -mx-1 w-[calc(100%+0.5rem)] cursor-pointer rounded-field px-1 transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-grey-chip active:scale-[0.99] active:bg-neutral-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:active:scale-100`}
+        className={`${base} -mx-1 w-[calc(100%+0.5rem)] cursor-pointer rounded-field px-1 transition-[transform,background-color] duration-small ease-spring hover:bg-grey-chip press-row active:bg-neutral-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none`}
       >
         {body}
       </button>

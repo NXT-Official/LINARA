@@ -64,7 +64,7 @@ export function Fab({ children, onClick, disabled, icon, className }: FabProps) 
         onClick={onClick}
         disabled={disabled}
         className={cn(
-          "inline-flex h-11 min-w-11 max-w-full cursor-pointer items-center gap-2 rounded-button bg-white px-5 text-item font-bold text-header-green outline-none transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-sage-tint focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100",
+          "inline-flex h-11 min-w-11 max-w-full cursor-pointer items-center gap-2 rounded-button bg-white px-5 text-item font-bold text-header-green outline-none transition-transform duration-small ease-spring hover:bg-sage-tint focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none",
           className,
         )}
       >
@@ -88,7 +88,7 @@ export function Fab({ children, onClick, disabled, icon, className }: FabProps) 
           onClick={onClick}
           disabled={disabled}
           className={cn(
-            "pointer-events-auto inline-flex h-11 min-w-11 max-w-full items-center gap-2 rounded-button bg-header-green px-5 text-item font-bold text-white shadow-lift outline-none transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-header-green-deep focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100",
+            "pointer-events-auto inline-flex h-11 min-w-11 max-w-full items-center gap-2 rounded-button bg-header-green px-5 text-item font-bold text-white shadow-lift outline-none transition-transform duration-small ease-spring hover:bg-header-green-deep focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none",
             className,
           )}
         >

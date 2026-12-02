@@ -26,7 +26,7 @@ export function LanguageMenu({
   const current = LOCALES.find((l) => l.code === locale) ?? LOCALES[0];
   return (
     <label
-      className={`relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-button px-2 text-body font-semibold text-muted-ink transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-within:ring-2 focus-within:ring-header-green focus-within:ring-offset-2 hover:bg-grey-chip hover:text-foreground active:scale-[0.98] active:bg-neutral-tint motion-reduce:transition-none motion-reduce:active:scale-100 ${className}`}
+      className={`relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-button px-2 text-body font-semibold text-muted-ink transition-[color,background-color,transform] duration-small ease-spring focus-within:ring-2 focus-within:ring-header-green focus-within:ring-offset-2 hover:bg-grey-chip hover:text-foreground active:bg-neutral-tint motion-reduce:transition-none ${className}`}
     >
       <Languages className="h-4 w-4 shrink-0" aria-hidden />
       <span data-testid="language-tag" aria-hidden className="w-[2ch] text-center tabular-nums">

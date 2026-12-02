@@ -65,7 +65,7 @@ export function FilterPills<K extends string>({
           >
             <span
               className={cn(
-                "inline-flex min-h-[34px] items-center gap-[7px] rounded-full border px-2.5 text-item transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-active:scale-95 motion-reduce:transition-none motion-reduce:group-active:scale-100",
+                "inline-flex min-h-[34px] items-center gap-[7px] rounded-full border px-2.5 text-item transition-transform duration-small ease-spring motion-reduce:transition-none",
                 active
                   ? "border-header-green bg-header-green font-bold text-white"
                   : "border-neutral-tint bg-white font-semibold text-foreground group-hover:border-header-green group-hover:bg-grey-chip",

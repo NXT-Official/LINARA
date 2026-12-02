@@ -31,7 +31,7 @@ export function BareTeamGroup({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex min-h-11 w-full items-center gap-2 rounded-field py-2 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:active:scale-100"
+        className="flex min-h-11 w-full items-center gap-2 rounded-field py-2 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] press-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none"
       >
         <ChevronDown
           aria-hidden

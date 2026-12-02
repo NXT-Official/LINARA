@@ -113,7 +113,7 @@ export function HelperRow({
         type="button"
         aria-haspopup="dialog"
         onClick={() => setSheetOpen(true)}
-        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-field py-[13px] text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-field py-[13px] text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] press-row motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
       >
         <Avatar single initials={initialsOf(displayName)} colorKey={inv.id} size="row" />
         <span className="min-w-[3.2rem] shrink">

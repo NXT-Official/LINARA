@@ -11,7 +11,7 @@ import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
 const CHOICE =
-  "flex min-h-11 w-full items-start gap-3 rounded-button border p-3 text-left transition-[background-color,border-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100";
+  "flex min-h-11 w-full items-start gap-3 rounded-button border p-3 text-left transition-[background-color,border-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 press-row motion-reduce:transition-none";
 
 /** Friction wall before reaching a helper who is Off: wait, override, or emergency. */
 export function AvailabilityGate({

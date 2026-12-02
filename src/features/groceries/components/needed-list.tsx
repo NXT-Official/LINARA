@@ -1,4 +1,5 @@
 import { ChevronDown, Plus, ShoppingCart } from "lucide-react";
+import { MotionList } from "@/components/shared/motion-list";
 import { useId, useRef, useState } from "react";
 
 import { ListFilter } from "@/components/shared/list-filter";
@@ -231,7 +232,7 @@ export function NeededList({
             </h3>
             <span className="text-small text-muted-ink">{t("groceries.tapToCheckOff")}</span>
           </div>
-          <div className="divide-y divide-neutral-tint rounded-card bg-card px-3 shadow-soft">
+          <MotionList className="divide-y divide-neutral-tint rounded-card bg-card px-3 shadow-soft">
             {toBuyRows.map((g) => (
               <NeededRow
                 key={g.id}
@@ -243,7 +244,7 @@ export function NeededList({
                 addedBy={addedByLine(g)}
               />
             ))}
-          </div>
+          </MotionList>
         </section>
       )}
 

@@ -51,7 +51,7 @@ export function WeekStrip({
             onClick={() => onSelect(d.key)}
             aria-current={d.isToday ? "date" : undefined}
             aria-pressed={selected}
-            className={`${cls} transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:-translate-y-px active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100`}
+            className={`${cls} transition-transform duration-small ease-spring hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
           >
             {inner}
           </button>

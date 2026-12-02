@@ -2,6 +2,7 @@ import { Minus, Plus } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import { StatusChip } from "@/components/shared/status-chip";
+import { Ticker } from "@/components/shared/ticker";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
@@ -112,7 +113,9 @@ export function PantryRow({
             aria-label={t("pantry.editOnHand", { name: item.name })}
             className="relative min-w-[2.125rem] whitespace-nowrap rounded-field px-1 text-center text-body tabular-nums text-foreground outline-none after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
           >
-            <span className="font-bold">{item.qty}</span>{" "}
+            <span className="font-bold">
+              <Ticker value={item.qty} />
+            </span>{" "}
             <span className="font-normal text-muted-ink">{unitFor(item.qty, item.unit)}</span>
           </button>
         )}

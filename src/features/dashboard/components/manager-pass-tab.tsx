@@ -1,9 +1,18 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, ChevronRight, Moon, Plus, Sun, UserPlus } from "lucide-react";
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
 import { Col, PageColumns } from "@/components/shared/desktop-layout";
+import { useReplay } from "@/lib/motion/use-replay";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadingCard } from "./loading-card";
 import { ProgressRing } from "@/components/shared/progress-ring";
@@ -370,7 +379,17 @@ export function ManagerPassTab({
     !x ? null : "text" in x ? x.text : t(x.key, x.values);
   const [showNeeds, setShowNeeds] = useState(false);
   const needsId = useId();
+  const viewPanelId = useId();
   const total = active.length;
+  // On load and on each day change the summary card rises into the band and
+  // the day under it fades in (phone: a small slide the way the arrow points).
+  const dayKey = shownDate.toDateString();
+  const dayMotion = useReplay(dayKey, { initial: true });
+  const dayDir = useRef(0);
+  const shiftDay = (days: -1 | 1) => {
+    dayDir.current = days;
+    onShiftDay(days);
+  };
 
   return (
     <>
@@ -379,8 +398,8 @@ export function ManagerPassTab({
         date={shortDate(shownDate)}
         // Today's date is real today until the board's stored day has been read.
         loading={isToday && dayLoading}
-        onPrev={() => onShiftDay(-1)}
-        onNext={() => onShiftDay(1)}
+        onPrev={() => shiftDay(-1)}
+        onNext={() => shiftDay(1)}
         prevLabel={t("dashboard.previousDay")}
         nextLabel={t("dashboard.nextDay")}
         action={
@@ -396,8 +415,8 @@ export function ManagerPassTab({
       {/* Blocks sit 10px apart, as drawn (hm-09). Desktop: the day's summary and quick actions on the left, the day itself on the right. */}
       <PageColumns className="gap-2.5 lg:gap-6">
         <Col span={5} sticky className="gap-2.5 lg:gap-4">
-          {/* Summary */}
-          <Card className="px-[18px] py-[18px]">
+          {/* Summary: over the green band, so a little more lifted than other cards. */}
+          <Card className="px-[18px] py-[18px] shadow-raised" data-rise={dayMotion}>
             {!isToday && (
               <div className="mb-2 flex justify-end">
                 <Button variant="outline" size="sm" onClick={onToday}>
@@ -483,7 +502,7 @@ export function ManagerPassTab({
                   aria-expanded={showNeeds}
                   aria-controls={needsId}
                   onClick={() => setShowNeeds((v) => !v)}
-                  className={`flex min-h-11 w-full items-center gap-3.5 rounded-[13px] bg-apricot-tint py-[13px] pl-3.5 pr-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 ${FOCUS}`}
+                  className={`flex min-h-11 w-full items-center gap-3.5 rounded-[13px] bg-apricot-tint py-[13px] pl-3.5 pr-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] press-row motion-reduce:transition-none ${FOCUS}`}
                 >
                   <span
                     aria-hidden="true"
@@ -559,7 +578,12 @@ export function ManagerPassTab({
           )}
         </Col>
 
-        <Col span={7} className="gap-2.5 lg:gap-4 lg:pt-[3.25rem]">
+        <Col
+          span={7}
+          className="gap-2.5 lg:gap-4 lg:pt-[3.25rem]"
+          data-fade={dayMotion}
+          style={{ "--motion-shift": `${dayDir.current * 16}px` } as CSSProperties}
+        >
           {/* The day: Overview (a card per member), People (compact list) or Tasks (by status) */}
           <Segmented
             label={t("dashboard.passLayout")}
@@ -572,68 +596,72 @@ export function ManagerPassTab({
             onChange={updatePassMode}
             size="lg"
             className="mt-[9px] lg:mt-0"
+            panelId={viewPanelId}
           />
-          <StaffScopeBar api={staff} shown={shownHelpers.length} total={activeHelpers.length} />
-          {/* Still reading the day: a quiet placeholder, never "no tasks" or "invite a member". */}
-          {dayLoading && <LoadingCard />}
-          {!dayLoading && noMembers && !hasTasks && emptyMembers}
-          {dayLoading ? null : passMode === "board" ? (
-            (!noMembers || active.length > 0 || upcoming.length > 0) && (
-              <TheBoardStatusLists
-                tasks={scopedActive}
-                upcoming={scopedUpcoming}
-                helpers={helpers}
-                nowTs={nowTs}
-                onOpenTask={isRemote ? undefined : onEditTask}
-                onOpenPlan={openPlan}
-              />
-            )
-          ) : (
-            <>
-              {/* Tasks nobody has yet: managers only, until one is assigned (tap a task). */}
-              {!filtering && (unassignedTasks.length > 0 || unassignedLater.length > 0) && (
-                <HelperLane
-                  unassigned
-                  helper={UNASSIGNED_HELPER}
-                  tasks={unassignedTasks}
-                  upcoming={unassignedLater}
+          {/* The chosen view: it cross-fades when Overview / People / Tasks changes. */}
+          <div id={viewPanelId} className="flex min-w-0 flex-col gap-2.5 lg:gap-4">
+            <StaffScopeBar api={staff} shown={shownHelpers.length} total={activeHelpers.length} />
+            {/* Still reading the day: a quiet placeholder, never "no tasks" or "invite a member". */}
+            {dayLoading && <LoadingCard />}
+            {!dayLoading && noMembers && !hasTasks && emptyMembers}
+            {dayLoading ? null : passMode === "board" ? (
+              (!noMembers || active.length > 0 || upcoming.length > 0) && (
+                <TheBoardStatusLists
+                  tasks={scopedActive}
+                  upcoming={scopedUpcoming}
+                  helpers={helpers}
                   nowTs={nowTs}
                   onOpenTask={isRemote ? undefined : onEditTask}
                   onOpenPlan={openPlan}
                 />
-              )}
-              {noMembers
-                ? null
-                : shownHelpers.length === 0
-                  ? noMatch
-                  : groups
-                    ? groups.map((g) => {
-                        const sums = g.items.map((h) => summaries.get(h.id)!);
-                        const done = sums.reduce((n, x) => n + x.done, 0);
-                        const groupTotal = sums.reduce((n, x) => n + x.total, 0);
-                        const attention = sums.reduce((n, x) => n + x.overdueIds.size, 0);
-                        return (
-                          <BareTeamGroup
-                            key={g.key}
-                            title={g.title}
-                            count={g.items.length}
-                            summary={
-                              groupTotal === 0
-                                ? t("dashboard.nothingToday")
-                                : t("dashboard.doneOfTotal", { done, total: groupTotal })
-                            }
-                            attention={attention}
-                            defaultOpen={groups.length === 1 || !large}
-                          >
-                            {people(g.items)}
-                          </BareTeamGroup>
-                        );
-                      })
-                    : people(ordered)}
-            </>
-          )}
+              )
+            ) : (
+              <>
+                {/* Tasks nobody has yet: managers only, until one is assigned (tap a task). */}
+                {!filtering && (unassignedTasks.length > 0 || unassignedLater.length > 0) && (
+                  <HelperLane
+                    unassigned
+                    helper={UNASSIGNED_HELPER}
+                    tasks={unassignedTasks}
+                    upcoming={unassignedLater}
+                    nowTs={nowTs}
+                    onOpenTask={isRemote ? undefined : onEditTask}
+                    onOpenPlan={openPlan}
+                  />
+                )}
+                {noMembers
+                  ? null
+                  : shownHelpers.length === 0
+                    ? noMatch
+                    : groups
+                      ? groups.map((g) => {
+                          const sums = g.items.map((h) => summaries.get(h.id)!);
+                          const done = sums.reduce((n, x) => n + x.done, 0);
+                          const groupTotal = sums.reduce((n, x) => n + x.total, 0);
+                          const attention = sums.reduce((n, x) => n + x.overdueIds.size, 0);
+                          return (
+                            <BareTeamGroup
+                              key={g.key}
+                              title={g.title}
+                              count={g.items.length}
+                              summary={
+                                groupTotal === 0
+                                  ? t("dashboard.nothingToday")
+                                  : t("dashboard.doneOfTotal", { done, total: groupTotal })
+                              }
+                              attention={attention}
+                              defaultOpen={groups.length === 1 || !large}
+                            >
+                              {people(g.items)}
+                            </BareTeamGroup>
+                          );
+                        })
+                      : people(ordered)}
+              </>
+            )}
 
-          {!dayLoading && noMembers && hasTasks && inviteNudge}
+            {!dayLoading && noMembers && hasTasks && inviteNudge}
+          </div>
 
           {belowMain}
 

@@ -14,7 +14,7 @@ import { accountInitials, emailFromToken } from "../account.utils";
 import { useAppStores } from "../app-store-context";
 
 const ROW =
-  "flex min-h-14 w-full items-center gap-4 px-3 py-2 text-left text-item font-normal text-foreground transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100";
+  "flex min-h-14 w-full items-center gap-4 px-3 py-2 text-left text-item font-normal text-foreground transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 press-row motion-reduce:transition-none";
 
 /**
  * The round initials button on the green header, and the account sheet it

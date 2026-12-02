@@ -1,13 +1,23 @@
 import { weekdayName } from "@/lib/time";
 import { currentT } from "@/lib/i18n/current-t";
 import { ChevronLeft, ChevronRight, ListFilter as FilterLines, Loader2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type DragEvent,
+} from "react";
 import { toast } from "sonner";
 
 import { BottomSheet } from "@/components/shared/bottom-sheet";
 import { ListFilter } from "@/components/shared/list-filter";
 import { Segmented } from "@/components/shared/segmented";
 import { Button } from "@/components/ui/button";
+import { useReplay } from "@/lib/motion/use-replay";
 import type { Appointment } from "@/features/appointments/appointment.types";
 import type { Helper } from "@/features/people/people.types";
 import { findHelper } from "@/features/people/people.utils";
@@ -464,13 +474,22 @@ export function TaskPlanner({
   // The week that holds today starts at today; earlier days wait behind a link.
   const hideEarlier = view === "week" && showingThisPeriod && !showEarlier && earlierCount > 0;
   const selectedIso = toISODate(anchor);
+  // The arrows (and Today) slide the new week or month in the way they point;
+  // switching the view cross-fades instead (Segmented, panelId).
+  const [step, setStep] = useState({ n: 0, dir: 0 });
+  const stepMotion = useReplay(step.n);
+  const go = (dir: -1 | 0 | 1, next: (a: Date) => Date) => {
+    setStep((p) => ({ n: p.n + 1, dir }));
+    setAnchor(next);
+  };
+  const periodId = useId();
   return (
     <section className="space-y-2.5 lg:space-y-4" aria-label={t("tasks.planAhead")}>
       {/* Desktop: one toolbar row, the dates left and the view switch right. */}
       <div className="space-y-2.5 lg:flex lg:items-center lg:justify-between lg:gap-6 lg:space-y-0">
         <div className="flex items-center gap-2 lg:min-w-0 lg:flex-1">
           <PlannerSquareButton
-            onClick={() => setAnchor((a) => stepAnchor(view, a, -1))}
+            onClick={() => go(-1, (a) => stepAnchor(view, a, -1))}
             label={view === "month" ? t("tasks.previousMonth") : t("tasks.previousWeek")}
           >
             <ChevronLeft className="size-4" aria-hidden />
@@ -488,7 +507,7 @@ export function TaskPlanner({
             )}
           </p>
           <PlannerSquareButton
-            onClick={() => setAnchor((a) => stepAnchor(view, a, 1))}
+            onClick={() => go(1, (a) => stepAnchor(view, a, 1))}
             label={view === "month" ? t("tasks.nextMonth") : t("tasks.nextWeek")}
           >
             <ChevronRight className="size-4" aria-hidden />
@@ -497,7 +516,7 @@ export function TaskPlanner({
           <PlannerSquareButton
             wide
             className="ml-auto lg:ml-2"
-            onClick={() => setAnchor(parseISODate(todayIso))}
+            onClick={() => go(0, () => parseISODate(todayIso))}
             disabled={showingThisPeriod && selectedIso === todayIso}
           >
             {t("tasks.today")}
@@ -511,6 +530,7 @@ export function TaskPlanner({
               options={VIEWS}
               value={view}
               onChange={changeView}
+              panelId={periodId}
             />
           </div>
           <PlannerSquareButton
@@ -566,136 +586,143 @@ export function TaskPlanner({
         </div>
       </BottomSheet>
 
-      {search.active ? (
-        <PlannerSearchResults
-          query={query}
-          tasks={search.tasks}
-          helpers={helpers}
-          nowTs={nowTs}
-          onOpenTask={onOpenTask}
-          onShowDay={(day) => {
-            setQuery("");
-            setAnchor(parseISODate(day));
-            changeView("week");
-            setShowEarlier(true);
-          }}
-        />
-      ) : (
-        <>
-          {drag && view === "week" && (
-            <p className="hidden px-1 text-body text-muted-ink lg:-mt-2 lg:block">
-              {t("tasks.dragTaskWeekHint")}
-            </p>
-          )}
+      <div
+        id={periodId}
+        className="space-y-2.5 lg:space-y-4"
+        data-fade={stepMotion}
+        style={{ "--motion-shift": `${step.dir * 16}px` } as CSSProperties}
+      >
+        {search.active ? (
+          <PlannerSearchResults
+            query={query}
+            tasks={search.tasks}
+            helpers={helpers}
+            nowTs={nowTs}
+            onOpenTask={onOpenTask}
+            onShowDay={(day) => {
+              setQuery("");
+              setAnchor(parseISODate(day));
+              changeView("week");
+              setShowEarlier(true);
+            }}
+          />
+        ) : (
+          <>
+            {drag && view === "week" && (
+              <p className="hidden px-1 text-body text-muted-ink lg:-mt-2 lg:block">
+                {t("tasks.dragTaskWeekHint")}
+              </p>
+            )}
 
-          {view === "week" ? (
-            // lg: two CSS columns, so the days flow without holes whatever their heights: Mon, Tue,
-            // Wed... fill the left column top to bottom, then the right one (each column is
-            // chronological). Each day card stays whole (break-inside-avoid) and carries its own
-            // 16px bottom margin; the negative bottom margin here takes the last one back.
-            <div className="grid gap-2 lg:-mb-4 lg:block lg:columns-2 lg:gap-x-4">
-              {hideEarlier && (
-                <button
-                  type="button"
-                  onClick={() => setShowEarlier(true)}
-                  className="-mb-2 -mt-3 min-h-11 rounded-field lg:m-0 lg:mb-4 lg:block lg:w-full lg:[column-span:all] px-3 text-center text-body text-header-green outline-none hover:bg-grey-chip/60 focus-visible:ring-2 focus-visible:ring-header-green"
-                >
-                  {richText(t("tasks.planPreviousDay"), {
-                    word: (
-                      <strong className="font-bold">
-                        {earlierCount === 1
-                          ? t("tasks.planPreviousDayWord")
-                          : t("tasks.planPreviousDaysWord")}
-                      </strong>
-                    ),
-                  })}
-                </button>
-              )}
-              {days.map((day) => {
-                const iso = toISODate(day);
-                const isPast = iso < todayIso;
-                return (
-                  <PlannerDayColumn
-                    key={iso}
-                    dayIso={iso}
-                    label={String(day.getDate())}
-                    weekday={weekdayName(weekdayOf(day))}
-                    isToday={iso === todayIso}
-                    isPast={isPast}
-                    tasks={tasksByDay.get(iso) ?? []}
-                    ghosts={ghosts.get(iso)}
-                    appointments={appointmentsShown.get(iso) ?? []}
-                    prepTitles={prepTitles}
-                    offToday={offOn(day)}
-                    timeOffNotes={timeOffNotes(iso)}
-                    helpers={helpers}
-                    nowTs={nowTs}
-                    offLabel={offLabel}
-                    drag={drag}
-                    onOpenTask={onOpenTask}
-                    onOpenAppointment={onOpenAppointment}
-                    onAdd={isPast ? undefined : () => onAddOn(iso)}
-                    className={
-                      isPast && hideEarlier ? "hidden" : "flex lg:mb-4 lg:break-inside-avoid"
-                    }
-                  />
-                );
-              })}
-            </div>
-          ) : view === "people" ? (
-            <PlannerPeople
-              days={days}
-              todayIso={todayIso}
-              rows={peopleRows}
-              tasksByCell={tasksByCell}
-              ghostsByCell={ghostsByCell}
-              helpers={helpers}
-              nowTs={nowTs}
-              scheduleFor={scheduleFor}
-              timeOff={timeOff.filter((o) => matchesWho(o.helperId))}
-              offLabel={offLabel}
-              onOpenTask={onOpenTask}
-              onAdd={onAddOn}
-            />
-          ) : view === "list" ? (
-            <PlannerList
-              days={days}
-              todayIso={todayIso}
-              tasksByDay={tasksByDay}
-              ghosts={ghosts}
-              appointmentsByDay={appointmentsShown}
-              prepTitles={prepTitles}
-              offOn={offOn}
-              timeOffNotes={timeOffNotes}
-              helpers={helpers}
-              nowTs={nowTs}
-              offLabel={offLabel}
-              onOpenTask={onOpenTask}
-              onOpenAppointment={onOpenAppointment}
-              onAdd={(iso) => onAddOn(iso)}
-            />
-          ) : (
-            <PlannerMonth
-              days={days}
-              month={anchor.getMonth()}
-              todayIso={todayIso}
-              selectedIso={selectedIso}
-              nowTs={nowTs}
-              tasksByDay={tasksByDay}
-              appointmentsByDay={appointmentsShown}
-              ghosts={ghosts}
-              prepTitles={prepTitles}
-              helpers={helpers}
-              offLabel={offLabel}
-              drag={drag}
-              onSelectDay={(day) => setAnchor(day)}
-              onOpenTask={onOpenTask}
-              onOpenAppointment={onOpenAppointment}
-              onAdd={(iso) => onAddOn(iso)}
-            />
-          )}
-        </>
-      )}
+            {view === "week" ? (
+              // lg: two CSS columns, so the days flow without holes whatever their heights: Mon, Tue,
+              // Wed... fill the left column top to bottom, then the right one (each column is
+              // chronological). Each day card stays whole (break-inside-avoid) and carries its own
+              // 16px bottom margin; the negative bottom margin here takes the last one back.
+              <div className="grid gap-2 lg:-mb-4 lg:block lg:columns-2 lg:gap-x-4">
+                {hideEarlier && (
+                  <button
+                    type="button"
+                    onClick={() => setShowEarlier(true)}
+                    className="-mb-2 -mt-3 min-h-11 rounded-field lg:m-0 lg:mb-4 lg:block lg:w-full lg:[column-span:all] px-3 text-center text-body text-header-green outline-none hover:bg-grey-chip/60 focus-visible:ring-2 focus-visible:ring-header-green"
+                  >
+                    {richText(t("tasks.planPreviousDay"), {
+                      word: (
+                        <strong className="font-bold">
+                          {earlierCount === 1
+                            ? t("tasks.planPreviousDayWord")
+                            : t("tasks.planPreviousDaysWord")}
+                        </strong>
+                      ),
+                    })}
+                  </button>
+                )}
+                {days.map((day) => {
+                  const iso = toISODate(day);
+                  const isPast = iso < todayIso;
+                  return (
+                    <PlannerDayColumn
+                      key={iso}
+                      dayIso={iso}
+                      label={String(day.getDate())}
+                      weekday={weekdayName(weekdayOf(day))}
+                      isToday={iso === todayIso}
+                      isPast={isPast}
+                      tasks={tasksByDay.get(iso) ?? []}
+                      ghosts={ghosts.get(iso)}
+                      appointments={appointmentsShown.get(iso) ?? []}
+                      prepTitles={prepTitles}
+                      offToday={offOn(day)}
+                      timeOffNotes={timeOffNotes(iso)}
+                      helpers={helpers}
+                      nowTs={nowTs}
+                      offLabel={offLabel}
+                      drag={drag}
+                      onOpenTask={onOpenTask}
+                      onOpenAppointment={onOpenAppointment}
+                      onAdd={isPast ? undefined : () => onAddOn(iso)}
+                      className={
+                        isPast && hideEarlier ? "hidden" : "flex lg:mb-4 lg:break-inside-avoid"
+                      }
+                    />
+                  );
+                })}
+              </div>
+            ) : view === "people" ? (
+              <PlannerPeople
+                days={days}
+                todayIso={todayIso}
+                rows={peopleRows}
+                tasksByCell={tasksByCell}
+                ghostsByCell={ghostsByCell}
+                helpers={helpers}
+                nowTs={nowTs}
+                scheduleFor={scheduleFor}
+                timeOff={timeOff.filter((o) => matchesWho(o.helperId))}
+                offLabel={offLabel}
+                onOpenTask={onOpenTask}
+                onAdd={onAddOn}
+              />
+            ) : view === "list" ? (
+              <PlannerList
+                days={days}
+                todayIso={todayIso}
+                tasksByDay={tasksByDay}
+                ghosts={ghosts}
+                appointmentsByDay={appointmentsShown}
+                prepTitles={prepTitles}
+                offOn={offOn}
+                timeOffNotes={timeOffNotes}
+                helpers={helpers}
+                nowTs={nowTs}
+                offLabel={offLabel}
+                onOpenTask={onOpenTask}
+                onOpenAppointment={onOpenAppointment}
+                onAdd={(iso) => onAddOn(iso)}
+              />
+            ) : (
+              <PlannerMonth
+                days={days}
+                month={anchor.getMonth()}
+                todayIso={todayIso}
+                selectedIso={selectedIso}
+                nowTs={nowTs}
+                tasksByDay={tasksByDay}
+                appointmentsByDay={appointmentsShown}
+                ghosts={ghosts}
+                prepTitles={prepTitles}
+                helpers={helpers}
+                offLabel={offLabel}
+                drag={drag}
+                onSelectDay={(day) => setAnchor(day)}
+                onOpenTask={onOpenTask}
+                onOpenAppointment={onOpenAppointment}
+                onAdd={(iso) => onAddOn(iso)}
+              />
+            )}
+          </>
+        )}
+      </div>
     </section>
   );
 }

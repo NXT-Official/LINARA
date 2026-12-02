@@ -1,6 +1,5 @@
-import { Check } from "lucide-react";
-
 import { Avatar } from "@/components/shared/avatar";
+import { CheckMark } from "@/components/shared/check-mark";
 import { StatusChip } from "@/components/shared/status-chip";
 import type { Helper } from "@/features/people/people.types";
 import { TripChip } from "@/features/sharing/components/trip-chip";
@@ -100,7 +99,7 @@ export function TodayTaskRows({
               <button
                 type="button"
                 onClick={() => onOpenTask(task)}
-                className={`${BASE} rounded-field transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 ${FOCUS}`}
+                className={`${BASE} rounded-field transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] press-row motion-reduce:transition-none ${FOCUS}`}
               >
                 {body}
               </button>
@@ -124,26 +123,13 @@ export function TaskMark({ status }: { status: Task["status"] }) {
   const chip = statusChip(status);
   return (
     <span className="flex size-5 shrink-0 items-center justify-center" data-mark={status}>
-      {status === "done" ? (
-        <span
-          aria-hidden="true"
-          className="flex size-5 items-center justify-center rounded-full bg-header-green text-white"
-        >
-          <Check className="size-[13px]" strokeWidth={3} />
-        </span>
-      ) : status === "in_progress" ? (
-        <span
-          aria-hidden="true"
-          className="flex size-5 items-center justify-center rounded-full border-2 border-apricot bg-card"
-        >
-          <span className="size-2 rounded-full bg-apricot" />
-        </span>
-      ) : (
-        <span
-          aria-hidden="true"
-          className="size-5 rounded-full border-2 border-ring-track bg-card"
-        />
-      )}
+      {/* One mark for every state, so done fills and ticks itself in (CheckMark). */}
+      <CheckMark
+        done={status === "done"}
+        ringClassName={status === "in_progress" ? "border-apricot" : undefined}
+      >
+        {status === "in_progress" && <span className="relative size-2 rounded-full bg-apricot" />}
+      </CheckMark>
       <span className="sr-only">{t(chip.labelKey)}</span>
     </span>
   );
@@ -219,7 +205,7 @@ export function LaneTaskRow({
     <button
       type="button"
       onClick={onOpen}
-      className={`-my-[5px] flex min-h-11 w-full items-center gap-2 rounded-field py-1 pl-[5px] text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 ${FOCUS}`}
+      className={`-my-[5px] flex min-h-11 w-full items-center gap-2 rounded-field py-1 pl-[5px] text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] press-row motion-reduce:transition-none ${FOCUS}`}
     >
       {body}
     </button>

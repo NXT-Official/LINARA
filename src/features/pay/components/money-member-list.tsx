@@ -204,7 +204,7 @@ export function MoneyMemberList({
                         onClick={() => onOpen(m.id)}
                         className={cn(
                           "flex min-h-11 w-full items-center gap-3 px-[14.5px] py-[14px] text-left",
-                          "transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-background active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100",
+                          "transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-background press-row motion-reduce:transition-none",
                           ROW_FOCUS,
                         )}
                       >

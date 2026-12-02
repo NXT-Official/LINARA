@@ -61,7 +61,7 @@ function ActionRow({
       type="button"
       onClick={onClick}
       aria-expanded={expanded}
-      className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-button border border-neutral-tint bg-background px-3 text-left text-item font-semibold text-foreground transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-grey-chip active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 [&_svg]:size-4 [&_svg]:shrink-0"
+      className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-button border border-neutral-tint bg-background px-3 text-left text-item font-semibold text-foreground transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-grey-chip press-row motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 [&_svg]:size-4 [&_svg]:shrink-0"
     >
       <span aria-hidden className="text-muted-ink">
         {icon}
@@ -523,7 +523,7 @@ function AddStationField({ onAdd }: { onAdd: (name: string) => Promise<void> }) 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-3 flex h-11 w-[calc(50%-0.375rem)] shrink-0 min-w-0 cursor-pointer items-center justify-between gap-2 rounded-button border border-neutral-tint bg-background pl-3 pr-3 text-left text-item text-foreground transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-grey-chip active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+        className="mt-3 flex h-11 w-[calc(50%-0.375rem)] shrink-0 min-w-0 cursor-pointer items-center justify-between gap-2 rounded-button border border-neutral-tint bg-background pl-3 pr-3 text-left text-item text-foreground transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-grey-chip press-row motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
       >
         <span className="min-w-0 truncate">{t("people.addStation")}</span>
         <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-ink" />

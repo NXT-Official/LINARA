@@ -1,4 +1,5 @@
 import { ListFilter, Package, Plus, Search, X } from "lucide-react";
+import { MotionList } from "@/components/shared/motion-list";
 import { useState } from "react";
 
 import { Col, PageColumns } from "@/components/shared/desktop-layout";
@@ -224,7 +225,7 @@ export function PantrySection({
                     {t("pantry.itemsCount", { count: g.items.length })}
                   </span>
                 </div>
-                <div className="divide-y divide-neutral-tint rounded-card bg-card px-3 shadow-soft">
+                <MotionList className="divide-y divide-neutral-tint rounded-card bg-card px-3 shadow-soft">
                   {g.items.map((i) => (
                     <PantryRow
                       key={i.id}
@@ -234,7 +235,7 @@ export function PantrySection({
                       onEdit={setEditing}
                     />
                   ))}
-                </div>
+                </MotionList>
               </section>
             ))}
           </div>
