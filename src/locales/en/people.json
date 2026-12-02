@@ -442,6 +442,12 @@
     "renewInviteCode": "Renew invite code",
     "renewFor": "Renew the code for {name}",
     "codeRenewed": "A new code is ready.",
-    "errRenewInvite": "Couldn't make a new code. Try again."
+    "errRenewInvite": "Couldn't make a new code. Try again.",
+    "wageNegative": "The wage can't be negative.",
+    "wageDigitsOnly": "Use whole pesos, digits only, for example 6000.",
+    "wageZero": "The wage must be more than ₱0.",
+    "wageTooHigh": "That wage is too high. Enter a monthly amount up to ₱1,000,000.",
+    "cancelInviteConfirm": "Cancel {name}'s invite? Their code stops working.",
+    "cancelInviteConfirmLabel": "Confirm cancelling the invite"
   }
 }

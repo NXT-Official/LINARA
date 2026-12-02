@@ -97,6 +97,7 @@ export function ManagerPassPage({
     rescheduleTask,
     editTask,
     cancelTask,
+    restoreTask,
     stopRepeating,
     approveSuggestion,
     dismissSuggestion,
@@ -223,7 +224,8 @@ export function ManagerPassPage({
         memberDays={memberDays}
         shownDate={shownDate}
         isToday={isToday}
-        dayLoading={!isToday && otherDay.tasks === null}
+        // Today waits for the board's first read; another day for its own fetch.
+        dayLoading={isToday ? board.loaded === false : otherDay.tasks === null}
         onShiftDay={shiftDay}
         onToday={() => setPickedDay(null)}
         boardClosed={boardClosed}
@@ -302,6 +304,14 @@ export function ManagerPassPage({
           onClose={() => setEditing(null)}
           onSave={(edit) => {
             void editTask(editing.id, edit);
+            setEditing(null);
+          }}
+          onCancelTask={() => {
+            cancelTask(editing.id);
+            setEditing(null);
+          }}
+          onRestore={() => {
+            restoreTask(editing.id);
             setEditing(null);
           }}
           onStopRepeating={

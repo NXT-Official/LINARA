@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { placeColumns } from "@/features/sharing/sharing.utils";
 import type { PlaceRef } from "@/features/sharing/sharing.types";
 import { createAuthedClient } from "@/lib/supabase";
+import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 import { extractHouseholdEvidencePath, signEvidencePhotos } from "@/lib/evidence-photo";
 import { pushToHelper } from "@/features/notifications/push";
 
@@ -169,37 +170,20 @@ export const insertHouseSopFn = createServerFn({ method: "POST" })
       safetyProtocol: string;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, title, description, steps, toolsRequired, safetyProtocol } = data;
 
     const authedClient = createAuthedClient(token);
-    const {
-      data: { user },
-      error: authError,
-    } = await authedClient.auth.getUser();
+    const scope = await requireShownHousehold(authedClient, context);
 
-    if (authError || !user) {
-      throw new Error(currentT()("common.errors.invalidToken"));
-    }
-
-    const { data: profile, error: profileError } = await authedClient
-      .from("user_profiles")
-      .select("household_id, user_type")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError || !profile) {
-      throw new Error(currentT()("common.errors.profileNotFound"));
-    }
-
-    if (profile.user_type !== "primary_manager" && profile.user_type !== "co_manager") {
+    if (scope.userType !== "primary_manager" && scope.userType !== "co_manager") {
       throw new Error(currentT()("tasks.errManagersOnlyStandards"));
     }
 
     const { data: sop, error: insertError } = await authedClient
       .from("house_sops")
       .insert({
-        household_id: profile.household_id,
+        household_id: scope.householdId,
         title,
         description,
         steps,
@@ -436,12 +420,14 @@ export const countOpenTasksBetweenFn = createServerFn({ method: "POST" })
  */
 export const unassignOpenTasksBetweenFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; helperId: string; fromIso: string; toIso: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
+    const scope = await requireShownHousehold(client, context);
     const { data: rows, error } = await client
       .from("tickets")
       // A notice about her schedule means nothing once the task isn't hers.
       .update({ helper_id: null, reschedule_notice: null })
+      .eq("household_id", scope.householdId)
       .eq("helper_id", data.helperId)
       .not("status", "in", "(done,cancelled)")
       .gte("scheduled_start", data.fromIso)
@@ -464,8 +450,10 @@ export const unassignForLeaveFn = createServerFn({ method: "POST" })
   .handler(
     async ({
       data,
+      context,
     }): Promise<{ here: number; elsewhere: { name: string; moved: number }[] } | null> => {
       const client = createAuthedClient(data.token);
+      await requireShownHousehold(client, context);
       const [{ data: rows, error }, { data: me }] = await Promise.all([
         client.rpc("unassign_tasks_for_leave", {
           p_helper_id: data.helperId,
@@ -517,7 +505,7 @@ export const insertTicketFn = createServerFn({ method: "POST" })
       durationMinutes?: number | null;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const {
       token,
       title,
@@ -535,24 +523,7 @@ export const insertTicketFn = createServerFn({ method: "POST" })
     } = data;
 
     const authedClient = createAuthedClient(token);
-    const {
-      data: { user },
-      error: authError,
-    } = await authedClient.auth.getUser();
-
-    if (authError || !user) {
-      throw new Error(currentT()("common.errors.invalidToken"));
-    }
-
-    const { data: profile, error: profileError } = await authedClient
-      .from("user_profiles")
-      .select("household_id, full_name")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError || !profile) {
-      throw new Error(currentT()("common.errors.profileNotFound"));
-    }
+    const scope = await requireShownHousehold(authedClient, context);
 
     // A repeating task is the first of its series, which is named by its id
     // (KNOWN_GAPS.md O43). add-repeating-tasks.sql's trigger does the same.
@@ -563,7 +534,7 @@ export const insertTicketFn = createServerFn({ method: "POST" })
       .from("tickets")
       .insert({
         ...(id ? { id } : {}),
-        household_id: profile.household_id,
+        household_id: scope.householdId,
         title,
         notes: notes ?? null,
         helper_id: helperId,
@@ -578,7 +549,7 @@ export const insertTicketFn = createServerFn({ method: "POST" })
         routine_id: routineId ?? id ?? null,
         ...tripColumns(data.from, data.to),
         ...(data.durationMinutes ? { duration_minutes: data.durationMinutes } : {}),
-        created_by: user.id,
+        created_by: scope.userId,
       })
       .select("id")
       .single();
@@ -590,7 +561,7 @@ export const insertTicketFn = createServerFn({ method: "POST" })
     // Overridden or emergency task for a helper who is off: the manager chose to
     // reach her. A queued, waiting or suggested task stays silent.
     if (helperId && isAfterHours && !queuedForShift && !queued && !suggested) {
-      const from = profile.full_name ? ` mula kay ${profile.full_name}` : "";
+      const from = scope.fullName ? ` mula kay ${scope.fullName}` : "";
       await pushToHelper(authedClient, helperId, {
         title: emergency ? `Emergency task${from}` : `Bagong task${from}`,
         body: title,
@@ -627,8 +598,9 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  */
 export const spawnRoutineTasksFn = createServerFn({ method: "POST" })
   .validator((data: { token: string }) => data)
-  .handler(async ({ data }): Promise<{ spawned: number } | null> => {
+  .handler(async ({ data, context }): Promise<{ spawned: number } | null> => {
     const client = createAuthedClient(data.token);
+    await requireShownHousehold(client, context);
     const { data: spawned, error } = await client.rpc("spawn_routine_tasks");
     if (isMissing(error)) return null;
     if (error) throw new Error(error.message);
@@ -677,25 +649,15 @@ export type RoutineTaskInsert = {
  */
 export const insertRoutineTasksFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; tasks: RoutineTaskInsert[] }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
-    const {
-      data: { user },
-      error: authError,
-    } = await client.auth.getUser();
-    if (authError || !user) throw new Error(currentT()("common.errors.invalidToken"));
-    const { data: profile, error: profileError } = await client
-      .from("user_profiles")
-      .select("household_id")
-      .eq("id", user.id)
-      .single();
-    if (profileError || !profile) throw new Error(currentT()("common.errors.profileNotFound"));
+    const scope = await requireShownHousehold(client, context);
 
     const made = await Promise.all(
       data.tasks.map(async (t) => {
         const { error } = await client.from("tickets").insert({
           id: await occurrenceId(t.series, t.dayIso),
-          household_id: profile.household_id,
+          household_id: scope.householdId,
           title: t.title,
           notes: t.notes ?? null,
           helper_id: t.helperId,
@@ -704,7 +666,7 @@ export const insertRoutineTasksFn = createServerFn({ method: "POST" })
           routine_id: t.series,
           ...tripColumns(t.from, t.to),
           ...(t.durationMinutes ? { duration_minutes: t.durationMinutes } : {}),
-          created_by: user.id,
+          created_by: scope.userId,
         });
         if (!error) return 1;
         // Already made, by another tab or an earlier load.
@@ -723,9 +685,13 @@ export const insertRoutineTasksFn = createServerFn({ method: "POST" })
  */
 export const stopRepeatFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; routineId: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
-    const request = client.from("tickets").update({ recurrence: null });
+    const scope = await requireShownHousehold(client, context);
+    const request = client
+      .from("tickets")
+      .update({ recurrence: null })
+      .eq("household_id", scope.householdId);
     // A series from before routine_id was set is named by its first task's id.
     const { data: rows, error } = await (
       UUID_RE.test(data.routineId)
@@ -788,7 +754,7 @@ export const updateTicketFn = createServerFn({ method: "POST" })
       notifyHelper?: boolean;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, ticketId, patch, notifyHelper } = data;
 
     const dbPatch: Record<string, unknown> = {};
@@ -807,6 +773,7 @@ export const updateTicketFn = createServerFn({ method: "POST" })
     if (patch.recurrence !== undefined) dbPatch.recurrence = patch.recurrence;
 
     const authedClient = createAuthedClient(token);
+    await requireShownHousehold(authedClient, context);
 
     // A finished task is the record of what she did: its title, assignee,
     // time and note stay as they were (client feedback, 2026-10-02). Status
@@ -843,11 +810,16 @@ export const updateTicketFn = createServerFn({ method: "POST" })
       dbPatch.reschedule_notice = null;
     }
 
-    const { error } = await authedClient.from("tickets").update(dbPatch).eq("id", ticketId);
+    const { data: changed, error } = await authedClient
+      .from("tickets")
+      .update(dbPatch)
+      .eq("id", ticketId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     if (patch.status === "cancelled" && notifyHelper) {
       const { data: cancelled } = await authedClient
@@ -926,32 +898,39 @@ export async function scheduleChange(
  * discards outright, not just marked done. */
 export const deleteTicketFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; ticketId: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, ticketId } = data;
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient.from("tickets").delete().eq("id", ticketId);
+    await requireShownHousehold(authedClient, context);
+    const { data: gone, error } = await authedClient
+      .from("tickets")
+      .delete()
+      .eq("id", ticketId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(gone);
 
     return { ticketId };
   });
 
 /** Reopening the board graduates every queued ticket to today's To-do in one
- * shot. Relies on tickets_isolation (household-scoped RLS) rather than an
- * explicit household_id filter, same posture as openQueuedTicketsFn's sibling
- * bulk updates elsewhere in this app (e.g. clearUtosForHelperFn). */
+ * shot, in the household the screen showed (tickets_isolation alone would
+ * pick whichever household the account is in now). */
 export const openQueuedTicketsFn = createServerFn({ method: "POST" })
   .validator((data: { token: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token } = data;
 
     const authedClient = createAuthedClient(token);
+    const scope = await requireShownHousehold(authedClient, context);
     const { error } = await authedClient
       .from("tickets")
       .update({ queued: false })
+      .eq("household_id", scope.householdId)
       .eq("queued", true);
 
     if (error) {
@@ -1022,41 +1001,26 @@ export const getBoardClosedFn = createServerFn({ method: "POST" })
  * household-scoped only (see the migration's comment). */
 export const setBoardClosedFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; closed: boolean }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, closed } = data;
 
     const authedClient = createAuthedClient(token);
-    const {
-      data: { user },
-      error: authError,
-    } = await authedClient.auth.getUser();
+    const scope = await requireShownHousehold(authedClient, context);
 
-    if (authError || !user) {
-      throw new Error(currentT()("common.errors.invalidToken"));
-    }
-
-    const { data: profile, error: profileError } = await authedClient
-      .from("user_profiles")
-      .select("household_id, user_type")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError || !profile) {
-      throw new Error(currentT()("common.errors.profileNotFound"));
-    }
-
-    if (profile.user_type !== "primary_manager" && profile.user_type !== "co_manager") {
+    if (scope.userType !== "primary_manager" && scope.userType !== "co_manager") {
       throw new Error(currentT()("tasks.errManagersOnlyOpenBoard"));
     }
 
-    const { error } = await authedClient
+    const { data: changed, error } = await authedClient
       .from("households")
       .update({ board_closed: closed })
-      .eq("id", profile.household_id);
+      .eq("id", scope.householdId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { closed };
   });
@@ -1068,41 +1032,26 @@ export const setBoardClosedFn = createServerFn({ method: "POST" })
  * managers can normally trigger a day rollover by hand. */
 export const setBoardDateFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; date: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, date } = data;
 
     const authedClient = createAuthedClient(token);
-    const {
-      data: { user },
-      error: authError,
-    } = await authedClient.auth.getUser();
+    const scope = await requireShownHousehold(authedClient, context);
 
-    if (authError || !user) {
-      throw new Error(currentT()("common.errors.invalidToken"));
-    }
-
-    const { data: profile, error: profileError } = await authedClient
-      .from("user_profiles")
-      .select("household_id, user_type")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError || !profile) {
-      throw new Error(currentT()("common.errors.profileNotFound"));
-    }
-
-    if (profile.user_type !== "primary_manager" && profile.user_type !== "co_manager") {
+    if (scope.userType !== "primary_manager" && scope.userType !== "co_manager") {
       throw new Error(currentT()("tasks.errManagersOnlyAdvance"));
     }
 
-    const { error } = await authedClient
+    const { data: changed, error } = await authedClient
       .from("households")
       .update({ board_date: date })
-      .eq("id", profile.household_id);
+      .eq("id", scope.householdId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { date };
   });
@@ -1253,10 +1202,11 @@ export const listCommentActivityFn = createServerFn({ method: "POST" })
 
 export const addTicketCommentFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; ticketId: string; body: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const body = data.body.trim();
     if (!body) throw new Error(currentT()("tasks.errWriteFirst"));
     const authedClient = createAuthedClient(data.token);
+    await requireShownHousehold(authedClient, context);
     const { data: row, error } = await authedClient
       .from("ticket_comments")
       .insert({ ticket_id: data.ticketId, body })
@@ -1271,8 +1221,9 @@ export const addTicketCommentFn = createServerFn({ method: "POST" })
 /** Only the author's own: RLS refuses anyone else's quietly (0 rows). */
 export const deleteTicketCommentFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; commentId: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const authedClient = createAuthedClient(data.token);
+    await requireShownHousehold(authedClient, context);
     const { error } = await authedClient.from("ticket_comments").delete().eq("id", data.commentId);
     if (error) throw new Error(error.message);
     return { commentId: data.commentId };

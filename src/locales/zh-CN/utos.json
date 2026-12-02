@@ -10,6 +10,8 @@
     "errSend": "无法发送快捷请求",
     "quickRequests": "快捷请求",
     "quickRequestsTip": "点按请求即可发送给 {helperName}，发送后会变绿。",
-    "learnMore": "了解更多"
+    "learnMore": "了解更多",
+    "sentTo": "已发送给 {name}。",
+    "notSent": "未发送。请检查网络后重试。"
   }
 }

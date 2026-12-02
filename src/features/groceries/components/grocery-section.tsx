@@ -1,6 +1,7 @@
 import { ShoppingCart } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { Col, PageColumns } from "@/components/shared/desktop-layout";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterPills } from "@/components/shared/filter-pills";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { useT } from "@/lib/i18n/locale-context";
 
 import { useGrocery } from "../grocery-context";
 import type { GroceryView } from "../grocery.utils";
+import { useActionsSlot } from "./use-actions-slot";
 import { BudgetBar } from "./budget-bar";
 import { HistoryView } from "./history-view";
 import { MonthBudget } from "./month-budget";
@@ -40,6 +42,8 @@ export function GrocerySection({
 }) {
   const t = useT();
   const ctx = useGrocery();
+  // Desktop: the open part's main actions sit under the budget, in the left column.
+  const { slot: actionsSlot, element: actionsElement } = useActionsSlot();
   // "new", a run's id, or nothing open.
   const [openRun, setOpenRun] = useState<string | null>(null);
   // A new household has nothing here yet: one line and one action, not four
@@ -68,41 +72,62 @@ export function GrocerySection({
   return (
     <div className="space-y-3">
       {fresh ? (
-        <EmptyState
-          icon={<ShoppingCart />}
-          heading={t("groceries.nothingToBuyYet")}
-          body={t("groceries.whatRunsLowInThe")}
-          action={
-            <Button type="button" onClick={() => setStartedByHand(true)}>
-              {t("groceries.addAnItem")}
-            </Button>
-          }
-        />
+        <div className="lg:mx-auto lg:w-full lg:max-w-[40rem]">
+          <EmptyState
+            icon={<ShoppingCart />}
+            heading={t("groceries.nothingToBuyYet")}
+            body={t("groceries.whatRunsLowInThe")}
+            action={
+              <Button type="button" onClick={() => setStartedByHand(true)}>
+                {t("groceries.addAnItem")}
+              </Button>
+            }
+          />
+        </div>
       ) : ctx.runsAvailable ? (
         view === "history" ? (
           <HistoryView onBack={() => onViewChange("needed")} />
         ) : (
-          <>
-            <MonthBudget onHistory={() => onViewChange("history")} />
-            <FilterPills
-              label={t("groceries.pillsLabel")}
-              pills={pills}
-              value={view}
-              onChange={onViewChange}
-              countTone="apricot"
-            />
-            <div>
-              {view === "needed" && <NeededList onPlanRun={() => setOpenRun("new")} />}
-              {view === "runs" && <RunsList onOpen={setOpenRun} onNew={() => setOpenRun("new")} />}
-              {view === "repeats" && <RepeatsList onStarted={openStarted} />}
-            </div>
-          </>
+          <PageColumns className="gap-3 lg:gap-6">
+            <Col span={5} className="gap-3 lg:gap-4">
+              <MonthBudget onHistory={() => onViewChange("history")} />
+              <FilterPills
+                label={t("groceries.pillsLabel")}
+                pills={pills}
+                value={view}
+                onChange={onViewChange}
+                countTone="apricot"
+                className="lg:flex-wrap lg:overflow-visible"
+              />
+              {actionsElement}
+            </Col>
+            <Col span={7} className="gap-3">
+              {view === "needed" && (
+                <NeededList onPlanRun={() => setOpenRun("new")} actionsSlot={actionsSlot} />
+              )}
+              {view === "runs" && (
+                <RunsList
+                  onOpen={setOpenRun}
+                  onNew={() => setOpenRun("new")}
+                  actionsSlot={actionsSlot}
+                />
+              )}
+              {view === "repeats" && (
+                <RepeatsList onStarted={openStarted} actionsSlot={actionsSlot} />
+              )}
+            </Col>
+          </PageColumns>
         )
       ) : (
-        <>
-          <LegacyBudget />
-          <NeededList />
-        </>
+        <PageColumns className="gap-3 lg:gap-6">
+          <Col span={5} className="gap-3 lg:gap-4">
+            <LegacyBudget />
+            {actionsElement}
+          </Col>
+          <Col span={7} className="gap-3">
+            <NeededList actionsSlot={actionsSlot} />
+          </Col>
+        </PageColumns>
       )}
 
       {openRun === "new" && <RunModal onClose={() => setOpenRun(null)} />}

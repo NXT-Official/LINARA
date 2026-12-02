@@ -195,3 +195,48 @@ describe("reset password: expired link", () => {
     expect(await screen.findByRole("heading", { name: "Reset your password" })).toBeTruthy();
   });
 });
+
+describe("reset password: Enter submits (real forms)", () => {
+  it("request: the email field and button are one form; a submit sends one link", async () => {
+    h.request.mockResolvedValue(undefined);
+    await openRequest();
+    const form = email().closest("form") as HTMLFormElement;
+    expect(form).not.toBeNull();
+    expect(form.noValidate).toBe(true);
+    expect(send().type).toBe("submit");
+    expect(email().autocomplete).toBe("email");
+    fireEvent.change(email(), { target: { value: "ben@example.com" } });
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await screen.findByRole("heading", { name: "Check your email" });
+    expect(h.request).toHaveBeenCalledTimes(1);
+  });
+
+  it("request: Enter on an empty field shows the message and sends nothing", async () => {
+    await openRequest();
+    fireEvent.submit(email().closest("form")!);
+    expect(h.toast.error).toHaveBeenCalledTimes(1);
+    expect(h.request).not.toHaveBeenCalled();
+  });
+
+  it("set a new password: both fields and the button are one form; a submit saves once", async () => {
+    h.complete.mockResolvedValue(undefined);
+    window.history.replaceState(null, "", `/reset-password${recoveryHash}`);
+    render(<PasswordResetFlow />);
+    await screen.findByRole("heading", { name: "Choose a new password" });
+    const pw = screen.getByLabelText("New password") as HTMLInputElement;
+    const confirm = screen.getByLabelText("Confirm new password") as HTMLInputElement;
+    const form = pw.closest("form") as HTMLFormElement;
+    expect(form).not.toBeNull();
+    expect(confirm.closest("form")).toBe(form);
+    expect(pw.autocomplete).toBe("new-password");
+    expect(
+      (screen.getByRole("button", { name: "Save new password" }) as HTMLButtonElement).type,
+    ).toBe("submit");
+    fireEvent.change(pw, { target: { value: "secret1" } });
+    fireEvent.change(confirm, { target: { value: "secret1" } });
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await waitFor(() => expect(h.complete).toHaveBeenCalledTimes(1));
+  });
+});

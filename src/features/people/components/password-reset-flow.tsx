@@ -1,6 +1,6 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { AlertCircle, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import {
@@ -73,6 +73,14 @@ export function PasswordResetFlow() {
     }
   }, []);
 
+  // One request at a time even when Enter and a click land before a render.
+  // Taken only once the checks pass, so a refused form can be fixed and sent again.
+  const inFlight = useRef(false);
+  const onFormSubmit = (run: () => Promise<void>) => (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void run();
+  };
+
   const sendLink = async () => {
     if (!email.trim()) {
       toast.error(t("people.ilagayAngEmailMo"));
@@ -83,6 +91,8 @@ export function PasswordResetFlow() {
       toast.error(t("people.mukhangMaliAngEmailTingnan"));
       return;
     }
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLoading(true);
     try {
       // Straight to Supabase Auth, so its per-IP and per-address limits
@@ -96,6 +106,7 @@ export function PasswordResetFlow() {
       console.error(err);
       toast.error(err instanceof Error ? err.message : t("common.somethingWentWrong"));
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   };
@@ -112,6 +123,8 @@ export function PasswordResetFlow() {
       return;
     }
     setFormError(null);
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLoading(true);
     try {
       await completePasswordResetFn({ data: { ...recovery, password } });
@@ -129,6 +142,7 @@ export function PasswordResetFlow() {
         setFormError(message || currentT()("people.errPasswordNotSaved"));
       }
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   };
@@ -172,7 +186,7 @@ export function PasswordResetFlow() {
       }
     >
       {mode === "request" && (
-        <>
+        <form noValidate onSubmit={onFormSubmit(sendLink)}>
           <AuthField label={t("people.email")}>
             {(id) => (
               <AuthInput
@@ -186,7 +200,7 @@ export function PasswordResetFlow() {
               />
             )}
           </AuthField>
-          <AuthButton onClick={sendLink} disabled={loading}>
+          <AuthButton type="submit" disabled={loading}>
             {loading ? (
               <>
                 <Loader2 className="animate-spin" /> {t("people.authSending")}
@@ -195,11 +209,11 @@ export function PasswordResetFlow() {
               t("people.sendResetLink")
             )}
           </AuthButton>
-        </>
+        </form>
       )}
 
       {mode === "set" && (
-        <>
+        <form noValidate onSubmit={onFormSubmit(savePassword)}>
           <PasswordField
             label={t("people.newPassword")}
             value={password}
@@ -228,7 +242,7 @@ export function PasswordResetFlow() {
               </span>
             </AuthNotice>
           )}
-          <AuthButton onClick={savePassword} disabled={loading}>
+          <AuthButton type="submit" disabled={loading}>
             {loading ? (
               <>
                 <Loader2 className="animate-spin" /> {t("people.authSaving")}
@@ -237,7 +251,7 @@ export function PasswordResetFlow() {
               t("people.saveNewPassword")
             )}
           </AuthButton>
-        </>
+        </form>
       )}
 
       {mode === "done" && (

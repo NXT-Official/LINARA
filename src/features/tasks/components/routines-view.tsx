@@ -2,6 +2,7 @@ import { Plus, Repeat } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { Col, PageColumns } from "@/components/shared/desktop-layout";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Fab, FAB_CLEARANCE } from "@/components/shared/fab";
 import { HelpTip } from "@/components/shared/help-tip";
@@ -255,21 +256,27 @@ export function RoutinesView({
   }
 
   return (
-    <div className={`space-y-3 pt-2.5 ${routines.length > 0 ? FAB_CLEARANCE : ""}`}>
-      <h2 className="flex min-w-0 items-center gap-2 px-1 text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
-        <span className="min-w-0 truncate">{t("tasks.routines")}</span>
-        <HelpTip
-          title={t("tasks.routines")}
-          body={richText(t("tasks.routineTip"), {
-            word: <strong>{t("tasks.routineTipWord")}</strong>,
-          })}
-          label={t("tasks.aboutSection", { title: t("tasks.routines") })}
-        />
-      </h2>
-      {list}
+    <PageColumns
+      className={`gap-3 pt-2.5 ${routines.length > 0 ? FAB_CLEARANCE : ""} lg:gap-6 lg:pt-0`}
+    >
+      <Col span={5} className="gap-3 lg:gap-4">
+        <h2 className="flex min-w-0 items-center gap-2 px-1 text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
+          <span className="min-w-0 truncate">{t("tasks.routines")}</span>
+          <HelpTip
+            title={t("tasks.routines")}
+            body={richText(t("tasks.routineTip"), {
+              word: <strong>{t("tasks.routineTipWord")}</strong>,
+            })}
+            label={t("tasks.aboutSection", { title: t("tasks.routines") })}
+          />
+        </h2>
+      </Col>
+      <Col span={7} className="gap-3 lg:gap-3">
+        {list}
+      </Col>
       {routines.length > 0 && <Fab onClick={() => setOpen(true)}>{t("tasks.routineAddNew")}</Fab>}
       {modal}
       {editModal}
-    </div>
+    </PageColumns>
   );
 }

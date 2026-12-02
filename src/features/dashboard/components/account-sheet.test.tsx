@@ -31,6 +31,8 @@ vi.mock("@/features/plan/plan.store", async (orig) => {
   };
 });
 
+import { mockMatchMedia } from "@/test/match-media";
+
 import { AccountButton } from "./account-sheet";
 
 window.scrollTo = () => {};
@@ -256,5 +258,67 @@ describe("AccountButton and sheet", () => {
     const close = within(sheet).getByRole("button", { name: "Close" });
     fireEvent.click(close);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});
+
+describe("the account menu as a popover (desktop width)", () => {
+  const original = window.matchMedia;
+  beforeEach(() => {
+    mockMatchMedia(true);
+  });
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+
+  it("hangs under the account button, right-aligned, with the same contents and a named dialog", async () => {
+    const { sheet } = await setup();
+    // Positioned by the button, not the phone's bottom edge.
+    await waitFor(() => expect(sheet.style.top).not.toBe(""));
+    expect(sheet.style.right).not.toBe("");
+    expect(sheet.style.left).toBe("");
+    expect(within(sheet).getByText("Hal Rosa")).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: "Log out" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Account" })).toBe(sheet);
+  });
+
+  it("opens the log out confirm only after the popover has closed and returned focus", async () => {
+    const { sheet, opener } = await setup();
+    const row = within(sheet).getByRole("button", { name: "Log out" });
+    row.focus();
+    fireEvent.click(row);
+    const confirm = await screen.findByRole("dialog", { name: "Log out" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(confirm.contains(document.activeElement)).toBe(true);
+    fireEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("logs out once on a double tap of the confirm, and Escape on the popover opens nothing", async () => {
+    const first = await setup();
+    fireEvent.keyDown(first.sheet, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(first.opener);
+    fireEvent.click(first.opener);
+    const again = await screen.findByRole("dialog");
+    fireEvent.click(within(again).getByRole("button", { name: "Log out" }));
+    const confirm = await screen.findByRole("dialog", { name: "Log out" });
+    const go = within(confirm).getByRole("button", { name: "Log out" });
+    fireEvent.click(go);
+    fireEvent.click(go);
+    expect(first.logOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes on a tap of the backdrop and returns focus to the account button", async () => {
+    const { opener } = await setup();
+    const overlay = document.querySelector("[data-state='open'].fixed.inset-0") as HTMLElement;
+    await new Promise((r) => setTimeout(r, 10));
+    fireEvent.pointerDown(overlay);
+    fireEvent.click(overlay);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(opener);
   });
 });

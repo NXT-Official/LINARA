@@ -7,11 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { PANTRY_CATEGORIES } from "@/features/pantry/pantry.types";
-import { groupByPantryCategory, parseAmount } from "@/features/pantry/pantry.utils";
+import { groupByPantryCategory } from "@/features/pantry/pantry.utils";
 import { useT } from "@/lib/i18n/locale-context";
 
 import { useGrocery } from "../grocery-context";
-import { resolveAuthor, UNITS } from "../grocery.utils";
+import { checkGroceryQty, resolveAuthor, UNITS } from "../grocery.utils";
+import { ActionsPortal } from "./actions-slot";
 import { NeededRow } from "./needed-row";
 
 type GroceryFilter = "all" | "to_buy" | "bought";
@@ -25,7 +26,14 @@ type GroceryFilter = "all" | "to_buy" | "bought";
  * to the add row). Before add-grocery-runs.sql this is the whole list, as it
  * always was, with no run to start.
  */
-export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
+export function NeededList({
+  onPlanRun,
+  actionsSlot,
+}: {
+  onPlanRun?: () => void;
+  /** Desktop: where the two buttons go (the left column); the phone pins them above the bar. */
+  actionsSlot?: HTMLElement | null;
+}) {
   const t = useT();
   const ctx = useGrocery();
   const { pantry, session, staffProfiles } = useAppStores();
@@ -76,11 +84,21 @@ export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
   };
 
   const submit = () => {
-    const n = parseAmount(qty);
+    const checked = checkGroceryQty(qty);
     if (!name.trim()) return setAddError(t("groceries.typeWhatToBuy"));
-    if (n === null || n === 0) return setAddError(t("groceries.qtyAboveZero"));
+    if (!checked.ok) {
+      return setAddError(
+        t(
+          checked.problem === "number"
+            ? "groceries.qtyNeedsNumber"
+            : checked.problem === "too-big"
+              ? "groceries.qtyTooBig"
+              : "groceries.qtyAboveZero",
+        ),
+      );
+    }
     setAddError(null);
-    ctx.addManual(name, n, unit.trim() || "pcs");
+    ctx.addManual(name, checked.qty, unit.trim() || "pcs");
     setName("");
     setQty("1");
     setUnit("pcs");
@@ -88,9 +106,40 @@ export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
 
   const startShopping = onPlanRun && ctx.toBuyCount > 0 ? onPlanRun : undefined;
 
+  const buttons = (
+    <>
+      {startShopping && (
+        <Button
+          type="button"
+          onClick={startShopping}
+          className="pointer-events-auto min-w-0 flex-1 px-2 shadow-lift lg:shadow-none"
+        >
+          <ShoppingCart aria-hidden />
+          <span className="min-w-0 whitespace-normal text-center leading-tight">
+            {t("groceries.startShopping")}
+          </span>
+        </Button>
+      )}
+      <Button
+        type="button"
+        onClick={() => {
+          nameField.current?.scrollIntoView?.({ block: "center" });
+          nameField.current?.focus();
+        }}
+        className="pointer-events-auto min-w-0 flex-1 px-2 shadow-lift lg:shadow-none"
+      >
+        <Plus aria-hidden />
+        <span className="min-w-0 whitespace-normal text-center leading-tight">
+          {t("groceries.addNew")}
+        </span>
+      </Button>
+    </>
+  );
+
   return (
-    <div className="space-y-3 pb-[calc(9rem+env(safe-area-inset-bottom))]">
+    <div className="space-y-3 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-0">
       <form
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -116,8 +165,12 @@ export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
         </div>
         <Input
           value={qty}
-          onChange={(e) => setQty(e.target.value)}
+          onChange={(e) => {
+            setQty(e.target.value);
+            setAddError(null);
+          }}
           inputMode="decimal"
+          aria-invalid={!!addError && checkGroceryQty(qty).ok === false}
           aria-label={t("groceries.qty")}
           className="w-14 shrink-0 rounded-button px-1 text-center tabular-nums shadow-soft"
         />
@@ -215,35 +268,16 @@ export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
         </section>
       )}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30">
-        <div className="mx-auto flex w-full max-w-[30rem] gap-2 px-3">
-          {startShopping && (
-            <Button
-              type="button"
-              onClick={startShopping}
-              className="pointer-events-auto min-w-0 flex-1 px-2 shadow-lift"
-            >
-              <ShoppingCart aria-hidden />
-              <span className="min-w-0 whitespace-normal text-center leading-tight">
-                {t("groceries.startShopping")}
-              </span>
-            </Button>
-          )}
-          <Button
-            type="button"
-            onClick={() => {
-              nameField.current?.scrollIntoView?.({ block: "center" });
-              nameField.current?.focus();
-            }}
-            className="pointer-events-auto min-w-0 flex-1 px-2 shadow-lift"
-          >
-            <Plus aria-hidden />
-            <span className="min-w-0 whitespace-normal text-center leading-tight">
-              {t("groceries.addNew")}
-            </span>
-          </Button>
-        </div>
-      </div>
+      <ActionsPortal
+        slot={actionsSlot}
+        fallback={
+          <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30">
+            <div className="mx-auto flex w-full max-w-[30rem] gap-2 px-3">{buttons}</div>
+          </div>
+        }
+      >
+        <div className="flex gap-2">{buttons}</div>
+      </ActionsPortal>
     </div>
   );
 }

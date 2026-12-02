@@ -154,116 +154,128 @@ export function NewTaskModal({
           <X />
         </Button>
       </div>
-      <div className="mt-4 space-y-3">
-        <Field label={t("tasks.title")} error={errors.title}>
-          <Input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={t("tasks.eGFoldLaundry")}
-            aria-invalid={!!errors.title}
-          />
-        </Field>
-        <Field label={t("tasks.assignTo")}>
-          <HelperPicker
-            helpers={activeHelpers}
-            value={helperId}
-            onChange={setHelperId}
-            ariaLabel={currentT()("tasks.assignTo")}
-            before={[{ value: "", label: currentT()("tasks.unassignedLater") }]}
-            className={FIELD_CLASS}
-          />
-        </Field>
-        <TripFields from={trip.from} to={trip.to} onChange={(from, to) => setTrip({ from, to })} />
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("tasks.date")} error={errors.date}>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <div className="mt-4 space-y-3">
+          <Field label={t("tasks.title")} error={errors.title}>
             <Input
-              type="date"
-              value={date}
-              min={todayIso < defaultDate ? todayIso : defaultDate}
-              onChange={(e) => setDate(e.target.value)}
-              aria-invalid={!!errors.date}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={t("tasks.eGFoldLaundry")}
+              aria-invalid={!!errors.title}
             />
           </Field>
-          <Field label={t("tasks.time")} error={errors.time}>
-            <Input
-              type="time"
-              value={time}
-              onChange={(e) => setPickedTime(e.target.value)}
-              aria-invalid={!!errors.time}
+          <Field label={t("tasks.assignTo")}>
+            <HelperPicker
+              helpers={activeHelpers}
+              value={helperId}
+              onChange={setHelperId}
+              ariaLabel={currentT()("tasks.assignTo")}
+              before={[{ value: "", label: currentT()("tasks.unassignedLater") }]}
+              className={FIELD_CLASS}
+            />
+          </Field>
+          <TripFields
+            from={trip.from}
+            to={trip.to}
+            onChange={(from, to) => setTrip({ from, to })}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t("tasks.date")} error={errors.date}>
+              <Input
+                type="date"
+                value={date}
+                min={todayIso < defaultDate ? todayIso : defaultDate}
+                onChange={(e) => setDate(e.target.value)}
+                aria-invalid={!!errors.date}
+              />
+            </Field>
+            <Field label={t("tasks.time")} error={errors.time}>
+              <Input
+                type="time"
+                value={time}
+                onChange={(e) => setPickedTime(e.target.value)}
+                aria-invalid={!!errors.time}
+              />
+            </Field>
+          </div>
+          <DurationField value={duration} onChange={setDuration} className={FIELD_CLASS} />
+          {(inTimeOff || outsideShift) && (
+            <AlertStrip>
+              {inTimeOff
+                ? t("tasks.inApprovedTimeOff", { name: assignee?.short ?? t("tasks.theHelper") })
+                : t("tasks.outsideShift", { name: assignee?.short ?? t("tasks.theHelper") })}{" "}
+              {t("tasks.countsAsAfterHours")}
+            </AlertStrip>
+          )}
+          {elsewhere && (
+            <AlertStrip>
+              {t("tasks.isAtElsewhere", {
+                name: assignee?.short ?? t("tasks.theHelperCap"),
+                place: elsewhere.householdName,
+                time: slotTime(elsewhere),
+              })}
+            </AlertStrip>
+          )}
+          <Field label={t("tasks.houseStandardNoteOptional")}>
+            <Textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={2}
+              placeholder={t("tasks.eGWarmWaterOnly")}
+              className="resize-none"
+            />
+          </Field>
+          <Field label={t("tasks.repeat")}>
+            <RepeatPicker
+              options={[
+                { key: "none", label: t("tasks.repeatNone") },
+                { key: "daily", label: t("tasks.repeatDaily") },
+                { key: "weekdays", label: t("tasks.repeatWeekdays") },
+              ]}
+              value={repeatKind}
+              onChange={setRepeatKind}
+              weekdaysKey="weekdays"
+              days={days}
+              onToggleDay={toggleDay}
             />
           </Field>
         </div>
-        <DurationField value={duration} onChange={setDuration} className={FIELD_CLASS} />
-        {(inTimeOff || outsideShift) && (
-          <AlertStrip>
-            {inTimeOff
-              ? t("tasks.inApprovedTimeOff", { name: assignee?.short ?? t("tasks.theHelper") })
-              : t("tasks.outsideShift", { name: assignee?.short ?? t("tasks.theHelper") })}{" "}
-            {t("tasks.countsAsAfterHours")}
-          </AlertStrip>
+        {isRemote && (
+          <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-2.5 rounded-field bg-background p-3">
+            <input
+              type="checkbox"
+              checked={sendLive}
+              onChange={(e) => setSendLive(e.target.checked)}
+              className="mt-0.5 size-4 accent-header-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+            />
+            <span className="text-small text-muted-ink">
+              {richText(t("tasks.straightToTheHelperIf"), {
+                span: (
+                  <span className="font-semibold text-foreground">{t("tasks.sendLiveUrgent")}</span>
+                ),
+              })}
+            </span>
+          </label>
         )}
-        {elsewhere && (
-          <AlertStrip>
-            {t("tasks.isAtElsewhere", {
-              name: assignee?.short ?? t("tasks.theHelperCap"),
-              place: elsewhere.householdName,
-              time: slotTime(elsewhere),
-            })}
-          </AlertStrip>
-        )}
-        <Field label={t("tasks.houseStandardNoteOptional")}>
-          <Textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            rows={2}
-            placeholder={t("tasks.eGWarmWaterOnly")}
-            className="resize-none"
-          />
-        </Field>
-        <Field label={t("tasks.repeat")}>
-          <RepeatPicker
-            options={[
-              { key: "none", label: t("tasks.repeatNone") },
-              { key: "daily", label: t("tasks.repeatDaily") },
-              { key: "weekdays", label: t("tasks.repeatWeekdays") },
-            ]}
-            value={repeatKind}
-            onChange={setRepeatKind}
-            weekdaysKey="weekdays"
-            days={days}
-            onToggleDay={toggleDay}
-          />
-        </Field>
-      </div>
-      {isRemote && (
-        <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-2.5 rounded-field bg-background p-3">
-          <input
-            type="checkbox"
-            checked={sendLive}
-            onChange={(e) => setSendLive(e.target.checked)}
-            className="mt-0.5 size-4 accent-header-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
-          />
-          <span className="text-small text-muted-ink">
-            {richText(t("tasks.straightToTheHelperIf"), {
-              span: (
-                <span className="font-semibold text-foreground">{t("tasks.sendLiveUrgent")}</span>
-              ),
-            })}
-          </span>
-        </label>
-      )}
-      <div className="mt-5 flex items-center justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onClose}>
-          {t("tasks.cancel")}
-        </Button>
-        <Button type="button" onClick={submit}>
-          {isRemote
-            ? sendLive
-              ? t("tasks.sendLive")
-              : t("tasks.sendToOnSite")
-            : t("tasks.addToBoard")}
-        </Button>
-      </div>
+        <div className="mt-5 flex items-center justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            {t("tasks.cancel")}
+          </Button>
+          <Button type="submit">
+            {isRemote
+              ? sendLive
+                ? t("tasks.sendLive")
+                : t("tasks.sendToOnSite")
+              : t("tasks.addToBoard")}
+          </Button>
+        </div>
+      </form>
     </Modal>
   );
 }

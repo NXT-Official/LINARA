@@ -95,7 +95,11 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <SectionHeading title={t("sharing.places")} sub={t("sharing.placesIntro")} className="pt-4" />
+      <SectionHeading
+        title={t("sharing.places")}
+        sub={t("sharing.placesIntro")}
+        className="pt-4 lg:pt-[6.5px]"
+      />
 
       <Card className="px-0 py-0">
         <ul className="divide-y divide-neutral-tint">

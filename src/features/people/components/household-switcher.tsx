@@ -32,6 +32,7 @@ export function HouseholdSwitcher() {
   const { session } = useAppStores();
   const [dialog, setDialog] = useState<"new" | "join" | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const pillRef = useRef<HTMLButtonElement>(null);
   const [switching, setSwitching] = useState<string | null>(null);
   // State lands a render late; a double tap fires twice before it does.
   const switchingRef = useRef(false);
@@ -94,6 +95,7 @@ export function HouseholdSwitcher() {
         name={name}
         role={role}
         busy={!!switching}
+        buttonRef={pillRef}
         ariaLabel={t("people.householdSwitchAria", {
           name: current?.name ?? t("people.chooseOne"),
         })}
@@ -101,6 +103,8 @@ export function HouseholdSwitcher() {
       />
       <BottomSheet
         open={sheetOpen}
+        anchorRef={pillRef}
+        anchorAlign="start"
         onOpenChange={(next) => {
           setSheetOpen(next);
           // Escape or a backdrop tap: nothing follows.
@@ -128,7 +132,7 @@ export function HouseholdSwitcher() {
                 className={`flex min-h-14 w-full items-center gap-3 rounded-[14px] p-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100 ${
                   h.isCurrent
                     ? "border-[1.5px] border-header-green bg-sage-tint/40"
-                    : "border border-neutral-tint bg-white hover:bg-background"
+                    : "border border-neutral-tint bg-white hover:border-header-green/50 hover:bg-background"
                 }`}
               >
                 <span
@@ -204,19 +208,21 @@ function HouseholdPill({
   role,
   busy = false,
   ariaLabel,
+  buttonRef,
   onClick,
 }: {
   name: string;
   role: string;
   busy?: boolean;
   ariaLabel?: string;
+  buttonRef?: React.Ref<HTMLButtonElement>;
   onClick?: () => void;
 }) {
   const body = (
     <>
       <span
         aria-hidden
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-header-green-deep"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-header-green-deep lg:hidden"
       >
         <LogoMark className="h-8 w-8" onHeader />
       </span>
@@ -233,15 +239,16 @@ function HouseholdPill({
     </>
   );
   const base =
-    "flex min-h-11 min-w-0 max-w-full items-center gap-2.5 rounded-[14px] bg-white/10 p-1.5 pr-3";
+    "flex min-h-11 min-w-0 max-w-full items-center gap-2.5 rounded-[14px] bg-white/10 p-1.5 pr-3 lg:py-1 lg:pl-4";
   if (!onClick) return <div className={base}>{body}</div>;
   return (
     <button
+      ref={buttonRef}
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
       aria-busy={busy}
-      className={`${base} transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100`}
+      className={`${base} cursor-pointer transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100`}
     >
       {body}
     </button>
@@ -266,7 +273,7 @@ function ActionRow({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left disabled:cursor-not-allowed disabled:opacity-60 transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100"
+      className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left disabled:cursor-not-allowed disabled:opacity-60 transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-grey-chip/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100"
     >
       <span
         aria-hidden

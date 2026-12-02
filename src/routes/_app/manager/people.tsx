@@ -29,9 +29,8 @@ function ManagerPeopleRoute() {
   return (
     <PeoplePage
       tab={tab ?? "members"}
-      onTabChange={(next) =>
-        navigate({ search: { tab: next === "members" ? undefined : next }, replace: true })
-      }
+      // A new history entry each way, so the browser's Back returns to the previous tab.
+      onTabChange={(next) => navigate({ search: { tab: next === "members" ? undefined : next } })}
     />
   );
 }

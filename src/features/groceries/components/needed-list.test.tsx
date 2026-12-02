@@ -84,6 +84,51 @@ describe("the quick-add row", () => {
   });
 });
 
+describe("quick-add quantity checks", () => {
+  const qty = () => screen.getByRole("textbox", { name: "Qty" });
+  function tryQty(value: string) {
+    const { addManual } = show();
+    fireEvent.change(name(), { target: { value: "Rice" } });
+    fireEvent.change(qty(), { target: { value } });
+    fireEvent.submit(name().closest("form")!);
+    return addManual;
+  }
+
+  it.each([
+    ["0", "Qty: a number above 0."],
+    ["-2", "Qty: a number above 0."],
+    ["0.001", "Qty: a number above 0."],
+    ["", "Qty: type a number, for example 2."],
+    ["   ", "Qty: type a number, for example 2."],
+    ["abc", "Qty: type a number, for example 2."],
+    ["1e999", "Qty: 9,999 at most."],
+    ["10000", "Qty: 9,999 at most."],
+    ["99999999999", "Qty: 9,999 at most."],
+  ])("refuses %j with a message under the row and adds nothing", (value, message) => {
+    const addManual = tryQty(value);
+    expect(addManual).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe(message);
+  });
+
+  it.each([
+    ["9999", 9999],
+    ["0.01", 0.01],
+    ["2.5", 2.5],
+    [" 3 ", 3],
+  ])("accepts %j", (value, expected) => {
+    const addManual = tryQty(value);
+    expect(addManual).toHaveBeenCalledWith("Rice", expected, "pcs");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("clears the message when the quantity is edited", () => {
+    tryQty("0");
+    expect(screen.getByRole("alert")).toBeTruthy();
+    fireEvent.change(qty(), { target: { value: "2" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
 describe("the two bottom buttons", () => {
   it("show both full labels when there is something to buy", () => {
     show(() => {});

@@ -10,6 +10,8 @@
     "errSend": "Hindi naipadala ang mabilis na request",
     "quickRequests": "Mabilis na request",
     "quickRequestsTip": "I-tap ang request para ipadala kay {helperName}. Magiging berde ito kapag naipadala na.",
-    "learnMore": "Alamin pa"
+    "learnMore": "Alamin pa",
+    "sentTo": "Naipadala kay {name}.",
+    "notSent": "Hindi naipadala. Tingnan ang koneksyon at subukan ulit."
   }
 }

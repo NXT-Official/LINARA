@@ -184,57 +184,65 @@ function BudgetsModal({ onClose }: { onClose: () => void }) {
           <X />
         </Button>
       </div>
-      <div className="mt-4 divide-y divide-neutral-tint">
-        <label className="flex items-center justify-between gap-3 py-2.5">
-          <span className="text-item font-semibold text-foreground">
-            {t("groceries.theWholeHouse")}
-          </span>
-          <span className="inline-flex items-center gap-1 text-item text-muted-ink">
-            {t("groceries.text")}
-            <Input
-              value={house}
-              onChange={(e) => setHouse(e.target.value)}
-              inputMode="decimal"
-              placeholder={t("groceries.none")}
-              className={input}
-            />
-          </span>
-        </label>
-        {teamList.map((team) => (
-          <label key={team.id} className="flex items-center justify-between gap-3 py-2.5">
-            <span className="min-w-0 truncate text-item text-foreground">{team.name}</span>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!saving) void save();
+        }}
+      >
+        <div className="mt-4 divide-y divide-neutral-tint">
+          <label className="flex items-center justify-between gap-3 py-2.5">
+            <span className="text-item font-semibold text-foreground">
+              {t("groceries.theWholeHouse")}
+            </span>
             <span className="inline-flex items-center gap-1 text-item text-muted-ink">
               {t("groceries.text")}
               <Input
-                value={byTeam[team.id] ?? ""}
-                onChange={(e) => setByTeam((prev) => ({ ...prev, [team.id]: e.target.value }))}
+                value={house}
+                onChange={(e) => setHouse(e.target.value)}
                 inputMode="decimal"
                 placeholder={t("groceries.none")}
-                aria-label={`${team.name} monthly budget`}
                 className={input}
               />
             </span>
           </label>
-        ))}
-      </div>
-      {teamList.length > 0 && (
-        <p className="mt-2 text-small text-muted-ink">{t("groceries.aTeamSSpendIs")}</p>
-      )}
-      {error && (
-        <p role="alert" className="mt-2 text-small font-semibold text-destructive">
-          {error}
-        </p>
-      )}
-      <div className="mt-5 flex items-center justify-end gap-2 border-t border-neutral-tint pt-4">
-        <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
-          {t("groceries.cancel")}
-        </Button>
-        <Button type="button" onClick={save} disabled={saving}>
-          {richText(t("groceries.save2"), {
-            value: saving && <Loader2 className="animate-spin motion-reduce:animate-none" />,
-          })}
-        </Button>
-      </div>
+          {teamList.map((team) => (
+            <label key={team.id} className="flex items-center justify-between gap-3 py-2.5">
+              <span className="min-w-0 truncate text-item text-foreground">{team.name}</span>
+              <span className="inline-flex items-center gap-1 text-item text-muted-ink">
+                {t("groceries.text")}
+                <Input
+                  value={byTeam[team.id] ?? ""}
+                  onChange={(e) => setByTeam((prev) => ({ ...prev, [team.id]: e.target.value }))}
+                  inputMode="decimal"
+                  placeholder={t("groceries.none")}
+                  aria-label={`${team.name} monthly budget`}
+                  className={input}
+                />
+              </span>
+            </label>
+          ))}
+        </div>
+        {teamList.length > 0 && (
+          <p className="mt-2 text-small text-muted-ink">{t("groceries.aTeamSSpendIs")}</p>
+        )}
+        {error && (
+          <p role="alert" className="mt-2 text-small font-semibold text-destructive">
+            {error}
+          </p>
+        )}
+        <div className="mt-5 flex items-center justify-end gap-2 border-t border-neutral-tint pt-4">
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+            {t("groceries.cancel")}
+          </Button>
+          <Button type="submit" disabled={saving}>
+            {richText(t("groceries.save2"), {
+              value: saving && <Loader2 className="animate-spin motion-reduce:animate-none" />,
+            })}
+          </Button>
+        </div>
+      </form>
     </Modal>
   );
 }

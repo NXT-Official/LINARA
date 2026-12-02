@@ -23,7 +23,7 @@ const HATCH =
   "bg-[repeating-linear-gradient(135deg,var(--color-neutral-tint)_0_2px,transparent_2px_6px)]";
 
 const CELL =
-  "flex min-h-14 min-w-0 items-center justify-center border-b border-l border-neutral-tint";
+  "flex min-h-14 min-w-0 items-center justify-center border-b border-l border-neutral-tint lg:min-h-16";
 const CELL_FOCUS =
   "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green";
 
@@ -71,7 +71,6 @@ export function PlannerPeople({
   const [openCell, setOpenCell] = useState<{ iso: string; helperId: string | null } | null>(null);
   // A follow-up dialog opens once the sheet has closed, or its focus return steals focus.
   const afterClose = useRef<(() => void) | null>(null);
-  const template = { gridTemplateColumns: "minmax(5.75rem,7rem) repeat(7, minmax(2.2rem, 1fr))" };
 
   const nameOf = (helperId: string | null) =>
     helperId ? (helpers.find((h) => h.id === helperId)?.short ?? "") : t("tasks.unassigned");
@@ -88,7 +87,7 @@ export function PlannerPeople({
         aria-label={t("tasks.planMembersGrid")}
         className="overflow-x-auto rounded-card border border-neutral-tint bg-card shadow-soft"
       >
-        <div className="grid" style={template}>
+        <div className="grid grid-cols-[minmax(5.75rem,7rem)_repeat(7,minmax(2.2rem,1fr))] lg:grid-cols-[13rem_repeat(7,minmax(4rem,1fr))]">
           <div className="sticky left-0 z-10 border-b border-neutral-tint bg-card" />
           {days.map((day) => {
             const iso = toISODate(day);
@@ -137,7 +136,7 @@ export function PlannerPeople({
             const name = nameOf(helperId);
             return (
               <div key={helperId ?? "unassigned"} className="contents">
-                <div className="sticky left-0 z-10 flex min-w-0 flex-col justify-center border-b border-neutral-tint bg-card py-2.5 pl-3 pr-0.5">
+                <div className="sticky left-0 z-10 flex min-w-0 flex-col justify-center border-b border-neutral-tint bg-card py-2.5 pl-3 pr-0.5 lg:pl-5">
                   <span className="truncate text-item font-bold text-foreground">{name}</span>
                   <span className="text-small text-muted-ink">
                     {helper

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { HelpTip, LearnMore } from "./help-tip";
 
@@ -227,5 +227,84 @@ describe("Pass 2 bubbles", () => {
     render(<LearnMore linkLabel="Learn More" body="" />);
     tap(trigger("Learn More"));
     expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+});
+
+describe("an outside tap on an open bubble only dismisses it", () => {
+  const withRow = (onRow: () => void, over: Partial<React.ComponentProps<typeof HelpTip>> = {}) =>
+    render(
+      <div>
+        {tip(over)}
+        <button type="button" aria-haspopup="dialog" onClick={onRow}>
+          Task row
+        </button>
+        <p>plain text</p>
+      </div>,
+    );
+
+  it.each(["mouse", "touch"])(
+    "closes the bubble and does not activate the button under a %s tap",
+    async (pointerType) => {
+      const onRow = vi.fn();
+      withRow(onRow);
+      fireEvent.click(trigger());
+      await screen.findByText(BODY);
+      await settle();
+      const row = screen.getByRole("button", { name: "Task row" });
+      fireEvent.pointerDown(row, { pointerType });
+      fireEvent.pointerUp(row, { pointerType });
+      fireEvent.click(row);
+      await gone(BODY);
+      expect(onRow).not.toHaveBeenCalled();
+      // The guard was spent on that one click: the next tap works normally.
+      fireEvent.click(row);
+      expect(onRow).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("does the same for a LearnMore bubble", async () => {
+    const onRow = vi.fn();
+    render(
+      <div>
+        <LearnMore linkLabel="Learn more" body={BODY} />
+        <button type="button" aria-haspopup="dialog" onClick={onRow}>
+          Task row
+        </button>
+      </div>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Learn more" }));
+    await screen.findByText(BODY);
+    await settle();
+    tap(screen.getByRole("button", { name: "Task row" }));
+    await gone(BODY);
+    expect(onRow).not.toHaveBeenCalled();
+  });
+
+  it("a tap on non-interactive text just closes it, and a tap inside the bubble keeps it open", async () => {
+    withRow(vi.fn());
+    fireEvent.click(trigger());
+    const body = await screen.findByText(BODY);
+    await settle();
+    tap(body);
+    expect(screen.getByText(BODY)).toBeTruthy();
+    tap(screen.getByText("plain text"));
+    await gone(BODY);
+  });
+
+  it("taps do nothing special while no bubble is open", () => {
+    const onRow = vi.fn();
+    withRow(onRow);
+    tap(screen.getByRole("button", { name: "Task row" }));
+    expect(onRow).toHaveBeenCalledTimes(1);
+  });
+
+  it("tapping the trigger again closes the bubble once and the click is not swallowed", async () => {
+    withRow(vi.fn());
+    fireEvent.click(trigger());
+    await screen.findByText(BODY);
+    await settle();
+    tap(trigger());
+    await gone(BODY);
+    expect(trigger().getAttribute("aria-expanded")).toBe("false");
   });
 });

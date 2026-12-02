@@ -10,12 +10,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-header-green text-white hover:bg-header-green-deep",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border border-neutral-tint bg-white text-header-green hover:bg-background",
-        secondary: "bg-grey-chip text-header-green hover:bg-grey-chip/80",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/80",
+        outline:
+          "border border-neutral-tint bg-white text-header-green hover:border-header-green/40 hover:bg-grey-chip",
+        secondary: "bg-grey-chip text-header-green hover:bg-neutral-tint",
         ghost: "bg-transparent text-header-green hover:bg-grey-chip",
         link: "text-header-green underline-offset-4 hover:underline",
-        apricot: "rounded-full bg-apricot text-apricot-ink hover:bg-apricot/90",
+        apricot: "rounded-full bg-apricot text-apricot-ink hover:bg-apricot/75",
       },
       size: {
         default: "min-h-11 px-5 py-2",

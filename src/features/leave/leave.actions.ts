@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
+import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 
 import type {
   LeaveBalance,
@@ -106,8 +107,9 @@ export const decideLeaveFn = createServerFn({ method: "POST" })
       declineReason?: string;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
+    await requireShownHousehold(client, context);
     const { error } = await client.rpc("decide_leave_request", {
       p_request_id: data.requestId,
       p_decision: data.decision,
@@ -129,8 +131,9 @@ export const recordLeaveFn = createServerFn({ method: "POST" })
       note?: string;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
+    await requireShownHousehold(client, context);
     const { error } = await client.rpc("record_leave", {
       p_helper_id: data.helperId,
       p_kind: data.kind,
@@ -144,8 +147,9 @@ export const recordLeaveFn = createServerFn({ method: "POST" })
 
 export const cancelLeaveFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; requestId: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
+    await requireShownHousehold(client, context);
     const { error } = await client.rpc("cancel_leave_request", { p_request_id: data.requestId });
     if (error) throw new Error(error.message);
   });
@@ -153,13 +157,16 @@ export const cancelLeaveFn = createServerFn({ method: "POST" })
 /** The unpaid-leave divisor: 365, 313 or 261 (the column's CHECK refuses anything else). */
 export const setPayDaysPerYearFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; helperId: string; payDaysPerYear: 365 | 313 | 261 }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
-    const { error } = await client
+    await requireShownHousehold(client, context);
+    const { data: changed, error } = await client
       .from("helper_profiles")
       .update({ pay_days_per_year: data.payDaysPerYear })
-      .eq("id", data.helperId);
+      .eq("id", data.helperId)
+      .select("id");
     if (error) throw new Error(error.message);
+    assertChanged(changed);
   });
 
 /**
@@ -196,31 +203,22 @@ export const setLeavePolicyFn = createServerFn({ method: "POST" })
     }
     return data;
   })
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
-    const {
-      data: { user },
-      error: authError,
-    } = await client.auth.getUser();
-    if (authError || !user) throw new Error(currentT()("common.errors.invalidToken"));
-
-    const { data: profile, error: profileError } = await client
-      .from("user_profiles")
-      .select("household_id, user_type")
-      .eq("id", user.id)
-      .single();
-    if (profileError || !profile) throw new Error(currentT()("common.errors.profileNotFound"));
-    if (profile.user_type !== "primary_manager" && profile.user_type !== "co_manager") {
+    const scope = await requireShownHousehold(client, context);
+    if (scope.userType !== "primary_manager" && scope.userType !== "co_manager") {
       throw new Error(currentT()("leave.errManagersOnlyRules"));
     }
 
-    const { error } = await client
+    const { data: changed, error } = await client
       .from("households")
       .update({
         sil_waits_first_year: data.policy.silWaitsFirstYear,
         sil_days_per_year: data.policy.silDaysPerYear,
       })
-      .eq("id", profile.household_id);
+      .eq("id", scope.householdId)
+      .select("id");
     if (error) throw new Error(error.message);
+    assertChanged(changed);
     return data.policy;
   });

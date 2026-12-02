@@ -10,6 +10,8 @@
     "errSend": "No se pudo enviar la petición rápida",
     "quickRequests": "Petición rápida",
     "quickRequestsTip": "Toca una petición para enviarla a {helperName}. Se pone verde al enviarse.",
-    "learnMore": "Saber más"
+    "learnMore": "Saber más",
+    "sentTo": "Enviado a {name}.",
+    "notSent": "No se envió. Revisa tu conexión e inténtalo de nuevo."
   }
 }

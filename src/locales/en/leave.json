@@ -77,6 +77,13 @@
     "payDays365": "Every calendar day (smallest deduction)",
     "payDays313": "Six days a week",
     "payDays261": "Five days a week",
-    "aboutLeave": "About Leave"
+    "aboutLeave": "About Leave",
+    "emptyNoneHeading": "No {word} yet",
+    "emptyNoneWord": "members",
+    "emptyNoneBody": "Invite a member from the Members tab. Their leave balance and the leave rules show up here once they join.",
+    "emptyPendingHeading": "Waiting for {word} to join",
+    "emptyPendingWord": "members",
+    "emptyPendingBody_one": "{count} invited member hasn't joined yet. Their leave balance and the leave rules show up here once they accept.",
+    "emptyPendingBody_other": "{count} invited members haven't joined yet. Their leave balances and the leave rules show up here once they accept."
   }
 }

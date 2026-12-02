@@ -282,6 +282,11 @@
   :where(h1, h2, h3):not(.landing *) {
     font-weight: 600;
   }
+  /* Tailwind 4 leaves buttons on the arrow cursor; on a desktop every
+     enabled control shows the pointer. Not the landing page. */
+  :where(button:not(:disabled), [role="tab"], [role="radio"], select):not(.landing *) {
+    cursor: pointer;
+  }
 }
 
 button,
@@ -294,6 +299,18 @@ a {
 button:active,
 a:active {
   transform: scale(0.98);
+}
+
+/* A closed dialog leaves a transparent layer that swallows taps for a moment
+   (components/shared/click-guard.ts); it stops catching them when this ends. */
+@keyframes pointer-shield {
+  0%,
+  99% {
+    pointer-events: auto;
+  }
+  100% {
+    pointer-events: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

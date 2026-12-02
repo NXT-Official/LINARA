@@ -190,3 +190,23 @@ export function resolveAuthor(
   const name = person ? shortNameOf(person.name) : "";
   return name ? { name } : null;
 }
+
+/**
+ * The largest quantity a line can hold. The column is NUMERIC(6,2), which
+ * stops at 9999.99; 9,999 keeps well inside it, even after rounding to cents.
+ */
+export const MAX_GROCERY_QTY = 9999;
+
+export type GroceryQtyCheck =
+  { ok: true; qty: number } | { ok: false; problem: "number" | "above-zero" | "too-big" };
+
+/** Checks a typed quantity: a number, above zero (one cent or more), up to the maximum. */
+export function checkGroceryQty(raw: string): GroceryQtyCheck {
+  const text = raw.trim();
+  if (text === "") return { ok: false, problem: "number" };
+  const n = Number(text);
+  if (Number.isNaN(n)) return { ok: false, problem: "number" };
+  if (n > MAX_GROCERY_QTY) return { ok: false, problem: "too-big" };
+  if (n < 0.01) return { ok: false, problem: "above-zero" };
+  return { ok: true, qty: n };
+}

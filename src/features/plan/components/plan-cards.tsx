@@ -23,7 +23,9 @@ export function PlanCards({
   owner,
   confirming,
   onChoose,
+  className,
 }: {
+  className?: string;
   sub: MySubscription;
   /** Payments are open and this isn't the mobile app. */
   canBuy: boolean;
@@ -36,7 +38,10 @@ export function PlanCards({
   const t = useT();
   const plans = [...CATALOG];
   return (
-    <section aria-labelledby="plans-heading" className="flex flex-col gap-2">
+    <section
+      aria-labelledby="plans-heading"
+      className={cn("flex min-w-0 flex-col gap-2", className)}
+    >
       <h2
         id="plans-heading"
         className="px-1 pt-2 text-date-line font-bold break-words text-foreground"

@@ -379,7 +379,7 @@ describe("quick request", () => {
 });
 
 describe("the view switch", () => {
-  const group = () => screen.getByRole("group", { name: "Today layout" });
+  const group = () => screen.getByRole("radiogroup", { name: "Today layout" });
   const two = {
     active: [task("a", "Laundry"), task("b", "Mop", { helperId: "h2", time: "10:00 AM" })],
     helpers: [rosa, lita],
@@ -390,7 +390,7 @@ describe("the view switch", () => {
     renderTab(two);
     expect(
       within(group())
-        .getAllByRole("button")
+        .getAllByRole("radio")
         .map((b) => b.textContent),
     ).toEqual(["Overview", "People", "Tasks"]);
   });
@@ -398,7 +398,7 @@ describe("the view switch", () => {
   it("opens on Overview for everyone, with no ?view= and nothing saved", () => {
     renderTab({ ...two, view: undefined });
     expect(
-      within(group()).getByRole("button", { name: "Overview" }).getAttribute("aria-pressed"),
+      within(group()).getByRole("radio", { name: "Overview" }).getAttribute("aria-checked"),
     ).toBe("true");
     expect(screen.getByText("Rosa:")).toBeTruthy();
   });
@@ -409,20 +409,20 @@ describe("the view switch", () => {
     ["board", "Tasks"],
   ] as const)("?view=%s selects %s", (view, name) => {
     renderTab({ ...two, view });
-    expect(within(group()).getByRole("button", { name }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(group()).getByRole("radio", { name }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("a choice is saved on the device, reported, and used when the URL says nothing", () => {
     const onViewChange = vi.fn();
     const a = renderTab({ ...two, view: undefined, onViewChange });
-    fireEvent.click(within(group()).getByRole("button", { name: "Tasks" }));
+    fireEvent.click(within(group()).getByRole("radio", { name: "Tasks" }));
     expect(onViewChange).toHaveBeenCalledWith("board");
     expect(window.localStorage.getItem("linara.passLayout")).toBe("board");
     a.unmount();
     renderTab({ ...two, view: undefined });
-    expect(
-      within(group()).getByRole("button", { name: "Tasks" }).getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(within(group()).getByRole("radio", { name: "Tasks" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
   });
 
   it("an old saved flat-list choice, or junk, falls back to Overview", () => {
@@ -430,7 +430,7 @@ describe("the view switch", () => {
       window.localStorage.setItem("linara.passLayout", saved);
       const { unmount } = renderTab({ ...two, view: undefined });
       expect(
-        within(group()).getByRole("button", { name: "Overview" }).getAttribute("aria-pressed"),
+        within(group()).getByRole("radio", { name: "Overview" }).getAttribute("aria-checked"),
       ).toBe("true");
       unmount();
     }
@@ -440,7 +440,7 @@ describe("the view switch", () => {
     window.localStorage.setItem("linara.passLayout", "board");
     renderTab({ ...two, view: "roll" });
     expect(
-      within(group()).getByRole("button", { name: "People" }).getAttribute("aria-pressed"),
+      within(group()).getByRole("radio", { name: "People" }).getAttribute("aria-checked"),
     ).toBe("true");
   });
 });

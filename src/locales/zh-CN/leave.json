@@ -77,6 +77,13 @@
     "payDays365": "每个日历日（扣除最少）",
     "payDays313": "每周六天",
     "payDays261": "每周五天",
-    "aboutLeave": "关于休假"
+    "aboutLeave": "关于休假",
+    "emptyNoneHeading": "还没有{word}",
+    "emptyNoneWord": "成员",
+    "emptyNoneBody": "请在“成员”标签页邀请成员。成员加入后，其假期余额和假期规则会显示在这里。",
+    "emptyPendingHeading": "等待{word}加入",
+    "emptyPendingWord": "成员",
+    "emptyPendingBody_one": "{count} 位受邀成员尚未加入。成员接受邀请后，其假期余额和假期规则会显示在这里。",
+    "emptyPendingBody_other": "{count} 位受邀成员尚未加入。成员接受邀请后，其假期余额和假期规则会显示在这里。"
   }
 }

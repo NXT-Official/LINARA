@@ -2,6 +2,7 @@ import { dateLocale } from "@/lib/i18n/date-locale";
 import { ChevronLeft, ChevronRight, Loader2, ReceiptText, Search } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { Col, PageColumns } from "@/components/shared/desktop-layout";
 import { matchesQuery } from "@/components/shared/list-filter.utils";
 import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
@@ -91,192 +92,205 @@ export function HistoryView({ onBack }: { onBack?: () => void }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-3">
-        {onBack && (
-          <NavSquare onClick={onBack} label={t("groceries.back")}>
-            <ChevronLeft />
-          </NavSquare>
-        )}
-        <h2 className="min-w-0 break-words text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
-          {t("groceries.groceryHistory")}
-        </h2>
-      </div>
+      <PageColumns className="gap-3 lg:gap-6">
+        <Col span={5} className="gap-3 lg:gap-4">
+          <div className="flex items-center gap-3">
+            {onBack && (
+              <NavSquare onClick={onBack} label={t("groceries.back")}>
+                <ChevronLeft />
+              </NavSquare>
+            )}
+            <h2 className="min-w-0 break-words text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
+              {t("groceries.groceryHistory")}
+            </h2>
+          </div>
 
-      <div className="flex items-center justify-between gap-2">
-        <NavSquare onClick={() => shift(-1)} label={t("groceries.previousMonth")}>
-          <ChevronLeft />
-        </NavSquare>
-        <div className="min-w-0 text-center">
-          <div className="text-date-line font-bold text-foreground">{label}</div>
-          {state === "ready" && (
-            <div className="text-item font-normal tabular-nums text-muted-ink">
-              {t("groceries.runsSpent", {
-                count: history.runs.length,
-                amount: fmtPeso(runsSpent + outsideSpent),
-              })}
+          <div className="flex items-center justify-between gap-2">
+            <NavSquare onClick={() => shift(-1)} label={t("groceries.previousMonth")}>
+              <ChevronLeft />
+            </NavSquare>
+            <div className="min-w-0 text-center">
+              <div className="text-date-line font-bold text-foreground">{label}</div>
+              {state === "ready" && (
+                <div className="text-item font-normal tabular-nums text-muted-ink">
+                  {t("groceries.runsSpent", {
+                    count: history.runs.length,
+                    amount: fmtPeso(runsSpent + outsideSpent),
+                  })}
+                </div>
+              )}
+            </div>
+            <NavSquare
+              onClick={() => shift(1)}
+              disabled={isThisMonth}
+              label={t("groceries.nextMonth")}
+            >
+              <ChevronRight />
+            </NavSquare>
+          </div>
+
+          {state !== "error" && (
+            <div className="relative">
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-ink"
+              />
+              <Input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("groceries.findARunOrAn")}
+                aria-label={t("groceries.searchThisMonthSRuns")}
+                className="rounded-button pl-9 shadow-soft [&::-webkit-search-cancel-button]:hidden"
+              />
             </div>
           )}
-        </div>
-        <NavSquare onClick={() => shift(1)} disabled={isThisMonth} label={t("groceries.nextMonth")}>
-          <ChevronRight />
-        </NavSquare>
-      </div>
-
-      {state !== "error" && (
-        <div className="relative">
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-ink"
-          />
-          <Input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("groceries.findARunOrAn")}
-            aria-label={t("groceries.searchThisMonthSRuns")}
-            className="rounded-button pl-9 shadow-soft [&::-webkit-search-cancel-button]:hidden"
-          />
-        </div>
-      )}
-
-      {state === "loading" ? (
-        <div className="grid place-items-center py-6">
-          <Loader2 className="size-5 animate-spin text-muted-ink motion-reduce:animate-none" />
-        </div>
-      ) : state === "error" ? (
-        <p className="py-4 text-center text-body text-muted-ink">
-          {richText(t("groceries.couldnTLoad"), {
-            label: label,
-            button: (
-              <button
-                type="button"
-                onClick={() => void refresh()}
-                className="inline-flex min-h-11 items-center font-semibold text-header-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
-              >
-                {t("groceries.tryAgain")}
-              </button>
-            ),
-          })}
-        </p>
-      ) : runs.length === 0 && !showOutside ? (
-        <p className="py-4 text-center text-body text-muted-ink">
-          {query.trim() ? t("groceries.nothingMatches") : t("groceries.noRunsClosedIn", { label })}
-        </p>
-      ) : (
-        <>
-          {runs.length > 0 && (
-            <section aria-label={t("groceries.marketRunsLabel")}>
-              <h3 className={`mb-1.5 px-1 ${LABEL}`}>{t("groceries.marketRunsLabel")}</h3>
-              <div className={ROW_CARD}>
-                {runs.map((r) => {
-                  const spent = spentOn(r.items);
-                  const { gap } = reconcile(r, spent);
-                  // A gap with costs still missing is most likely those costs.
-                  const costsMissing = gap !== null && gap !== 0 && unpricedCount(r.items) > 0;
-                  const who = r.shopperIds
-                    .map((id) => activeHelpers.find((h) => h.id === id))
-                    .map((h) => h && shortNameOf(h.name))
-                    .filter(Boolean);
-                  // The day is the Bold line; a run that never got a close date shows its name there instead.
-                  const sub = [
-                    r.closedAt && r.title,
-                    r.teamId && teams.teamById.get(r.teamId)?.name,
-                    who.length > 0 && who.join(", "),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ");
-                  const notes: ReactNode[] = [];
-                  if (r.receipts.length > 0) {
-                    notes.push(t("groceries.receiptCount", { count: r.receipts.length }));
-                  }
-                  if (r.cashGiven !== null) {
-                    notes.push(t("groceries.cash", { value: fmtPeso(r.cashGiven) }));
-                  }
-                  if (costsMissing) {
-                    notes.push(
-                      <span className="font-semibold text-apricot-deep">
-                        {t("groceries.costsMissing")}
-                      </span>,
-                    );
-                  } else if (gap !== null) {
-                    notes.push(
-                      <span
-                        className={`font-semibold ${gap === 0 ? "text-header-green" : "text-status-late-ink"}`}
-                      >
-                        {gap === 0
-                          ? t("groceries.balanced")
-                          : gap > 0
-                            ? t("groceries.amountShort", { amount: fmtPeso(gap) })
-                            : t("groceries.amountOver", { amount: fmtPeso(-gap) })}
-                      </span>,
-                    );
-                  }
-                  return (
-                    <MarketRunRow
-                      key={r.id}
-                      tone={r.status === "cancelled" ? "neutral" : "sage"}
-                      title={r.closedAt ? day(r.closedAt) : r.title}
-                      pill={r.status === "cancelled" ? <RunStatusPill status="cancelled" /> : null}
-                      sub={sub}
-                      count={t("groceries.itemCount", { count: r.items.length })}
-                      amount={r.status === "done" || spent > 0 ? fmtPeso(spent) : undefined}
-                      notes={notes}
-                      onOpen={() => setOpen(r)}
-                    />
-                  );
-                })}
-              </div>
-            </section>
-          )}
-          {showOutside && (
-            <section>
-              <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
-                <h3 className={`min-w-0 break-words ${LABEL}`}>
-                  {richText(t("groceries.boughtOutsideARun"), {
-                    value: outside.length > 0 && <> · {fmtPeso(outsideSpent)}</>,
-                  })}
-                </h3>
-                {showReceipts && isThisMonth && (
-                  <AddReceiptButton variant="link" onAdded={() => void refresh()} />
-                )}
-              </div>
-              {outside.length > 0 && (
-                <div className={ROW_CARD}>
-                  {outside.map((g) => (
-                    <div key={g.id} className="flex items-center gap-3 py-3">
-                      <RowIcon tone="neutral">
-                        <ReceiptText />
-                      </RowIcon>
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="break-words text-item font-bold text-foreground">
-                          {g.name}
-                        </span>
-                        <span className="truncate text-small text-muted-ink">
-                          {[g.boughtAt ? day(g.boughtAt) : "", fmtQty(g.qty, g.unit)]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-item font-bold tabular-nums text-foreground">
-                        {g.costPHP != null ? fmtPeso(g.costPHP) : "—"}
-                      </span>
+        </Col>
+        <Col span={7} className="gap-3">
+          {state === "loading" ? (
+            <div className="grid place-items-center py-6">
+              <Loader2 className="size-5 animate-spin text-muted-ink motion-reduce:animate-none" />
+            </div>
+          ) : state === "error" ? (
+            <p className="py-4 text-center text-body text-muted-ink">
+              {richText(t("groceries.couldnTLoad"), {
+                label: label,
+                button: (
+                  <button
+                    type="button"
+                    onClick={() => void refresh()}
+                    className="inline-flex min-h-11 items-center font-semibold text-header-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+                  >
+                    {t("groceries.tryAgain")}
+                  </button>
+                ),
+              })}
+            </p>
+          ) : runs.length === 0 && !showOutside ? (
+            <p className="py-4 text-center text-body text-muted-ink">
+              {query.trim()
+                ? t("groceries.nothingMatches")
+                : t("groceries.noRunsClosedIn", { label })}
+            </p>
+          ) : (
+            <>
+              {runs.length > 0 && (
+                <section aria-label={t("groceries.marketRunsLabel")}>
+                  <h3 className={`mb-1.5 px-1 ${LABEL}`}>{t("groceries.marketRunsLabel")}</h3>
+                  <div className={ROW_CARD}>
+                    {runs.map((r) => {
+                      const spent = spentOn(r.items);
+                      const { gap } = reconcile(r, spent);
+                      // A gap with costs still missing is most likely those costs.
+                      const costsMissing = gap !== null && gap !== 0 && unpricedCount(r.items) > 0;
+                      const who = r.shopperIds
+                        .map((id) => activeHelpers.find((h) => h.id === id))
+                        .map((h) => h && shortNameOf(h.name))
+                        .filter(Boolean);
+                      // The day is the Bold line; a run that never got a close date shows its name there instead.
+                      const sub = [
+                        r.closedAt && r.title,
+                        r.teamId && teams.teamById.get(r.teamId)?.name,
+                        who.length > 0 && who.join(", "),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ");
+                      const notes: ReactNode[] = [];
+                      if (r.receipts.length > 0) {
+                        notes.push(t("groceries.receiptCount", { count: r.receipts.length }));
+                      }
+                      if (r.cashGiven !== null) {
+                        notes.push(t("groceries.cash", { value: fmtPeso(r.cashGiven) }));
+                      }
+                      if (costsMissing) {
+                        notes.push(
+                          <span className="font-semibold text-apricot-deep">
+                            {t("groceries.costsMissing")}
+                          </span>,
+                        );
+                      } else if (gap !== null) {
+                        notes.push(
+                          <span
+                            className={`font-semibold ${gap === 0 ? "text-header-green" : "text-status-late-ink"}`}
+                          >
+                            {gap === 0
+                              ? t("groceries.balanced")
+                              : gap > 0
+                                ? t("groceries.amountShort", { amount: fmtPeso(gap) })
+                                : t("groceries.amountOver", { amount: fmtPeso(-gap) })}
+                          </span>,
+                        );
+                      }
+                      return (
+                        <MarketRunRow
+                          key={r.id}
+                          tone={r.status === "cancelled" ? "neutral" : "sage"}
+                          title={r.closedAt ? day(r.closedAt) : r.title}
+                          pill={
+                            r.status === "cancelled" ? <RunStatusPill status="cancelled" /> : null
+                          }
+                          sub={sub}
+                          count={t("groceries.itemCount", { count: r.items.length })}
+                          amount={r.status === "done" || spent > 0 ? fmtPeso(spent) : undefined}
+                          notes={notes}
+                          onOpen={() => setOpen(r)}
+                        />
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+              {showOutside && (
+                <section>
+                  <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+                    <h3 className={`min-w-0 break-words ${LABEL}`}>
+                      {richText(t("groceries.boughtOutsideARun"), {
+                        value: outside.length > 0 && <> · {fmtPeso(outsideSpent)}</>,
+                      })}
+                    </h3>
+                    {showReceipts && isThisMonth && (
+                      <AddReceiptButton variant="link" onAdded={() => void refresh()} />
+                    )}
+                  </div>
+                  {outside.length > 0 && (
+                    <div className={ROW_CARD}>
+                      {outside.map((g) => (
+                        <div key={g.id} className="flex items-center gap-3 py-3">
+                          <RowIcon tone="neutral">
+                            <ReceiptText />
+                          </RowIcon>
+                          <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="break-words text-item font-bold text-foreground">
+                              {g.name}
+                            </span>
+                            <span className="truncate text-small text-muted-ink">
+                              {[g.boughtAt ? day(g.boughtAt) : "", fmtQty(g.qty, g.unit)]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-item font-bold tabular-nums text-foreground">
+                            {g.costPHP != null ? fmtPeso(g.costPHP) : "—"}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  )}
+                  {showReceipts && (
+                    <div className="mt-2">
+                      <ReceiptSlot
+                        receipts={looseReceipts}
+                        onAdded={isThisMonth ? () => void refresh() : undefined}
+                        hideAdd
+                      />
+                    </div>
+                  )}
+                </section>
               )}
-              {showReceipts && (
-                <div className="mt-2">
-                  <ReceiptSlot
-                    receipts={looseReceipts}
-                    onAdded={isThisMonth ? () => void refresh() : undefined}
-                    hideAdd
-                  />
-                </div>
-              )}
-            </section>
+            </>
           )}
-        </>
-      )}
+        </Col>
+      </PageColumns>
 
       {open && (
         <RunModal

@@ -64,3 +64,43 @@ describe("MonthBudget (hm-26)", () => {
     expect(screen.getByText("Monthly budgets")).toBeTruthy();
   });
 });
+
+describe("budget dialog is a real form", () => {
+  function open(setBudget: ReturnType<typeof vi.fn>) {
+    const ctx = {
+      budgets: { house: 8000, byTeam: {} },
+      month: { total: 0, byTeam: {}, noTeam: 0 },
+      setBudget,
+    } as unknown as GroceryContextValue;
+    render(
+      <GroceryContext.Provider value={ctx}>
+        <MonthBudget onHistory={() => {}} />
+      </GroceryContext.Provider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+    return screen.getByDisplayValue("8000") as HTMLInputElement;
+  }
+
+  it("Enter in the amount saves it once; the save button is the submit button", async () => {
+    const setBudget = vi.fn().mockResolvedValue(undefined);
+    const amount = open(setBudget);
+    fireEvent.change(amount, { target: { value: "9500" } });
+    const form = amount.closest("form")!;
+    expect(form).not.toBeNull();
+    expect(form.querySelector("button[type=submit]")).not.toBeNull();
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await Promise.resolve();
+    expect(setBudget).toHaveBeenCalledTimes(1);
+    expect(setBudget).toHaveBeenCalledWith(null, 9500);
+  });
+
+  it("Enter with a bad amount shows the message and saves nothing", () => {
+    const setBudget = vi.fn();
+    const amount = open(setBudget);
+    fireEvent.change(amount, { target: { value: "abc" } });
+    fireEvent.submit(amount.closest("form")!);
+    expect(setBudget).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toBeTruthy();
+  });
+});

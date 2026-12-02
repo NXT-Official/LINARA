@@ -465,60 +465,63 @@ export function TaskPlanner({
   const hideEarlier = view === "week" && showingThisPeriod && !showEarlier && earlierCount > 0;
   const selectedIso = toISODate(anchor);
   return (
-    <section className="space-y-2.5" aria-label={t("tasks.planAhead")}>
-      <div className="flex items-center gap-2">
-        <PlannerSquareButton
-          onClick={() => setAnchor((a) => stepAnchor(view, a, -1))}
-          label={view === "month" ? t("tasks.previousMonth") : t("tasks.previousWeek")}
-        >
-          <ChevronLeft className="size-4" aria-hidden />
-        </PlannerSquareButton>
-        <p
-          className="flex min-w-0 items-center gap-1.5 px-1 text-card-title font-bold text-foreground"
-          aria-live="polite"
-        >
-          <span className="min-w-0">{rangeLabel(view, anchor)}</span>
-          {tasks === null && (
-            <Loader2
-              className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
-              aria-label={t("tasks.loading")}
-            />
-          )}
-        </p>
-        <PlannerSquareButton
-          onClick={() => setAnchor((a) => stepAnchor(view, a, 1))}
-          label={view === "month" ? t("tasks.nextMonth") : t("tasks.nextWeek")}
-        >
-          <ChevronRight className="size-4" aria-hidden />
-        </PlannerSquareButton>
-        {/* Drawn as an active orange word even on this week (hm-13): disabled, but not dimmed. */}
-        <PlannerSquareButton
-          wide
-          className="ml-auto"
-          onClick={() => setAnchor(parseISODate(todayIso))}
-          disabled={showingThisPeriod && selectedIso === todayIso}
-        >
-          {t("tasks.today")}
-        </PlannerSquareButton>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <Segmented
-            label={t("tasks.planView")}
-            options={VIEWS}
-            value={view}
-            onChange={changeView}
-          />
+    <section className="space-y-2.5 lg:space-y-4" aria-label={t("tasks.planAhead")}>
+      {/* Desktop: one toolbar row, the dates left and the view switch right. */}
+      <div className="space-y-2.5 lg:flex lg:items-center lg:justify-between lg:gap-6 lg:space-y-0">
+        <div className="flex items-center gap-2 lg:min-w-0 lg:flex-1">
+          <PlannerSquareButton
+            onClick={() => setAnchor((a) => stepAnchor(view, a, -1))}
+            label={view === "month" ? t("tasks.previousMonth") : t("tasks.previousWeek")}
+          >
+            <ChevronLeft className="size-4" aria-hidden />
+          </PlannerSquareButton>
+          <p
+            className="flex min-w-0 items-center gap-1.5 px-1 text-card-title font-bold text-foreground"
+            aria-live="polite"
+          >
+            <span className="min-w-0">{rangeLabel(view, anchor)}</span>
+            {tasks === null && (
+              <Loader2
+                className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+                aria-label={t("tasks.loading")}
+              />
+            )}
+          </p>
+          <PlannerSquareButton
+            onClick={() => setAnchor((a) => stepAnchor(view, a, 1))}
+            label={view === "month" ? t("tasks.nextMonth") : t("tasks.nextWeek")}
+          >
+            <ChevronRight className="size-4" aria-hidden />
+          </PlannerSquareButton>
+          {/* Drawn as an active orange word even on this week (hm-13): disabled, but not dimmed. */}
+          <PlannerSquareButton
+            wide
+            className="ml-auto lg:ml-2"
+            onClick={() => setAnchor(parseISODate(todayIso))}
+            disabled={showingThisPeriod && selectedIso === todayIso}
+          >
+            {t("tasks.today")}
+          </PlannerSquareButton>
         </div>
-        <PlannerSquareButton
-          onClick={() => setFiltersOpen(true)}
-          haspopup="dialog"
-          label={filtering ? t("tasks.filterOn") : t("tasks.filter")}
-          pressedTone={filtering}
-        >
-          <FilterLines className="size-4" aria-hidden />
-        </PlannerSquareButton>
+
+        <div className="flex items-center gap-2 lg:w-[30rem] lg:shrink-0">
+          <div className="min-w-0 flex-1">
+            <Segmented
+              label={t("tasks.planView")}
+              options={VIEWS}
+              value={view}
+              onChange={changeView}
+            />
+          </div>
+          <PlannerSquareButton
+            onClick={() => setFiltersOpen(true)}
+            haspopup="dialog"
+            label={filtering ? t("tasks.filterOn") : t("tasks.filter")}
+            pressedTone={filtering}
+          >
+            <FilterLines className="size-4" aria-hidden />
+          </PlannerSquareButton>
+        </div>
       </div>
 
       <BottomSheet
@@ -580,18 +583,18 @@ export function TaskPlanner({
       ) : (
         <>
           {drag && view === "week" && (
-            <p className="hidden px-1 text-body text-muted-ink lg:block">
+            <p className="hidden px-1 text-body text-muted-ink lg:-mt-2 lg:block">
               {t("tasks.dragTaskWeekHint")}
             </p>
           )}
 
           {view === "week" ? (
-            <div className="grid gap-2">
+            <div className="grid gap-2 lg:grid-cols-2 lg:items-start lg:gap-4">
               {hideEarlier && (
                 <button
                   type="button"
                   onClick={() => setShowEarlier(true)}
-                  className="-mb-2 -mt-3 min-h-11 rounded-field px-3 text-center text-body text-header-green outline-none hover:bg-grey-chip/60 focus-visible:ring-2 focus-visible:ring-header-green"
+                  className="-mb-2 -mt-3 min-h-11 rounded-field lg:col-span-2 lg:m-0 px-3 text-center text-body text-header-green outline-none hover:bg-grey-chip/60 focus-visible:ring-2 focus-visible:ring-header-green"
                 >
                   {richText(t("tasks.planPreviousDay"), {
                     word: (

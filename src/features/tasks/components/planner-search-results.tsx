@@ -67,7 +67,7 @@ export function PlannerSearchResults({
   const days = [...byDay.keys()].sort().reverse();
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 lg:mx-auto lg:w-full lg:max-w-[40rem]">
       <p className="px-1 text-body text-muted-ink" aria-live="polite">
         {tasks.length === TASK_SEARCH_LIMIT
           ? t("tasks.mostRecentMatching", { limit: TASK_SEARCH_LIMIT, query: query.trim() })

@@ -35,29 +35,37 @@ import { HelpTip } from "./help-tip";
  * from `nav.constants.ts`.
  */
 
-type Claim = { title: boolean; tabs: boolean; overlap?: boolean };
+type Claim = { title: boolean; tabs: boolean; overlap?: boolean; day?: boolean };
 
 type Ctx = {
   slot: HTMLElement | null;
+  /** Desktop only: where page-level actions (the `Fab`) render, at the right end of row 2. */
+  actionsSlot: HTMLElement | null;
   claim: (id: string, claim: Claim) => () => void;
 };
 
-const NOOP_CTX: Ctx = { slot: null, claim: () => () => {} };
+const NOOP_CTX: Ctx = { slot: null, actionsSlot: null, claim: () => () => {} };
 const HeaderCtx = createContext<Ctx>(NOOP_CTX);
 
 type State = {
   /** Set by the top bar on its slot element. */
   setSlot: (el: HTMLElement | null) => void;
+  /** Set by the top bar on the page-actions element (desktop row 2, right end). */
+  setActionsSlot: (el: HTMLElement | null) => void;
   hasTitle: boolean;
   hasTabs: boolean;
-  /** Does the first card of the content well overlap the header? */
+  /** Does the first card of the content well overlap the header on the phone? */
   overlap: boolean;
+  /** On desktop only Today (`ScreenHeaderDay`) lets its first card overlap the band. */
+  overlapDesktop: boolean;
 };
 const StateCtx = createContext<State>({
   setSlot: () => {},
+  setActionsSlot: () => {},
   hasTitle: false,
   hasTabs: false,
   overlap: true,
+  overlapDesktop: true,
 });
 
 /** Layout effect where there is a DOM, plain effect on the server. */
@@ -66,6 +74,7 @@ const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : use
 /** Wraps the top bar and the content well (AppShell). */
 export function ScreenHeaderProvider({ children }: { children: ReactNode }) {
   const [slot, setSlotState] = useState<HTMLElement | null>(null);
+  const [actionsSlot, setActionsSlotState] = useState<HTMLElement | null>(null);
   const [claims, setClaims] = useState<Record<string, Claim>>({});
 
   const claim = useCallback((id: string, c: Claim) => {
@@ -79,18 +88,21 @@ export function ScreenHeaderProvider({ children }: { children: ReactNode }) {
       });
   }, []);
 
-  const ctx = useMemo<Ctx>(() => ({ slot, claim }), [slot, claim]);
+  const ctx = useMemo<Ctx>(() => ({ slot, actionsSlot, claim }), [slot, actionsSlot, claim]);
 
   const state = useMemo<State>(() => {
     const list = Object.values(claims);
     const hasTitle = list.some((c) => c.title);
     const hasTabs = list.some((c) => c.tabs);
     const explicit = list.map((c) => c.overlap).filter((v): v is boolean => v !== undefined);
+    const overlap = explicit.length ? explicit[explicit.length - 1] : !hasTabs;
     return {
       setSlot: setSlotState,
+      setActionsSlot: setActionsSlotState,
       hasTitle,
       hasTabs,
-      overlap: explicit.length ? explicit[explicit.length - 1] : !hasTabs,
+      overlap,
+      overlapDesktop: overlap && list.some((c) => c.day),
     };
   }, [claims]);
 
@@ -107,22 +119,47 @@ export function useScreenHeaderState(): State {
   return useContext(StateCtx);
 }
 
+/**
+ * For `Fab`: the element on the desktop header where page actions render, or
+ * null when there is none (no provider, a test, or the top bar not mounted).
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useHeaderActionsSlot(): HTMLElement | null {
+  return useContext(HeaderCtx).actionsSlot;
+}
+
 /** Registers what this piece stands in for; released on unmount. */
 function useClaim(claim: Claim) {
   const id = useId();
   const { claim: register } = useContext(HeaderCtx);
-  const { title, tabs, overlap } = claim;
+  const { title, tabs, overlap, day } = claim;
   useIsoLayoutEffect(
-    () => register(id, { title, tabs, overlap }),
-    [register, id, title, tabs, overlap],
+    () => register(id, { title, tabs, overlap, day }),
+    [register, id, title, tabs, overlap, day],
   );
 }
 
-function Piece({ order, children }: { order: 1 | 2; children: ReactNode }) {
+/**
+ * Phone: pieces stack (title row, then tabs). Desktop: row 2 is one line,
+ * title row first and tabs after it; `grow` lets the title row take the free
+ * width so its own right-hand button (Today's "Plan ahead") sits at the end.
+ */
+function Piece({
+  order,
+  grow = false,
+  children,
+}: {
+  order: 1 | 2;
+  grow?: boolean;
+  children: ReactNode;
+}) {
   const { slot } = useContext(HeaderCtx);
   if (!slot) return null;
   return createPortal(
-    <div className={order === 1 ? "order-1" : "order-2"} data-header-piece>
+    <div
+      className={cn(order === 1 ? "order-1" : "order-2", "lg:min-w-0", grow && "lg:flex-1")}
+      data-header-piece
+    >
       {children}
     </div>,
     slot,
@@ -144,7 +181,7 @@ export function ScreenHeaderTitle({ title, help, overlap }: ScreenHeaderTitlePro
   useClaim({ title: true, tabs: false, overlap });
   return (
     <Piece order={1}>
-      <div className="mt-6 flex items-center gap-2 pl-1">
+      <div className="mt-6 flex items-center gap-2 pl-1 lg:mt-0 lg:pl-0">
         <h1 className="min-w-0 truncate text-screen-title font-bold leading-[1.1] tracking-[-0.02em] text-white">
           {title}
         </h1>
@@ -216,7 +253,7 @@ export function ScreenHeaderTabs<K extends string>({
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="-ml-1.5 mt-3 flex overflow-x-auto overscroll-x-contain pr-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-ml-1.5 mt-3 flex overflow-x-auto lg:ml-0 lg:mt-0 overscroll-x-contain pr-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {tabs.map((tab) => {
           const active = tab.key === selected;
@@ -235,8 +272,10 @@ export function ScreenHeaderTabs<K extends string>({
               onClick={() => onChange(tab.key)}
               className={cn(
                 "group relative flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 px-2.5 text-switcher text-white outline-none",
-                "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white",
-                active ? "font-bold" : "font-normal text-white/75 hover:text-white",
+                "cursor-pointer lg:rounded-t-[10px] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white",
+                active
+                  ? "font-bold"
+                  : "font-normal text-white/75 hover:text-white lg:hover:bg-white/10",
               )}
             >
               {/* The bold twin reserves the bold width, so switching tabs never shifts the row. */}
@@ -320,10 +359,10 @@ export function ScreenHeaderDay({
   action,
   overlap,
 }: ScreenHeaderDayProps) {
-  useClaim({ title: true, tabs: false, overlap });
+  useClaim({ title: true, tabs: false, overlap, day: true });
   return (
-    <Piece order={1}>
-      <div className="-mb-2 mt-[18px] pl-1">
+    <Piece order={1} grow>
+      <div className="-mb-2 mt-[18px] pl-1 lg:mb-0 lg:mt-0 lg:pl-0">
         <p className="min-h-4 truncate text-switcher text-white/75">{label}</p>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
@@ -402,7 +441,7 @@ export function ScreenHeaderDetail({
   useClaim({ title: true, tabs: false, overlap });
   return (
     <Piece order={1}>
-      <div className="mt-4 flex items-center gap-3">
+      <div className="mt-4 flex items-center gap-3 lg:mt-0">
         <button
           type="button"
           onClick={onBack}

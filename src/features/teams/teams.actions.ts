@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
+import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 
 import type { Label, LabelTone, Team } from "./teams.types";
 
@@ -14,23 +15,14 @@ const TONES: LabelTone[] = ["sand", "pine", "clay", "sky", "sage", "plum"];
 /** 42P01 / PGRST205: the tables aren't there yet (SQL not applied). */
 const isMissingTable = (code?: string) => code === "42P01" || code === "PGRST205";
 
-async function requireManager(token: string) {
+/** A primary or co-manager, writing into the household their screen shows (household-scope.server.ts). */
+async function requireManager(token: string, context: unknown) {
   const client = createAuthedClient(token);
-  const {
-    data: { user },
-    error,
-  } = await client.auth.getUser();
-  if (error || !user) throw new Error(currentT()("common.errors.invalidToken"));
-  const { data: profile } = await client
-    .from("user_profiles")
-    .select("household_id, user_type")
-    .eq("id", user.id)
-    .single();
-  if (!profile) throw new Error(currentT()("common.errors.profileNotFound"));
-  if (profile.user_type !== "primary_manager" && profile.user_type !== "co_manager") {
+  const scope = await requireShownHousehold(client, context);
+  if (scope.userType !== "primary_manager" && scope.userType !== "co_manager") {
     throw new Error(currentT()("teams.errOnlyPrimary"));
   }
-  return { client, householdId: profile.household_id as string };
+  return { client, householdId: scope.householdId };
 }
 
 /** A friendlier line for the unique-name index. */
@@ -88,8 +80,8 @@ export const createTeamFn = createServerFn({ method: "POST" })
     ...data,
     name: cleanName(data.name, 40),
   }))
-  .handler(async ({ data }): Promise<Team> => {
-    const { client, householdId } = await requireManager(data.token);
+  .handler(async ({ data, context }): Promise<Team> => {
+    const { client, householdId } = await requireManager(data.token, context);
     const { data: row, error } = await client
       .from("household_teams")
       .insert({ household_id: householdId, name: data.name })
@@ -105,22 +97,29 @@ export const renameTeamFn = createServerFn({ method: "POST" })
     ...data,
     name: cleanName(data.name, 40),
   }))
-  .handler(async ({ data }) => {
-    const { client } = await requireManager(data.token);
-    const { error } = await client
+  .handler(async ({ data, context }) => {
+    const { client } = await requireManager(data.token, context);
+    const { data: changed, error } = await client
       .from("household_teams")
       .update({ name: data.name })
-      .eq("id", data.teamId);
+      .eq("id", data.teamId)
+      .select("id");
     if (error) throw nameError(error, "team");
+    assertChanged(changed);
   });
 
 /** Its helpers stay, on no team (ON DELETE SET NULL). */
 export const deleteTeamFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; teamId: string }) => data)
-  .handler(async ({ data }) => {
-    const { client } = await requireManager(data.token);
-    const { error } = await client.from("household_teams").delete().eq("id", data.teamId);
+  .handler(async ({ data, context }) => {
+    const { client } = await requireManager(data.token, context);
+    const { data: gone, error } = await client
+      .from("household_teams")
+      .delete()
+      .eq("id", data.teamId)
+      .select("id");
     if (error) throw new Error(error.message);
+    assertChanged(gone);
   });
 
 export const createLabelFn = createServerFn({ method: "POST" })
@@ -128,8 +127,8 @@ export const createLabelFn = createServerFn({ method: "POST" })
     if (!TONES.includes(data.tone)) throw new Error(currentT()("teams.errUnknownColour"));
     return { ...data, name: cleanName(data.name, 30) };
   })
-  .handler(async ({ data }): Promise<Label> => {
-    const { client, householdId } = await requireManager(data.token);
+  .handler(async ({ data, context }): Promise<Label> => {
+    const { client, householdId } = await requireManager(data.token, context);
     const { data: row, error } = await client
       .from("household_labels")
       .insert({ household_id: householdId, name: data.name, tone: data.tone })
@@ -145,30 +144,37 @@ export const updateLabelFn = createServerFn({ method: "POST" })
     if (!TONES.includes(data.tone)) throw new Error(currentT()("teams.errUnknownColour"));
     return { ...data, name: cleanName(data.name, 30) };
   })
-  .handler(async ({ data }) => {
-    const { client } = await requireManager(data.token);
-    const { error } = await client
+  .handler(async ({ data, context }) => {
+    const { client } = await requireManager(data.token, context);
+    const { data: changed, error } = await client
       .from("household_labels")
       .update({ name: data.name, tone: data.tone })
-      .eq("id", data.labelId);
+      .eq("id", data.labelId)
+      .select("id");
     if (error) throw nameError(error, "label");
+    assertChanged(changed);
   });
 
 /** Comes off everyone who had it (ON DELETE CASCADE). */
 export const deleteLabelFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; labelId: string }) => data)
-  .handler(async ({ data }) => {
-    const { client } = await requireManager(data.token);
-    const { error } = await client.from("household_labels").delete().eq("id", data.labelId);
+  .handler(async ({ data, context }) => {
+    const { client } = await requireManager(data.token, context);
+    const { data: gone, error } = await client
+      .from("household_labels")
+      .delete()
+      .eq("id", data.labelId)
+      .select("id");
     if (error) throw new Error(error.message);
+    assertChanged(gone);
   });
 
 /** One or many helpers onto a team, or onto none (null). */
 export const setHelpersTeamFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; helperIds: string[]; teamId: string | null }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     if (data.helperIds.length === 0) return;
-    const { client } = await requireManager(data.token);
+    const { client } = await requireManager(data.token, context);
     const { error } = await client
       .from("helper_profiles")
       .update({ team_id: data.teamId })
@@ -182,9 +188,9 @@ export const setHelpersTeamFn = createServerFn({ method: "POST" })
  */
 export const setLabelOnHelpersFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; labelId: string; helperIds: string[]; on: boolean }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     if (data.helperIds.length === 0) return;
-    const { client } = await requireManager(data.token);
+    const { client } = await requireManager(data.token, context);
     const { error } = data.on
       ? await client.from("helper_labels").upsert(
           data.helperIds.map((helperId) => ({ helper_id: helperId, label_id: data.labelId })),

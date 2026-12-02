@@ -21,6 +21,9 @@
     "somethingWentWrong": "問題が発生しました。",
     "undo": "元に戻す",
     "nothingWasCharged": "料金は発生していません。",
+    "householdChanged": "別の端末で{household}に切り替えました。このページを再読み込みします。",
+    "householdChangedNoName": "別の端末で世帯を切り替えました。このページを再読み込みします。",
+    "queuedChangeDropped": "オフライン中に保存した変更は別の世帯のものだったため、送信されませんでした。",
     "errors": {
       "notSignedIn": "サインインしていません。",
       "notAuthenticated": "認証されていません",
@@ -33,7 +36,10 @@
       "noHousehold": "家庭がありません",
       "loginFailed": "ログインに失敗しました",
       "browserPhotos": "このブラウザでは写真を処理できません。",
-      "readPhoto": "その写真を読み込めませんでした。"
-    }
+      "readPhoto": "その写真を読み込めませんでした。",
+      "invalidHousehold": "このページは古くなっています。再読み込みしてもう一度お試しください。",
+      "nothingChanged": "何も変更されませんでした。削除されたか、このページが古くなっている可能性があります。再読み込みしてもう一度お試しください。"
+    },
+    "loadingScreen": "読み込み中…"
   }
 }

@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
+import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 import { withOptionalColumn } from "@/lib/optional-column";
 
 import type { FamilyHouse, SavedPlace, SharedHelperRow } from "./sharing.types";
@@ -176,8 +177,9 @@ export const listSharingFn = createServerFn({ method: "POST" })
 /** She also works in that household (or, `on: false`, no longer does). */
 export const setHelperHouseholdFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; helperId: string; householdId: string; on: boolean }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
+    await requireShownHousehold(client, context);
     const { error } = data.on
       ? await client
           .from("helper_households")
@@ -198,21 +200,25 @@ export const setSharedTeamFn = createServerFn({ method: "POST" })
   .validator(
     (data: { token: string; helperId: string; householdId: string; teamId: string | null }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
-    const { error } = await client
+    await requireShownHousehold(client, context);
+    const { data: changed, error } = await client
       .from("helper_households")
       .update({ team_id: data.teamId })
       .eq("helper_id", data.helperId)
-      .eq("household_id", data.householdId);
+      .eq("household_id", data.householdId)
+      .select("helper_id");
     if (error) throw new Error(error.message);
+    assertChanged(changed);
   });
 
 /** She also covers this team (or no longer does). */
 export const setCoverFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; helperId: string; teamId: string; on: boolean }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
+    await requireShownHousehold(client, context);
     const { error } = data.on
       ? await client
           .from("helper_team_covers")
@@ -251,8 +257,9 @@ export const createPlaceFn = createServerFn({ method: "POST" })
     name: cleanPlaceName(data.name),
     detail: data.detail === undefined ? null : cleanDetail(data.detail),
   }))
-  .handler(async ({ data }): Promise<SavedPlace> => {
+  .handler(async ({ data, context }): Promise<SavedPlace> => {
     const client = createAuthedClient(data.token);
+    await requireShownHousehold(client, context);
     // Without the column (or while it's remembered as missing) the place is
     // added with its name only, as before.
     const { data: row, error } = await withOptionalColumn(PLACE_DETAIL, (withDetail) =>
@@ -284,8 +291,9 @@ export const updatePlaceFn = createServerFn({ method: "POST" })
     name: cleanPlaceName(data.name),
     detail: data.detail === undefined ? undefined : cleanDetail(data.detail),
   }))
-  .handler(async ({ data }): Promise<SavedPlace> => {
+  .handler(async ({ data, context }): Promise<SavedPlace> => {
     const client = createAuthedClient(data.token);
+    await requireShownHousehold(client, context);
     const { data: rows, error } = await withOptionalColumn(PLACE_DETAIL, (withDetail) =>
       client
         .from("household_places")
@@ -306,8 +314,14 @@ export const updatePlaceFn = createServerFn({ method: "POST" })
 /** Trips that went there keep their task; that end of the trip is cleared. */
 export const deletePlaceFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; placeId: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
-    const { error } = await client.from("household_places").delete().eq("id", data.placeId);
+    await requireShownHousehold(client, context);
+    const { data: gone, error } = await client
+      .from("household_places")
+      .delete()
+      .eq("id", data.placeId)
+      .select("id");
     if (error) throw new Error(error.message);
+    assertChanged(gone);
   });

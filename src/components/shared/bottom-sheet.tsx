@@ -3,7 +3,9 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 import { cn } from "@/lib/utils";
 
+import { holdPointerShield } from "./click-guard";
 import { useInertHeader } from "./use-inert-header";
+import { useIsDesktop } from "./use-is-desktop";
 
 /**
  * Presko Haven bottom sheet. Built on the Radix dialog (the primitive behind
@@ -11,6 +13,16 @@ import { useInertHeader } from "./use-inert-header";
  * Escape, outside-tap close, aria-modal and body scroll lock with no drag
  * gesture state, and its enter/exit animates with plain CSS classes we control
  * (transform and opacity only).
+ *
+ * Presentation by width (same dialog, focus trap, Escape, backdrop close and
+ * `onClosed` everywhere):
+ * - below `lg`: a sheet on the bottom edge of the phone column;
+ * - `lg` and up: a centred dialog (max 30rem, rounded on every corner, no grab
+ *   handle, centred in the space under the green header, scrolling inside);
+ * - `lg` and up with `anchorRef`: a popover (22rem) hanging under that element,
+ *   right- or left-aligned with it. It is the same modal dialog, so every
+ *   focus rule is unchanged; only where it sits differs. If the anchor is
+ *   missing it is the centred dialog.
  */
 export interface BottomSheetProps {
   open: boolean;
@@ -36,6 +48,10 @@ export interface BottomSheetProps {
    * close, or the sheet's focus return steals focus from the new dialog.
    */
   onClosed?: () => void;
+  /** Desktop only: hang the sheet under this element as a popover (see above). */
+  anchorRef?: React.RefObject<HTMLElement | null>;
+  /** Which edge of the anchor the popover lines up with. Default "start" (left). */
+  anchorAlign?: "start" | "end";
 }
 
 const EASE = "ease-[cubic-bezier(0.2,0.8,0.2,1)]";
@@ -53,8 +69,40 @@ export function BottomSheet({
   className,
   closeLabel,
   onClosed,
+  anchorRef,
+  anchorAlign = "start",
 }: BottomSheetProps) {
   useInertHeader(open);
+  const desktop = useIsDesktop();
+  // However it ends (a button, Escape, unmount), taps in the next moment must
+  // not reach the page once the backdrop has finished fading out.
+  React.useEffect(() => {
+    if (!open) return;
+    return () => holdPointerShield();
+  }, [open]);
+  const [pos, setPos] = React.useState<{ top: number; left?: number; right?: number } | null>(null);
+  // Measured once the header is inert (it does not move), and again on resize.
+  React.useLayoutEffect(() => {
+    if (!open || !desktop || !anchorRef) {
+      setPos(null);
+      return;
+    }
+    const place = () => {
+      const el = anchorRef.current;
+      if (!el) return setPos(null);
+      const r = el.getBoundingClientRect();
+      const top = Math.round(r.bottom + 8);
+      setPos(
+        anchorAlign === "end"
+          ? { top, right: Math.max(16, Math.round(window.innerWidth - r.right)) }
+          : { top, left: Math.max(16, Math.round(r.left)) },
+      );
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open, desktop, anchorRef, anchorAlign]);
+  const popover = desktop && !!anchorRef && pos !== null;
   const contentRef = React.useRef<HTMLDivElement>(null);
   // The sheet is opened by state, not by a Dialog.Trigger, so Radix has no
   // trigger to give focus back to. Remember the opener ourselves.
@@ -108,21 +156,44 @@ export function BottomSheet({
             onClosed?.();
           }}
           {...(description ? {} : { "aria-describedby": undefined })}
+          style={
+            popover && pos
+              ? {
+                  top: pos.top,
+                  left: pos.left,
+                  right: pos.right,
+                  maxHeight: `calc(100dvh - ${pos.top}px - 1rem)`,
+                }
+              : undefined
+          }
           className={cn(
-            "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(85vh,calc(100dvh-var(--app-header-bottom,0px)))] w-full max-w-[30rem] flex-col overflow-y-auto rounded-t-[28px] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lift outline-none",
+            popover
+              ? // Desktop popover under its button: above the (lifted, inert) header it hangs from.
+                "fixed z-[52] flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-y-auto rounded-[20px] p-4 pt-4 shadow-lift outline-none"
+              : [
+                  "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(85vh,calc(100dvh-var(--app-header-bottom,0px)))] w-full max-w-[30rem] flex-col overflow-y-auto rounded-t-[28px] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lift outline-none",
+                  // Desktop dialog: centred in the space under the header.
+                  "lg:inset-auto lg:left-1/2 lg:top-[calc(50dvh+var(--app-header-bottom,0px)/2)] lg:mx-0 lg:max-h-[calc(100dvh-var(--app-header-bottom,0px)-3rem)] lg:w-[calc(100%-3rem)] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[24px] lg:p-5 lg:pb-5",
+                ],
             tone === "background" ? "bg-background" : "bg-card",
-            "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom",
+            // Keyboard focus lands on the panel itself: show it.
+            "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green",
+            "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
+            popover
+              ? "data-[state=open]:slide-in-from-top-2 data-[state=closed]:slide-out-to-top-2"
+              : "data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom lg:data-[state=closed]:slide-out-to-bottom-0 lg:data-[state=open]:slide-in-from-bottom-2",
             "duration-[260ms]",
             EASE,
             "motion-reduce:slide-in-from-bottom-0 motion-reduce:slide-out-to-bottom-0 motion-reduce:duration-[1ms]",
             !handle && "pt-6",
+            popover ? "pt-4" : !handle && "lg:pt-5",
             className,
           )}
         >
           {handle && (
             <div
               aria-hidden="true"
-              className="mx-auto mb-4 h-1 w-9 shrink-0 rounded-full bg-neutral-tint"
+              className="mx-auto mb-4 h-1 w-9 shrink-0 rounded-full bg-neutral-tint lg:hidden"
             />
           )}
           {headerAction && !hideTitle ? (

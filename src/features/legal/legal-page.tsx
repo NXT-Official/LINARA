@@ -15,7 +15,7 @@ import { richText } from "@/lib/i18n/rich-text";
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   const t = useT();
   return (
-    <AuthFrame title={title}>
+    <AuthFrame title={title} wide>
       <div className="pb-4">
         <LegalLinks className="mt-2 flex gap-4 text-small font-semibold text-muted-ink" />
         <p className="mt-2 text-small text-muted-ink">

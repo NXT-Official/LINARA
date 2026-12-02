@@ -358,3 +358,92 @@ describe("household member screen (step=kasambahay)", () => {
     expect(h.navigate).toHaveBeenCalledWith({ to: "/login" });
   });
 });
+
+describe("Enter submits (real forms)", () => {
+  const formOf = (el: HTMLElement) => el.closest("form") as HTMLFormElement | null;
+
+  it("sign in: both fields and the button sit in one form, and the button submits it", () => {
+    render(<ManagerAuthFlow page="login" />);
+    const form = formOf(email());
+    expect(form).not.toBeNull();
+    expect(formOf(pw())).toBe(form);
+    expect(signIn().type).toBe("submit");
+    expect(form!.noValidate).toBe(true);
+    // The eye button must not submit the form when pressed.
+    expect((screen.getByRole("button", { name: "Show password" }) as HTMLButtonElement).type).toBe(
+      "button",
+    );
+  });
+
+  it("sign in: a submit (what Enter in a field sends) signs in once", async () => {
+    logIn.mockResolvedValue("needs_bootstrap");
+    render(<ManagerAuthFlow page="login" />);
+    fill("ben@example.com", "secret1");
+    fireEvent.submit(formOf(email())!);
+    await waitFor(() =>
+      expect(logIn).toHaveBeenCalledWith({ email: "ben@example.com", password: "secret1" }),
+    );
+    expect(logIn).toHaveBeenCalledTimes(1);
+  });
+
+  it("sign in: Enter then a click, or two Enters, send one request while it is out", async () => {
+    let resolve!: (v: string) => void;
+    logIn.mockReturnValue(new Promise<string>((r) => (resolve = r)));
+    render(<ManagerAuthFlow page="login" />);
+    fill("ben@example.com", "secret1");
+    const form = formOf(email())!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    fireEvent.click(screen.getByRole("button", { name: /Signing in/ }));
+    expect(logIn).toHaveBeenCalledTimes(1);
+    await act(async () => resolve("needs_bootstrap"));
+  });
+
+  it("sign in: Enter on an empty form shows the message and sends nothing", () => {
+    render(<ManagerAuthFlow page="login" />);
+    fireEvent.submit(formOf(email())!);
+    expect(h.toast.error).toHaveBeenCalledTimes(1);
+    expect(logIn).not.toHaveBeenCalled();
+  });
+
+  it("sign in: asks the browser for the right autocomplete values", () => {
+    render(<ManagerAuthFlow page="login" />);
+    expect(email().autocomplete).toBe("username");
+    expect(pw().autocomplete).toBe("current-password");
+  });
+
+  it("sign up: the same form, with new-password on both password fields", async () => {
+    signUp.mockResolvedValue("authed");
+    render(<ManagerAuthFlow page="signup" step="household" />);
+    expect(email().autocomplete).toBe("email");
+    expect(pw().autocomplete).toBe("new-password");
+    expect((screen.getByLabelText("Confirm password") as HTMLInputElement).autocomplete).toBe(
+      "new-password",
+    );
+    fireEvent.change(email(), { target: { value: "ben@example.com" } });
+    fireEvent.change(pw(), { target: { value: "secret1" } });
+    fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "secret1" } });
+    expect(
+      (screen.getByRole("button", { name: "Create household" }) as HTMLButtonElement).type,
+    ).toBe("submit");
+    fireEvent.submit(formOf(email())!);
+    await waitFor(() => expect(signUp).toHaveBeenCalledTimes(1));
+  });
+
+  it("finish setting up: Enter in the name field saves once", async () => {
+    const finishBootstrap = vi.fn().mockResolvedValue(undefined);
+    h.session = { status: "needs_bootstrap", finishBootstrap, logOut: vi.fn() };
+    render(<ManagerAuthFlow page="login" />);
+    const name = screen.getByLabelText("Your name") as HTMLInputElement;
+    fireEvent.change(name, { target: { value: "Ben Santos" } });
+    const form = name.closest("form")!;
+    expect(form).not.toBeNull();
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await waitFor(() => expect(finishBootstrap).toHaveBeenCalledTimes(1));
+    expect(finishBootstrap).toHaveBeenCalledWith({
+      fullName: "Ben Santos",
+      householdName: undefined,
+    });
+  });
+});

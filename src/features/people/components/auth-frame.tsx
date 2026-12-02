@@ -96,7 +96,7 @@ function LogoTile() {
 function LegalLine() {
   const t = useT();
   return (
-    <p className="px-4 pb-8 pt-8 text-center text-small text-muted-ink [text-wrap:balance]">
+    <p className="px-4 pb-8 pt-8 text-center lg:pt-6 text-small text-muted-ink [text-wrap:balance]">
       {textParts(t("people.authLegal")).map((part, i) =>
         typeof part === "string" ? (
           part
@@ -134,6 +134,7 @@ export function AuthFrame({
   icon,
   accentOnNewLine = false,
   legal = false,
+  wide = false,
   children,
 }: {
   title: string;
@@ -144,9 +145,12 @@ export function AuthFrame({
   /** Put the accent word on its own line, as drawn in hm-05. */
   accentOnNewLine?: boolean;
   legal?: boolean;
+  /** Desktop only: a reading column of 44rem instead of 30rem (privacy, terms). */
+  wide?: boolean;
   children: ReactNode;
 }) {
   const t = useT();
+  const column = cn("mx-auto w-full max-w-[30rem]", wide && "lg:max-w-[44rem]");
   // On the web the back button leads to the home page; in the app there's no
   // home page to go to, only the app's own screens.
   const onWeb = !inMobileApp();
@@ -155,7 +159,7 @@ export function AuthFrame({
       {/* The green top is a full-width band (like the app's header); its
           content, the card and the legal line sit in the phone-width column. */}
       <header className="overflow-hidden rounded-b-[24px] bg-header-green text-white">
-        <div className="relative mx-auto w-full max-w-[30rem] px-4 pb-[102px] pt-[11px]">
+        <div className={cn(column, "relative px-4 pb-[102px] pt-[11px] lg:pt-4")}>
           {/* Drawn artwork (hm-02): one large circle with a thin outline top right, a smaller one bottom left. */}
           <span
             aria-hidden
@@ -206,9 +210,15 @@ export function AuthFrame({
         </div>
       </header>
 
-      <div className="mx-auto flex min-h-[calc(100dvh-235px)] w-full max-w-[30rem] flex-col bg-background">
-        <main className="relative -mt-[71px] px-4">
-          <div className="rounded-[20px] bg-card px-[22px] pb-3 pt-[26px] shadow-soft">
+      <div
+        className={cn(
+          column,
+          // Desktop: the page is as tall as its content; the legal line sits right under the card.
+          "flex min-h-[calc(100dvh-235px)] flex-col bg-background lg:min-h-0",
+        )}
+      >
+        <main className={cn("relative -mt-[71px] px-4", !legal && "lg:pb-12")}>
+          <div className="rounded-[20px] bg-card px-[22px] pb-3 pt-[26px] shadow-soft lg:px-8 lg:pb-5 lg:pt-8">
             {icon}
             <h1
               className={cn(
@@ -231,7 +241,7 @@ export function AuthFrame({
           </div>
         </main>
 
-        <div className="flex-1" />
+        <div className="flex-1 lg:hidden" />
         {legal && <LegalLine />}
       </div>
     </div>
@@ -285,7 +295,7 @@ export function AuthField({
  * 1.5px border and a soft 4px outer ring.
  */
 export const authInputClass =
-  "h-[49px] rounded-[12px] bg-background px-4 border-neutral-tint focus-visible:bg-white focus-visible:border-header-green focus-visible:ring-4 focus-visible:ring-neutral-tint";
+  "h-[49px] rounded-[12px] bg-background px-4 border-neutral-tint focus-visible:bg-white focus-visible:border-header-green focus-visible:ring-4 focus-visible:ring-neutral-tint focus-visible:ring-offset-0";
 
 export function AuthInput({ className, ...props }: React.ComponentProps<typeof Input>) {
   return <Input className={cn(authInputClass, className)} {...props} />;

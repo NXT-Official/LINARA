@@ -3,6 +3,8 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 
 import { cn } from "@/lib/utils";
 
+import { swallowNextClick } from "./click-guard";
+
 /**
  * Presko Haven help bubbles, two looks (drawn screens hm-19, hm-21, hm-23,
  * hm-27, hm-33):
@@ -32,9 +34,15 @@ const BUBBLE_MOTION = [
   "motion-reduce:data-[side=bottom]:slide-in-from-top-0 motion-reduce:data-[side=top]:slide-in-from-bottom-0 motion-reduce:duration-[1ms]",
 ].join(" ");
 
-/** The phone-width column (30rem) the bubbles must stay inside on wide screens. */
+/**
+ * The column the bubbles must stay inside: the phone-width column (30rem,
+ * 16px padding) below `lg`, the 75rem container (32px padding) from `lg`.
+ */
 const COLUMN_PX = 480;
 const EDGE_PX = 16;
+const DESKTOP_MIN_PX = 1024;
+const DESKTOP_COLUMN_PX = 1200;
+const DESKTOP_EDGE_PX = 32;
 
 /**
  * The bubble hangs from its anchor (the "?" or the "i" circle), left-aligned
@@ -46,17 +54,44 @@ function Bubble({
   title,
   body,
   look,
+  open,
+  onDismiss,
 }: {
   title?: React.ReactNode;
   body: React.ReactNode;
   look: "white" | "green";
+  open: boolean;
+  onDismiss: () => void;
 }) {
+  // A tap outside only dismisses the bubble: close on the press itself (mouse
+  // and touch alike) and cancel the click that follows, so the row or button
+  // under the finger is not activated. Another bubble's trigger (or this one's) is left to work as a normal tap.
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  const dismissRef = React.useRef(onDismiss);
+  dismissRef.current = onDismiss;
+  React.useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      if (contentRef.current?.contains(target)) return;
+      if (target.closest("[data-bubble-trigger]")) return;
+      swallowNextClick();
+      dismissRef.current();
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    return () => document.removeEventListener("pointerdown", onDown, true);
+  }, [open]);
   const white = look === "white";
   const viewport = typeof window === "undefined" ? 375 : window.innerWidth;
-  const edge = Math.max(EDGE_PX, (viewport - COLUMN_PX) / 2 + EDGE_PX);
+  const wide = viewport >= DESKTOP_MIN_PX;
+  const column = wide ? DESKTOP_COLUMN_PX : COLUMN_PX;
+  const pad = wide ? DESKTOP_EDGE_PX : EDGE_PX;
+  const edge = Math.max(pad, (viewport - column) / 2 + pad);
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
+        ref={contentRef}
         side="bottom"
         align="start"
         sideOffset={9}
@@ -110,18 +145,20 @@ export interface HelpTipProps {
 }
 
 export function HelpTip({ title, body, label, tone = "default", className }: HelpTipProps) {
+  const [open, setOpen] = React.useState(false);
   return (
-    <PopoverPrimitive.Root>
+    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
       <PopoverPrimitive.Trigger asChild>
         <button
           type="button"
+          data-bubble-trigger=""
           aria-label={label}
           className={cn(
             // 44px hit area; the negative margin cancels it so the 18px icon
             // sits right after the title and the layout does not move.
             "group relative -m-[13px] inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full align-middle",
             FOCUS,
-            tone === "onGreen" && "focus-visible:ring-offset-header-green",
+            tone === "onGreen" && "focus-visible:ring-white focus-visible:ring-offset-header-green",
             className,
           )}
         >
@@ -141,7 +178,7 @@ export function HelpTip({ title, body, label, tone = "default", className }: Hel
           </PopoverPrimitive.Anchor>
         </button>
       </PopoverPrimitive.Trigger>
-      <Bubble title={title} body={body} look="white" />
+      <Bubble title={title} body={body} look="white" open={open} onDismiss={() => setOpen(false)} />
     </PopoverPrimitive.Root>
   );
 }
@@ -165,11 +202,13 @@ export interface LearnMoreProps {
 }
 
 export function LearnMore({ linkLabel, title, body, label, compact, className }: LearnMoreProps) {
+  const [open, setOpen] = React.useState(false);
   return (
-    <PopoverPrimitive.Root>
+    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
       <PopoverPrimitive.Trigger asChild>
         <button
           type="button"
+          data-bubble-trigger=""
           aria-label={label}
           className={cn(
             // 18px line; the 44px hit area is a pseudo-element around it, so it
@@ -199,7 +238,7 @@ export function LearnMore({ linkLabel, title, body, label, compact, className }:
           <span className="underline underline-offset-2 group-hover:decoration-2">{linkLabel}</span>
         </button>
       </PopoverPrimitive.Trigger>
-      <Bubble title={title} body={body} look="green" />
+      <Bubble title={title} body={body} look="green" open={open} onDismiss={() => setOpen(false)} />
     </PopoverPrimitive.Root>
   );
 }

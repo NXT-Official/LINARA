@@ -261,6 +261,8 @@
     "marketRunsLabel": "Salidas al mercado",
     "nothingToBuyYet": "Aún no hay nada por comprar",
     "addedByYou": "Añadido por ti",
-    "addedByName": "Añadido por {name}"
+    "addedByName": "Añadido por {name}",
+    "qtyNeedsNumber": "Cant.: escribe un número, por ejemplo 2.",
+    "qtyTooBig": "Cant.: 9,999 como máximo."
   }
 }

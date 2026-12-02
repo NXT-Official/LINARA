@@ -28,8 +28,7 @@ function countText(n: number): string | null {
  * Done 3", hm-26 "Needed 5 / Market runs / Repeating items"). Always one line:
  * when the pills do not fit they scroll sideways (snap, no scrollbar, no fade,
  * so nothing shifts). Semantics: a `role="group"` of toggle buttons
- * with `aria-pressed` (exactly one pressed), the same as `Segmented` and
- * `ListFilter`; Tab moves between pills, Enter/Space choose. Each pill has a
+ * with `aria-pressed` (exactly one pressed), the same as `ListFilter`; Tab moves between pills, Enter/Space choose. Each pill has a
  * 44px hit area around the 36px visual.
  *
  *   <FilterPills label="Status" pills={[{ key: "todo", label: "To do", count: 4 }]}
@@ -62,14 +61,14 @@ export function FilterPills<K extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(key)}
-            className="group inline-flex min-h-11 max-w-[85%] shrink-0 snap-start items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+            className="group inline-flex min-h-11 max-w-[85%] shrink-0 cursor-pointer snap-start items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
           >
             <span
               className={cn(
                 "inline-flex min-h-[34px] items-center gap-[7px] rounded-full border px-2.5 text-item transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-active:scale-95 motion-reduce:transition-none motion-reduce:group-active:scale-100",
                 active
                   ? "border-header-green bg-header-green font-bold text-white"
-                  : "border-neutral-tint bg-white font-semibold text-foreground group-hover:border-header-green",
+                  : "border-neutral-tint bg-white font-semibold text-foreground group-hover:border-header-green group-hover:bg-grey-chip",
               )}
             >
               <span className="min-w-0 truncate">{text}</span>

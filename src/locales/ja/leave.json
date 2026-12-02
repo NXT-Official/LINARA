@@ -77,6 +77,13 @@
     "payDays365": "暦の毎日（控除が最小）",
     "payDays313": "週6日",
     "payDays261": "週5日",
-    "aboutLeave": "休みについて"
+    "aboutLeave": "休みについて",
+    "emptyNoneHeading": "まだ{word}がいません",
+    "emptyNoneWord": "メンバー",
+    "emptyNoneBody": "「メンバー」タブからメンバーを招待してください。参加すると、休暇の残りと休暇のルールがここに表示されます。",
+    "emptyPendingHeading": "{word}の参加を待っています",
+    "emptyPendingWord": "メンバー",
+    "emptyPendingBody_one": "招待した{count}人のメンバーはまだ参加していません。参加すると、休暇の残りと休暇のルールがここに表示されます。",
+    "emptyPendingBody_other": "招待した{count}人のメンバーはまだ参加していません。参加すると、休暇の残りと休暇のルールがここに表示されます。"
   }
 }

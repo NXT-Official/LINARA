@@ -261,6 +261,8 @@
     "marketRunsLabel": "Market runs",
     "nothingToBuyYet": "Nothing to buy yet",
     "addedByYou": "Added by you",
-    "addedByName": "Added by {name}"
+    "addedByName": "Added by {name}",
+    "qtyNeedsNumber": "Qty: type a number, for example 2.",
+    "qtyTooBig": "Qty: 9,999 at most."
   }
 }

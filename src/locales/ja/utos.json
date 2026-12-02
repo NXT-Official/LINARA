@@ -10,6 +10,8 @@
     "errSend": "クイックリクエストを送信できませんでした",
     "quickRequests": "クイックリクエスト",
     "quickRequestsTip": "リクエストをタップすると {helperName} に送信されます。送信後は緑色になります。",
-    "learnMore": "詳しく見る"
+    "learnMore": "詳しく見る",
+    "sentTo": "{name}に送りました。",
+    "notSent": "送信できませんでした。接続を確認してもう一度お試しください。"
   }
 }

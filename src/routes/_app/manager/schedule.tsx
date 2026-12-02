@@ -42,9 +42,8 @@ function ManagerScheduleRoute() {
       tab={tab ?? "plan"}
       day={day}
       onGoToPeople={() => navigate({ to: "/manager/people" })}
-      onTabChange={(next) =>
-        navigate({ search: { tab: next === "plan" ? undefined : next }, replace: true })
-      }
+      // A new history entry each way, so the browser's Back returns to the previous tab.
+      onTabChange={(next) => navigate({ search: { tab: next === "plan" ? undefined : next } })}
     />
   );
 }

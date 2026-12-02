@@ -118,7 +118,10 @@ export function MemberMoney({
     current && back > 0 ? monthSummaryFor(helperLedgerEntries, viewYear, viewMonth) : month;
 
   return (
-    <div className="space-y-3">
+    // Phone: one stack in the drawn order. Desktop: two columns on one grid, the
+    // summary cards left and the rest-owed card (requests and off-shift work)
+    // right, spanning the left cards' rows so neither side stretches the other.
+    <div className="space-y-3 lg:grid lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6 lg:gap-y-4 lg:space-y-0">
       <ScreenHeaderDetail
         onBack={onBack}
         backLabel={t("pay.money.back")}
@@ -127,49 +130,55 @@ export function MemberMoney({
         subtitle={`${helper.station} ${t("dashboard.screenMoney")}`}
       />
 
-      <HelperWalletCard helper={helper} token={session.token} />
+      <div className="min-w-0 lg:col-span-5 lg:col-start-1 lg:row-start-1">
+        <HelperWalletCard helper={helper} token={session.token} />
+      </div>
 
-      <RestOffRequests
-        helper={helper}
-        token={session.token}
-        ready={session.status === "authed"}
-        onDecided={timeOff.reload}
-        addedThisMonthMin={month?.restMin ?? null}
-        premiumThisMonthMin={month?.premiumMin ?? 0}
-        offShift={
-          viewed && current ? (
-            <OffShiftWork
-              entries={viewed.monthEntries}
-              onUpdateEntry={ledger.updateEntry}
-              now={new Date(viewYear, viewMonth, 1)}
-              past={back > 0}
-              showYear={viewYear !== current.y}
-              nav={{
-                canPrev: back < maxBack,
-                canNext: back > 0,
-                onPrev: () => step(1),
-                onNext: () => step(-1),
-              }}
-            />
-          ) : undefined
-        }
-      />
+      <div className="min-w-0 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
+        <RestOffRequests
+          helper={helper}
+          token={session.token}
+          ready={session.status === "authed"}
+          onDecided={timeOff.reload}
+          addedThisMonthMin={month?.restMin ?? null}
+          premiumThisMonthMin={month?.premiumMin ?? 0}
+          offShift={
+            viewed && current ? (
+              <OffShiftWork
+                entries={viewed.monthEntries}
+                onUpdateEntry={ledger.updateEntry}
+                now={new Date(viewYear, viewMonth, 1)}
+                past={back > 0}
+                showYear={viewYear !== current.y}
+                nav={{
+                  canPrev: back < maxBack,
+                  canNext: back > 0,
+                  onPrev: () => step(1),
+                  onNext: () => step(-1),
+                }}
+              />
+            ) : undefined
+          }
+        />
+      </div>
 
-      <RestDefaultCard
-        helperName={helper.short}
-        // Per-member (Session E / E2), not household-wide.
-        ledgerDefault={helper.effectiveResolution ?? "rest"}
-        isExplicitDefault={helper.defaultResolution != null}
-        onSetDefault={async (resolution) => {
-          await ledger.setHelperDefault(helper.id, resolution);
-          // effective_resolution is a generated column, so the new value has to
-          // come back from Postgres rather than be assumed here.
-          await invites.refresh();
-        }}
-      />
+      <div className="min-w-0 lg:col-span-5 lg:col-start-1 lg:row-start-2">
+        <RestDefaultCard
+          helperName={helper.short}
+          // Per-member (Session E / E2), not household-wide.
+          ledgerDefault={helper.effectiveResolution ?? "rest"}
+          isExplicitDefault={helper.defaultResolution != null}
+          onSetDefault={async (resolution) => {
+            await ledger.setHelperDefault(helper.id, resolution);
+            // effective_resolution is a generated column, so the new value has to
+            // come back from Postgres rather than be assumed here.
+            await invites.refresh();
+          }}
+        />
+      </div>
 
       {PAY_HR_ENABLED && (
-        <>
+        <div className="min-w-0 space-y-3 lg:col-span-7 lg:col-start-1 lg:row-start-3 lg:space-y-4">
           <PaydayCard helper={helper} />
           <PayslipHistory
             helper={helper}
@@ -203,7 +212,7 @@ export function MemberMoney({
             onPayNow={payslips.payNow}
             onRecordOffApp={payslips.recordOffApp}
           />
-        </>
+        </div>
       )}
     </div>
   );

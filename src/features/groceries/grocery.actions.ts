@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import type { GroceryItem, GroceryReceipt } from "./grocery.types";
 
 import { createAuthedClient } from "@/lib/supabase";
+import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 import {
   evidenceThumbPath,
   HOUSEHOLD_EVIDENCE_BUCKET,
@@ -69,33 +70,16 @@ export const insertGroceryItemFn = createServerFn({ method: "POST" })
       runId?: string;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, name, qty, unit, pantryItemId, runId } = data;
 
     const authedClient = createAuthedClient(token);
-    const {
-      data: { user },
-      error: authError,
-    } = await authedClient.auth.getUser();
-
-    if (authError || !user) {
-      throw new Error(currentT()("common.errors.invalidToken"));
-    }
-
-    const { data: profile, error: profileError } = await authedClient
-      .from("user_profiles")
-      .select("household_id")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError || !profile) {
-      throw new Error(currentT()("common.errors.profileNotFound"));
-    }
+    const scope = await requireShownHousehold(authedClient, context);
 
     const { data: row, error } = await authedClient
       .from("grocery_items")
       .insert({
-        household_id: profile.household_id,
+        household_id: scope.householdId,
         name,
         qty,
         unit,
@@ -119,18 +103,21 @@ export const updateGroceryItemFn = createServerFn({ method: "POST" })
   .validator(
     (data: { token: string; itemId: string; name: string; qty: number; unit: string }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, itemId, name, qty, unit } = data;
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient
+    await requireShownHousehold(authedClient, context);
+    const { data: changed, error } = await authedClient
       .from("grocery_items")
       .update({ name, qty, unit })
-      .eq("id", itemId);
+      .eq("id", itemId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { itemId };
   });
@@ -142,18 +129,21 @@ export const updateGroceryItemFn = createServerFn({ method: "POST" })
  */
 export const setGroceryItemBoughtFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; itemId: string; bought: boolean }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, itemId, bought } = data;
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient
+    await requireShownHousehold(authedClient, context);
+    const { data: changed, error } = await authedClient
       .from("grocery_items")
       .update(bought ? { bought } : { bought, actual_cost: null })
-      .eq("id", itemId);
+      .eq("id", itemId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { itemId, bought };
   });
@@ -161,13 +151,16 @@ export const setGroceryItemBoughtFn = createServerFn({ method: "POST" })
 /** What a bought line cost; null clears it. */
 export const setGroceryItemCostFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; itemId: string; cost: number | null }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const authedClient = createAuthedClient(data.token);
-    const { error } = await authedClient
+    await requireShownHousehold(authedClient, context);
+    const { data: changed, error } = await authedClient
       .from("grocery_items")
       .update({ actual_cost: data.cost })
-      .eq("id", data.itemId);
+      .eq("id", data.itemId)
+      .select("id");
     if (error) throw new Error(error.message);
+    assertChanged(changed);
     return { itemId: data.itemId };
   });
 
@@ -176,15 +169,21 @@ export const setGroceryItemCostFn = createServerFn({ method: "POST" })
  * purchase history. */
 export const deleteGroceryItemFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; itemId: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, itemId } = data;
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient.from("grocery_items").delete().eq("id", itemId);
+    await requireShownHousehold(authedClient, context);
+    const { data: gone, error } = await authedClient
+      .from("grocery_items")
+      .delete()
+      .eq("id", itemId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(gone);
 
     return { itemId };
   });
@@ -201,43 +200,28 @@ export const deleteGroceryItemFn = createServerFn({ method: "POST" })
  * plain policy is safe here, unlike household creation). */
 export const updateHouseholdBudgetFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; budget: number }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, budget } = data;
 
     const authedClient = createAuthedClient(token);
-    const {
-      data: { user },
-      error: authError,
-    } = await authedClient.auth.getUser();
-
-    if (authError || !user) {
-      throw new Error(currentT()("common.errors.invalidToken"));
-    }
-
-    const { data: profile, error: profileError } = await authedClient
-      .from("user_profiles")
-      .select("household_id, user_type")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError || !profile) {
-      throw new Error(currentT()("common.errors.profileNotFound"));
-    }
+    const scope = await requireShownHousehold(authedClient, context);
 
     // A remote admin too: plan.md 1.2, "usually the funding source"
     // (supabase/add-household-managers.sql lets the database agree).
-    if (!["primary_manager", "co_manager", "remote_admin"].includes(profile.user_type)) {
+    if (!["primary_manager", "co_manager", "remote_admin"].includes(scope.userType)) {
       throw new Error(currentT()("groceries.errManagersOnlyBudget"));
     }
 
-    const { error } = await authedClient
+    const { data: changed, error } = await authedClient
       .from("households")
       .update({ petty_cash_budget: budget })
-      .eq("id", profile.household_id);
+      .eq("id", scope.householdId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { budget };
   });
@@ -327,25 +311,13 @@ function jpegBytes(base64: string): Uint8Array {
  */
 export const addGroceryReceiptFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; photo: string; thumb: string; runId?: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const photo = jpegBytes(data.photo);
 
     const authedClient = createAuthedClient(data.token);
-    const {
-      data: { user },
-      error: authError,
-    } = await authedClient.auth.getUser();
-    if (authError || !user) throw new Error(currentT()("common.errors.invalidToken"));
+    const scope = await requireShownHousehold(authedClient, context);
 
-    const { data: profile, error: profileError } = await authedClient
-      .from("user_profiles")
-      .select("household_id")
-      .eq("id", user.id)
-      .single();
-    if (profileError || !profile?.household_id)
-      throw new Error(currentT()("common.errors.profileNotFound"));
-
-    const path = `${profile.household_id}/receipts/${Date.now()}.jpg`;
+    const path = `${scope.householdId}/receipts/${Date.now()}.jpg`;
     const bucket = authedClient.storage.from(HOUSEHOLD_EVIDENCE_BUCKET);
     const { error: uploadError } = await bucket.upload(path, photo, {
       contentType: "image/jpeg",
@@ -363,7 +335,7 @@ export const addGroceryReceiptFn = createServerFn({ method: "POST" })
     }
 
     const { error: insertError } = await authedClient.from("grocery_receipts").insert({
-      household_id: profile.household_id,
+      household_id: scope.householdId,
       storage_path: path,
       ...(data.runId ? { run_id: data.runId } : {}),
     });

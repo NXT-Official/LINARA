@@ -133,6 +133,7 @@ export function EditMemberSheet({
   const [draft, setDraft] = useState<Station>(inv.station);
   const [draftLives, setDraftLives] = useState<Employment>(inv.employment);
   const [confirmingLives, setConfirmingLives] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showContributions, setShowContributions] = useState(false);
@@ -145,6 +146,7 @@ export function EditMemberSheet({
       setDraft(inv.station);
       setDraftLives(inv.employment);
       setConfirmingLives(false);
+      setConfirmingCancel(false);
       setSaveError(null);
       setShowContributions(false);
     }
@@ -304,16 +306,47 @@ export function EditMemberSheet({
         />
       )}
 
-      {!isActive && canInvite && (
+      {!isActive && canInvite && !confirmingCancel && (
         <div className="mt-2 flex justify-center">
           <Button
             type="button"
             variant="ghost"
             className="min-h-11 font-bold text-rose-ink hover:bg-rose-chip"
-            onClick={then(onCancelInvite)}
+            onClick={() => setConfirmingCancel(true)}
           >
             <UserMinus /> {t("people.cancelInvite")}
           </Button>
+        </div>
+      )}
+      {!isActive && canInvite && confirmingCancel && (
+        <div
+          role="alert"
+          aria-label={t("people.cancelInviteConfirmLabel")}
+          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-field bg-rose-chip px-3 py-2 text-body text-rose-ink"
+        >
+          <span className="min-w-0 break-words">
+            {t("people.cancelInviteConfirm", { name: displayName })}
+          </span>
+          <span className="flex shrink-0 items-center gap-1">
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              className="min-h-11"
+              onClick={then(onCancelInvite)}
+            >
+              {t("people.cancelInvite")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="min-h-11"
+              onClick={() => setConfirmingCancel(false)}
+            >
+              {t("people.keep")}
+            </Button>
+          </span>
         </div>
       )}
       {isActive && canInvite && (

@@ -209,147 +209,161 @@ export function NewAppointmentModal({
           <X />
         </Button>
       </div>
-      <div className="mt-4 max-h-[70vh] space-y-3 overflow-y-auto pr-1">
-        <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <span className="text-small font-semibold text-foreground">
-              {t("appointments.startFromATemplate")}
-            </span>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <div className="mt-4 max-h-[70vh] space-y-3 overflow-y-auto pr-1">
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-small font-semibold text-foreground">
+                {t("appointments.startFromATemplate")}
+              </span>
+              {templateId && (
+                <Button type="button" variant="ghost" size="sm" onClick={clearTemplate}>
+                  {t("appointments.clear")}
+                </Button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {EVENT_TEMPLATES.map((tmpl) => {
+                const active = templateId === tmpl.id;
+                return (
+                  <button
+                    type="button"
+                    key={tmpl.id}
+                    onClick={() => applyTemplate(tmpl)}
+                    title={tmpl.blurb}
+                    aria-pressed={active}
+                    className={`min-h-11 rounded-full border px-3.5 text-body font-medium transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 ${
+                      active
+                        ? "border-header-green bg-header-green text-white"
+                        : "border-neutral-tint bg-background text-foreground hover:border-header-green"
+                    }`}
+                  >
+                    {tmpl.title}
+                  </button>
+                );
+              })}
+            </div>
             {templateId && (
-              <Button type="button" variant="ghost" size="sm" onClick={clearTemplate}>
-                {t("appointments.clear")}
-              </Button>
+              <p className="mt-1.5 text-small text-muted-ink">
+                {t("appointments.prepLoadedFromTemplateHouse")}
+              </p>
             )}
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {EVENT_TEMPLATES.map((tmpl) => {
-              const active = templateId === tmpl.id;
-              return (
-                <button
-                  type="button"
-                  key={tmpl.id}
-                  onClick={() => applyTemplate(tmpl)}
-                  title={tmpl.blurb}
-                  aria-pressed={active}
-                  className={`min-h-11 rounded-full border px-3.5 text-body font-medium transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 ${
-                    active
-                      ? "border-header-green bg-header-green text-white"
-                      : "border-neutral-tint bg-background text-foreground hover:border-header-green"
-                  }`}
-                >
-                  {tmpl.title}
-                </button>
-              );
-            })}
+          <Field label={t("appointments.title")}>
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={t("appointments.eGSirSFlight")}
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t("appointments.date")}>
+              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </Field>
+            <Field label={t("appointments.time")}>
+              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            </Field>
           </div>
-          {templateId && (
-            <p className="mt-1.5 text-small text-muted-ink">
-              {t("appointments.prepLoadedFromTemplateHouse")}
-            </p>
-          )}
-        </div>
-        <Field label={t("appointments.title")}>
-          <Input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={t("appointments.eGSirSFlight")}
-          />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("appointments.date")}>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </Field>
-          <Field label={t("appointments.time")}>
-            <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-          </Field>
-        </div>
-        {locationSupported && <LocationField value={location} onChange={setLocation} />}
+          {locationSupported && <LocationField value={location} onChange={setLocation} />}
 
-        <div>
-          <div className="mb-1 flex items-center justify-between">
-            <span className="text-small font-semibold text-foreground">
-              {t("appointments.prepTasks")}
-            </span>
-            <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={addRow}>
-              <Plus /> {t("appointments.addPrep")}
-            </Button>
-          </div>
-          <div className="divide-y divide-neutral-tint">
-            {preps.map((p, i) => (
-              <div key={i} className="space-y-2 py-3 first:pt-0 last:pb-0">
-                <div className="flex items-start gap-2">
-                  <Input
-                    value={p.title}
-                    onChange={(e) => updateRow(i, { title: e.target.value })}
-                    placeholder={t("appointments.prepTaskTitle")}
-                    className="min-w-0 flex-1"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => removeRow(i)}
-                    aria-label={t("appointments.removePrep")}
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <Field label={t("appointments.howLongBefore")}>
-                    <div className="flex gap-1.5">
-                      <Input
-                        type="number"
-                        min={0}
-                        value={p.leadValue}
-                        onChange={(e) =>
-                          updateRow(i, { leadValue: Math.max(0, Number(e.target.value) || 0) })
-                        }
-                        className="w-16 shrink-0 px-2"
-                      />
-                      <select
-                        value={p.leadUnit}
-                        onChange={(e) => updateRow(i, { leadUnit: e.target.value as "m" | "h" })}
-                        className={`min-w-0 flex-1 ${SELECT_CLS}`}
-                      >
-                        <option value="m">{t("appointments.minutes")}</option>
-                        <option value="h">{t("appointments.hours")}</option>
-                      </select>
-                    </div>
-                  </Field>
-                  <Field label={t("appointments.assignTo")}>
-                    <HelperPicker
-                      helpers={activeHelpers}
-                      value={p.helperId}
-                      onChange={(v) => updateRow(i, { helperId: v })}
-                      ariaLabel={currentT()("tasks.assignTo")}
-                      before={[{ value: "", label: currentT()("tasks.unassignedLater") }]}
-                      emptyLabel={currentT()("tasks.noActiveHelpers")}
-                      describe={(h) => `${h.short} · ${h.station}`}
-                      className={`w-full ${SELECT_CLS}`}
+          <div>
+            <div className="mb-1 flex items-center justify-between">
+              <span className="text-small font-semibold text-foreground">
+                {t("appointments.prepTasks")}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                onClick={addRow}
+              >
+                <Plus /> {t("appointments.addPrep")}
+              </Button>
+            </div>
+            <div className="divide-y divide-neutral-tint">
+              {preps.map((p, i) => (
+                <div key={i} className="space-y-2 py-3 first:pt-0 last:pb-0">
+                  <div className="flex items-start gap-2">
+                    <Input
+                      value={p.title}
+                      onChange={(e) => updateRow(i, { title: e.target.value })}
+                      placeholder={t("appointments.prepTaskTitle")}
+                      className="min-w-0 flex-1"
                     />
-                  </Field>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => removeRow(i)}
+                      aria-label={t("appointments.removePrep")}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Field label={t("appointments.howLongBefore")}>
+                      <div className="flex gap-1.5">
+                        <Input
+                          type="number"
+                          min={0}
+                          value={p.leadValue}
+                          onChange={(e) =>
+                            updateRow(i, { leadValue: Math.max(0, Number(e.target.value) || 0) })
+                          }
+                          className="w-16 shrink-0 px-2"
+                        />
+                        <select
+                          value={p.leadUnit}
+                          onChange={(e) => updateRow(i, { leadUnit: e.target.value as "m" | "h" })}
+                          className={`min-w-0 flex-1 ${SELECT_CLS}`}
+                        >
+                          <option value="m">{t("appointments.minutes")}</option>
+                          <option value="h">{t("appointments.hours")}</option>
+                        </select>
+                      </div>
+                    </Field>
+                    <Field label={t("appointments.assignTo")}>
+                      <HelperPicker
+                        helpers={activeHelpers}
+                        value={p.helperId}
+                        onChange={(v) => updateRow(i, { helperId: v })}
+                        ariaLabel={currentT()("tasks.assignTo")}
+                        before={[{ value: "", label: currentT()("tasks.unassignedLater") }]}
+                        emptyLabel={currentT()("tasks.noActiveHelpers")}
+                        describe={(h) => `${h.short} · ${h.station}`}
+                        className={`w-full ${SELECT_CLS}`}
+                      />
+                    </Field>
+                  </div>
+                  <Textarea
+                    value={p.note}
+                    onChange={(e) => updateRow(i, { note: e.target.value })}
+                    rows={2}
+                    placeholder={t("appointments.houseStandardNoteOptional")}
+                    className="resize-none"
+                  />
                 </div>
-                <Textarea
-                  value={p.note}
-                  onChange={(e) => updateRow(i, { note: e.target.value })}
-                  rows={2}
-                  placeholder={t("appointments.houseStandardNoteOptional")}
-                  className="resize-none"
-                />
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
-      </div>
-      <div className="mt-5 flex items-center justify-end gap-2">
-        <Button variant="outline" onClick={onClose}>
-          {t("appointments.cancel")}
-        </Button>
-        <Button onClick={() => void submit()} disabled={saving || locationTooLong}>
-          {saving && <Loader2 className="animate-spin motion-reduce:animate-none" />}
-          {t("appointments.saveAppointment")}
-        </Button>
-      </div>
+        <div className="mt-5 flex items-center justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            {t("appointments.cancel")}
+          </Button>
+          <Button type="submit" disabled={saving || locationTooLong}>
+            {saving && <Loader2 className="animate-spin motion-reduce:animate-none" />}
+            {t("appointments.saveAppointment")}
+          </Button>
+        </div>
+      </form>
     </Modal>
   );
 }

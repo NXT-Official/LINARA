@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockMatchMedia } from "@/test/match-media";
+
 import { BottomSheet } from "./bottom-sheet";
 
 const esc = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
@@ -274,5 +276,104 @@ describe("BottomSheet frame behaviour", () => {
     expect(header.hasAttribute("inert")).toBe(true);
     a.rerender(sheet(false, "A"));
     expect(header.hasAttribute("inert")).toBe(false);
+  });
+});
+
+describe("BottomSheet swallows taps after it closes", () => {
+  it("leaves a shield over the page when it closes, and not while it is open", async () => {
+    document.querySelectorAll("[data-pointer-shield]").forEach((el) => el.remove());
+    const { rerender } = render(<BottomSheet open onOpenChange={() => {}} title="T" />);
+    expect(document.querySelector("[data-pointer-shield]")).toBeNull();
+    rerender(<BottomSheet open={false} onOpenChange={() => {}} title="T" />);
+    expect(document.querySelector("[data-pointer-shield]")).not.toBeNull();
+    fireEvent.animationEnd(document.querySelector("[data-pointer-shield]")!);
+    expect(document.querySelector("[data-pointer-shield]")).toBeNull();
+  });
+});
+
+describe("BottomSheet as a dialog or popover on desktop", () => {
+  const original = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+
+  it("keeps the focus rules: starts on the dialog, traps Tab, Escape closes once, opener gets focus back", async () => {
+    mockMatchMedia(true);
+    const onOpenChange = vi.fn();
+    const onClosed = vi.fn();
+    const opener = document.createElement("button");
+    document.body.appendChild(opener);
+    opener.focus();
+    const sheet = (open: boolean) => (
+      <BottomSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        onClosed={onClosed}
+        title="Edit"
+        closeLabel="Close"
+      >
+        <button>one</button>
+      </BottomSheet>
+    );
+    const { rerender } = render(sheet(true));
+    const dialog = screen.getByRole("dialog", { name: "Edit" });
+    await waitFor(() => expect(document.activeElement).toBe(dialog));
+    const one = screen.getByRole("button", { name: "one" });
+    one.focus();
+    fireEvent.keyDown(one, { key: "Tab" });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    rerender(sheet(false));
+    await waitFor(() => expect(onClosed).toHaveBeenCalledTimes(1));
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
+  it("closes on a backdrop tap, once, and keeps the header inert while open", async () => {
+    mockMatchMedia(true);
+    render(<header data-app-header>pill</header>);
+    const header = document.querySelector("header[data-app-header]")!;
+    const onOpenChange = vi.fn();
+    render(<BottomSheet open onOpenChange={onOpenChange} title="T" />);
+    expect(header.hasAttribute("inert")).toBe(true);
+    const overlay = document.querySelector("[data-state='open'].fixed.inset-0") as HTMLElement;
+    await new Promise((r) => setTimeout(r, 10));
+    fireEvent.pointerDown(overlay);
+    fireEvent.click(overlay);
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("with an anchor it is positioned under it, aligned to the chosen edge; without one it is not", async () => {
+    mockMatchMedia(true);
+    const anchor = document.createElement("button");
+    document.body.appendChild(anchor);
+    anchor.getBoundingClientRect = () =>
+      ({ top: 10, bottom: 50, left: 120, right: 160, width: 40, height: 40 }) as DOMRect;
+    const ref = { current: anchor };
+    const { rerender } = render(
+      <BottomSheet open onOpenChange={() => {}} title="T" anchorRef={ref} anchorAlign="start" />,
+    );
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() => expect(dialog.style.top).toBe("58px"));
+    expect(dialog.style.left).toBe("120px");
+    rerender(
+      <BottomSheet open onOpenChange={() => {}} title="T" anchorRef={ref} anchorAlign="end" />,
+    );
+    await waitFor(() => expect(screen.getByRole("dialog").style.right).not.toBe(""));
+    expect(screen.getByRole("dialog").style.left).toBe("");
+    rerender(<BottomSheet open onOpenChange={() => {}} title="T" />);
+    expect(screen.getByRole("dialog").style.top).toBe("");
+    anchor.remove();
+  });
+
+  it("is not positioned by the anchor on the phone", () => {
+    mockMatchMedia(false);
+    const anchor = document.createElement("button");
+    document.body.appendChild(anchor);
+    render(<BottomSheet open onOpenChange={() => {}} title="T" anchorRef={{ current: anchor }} />);
+    expect(screen.getByRole("dialog").style.top).toBe("");
+    anchor.remove();
   });
 });

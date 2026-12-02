@@ -128,3 +128,29 @@ describe("Modal and the app header", () => {
     expect(header.hasAttribute("inert")).toBe(false);
   });
 });
+
+describe("Modal swallows taps while it closes", () => {
+  it("leaves a transparent shield over the page after it unmounts, which then goes away", async () => {
+    document.querySelectorAll("[data-pointer-shield]").forEach((el) => el.remove());
+    const onUnder = vi.fn();
+    const { unmount } = render(
+      <div>
+        <button onClick={onUnder}>Money tab</button>
+        <Modal onClose={() => {}}>
+          <h2>Title</h2>
+        </Modal>
+      </div>,
+    );
+    expect(document.querySelector("[data-pointer-shield]")).toBeNull();
+    unmount();
+    const shield = document.querySelector<HTMLElement>("[data-pointer-shield]");
+    expect(shield).not.toBeNull();
+    // Full screen, above the page (bottom bar z-40) and below a new dialog (z-50).
+    expect(shield!.style.position).toBe("fixed");
+    expect(shield!.style.zIndex).toBe("49");
+    // It lets go when its animation ends.
+    expect(shield!.style.animation).toContain("pointer-shield");
+    fireEvent.animationEnd(shield!);
+    expect(document.querySelector("[data-pointer-shield]")).toBeNull();
+  });
+});

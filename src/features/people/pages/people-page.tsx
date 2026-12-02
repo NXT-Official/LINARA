@@ -1,6 +1,7 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { toast } from "sonner";
 
+import { Col, PageColumns } from "@/components/shared/desktop-layout";
 import { ScreenHeaderTabs, ScreenHeaderTitle } from "@/components/shared/screen-header";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { LeaveSection } from "@/features/leave/components/leave-section";
@@ -10,6 +11,8 @@ import { PlacesSection } from "@/features/sharing/components/places-section";
 import { SharedStaffSection } from "@/features/sharing/components/shared-staff-section";
 import { TeamsLabelsSection } from "@/features/teams/components/teams-labels-section";
 import { toHouseholdClock, toISODate } from "@/lib/time";
+
+import { LoadingCard } from "@/features/dashboard/components/loading-card";
 
 import { AccountSection } from "../components/account-section";
 import { ManagersSection } from "../components/managers-section";
@@ -65,7 +68,7 @@ export function PeoplePage({
   const past = invites.invites.filter((i) => i.status === "ended");
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 lg:gap-4">
       <ScreenHeaderTitle
         title={t("dashboard.screenPeople")}
         help={{
@@ -85,13 +88,30 @@ export function PeoplePage({
         id={PANEL_ID}
         role="tabpanel"
         aria-label={tabs.find((x) => x.key === shown)?.label}
-        className="flex flex-col gap-2"
+        className="flex flex-col gap-2 lg:gap-4"
       >
-        {shown === "members" && (
+        {/* Members and leave are read from the roster: until it has loaded, say nothing about who is (not) there. */}
+        {shown !== "stations" && invites.loaded === false && <LoadingCard />}
+        {shown === "members" && invites.loaded !== false && (
           <>
-            <ManagersSection />
             <div>
               <PeopleSection
+                aside={<ManagersSection />}
+                footer={
+                  <PastStaffSection
+                    pastStaff={past}
+                    helpers={helpers}
+                    payslips={payslips.payslips}
+                    payPeriods={payPeriods}
+                    vales={vales.vales}
+                    token={session.token}
+                    canPay={adminType !== null}
+                    onPayNow={payslips.payNow}
+                    onReconcile={payslips.reconcile}
+                    onRecordOffApp={payslips.recordOffApp}
+                    onWithdrawOffApp={payslips.withdrawOffApp}
+                  />
+                }
                 invites={current}
                 canInvite={canInvite}
                 onInvite={async (data) => {
@@ -124,42 +144,32 @@ export function PeoplePage({
                 }}
               />
             </div>
-            <div>
-              <PastStaffSection
-                pastStaff={past}
-                helpers={helpers}
-                payslips={payslips.payslips}
-                payPeriods={payPeriods}
-                vales={vales.vales}
-                token={session.token}
-                canPay={adminType !== null}
-                onPayNow={payslips.payNow}
-                onReconcile={payslips.reconcile}
-                onRecordOffApp={payslips.recordOffApp}
-                onWithdrawOffApp={payslips.withdrawOffApp}
-              />
-            </div>
           </>
         )}
 
         {shown === "stations" && (
-          <>
-            <StationsSection canEdit={canInvite} />
-            <div className="empty:hidden">
-              <PlacesSection canEdit={canInvite} />
-            </div>
-            {teams.available && (
-              <div>
-                <TeamsLabelsSection canEdit={canInvite} />
+          <PageColumns>
+            {/* Phone order is stations, places, teams, shared members: the same order reads as two columns. */}
+            <Col span={7}>
+              <StationsSection canEdit={canInvite} />
+              <div className="empty:hidden">
+                <PlacesSection canEdit={canInvite} />
               </div>
-            )}
-            <div className="empty:hidden">
-              <SharedStaffSection canEdit={canInvite} />
-            </div>
-          </>
+            </Col>
+            <Col span={5} className="hidden has-[>div:not(:empty)]:flex">
+              {teams.available && (
+                <div>
+                  <TeamsLabelsSection canEdit={canInvite} />
+                </div>
+              )}
+              <div className="empty:hidden">
+                <SharedStaffSection canEdit={canInvite} />
+              </div>
+            </Col>
+          </PageColumns>
         )}
 
-        {shown === "leave" && (
+        {shown === "leave" && invites.loaded !== false && (
           <div>
             <LeaveSection
               helpers={employedHelpers}
@@ -181,22 +191,28 @@ export function PeoplePage({
               }}
               onRecord={timeOff.recordLeave}
               onCancel={(id) => void timeOff.cancelLeave(id)}
+              invitedCount={current.filter((i) => i.status === "pending").length}
             />
           </div>
         )}
       </div>
 
-      <div>
-        <PlanSummary />
-      </div>
-
-      <div>
-        <AccountSection
-          token={session.token}
-          activeHelperCount={employedHelpers.length}
-          confirmName={session.currentAdmin?.name ?? ""}
-        />
-      </div>
+      <PageColumns>
+        <Col span={7}>
+          <div>
+            <PlanSummary />
+          </div>
+        </Col>
+        <Col span={5}>
+          <div>
+            <AccountSection
+              token={session.token}
+              activeHelperCount={employedHelpers.length}
+              confirmName={session.currentAdmin?.name ?? ""}
+            />
+          </div>
+        </Col>
+      </PageColumns>
     </div>
   );
 }

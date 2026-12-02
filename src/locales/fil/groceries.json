@@ -261,6 +261,8 @@
     "marketRunsLabel": "Mga market run",
     "nothingToBuyYet": "Wala pang bibilhin",
     "addedByYou": "Idinagdag mo",
-    "addedByName": "Idinagdag ni {name}"
+    "addedByName": "Idinagdag ni {name}",
+    "qtyNeedsNumber": "Dami: maglagay ng numero, halimbawa 2.",
+    "qtyTooBig": "Dami: hanggang 9,999 lang."
   }
 }

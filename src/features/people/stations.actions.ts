@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
+import { requireShownHousehold } from "@/lib/household-scope.server";
 
 import { DEFAULT_STATIONS, type Employment, type Station } from "./people.types";
 
@@ -26,28 +27,23 @@ export type StationsSnapshot = {
   stations: StationRow[];
 };
 
-async function currentHousehold(token: string) {
+/**
+ * The caller's household. A write passes its server function's `context`, so
+ * a screen showing another household than the account's is refused
+ * (household-scope.server.ts); the list passes none.
+ */
+async function currentHousehold(token: string, context?: unknown) {
   const client = createAuthedClient(token);
-  const {
-    data: { user },
-    error,
-  } = await client.auth.getUser();
-  if (error || !user) throw new Error(currentT()("common.errors.invalidToken"));
-  const { data: profile } = await client
-    .from("user_profiles")
-    .select("household_id, user_type")
-    .eq("id", user.id)
-    .single();
-  if (!profile?.household_id) throw new Error(currentT()("common.errors.profileNotFound"));
+  const scope = await requireShownHousehold(client, context);
   return {
     client,
-    householdId: profile.household_id as string,
-    canEdit: profile.user_type === "primary_manager" || profile.user_type === "co_manager",
+    householdId: scope.householdId,
+    canEdit: scope.userType === "primary_manager" || scope.userType === "co_manager",
   };
 }
 
-async function requireEditor(token: string) {
-  const ctx = await currentHousehold(token);
+async function requireEditor(token: string, context: unknown) {
+  const ctx = await currentHousehold(token, context);
   if (!ctx.canEdit) {
     throw new Error(currentT()("people.errStationManagers"));
   }
@@ -110,8 +106,8 @@ export const listStationsFn = createServerFn({ method: "POST" })
 
 export const createStationFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; name: string }) => data)
-  .handler(async ({ data }) => {
-    const { client, householdId } = await requireEditor(data.token);
+  .handler(async ({ data, context }) => {
+    const { client, householdId } = await requireEditor(data.token, context);
     const { error } = await client
       .from("household_stations")
       .insert({ household_id: householdId, name: cleanName(data.name) });
@@ -122,8 +118,8 @@ export const createStationFn = createServerFn({ method: "POST" })
 /** Renames it, and with it everyone on it and the house's SOPs (a trigger does both). */
 export const renameStationFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; stationId: string; name: string }) => data)
-  .handler(async ({ data }) => {
-    const { client } = await requireEditor(data.token);
+  .handler(async ({ data, context }) => {
+    const { client } = await requireEditor(data.token, context);
     const { data: rows, error } = await client
       .from("household_stations")
       .update({ name: cleanName(data.name) })
@@ -137,8 +133,8 @@ export const renameStationFn = createServerFn({ method: "POST" })
 /** Refused while anyone current is on it, and for a household's last one. */
 export const deleteStationFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; stationId: string }) => data)
-  .handler(async ({ data }) => {
-    const { client } = await requireEditor(data.token);
+  .handler(async ({ data, context }) => {
+    const { client } = await requireEditor(data.token, context);
     const { data: rows, error } = await client
       .from("household_stations")
       .delete()
@@ -152,8 +148,8 @@ export const deleteStationFn = createServerFn({ method: "POST" })
 /** Puts one person, or a pending invite, on another of the household's stations. */
 export const setHelperStationFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; helperId: string; station: Station }) => data)
-  .handler(async ({ data }) => {
-    const { client } = await requireEditor(data.token);
+  .handler(async ({ data, context }) => {
+    const { client } = await requireEditor(data.token, context);
     const { data: rows, error } = await client
       .from("helper_profiles")
       .update({ station: data.station })
@@ -185,9 +181,9 @@ export const setHelperEmploymentFn = createServerFn({ method: "POST" })
     assertEmployment(data.employment);
     return data;
   })
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const employment = assertEmployment(data.employment);
-    const { client, householdId, canEdit } = await currentHousehold(data.token);
+    const { client, householdId, canEdit } = await currentHousehold(data.token, context);
     if (!canEdit) throw new Error(currentT()("people.errLivesManagers"));
     const { data: rows, error } = await client
       .from("helper_profiles")

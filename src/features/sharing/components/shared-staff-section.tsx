@@ -32,7 +32,7 @@ export function SharedStaffSection({ canEdit }: { canEdit: boolean }) {
       <SectionHeading
         title={t("sharing.alsoWorkingHere")}
         sub={t("sharing.employedByAnotherOfYour")}
-        className="pt-4"
+        className="pt-4 lg:pt-[6.5px]"
       />
       <Card>
         <div className="mt-1 divide-y divide-neutral-tint">

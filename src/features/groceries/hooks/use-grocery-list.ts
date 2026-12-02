@@ -61,6 +61,7 @@ export function useGroceryList({
   ready: boolean;
 }): GroceryContextValue {
   const [board, setBoard] = useState<GroceryBoard>(EMPTY);
+  const [loaded, setLoaded] = useState(false);
   const [receipts, setReceipts] = useState<GroceryReceipt[]>([]);
   const [dismissedSuggestions, setDismissedSuggestions] = useState<Set<string>>(new Set());
 
@@ -86,9 +87,11 @@ export function useGroceryList({
 
   useEffect(() => {
     if (!ready || !token) return;
-    refresh().catch((err) => {
-      console.error("[useGroceryList] Failed to load groceries:", err);
-    });
+    refresh()
+      .catch((err) => {
+        console.error("[useGroceryList] Failed to load groceries:", err);
+      })
+      .finally(() => setLoaded(true));
   }, [ready, token, refresh]);
 
   const { pool, itemsByRun } = useMemo(() => {
@@ -135,7 +138,10 @@ export function useGroceryList({
     });
   }, [pantryItems]);
 
-  /** Runs a write, then refreshes; a failure is toasted with `failMsg` and rethrown. */
+  /**
+   * Runs a write, then refreshes; a failure is toasted with `failMsg` and
+   * rethrown. The database's own words stay in the console, never on screen.
+   */
   const write = useCallback(
     async <T>(work: () => Promise<T>, failMsg: string, alsoPantry = false): Promise<T> => {
       try {
@@ -144,7 +150,7 @@ export function useGroceryList({
         return out;
       } catch (err) {
         console.error(`[useGroceryList] ${failMsg}`, err);
-        toast.error(err instanceof Error && err.message ? err.message : failMsg);
+        toast.error(failMsg);
         throw err;
       }
     },
@@ -162,6 +168,7 @@ export function useGroceryList({
   const budget = board.budgets.house ?? 0;
 
   return {
+    loaded,
     runsAvailable: board.available,
     needed,
     toBuyCount: needed.filter((g) => !g.bought).length,

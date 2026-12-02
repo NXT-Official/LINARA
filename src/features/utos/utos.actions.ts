@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
+import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 import { pushToHelper } from "@/features/notifications/push";
 
 export interface QuickUtosRow {
@@ -54,13 +55,17 @@ export const insertUtoFn = createServerFn({ method: "POST" })
       waiting?: boolean;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, helperId, senderName, content, afterHours, emergency, waiting } = data;
 
     const authedClient = createAuthedClient(token);
+    const scope = await requireShownHousehold(authedClient, context);
     const { data: row, error } = await authedClient
       .from("quick_utos")
       .insert({
+        // Named, not left to the column default (the account's household
+        // at insert time, which a switch elsewhere can change).
+        household_id: scope.householdId,
         recipient_id: helperId,
         sender_name: senderName,
         content,
@@ -92,18 +97,21 @@ export const insertUtoFn = createServerFn({ method: "POST" })
 /** Acknowledges a quick utos (helper taps "Seen" / "Done"). */
 export const ackUtoFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; utoId: string; state: "seen" | "done" }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, utoId, state } = data;
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient
+    await requireShownHousehold(authedClient, context);
+    const { data: changed, error } = await authedClient
       .from("quick_utos")
       .update({ ack_state: state })
-      .eq("id", utoId);
+      .eq("id", utoId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { utoId };
   });
@@ -117,12 +125,20 @@ export const ackUtoFn = createServerFn({ method: "POST" })
  */
 export const clearAllUtosForHelpersFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; helperIds: string[] }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, helperIds } = data;
     if (helperIds.length === 0) return { helperIds };
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient.from("quick_utos").delete().in("recipient_id", helperIds);
+    const scope = await requireShownHousehold(authedClient, context);
+    // Only the shown household's: a member shared between houses gets quick
+    // requests from each. Rows from before quick_utos.household_id existed
+    // (null) are cleared as before.
+    const { error } = await authedClient
+      .from("quick_utos")
+      .delete()
+      .or(`household_id.eq.${scope.householdId},household_id.is.null`)
+      .in("recipient_id", helperIds);
 
     if (error) {
       throw new Error(error.message);

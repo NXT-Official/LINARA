@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, FileText, Globe, LogOut } from "lucide-react";
+import { ChevronRight, FileText, Globe, LogOut } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
 import { BottomSheet } from "@/components/shared/bottom-sheet";
@@ -22,12 +22,17 @@ const ROW =
  * the legal pages, and log out. Logging out keeps its confirm step: in the
  * app it also signs the app out, so a stray tap used to cost a full sign-in
  * (QA LMM-A5).
+ *
+ * The sheet is a bottom sheet on the phone; from `lg` it is a popover hanging
+ * under this button, right-aligned with it (the same dialog, so the same focus
+ * rules and the same log out hand-off).
  */
 export function AccountButton() {
   const t = useT();
   const { session } = useAppStores();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const [legalOpen, setLegalOpen] = useState(false);
   const [confirmingLogOut, setConfirmingLogOut] = useState(false);
   // A double tap on the confirm must sign out once, not twice.
@@ -52,14 +57,15 @@ export function AccountButton() {
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t("dashboard.accountButton")}
-        className="group grid h-11 w-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green"
+        className="group grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green"
       >
         <span
           aria-hidden
-          className="grid h-9 w-9 place-items-center rounded-full bg-apricot-tint text-small font-bold text-apricot-deep transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-active:scale-100"
+          className="grid h-9 w-9 place-items-center rounded-full bg-apricot-tint text-small font-bold text-apricot-deep transition-[transform,background-color] group-hover:bg-white duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-active:scale-100"
         >
           {initials}
         </span>
@@ -67,6 +73,8 @@ export function AccountButton() {
 
       <BottomSheet
         open={open}
+        anchorRef={buttonRef}
+        anchorAlign="end"
         onOpenChange={(next) => {
           setOpen(next);
           if (!next) {
@@ -125,8 +133,7 @@ export function AccountButton() {
               {t("dashboard.accountLanguage")}
             </span>
             <span className="flex shrink-0 items-center [&>label]:font-bold [&>label]:text-foreground">
-              <LanguageMenu />
-              <ChevronDown className="-ml-1 h-4 w-4 text-muted-ink" aria-hidden />
+              <LanguageMenu chevron />
             </span>
           </div>
 

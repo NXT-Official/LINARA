@@ -189,3 +189,75 @@ describe("drawn card", () => {
     expect(send.disabled).toBe(true);
   });
 });
+
+describe("confirmation line under the chips", () => {
+  const status = () => screen.getByRole("status");
+
+  it("says it was sent, and to whom, then goes away", async () => {
+    setup(vi.fn().mockResolvedValue(true));
+    expect(status().textContent).toBe("");
+    await act(async () => {
+      fireEvent.click(chip(FIRST));
+    });
+    expect(status().textContent).toBe("Sent to Rosa.");
+    expect(status().getAttribute("aria-live")).toBe("polite");
+    act(() => {
+      vi.advanceTimersByTime(5_001);
+    });
+    expect(status().textContent).toBe("");
+  });
+
+  it("shows a visible error, not a confirmation, when the send failed", async () => {
+    setup(vi.fn().mockResolvedValue(false));
+    await act(async () => {
+      fireEvent.click(chip(FIRST));
+    });
+    expect(screen.getByRole("alert").textContent).toMatch(/Not sent/);
+    expect(status().textContent).toBe("");
+  });
+
+  it("shows the error when sending throws", async () => {
+    setup(vi.fn().mockRejectedValue(new Error("offline")));
+    await act(async () => {
+      fireEvent.click(chip(FIRST));
+    });
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(status().textContent).toBe("");
+  });
+
+  it("does not claim it was sent while the availability gate is still asking", async () => {
+    setup(vi.fn().mockResolvedValue("held"));
+    await act(async () => {
+      fireEvent.click(chip(FIRST));
+    });
+    expect(status().textContent).toBe("");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("confirms a typed request too, and keeps the words when it fails", async () => {
+    const onSend = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    setup(onSend);
+    const field = screen.getByPlaceholderText("Type a quick request…") as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "More rice" } });
+    await act(async () => {
+      fireEvent.keyDown(field, { key: "Enter" });
+    });
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(field.value).toBe("More rice");
+    await act(async () => {
+      fireEvent.keyDown(field, { key: "Enter" });
+    });
+    expect(onSend).toHaveBeenCalledTimes(2);
+    expect(status().textContent).toBe("Sent to Rosa.");
+    expect(field.value).toBe("");
+  });
+
+  it("one tap sends exactly one request", async () => {
+    const onSend = vi.fn().mockResolvedValue(true);
+    setup(onSend);
+    await act(async () => {
+      fireEvent.click(chip(FIRST));
+    });
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+});

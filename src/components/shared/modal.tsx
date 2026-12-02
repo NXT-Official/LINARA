@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { holdPointerShield } from "./click-guard";
 import { useInertHeader } from "./use-inert-header";
 
 /**
@@ -9,7 +10,8 @@ import { useInertHeader } from "./use-inert-header";
  *
  * - Portalled to <body>, so no parent's stacking context (the sticky header's
  *   backdrop blur, a transformed card) can trap it under the nav again.
- * - A bottom sheet on phones (clear of the home indicator), centred from `sm`.
+ * - A bottom sheet on phones (clear of the home indicator), centred from `sm`;
+ *   at `lg` it matches `BottomSheet` as a dialog (30rem, rounded 24px, 20px padding).
  * - Capped to the viewport and scrolls inside itself, so a long form's buttons
  *   are always reachable -- the page behind is scroll-locked and can't help.
  * - Escape closes. A backdrop tap does not by default: most of these are
@@ -70,6 +72,9 @@ export function Modal({
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
+      // The dialog is gone at once: keep swallowing taps for a moment, so a
+      // double click on its button does not land on the page behind it.
+      holdPointerShield();
       opener?.focus?.({ preventScroll: true });
     };
   }, [headingId]);
@@ -79,11 +84,14 @@ export function Modal({
   const width = size === "lg" ? "sm:max-w-lg" : "sm:max-w-[30rem]";
   const EASE = "ease-[cubic-bezier(0.2,0.8,0.2,1)]";
   const centred = placement === "center" && !bare;
+  // Focus starts on the panel itself: a keyboard user sees where they are.
+  const focusRing = "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green";
   const panelCls = bare
     ? "max-h-full outline-none"
     : centred
       ? [
           "w-full max-w-[22rem] rounded-[24px] bg-card px-5 pb-5 pt-7 shadow-lift outline-none",
+          focusRing,
           "animate-in fade-in-0 zoom-in-95 duration-[200ms]",
           EASE,
           "motion-reduce:animate-none",
@@ -94,7 +102,8 @@ export function Modal({
           // home-indicator space inside its padding (as the drawn sheets). From
           // sm: a centred card. Transform and opacity only.
           "w-full max-w-[30rem] rounded-t-[20px] bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lift outline-none",
-          "sm:rounded-[20px] sm:pb-4",
+          focusRing,
+          "sm:rounded-[20px] sm:pb-4 lg:rounded-[24px] lg:p-5",
           width,
           "animate-in fade-in-0 slide-in-from-bottom duration-[240ms] sm:slide-in-from-bottom-2",
           EASE,
@@ -111,7 +120,7 @@ export function Modal({
         bare
           ? "items-center bg-foreground/70 p-4"
           : centred
-            ? "items-center bg-foreground/45 p-6"
+            ? "items-center bg-foreground/45 p-6 pb-[var(--modal-pb)] lg:pb-3"
             : "items-end bg-foreground/45 sm:items-center sm:p-3"
       }`}
       // The dialog stays clear of the (bright, inert) header.
@@ -120,9 +129,14 @@ export function Modal({
           ? undefined
           : {
               paddingTop: "calc(var(--app-header-bottom, 0px) + 0.75rem)",
-              // Centred dialogs balance the space so they sit on the screen's middle.
+              // Phone: centred dialogs balance the space so they sit on the screen's middle.
+              // From lg they centre in the space under the header, like the sheet dialogs
+              // (see the `lg:pb-3` on the wrapper); a class cannot beat inline style, so the
+              // phone's padding is a CSS variable the class below swaps out.
               ...(centred
-                ? { paddingBottom: "calc(var(--app-header-bottom, 0px) + 0.75rem)" }
+                ? ({
+                    "--modal-pb": "calc(var(--app-header-bottom, 0px) + 0.75rem)",
+                  } as CSSProperties)
                 : {}),
             }
       }

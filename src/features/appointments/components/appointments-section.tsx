@@ -2,6 +2,7 @@ import { CalendarPlus, ChevronRight, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Col, PageColumns } from "@/components/shared/desktop-layout";
 import { Fab, FAB_CLEARANCE } from "@/components/shared/fab";
 import { HelpTip } from "@/components/shared/help-tip";
 import { Button } from "@/components/ui/button";
@@ -135,116 +136,119 @@ export function AppointmentsSection({
     );
 
   return (
-    <div className={`space-y-3 pt-3 ${FAB_CLEARANCE}`}>
-      <h2 className="flex min-w-0 items-center gap-2 px-1 text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
-        <span className="min-w-0 truncate">{t("appointments.eventsHeading")}</span>
-        <HelpTip
-          title={t("appointments.eventsHeading")}
-          body={richText(t("appointments.eventsTip"), {
-            word: <strong>{t("appointments.eventsTipWord")}</strong>,
-          })}
-          label={t("appointments.aboutAppointments")}
-        />
-      </h2>
+    <PageColumns className={`gap-3 pt-3 ${FAB_CLEARANCE} lg:gap-6 lg:pt-0`}>
+      <Col span={5} className="gap-3 lg:gap-4">
+        <h2 className="flex min-w-0 items-center gap-2 px-1 text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
+          <span className="min-w-0 truncate">{t("appointments.eventsHeading")}</span>
+          <HelpTip
+            title={t("appointments.eventsHeading")}
+            body={richText(t("appointments.eventsTip"), {
+              word: <strong>{t("appointments.eventsTipWord")}</strong>,
+            })}
+            label={t("appointments.aboutAppointments")}
+          />
+        </h2>
 
-      {AI_ENABLED && (
-        <Card>
-          <form onSubmit={handleAISchedule} className="flex gap-2">
-            <Input
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              disabled={isScheduling}
-              placeholder={t("appointments.eGFlightOnFriday")}
-              aria-label={t("appointments.schedule")}
-              className="min-w-0 flex-1"
-            />
-            <Button type="submit" variant="apricot" disabled={isScheduling || !prompt.trim()}>
-              {isScheduling ? (
-                <>
-                  <Loader2 className="animate-spin motion-reduce:animate-none" />
-                  {t("appointments.scheduling")}
-                </>
-              ) : (
-                <>
-                  <CalendarPlus />
-                  {t("appointments.schedule")}
-                </>
-              )}
-            </Button>
-          </form>
-        </Card>
-      )}
+        {AI_ENABLED && (
+          <Card>
+            <form onSubmit={handleAISchedule} className="flex gap-2">
+              <Input
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                disabled={isScheduling}
+                placeholder={t("appointments.eGFlightOnFriday")}
+                aria-label={t("appointments.schedule")}
+                className="min-w-0 flex-1"
+              />
+              <Button type="submit" variant="apricot" disabled={isScheduling || !prompt.trim()}>
+                {isScheduling ? (
+                  <>
+                    <Loader2 className="animate-spin motion-reduce:animate-none" />
+                    {t("appointments.scheduling")}
+                  </>
+                ) : (
+                  <>
+                    <CalendarPlus />
+                    {t("appointments.schedule")}
+                  </>
+                )}
+              </Button>
+            </form>
+          </Card>
+        )}
+      </Col>
+      <Col span={7} className="gap-3 lg:gap-3">
+        <p className="px-1 text-small font-bold uppercase leading-snug tracking-wider text-faint">
+          {t("appointments.eventsUpcoming")}
+        </p>
 
-      <p className="px-1 text-small font-bold uppercase leading-snug tracking-wider text-faint">
-        {t("appointments.eventsUpcoming")}
-      </p>
-
-      {upcoming.length === 0 ? (
-        <Card>
-          <p className="py-3 text-center text-body text-muted-ink">
-            {t("appointments.noUpcomingAppointmentsAddOne")}
-          </p>
-        </Card>
-      ) : (
-        <ul className="overflow-hidden rounded-card border border-neutral-tint bg-card shadow-soft">
-          {upcoming.map((a) => {
-            const preps = prepsOf(a.id);
-            const day = parseISODate(a.date);
-            const names = [
-              ...new Set(
-                preps.map((p) => (p.helperId ? findHelper(p.helperId, helpers).short : "")),
-              ),
-            ].map((n) => n || t("tasks.unassigned"));
-            return (
-              <li key={a.id} className="border-b border-neutral-tint last:border-b-0">
-                <button
-                  type="button"
-                  onClick={() => setEditing(a)}
-                  className="flex min-h-11 w-full items-center gap-3 px-3 py-3 text-left outline-none transition-colors hover:bg-background active:bg-grey-chip/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
-                >
-                  <span
-                    aria-hidden
-                    className="flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-[10px] bg-apricot-tint text-apricot-deep"
+        {upcoming.length === 0 ? (
+          <Card>
+            <p className="py-3 text-center text-body text-muted-ink">
+              {t("appointments.noUpcomingAppointmentsAddOne")}
+            </p>
+          </Card>
+        ) : (
+          <ul className="overflow-hidden rounded-card border border-neutral-tint bg-card shadow-soft">
+            {upcoming.map((a) => {
+              const preps = prepsOf(a.id);
+              const day = parseISODate(a.date);
+              const names = [
+                ...new Set(
+                  preps.map((p) => (p.helperId ? findHelper(p.helperId, helpers).short : "")),
+                ),
+              ].map((n) => n || t("tasks.unassigned"));
+              return (
+                <li key={a.id} className="border-b border-neutral-tint last:border-b-0">
+                  <button
+                    type="button"
+                    onClick={() => setEditing(a)}
+                    className="flex min-h-11 w-full items-center gap-3 px-3 py-3 text-left outline-none transition-colors hover:bg-background active:bg-grey-chip/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
                   >
-                    <span className="text-chip font-bold uppercase leading-none">
-                      {day.toLocaleDateString(dateLocale(), { month: "short" })}
-                    </span>
-                    <span className="mt-0.5 text-date-line font-bold leading-none tabular-nums">
-                      {day.getDate()}
-                    </span>
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-words text-card-title font-bold text-foreground">
-                      {a.title}
-                    </span>
-                    <span className="block break-words text-body text-muted-ink">
-                      {a.location
-                        ? t("appointments.eventWhenWhere", {
-                            day:
-                              a.date === todayIso
-                                ? t("tasks.today")
-                                : formatAppointmentDate(a.date),
-                            time: a.time,
-                            place: a.location,
-                          })
-                        : `${a.date === todayIso ? t("tasks.today") : formatAppointmentDate(a.date)} · ${a.time}`}
-                    </span>
-                    {preps.length > 0 && (
-                      <span className="mt-1.5 inline-block max-w-full break-words rounded-field bg-sage-tint/60 px-2.5 py-1 text-body text-header-green">
-                        {t("appointments.eventsPrepSummary", {
-                          count: preps.length,
-                          names: listText(names),
-                        })}
+                    <span
+                      aria-hidden
+                      className="flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-[10px] bg-apricot-tint text-apricot-deep"
+                    >
+                      <span className="text-chip font-bold uppercase leading-none">
+                        {day.toLocaleDateString(dateLocale(), { month: "short" })}
                       </span>
-                    )}
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                      <span className="mt-0.5 text-date-line font-bold leading-none tabular-nums">
+                        {day.getDate()}
+                      </span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words text-card-title font-bold text-foreground">
+                        {a.title}
+                      </span>
+                      <span className="block break-words text-body text-muted-ink">
+                        {a.location
+                          ? t("appointments.eventWhenWhere", {
+                              day:
+                                a.date === todayIso
+                                  ? t("tasks.today")
+                                  : formatAppointmentDate(a.date),
+                              time: a.time,
+                              place: a.location,
+                            })
+                          : `${a.date === todayIso ? t("tasks.today") : formatAppointmentDate(a.date)} · ${a.time}`}
+                      </span>
+                      {preps.length > 0 && (
+                        <span className="mt-1.5 inline-block max-w-full break-words rounded-field bg-sage-tint/60 px-2.5 py-1 text-body text-header-green">
+                          {t("appointments.eventsPrepSummary", {
+                            count: preps.length,
+                            names: listText(names),
+                          })}
+                        </span>
+                      )}
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Col>
 
       <Fab onClick={() => setOpen(true)}>{t("appointments.eventsAddNew")}</Fab>
 
@@ -281,6 +285,6 @@ export function AppointmentsSection({
           locationSupported={locationSupported}
         />
       )}
-    </div>
+    </PageColumns>
   );
 }

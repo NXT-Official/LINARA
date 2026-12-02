@@ -31,6 +31,8 @@ function ManagerMoneyRoute() {
       // A new history entry each way, so the browser's Back also returns to the list.
       onOpenMember={(id) => void navigate({ search: { helper: id } })}
       onCloseMember={() => void navigate({ search: {} })}
+      // A link with an id that is no member: show the list and drop the id, without a history entry.
+      onUnknownMember={() => void navigate({ search: {}, replace: true })}
     />
   );
 }

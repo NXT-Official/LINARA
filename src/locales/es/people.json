@@ -442,6 +442,12 @@
     "renewInviteCode": "Renovar código de invitación",
     "renewFor": "Renovar el código de {name}",
     "codeRenewed": "El código nuevo está listo.",
-    "errRenewInvite": "No se pudo crear un código nuevo. Inténtalo de nuevo."
+    "errRenewInvite": "No se pudo crear un código nuevo. Inténtalo de nuevo.",
+    "wageNegative": "El sueldo no puede ser negativo.",
+    "wageDigitsOnly": "Usa pesos enteros, solo dígitos, por ejemplo 6000.",
+    "wageZero": "El sueldo debe ser mayor que ₱0.",
+    "wageTooHigh": "Ese sueldo es demasiado alto. Introduce un importe mensual de hasta ₱1,000,000.",
+    "cancelInviteConfirm": "¿Cancelar la invitación de {name}? Su código dejará de funcionar.",
+    "cancelInviteConfirmLabel": "Confirmar la cancelación de la invitación"
   }
 }

@@ -43,6 +43,10 @@ function weekDays(): { rest: number; narrow: string; long: string }[] {
   });
 }
 
+/** Phone: avatar, name and hours, day chips under. Desktop: a table row, one column each. */
+const ROW_GRID =
+  "flex items-center gap-3 px-3 py-3 lg:grid lg:grid-cols-[2.5rem_minmax(0,1.4fr)_minmax(0,1fr)_auto_1rem] lg:gap-x-5 lg:px-5";
+
 const hoursOf = (s: HelperSchedule) => `${fmtHM12(s.shiftStart)} – ${fmtHM12(s.shiftEnd)}`;
 
 /** One shift window + one rest day per helper, matching helper_profiles. */
@@ -94,18 +98,20 @@ export function ShiftsSection({
     const body = (
       <>
         <Avatar size="lg" initials={initialsOf(h.name)} colorKey={h.id} />
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1 lg:contents">
           <span className="block min-w-0 break-words leading-tight">
             <span className="text-item font-bold text-foreground">{h.name}</span>{" "}
             <span className="text-item font-normal text-muted-ink">{h.station}</span>
           </span>
-          <span className="mt-0.5 block text-body text-muted-ink">{hoursOf(sched)}</span>
-          <span className="mt-1.5 flex gap-1" aria-hidden>
+          <span className="mt-0.5 block text-body text-muted-ink lg:mt-0 lg:text-item">
+            {hoursOf(sched)}
+          </span>
+          <span className="mt-1.5 flex gap-1 lg:mt-0 lg:gap-1.5" aria-hidden>
             {days.map((d) => (
               <span
                 key={d.rest}
                 className={cn(
-                  "grid size-[1.125rem] place-items-center rounded-[5px] text-[0.5625rem] font-bold",
+                  "grid size-[1.125rem] place-items-center rounded-[5px] text-[0.5625rem] font-bold lg:size-7 lg:rounded-[7px] lg:text-small",
                   d.rest === sched.weeklyRestDay
                     ? "bg-apricot-tint text-apricot-deep"
                     : "bg-sage-tint text-header-green",
@@ -121,7 +127,7 @@ export function ShiftsSection({
     return (
       <li key={h.id} className="border-b border-neutral-tint last:border-b-0">
         {readOnly ? (
-          <div className="flex items-center gap-3 px-3 py-3">{body}</div>
+          <div className={ROW_GRID}>{body}</div>
         ) : (
           <button
             type="button"
@@ -131,7 +137,7 @@ export function ShiftsSection({
               hours: hoursOf(sched),
               day: restName,
             })}
-            className="flex min-h-11 w-full items-center gap-3 px-3 py-3 text-left outline-none transition-colors hover:bg-background active:bg-grey-chip/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
+            className={`${ROW_GRID} min-h-11 w-full text-left outline-none transition-colors hover:bg-background active:bg-grey-chip/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green`}
           >
             {body}
             <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />

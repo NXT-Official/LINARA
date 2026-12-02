@@ -55,7 +55,7 @@ export function PantryRow({
         onClick={() => onEdit(item)}
         aria-label={t("pantry.editItem", { name: item.name })}
         aria-describedby={noteId}
-        className="-my-1 min-h-11 min-w-0 flex-1 rounded-field py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:opacity-70 motion-reduce:active:opacity-100"
+        className="-my-1 min-h-11 min-w-0 flex-1 rounded-field py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:opacity-70 lg:-ml-2 lg:hover:bg-background lg:px-2 motion-reduce:active:opacity-100"
       >
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="min-w-0 break-words text-item font-bold text-foreground">

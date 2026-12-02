@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
+import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 
 // --------------------------------------------------------------------------
 // Pantry stock levels (`pantry_items`) -- closes KNOWN_GAPS.md Open Gap #23.
@@ -55,32 +56,15 @@ export const insertPantryItemFn = createServerFn({ method: "POST" })
       category: string;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, name, qty, unit, par, category } = data;
 
     const authedClient = createAuthedClient(token);
-    const {
-      data: { user },
-      error: authError,
-    } = await authedClient.auth.getUser();
-
-    if (authError || !user) {
-      throw new Error(currentT()("common.errors.invalidToken"));
-    }
-
-    const { data: profile, error: profileError } = await authedClient
-      .from("user_profiles")
-      .select("household_id")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError || !profile) {
-      throw new Error(currentT()("common.errors.profileNotFound"));
-    }
+    const scope = await requireShownHousehold(authedClient, context);
 
     const { data: row, error } = await authedClient
       .from("pantry_items")
-      .insert({ household_id: profile.household_id, name, qty, unit, par, category })
+      .insert({ household_id: scope.householdId, name, qty, unit, par, category })
       .select("id")
       .single();
 
@@ -97,18 +81,21 @@ export const insertPantryItemFn = createServerFn({ method: "POST" })
  * the delta" shape the old local-only mock already had). */
 export const updatePantryItemQtyFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; itemId: string; qty: number }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, itemId, qty } = data;
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient
+    await requireShownHousehold(authedClient, context);
+    const { data: changed, error } = await authedClient
       .from("pantry_items")
       .update({ qty, updated_at: new Date().toISOString() })
-      .eq("id", itemId);
+      .eq("id", itemId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { itemId, qty };
   });
@@ -125,18 +112,21 @@ export const updatePantryItemFn = createServerFn({ method: "POST" })
       category: string;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, itemId, name, unit, par, category } = data;
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient
+    await requireShownHousehold(authedClient, context);
+    const { data: changed, error } = await authedClient
       .from("pantry_items")
       .update({ name, unit, par, category, updated_at: new Date().toISOString() })
-      .eq("id", itemId);
+      .eq("id", itemId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { itemId };
   });
@@ -144,15 +134,21 @@ export const updatePantryItemFn = createServerFn({ method: "POST" })
 /** Removes a pantry item entirely. */
 export const deletePantryItemFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; itemId: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, itemId } = data;
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient.from("pantry_items").delete().eq("id", itemId);
+    await requireShownHousehold(authedClient, context);
+    const { data: gone, error } = await authedClient
+      .from("pantry_items")
+      .delete()
+      .eq("id", itemId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(gone);
 
     return { itemId };
   });

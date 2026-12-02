@@ -442,6 +442,12 @@
     "renewInviteCode": "续期邀请码",
     "renewFor": "为{name}的邀请码续期",
     "codeRenewed": "新邀请码已生成。",
-    "errRenewInvite": "无法生成新邀请码，请重试。"
+    "errRenewInvite": "无法生成新邀请码，请重试。",
+    "wageNegative": "工资不能为负数。",
+    "wageDigitsOnly": "请输入整数比索，只能是数字，例如 6000。",
+    "wageZero": "工资必须大于 ₱0。",
+    "wageTooHigh": "工资过高。请输入不超过 ₱1,000,000 的月薪。",
+    "cancelInviteConfirm": "取消 {name} 的邀请？其邀请码将失效。",
+    "cancelInviteConfirmLabel": "确认取消邀请"
   }
 }

@@ -115,7 +115,7 @@ describe("OffShiftWork", () => {
     expect(screen.queryByRole("spinbutton")).toBeNull();
     fireEvent.click(row);
     expect(row.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Rest-day premium" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Rest-day premium" }));
     expect(onUpdateEntry).toHaveBeenCalledWith("e1", { resolution: "premium" });
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "15" } });
     expect(onUpdateEntry).toHaveBeenCalledWith("e1", { adjustMinutes: 15 });
@@ -148,19 +148,19 @@ describe("RestDefaultCard", () => {
       "Not set defaults to banked rest",
     );
     for (const name of ["Banked rest", "Rest-day premium"]) {
-      expect(screen.getByRole("button", { name }).getAttribute("aria-pressed")).toBe("false");
+      expect(screen.getByRole("radio", { name }).getAttribute("aria-checked")).toBe("false");
     }
   });
 
   it("the default toggle is a labelled two-option group", () => {
     show();
-    expect(screen.getByRole("group", { name: "How off-shift work is repaid." })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "How off-shift work is repaid." })).toBeTruthy();
   });
 
   it("an explicit default shows chosen, and says tapping again clears it", () => {
     show({ isExplicitDefault: true, ledgerDefault: "premium" });
     expect(
-      screen.getByRole("button", { name: "Rest-day premium" }).getAttribute("aria-pressed"),
+      screen.getByRole("radio", { name: "Rest-day premium" }).getAttribute("aria-checked"),
     ).toBe("true");
     expect(screen.getByText(/tap again to clear/)).toBeTruthy();
   });
@@ -169,10 +169,10 @@ describe("RestDefaultCard", () => {
     let release: () => void = () => {};
     const onSetDefault = vi.fn(() => new Promise<void>((r) => (release = r)));
     show({ isExplicitDefault: true, onSetDefault });
-    const rest = screen.getByRole("button", { name: "Banked rest" });
+    const rest = screen.getByRole("radio", { name: "Banked rest" });
     fireEvent.click(rest);
     fireEvent.click(rest);
-    fireEvent.click(screen.getByRole("button", { name: "Rest-day premium" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Rest-day premium" }));
     release();
     await waitFor(() => expect(onSetDefault).toHaveBeenCalledWith(null));
     expect(onSetDefault).toHaveBeenCalledTimes(1);
@@ -185,10 +185,10 @@ describe("RestDefaultCard", () => {
       .mockResolvedValue(undefined);
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     show({ onSetDefault });
-    fireEvent.click(screen.getByRole("button", { name: "Rest-day premium" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Rest-day premium" }));
     await waitFor(() => expect(onSetDefault).toHaveBeenCalledWith("premium"));
     await new Promise((r) => setTimeout(r, 0));
-    fireEvent.click(screen.getByRole("button", { name: "Rest-day premium" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Rest-day premium" }));
     await waitFor(() => expect(onSetDefault).toHaveBeenCalledTimes(2));
     expect(logged).toHaveBeenCalled();
     logged.mockRestore();

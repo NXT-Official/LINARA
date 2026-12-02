@@ -10,7 +10,8 @@ export type BottomNavItem = {
 };
 
 /**
- * Primary navigation, the same tab bar at every width: a white bar with a thin
+ * Primary navigation on the phone (below `lg`; desktop has the same five pages
+ * in the top bar): the tab bar, a white bar with a thin
  * top line, flush to the bottom edge (home-indicator inset inside it), with
  * the tabs kept in the phone-width column. The current tab (router
  * `aria-current`) has a sage pill behind its icon and a bold green label;
@@ -21,7 +22,7 @@ export function BottomNav({ items }: { items: BottomNavItem[] }) {
   const t = useT();
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-tint bg-white pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-tint bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
       aria-label={t("common.primary")}
     >
       <div className="mx-auto flex w-full max-w-[30rem] items-stretch">

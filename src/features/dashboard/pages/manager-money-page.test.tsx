@@ -131,6 +131,7 @@ function Bar() {
 const show = (props: { focusHelperId?: string } = {}) => {
   const onOpenMember = vi.fn();
   const onCloseMember = vi.fn();
+  const onUnknownMember = vi.fn();
   render(
     <ScreenHeaderProvider>
       <Bar />
@@ -138,10 +139,11 @@ const show = (props: { focusHelperId?: string } = {}) => {
         focusHelperId={props.focusHelperId}
         onOpenMember={onOpenMember}
         onCloseMember={onCloseMember}
+        onUnknownMember={onUnknownMember}
       />
     </ScreenHeaderProvider>,
   );
-  return { onOpenMember, onCloseMember };
+  return { onOpenMember, onCloseMember, onUnknownMember };
 };
 
 describe("the member list", () => {
@@ -243,6 +245,29 @@ describe("a member's page, by search param", () => {
     show({ focusHelperId: "does-not-exist" });
     expect(await screen.findByRole("button", { name: /Lourdes/ })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("an unknown id is dropped from the URL once members have loaded, exactly once", async () => {
+    const { onUnknownMember } = show({ focusHelperId: "does-not-exist" });
+    await screen.findByRole("button", { name: /Lourdes/ });
+    expect(onUnknownMember).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not drop an id while members are still loading (every id looks unknown then)", async () => {
+    setStores({ employedHelpers: [], invites: { loaded: false, invites: [], refresh: vi.fn() } });
+    const { onUnknownMember } = show({ focusHelperId: "a" });
+    await Promise.resolve();
+    expect(onUnknownMember).not.toHaveBeenCalled();
+  });
+
+  it("keeps the id in the URL for a real member, and when there is no id", async () => {
+    const real = show({ focusHelperId: "a" });
+    await screen.findByRole("button", { name: "Back to members" });
+    expect(real.onUnknownMember).not.toHaveBeenCalled();
+    cleanup();
+    const none = show();
+    await screen.findByRole("button", { name: /Lourdes/ });
+    expect(none.onUnknownMember).not.toHaveBeenCalled();
   });
 
   it("an id from another household (or shared staff, not employed here) falls back to the list", async () => {

@@ -26,7 +26,8 @@ import type { Task } from "@/features/tasks/task.types";
 import { useUtos } from "@/features/utos/hooks/use-utos";
 import { clearAllUtosForHelpersFn } from "@/features/utos/utos.actions";
 import { supabaseClient } from "@/lib/supabase";
-import { getQueue, removeFromQueue } from "@/lib/offline-queue";
+import { getLoadedHousehold, isHouseholdChangePending } from "@/lib/household-scope";
+import { getQueue, removeFromQueue, replayQueue } from "@/lib/offline-queue";
 import { parseISODate, toISODate } from "@/lib/time";
 import { toast } from "sonner";
 
@@ -386,19 +387,30 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       const items = await getQueue();
       if (items.length === 0) return;
 
-      for (const item of items) {
-        if (item.action === "update_status") {
+      // Only into the household each change was made in (replayQueue): a
+      // change from before a household switch is dropped and said so, never
+      // reported as synced.
+      const result = await replayQueue({
+        items,
+        householdId: getLoadedHousehold(),
+        stopped: isHouseholdChangePending,
+        remove: removeFromQueue,
+        replay: async (item) => {
+          if (item.action !== "update_status") return true;
           const { id, status } = item.payload as { id: string; status: Task["status"] };
           // Now that we're back online, replay as a real write -- updateStatus's
           // online branch writes to `tickets` and refetches, which naturally
           // clears the local pendingSync flag (the refetched row has no such
           // field) without needing a manual clear step.
-          boardRef.current.updateStatus(id, status, item.binaryPhoto ?? undefined);
-        }
-        await removeFromQueue(item.id);
-      }
+          return boardRef.current.updateStatus(id, status, item.binaryPhoto ?? undefined);
+        },
+      });
 
-      toast.success(t("dashboard.nakaConnectNaUlitNa"));
+      // A refusal because the account moved household already shows the
+      // reload notice; nothing else is said over it.
+      if (isHouseholdChangePending()) return;
+      if (result.elsewhere > 0) toast.error(t("common.queuedChangeDropped"));
+      if (result.replayed > 0) toast.success(t("dashboard.nakaConnectNaUlitNa"));
     } catch (err) {
       console.error("[Offline Sync] Sync failed:", err);
     }

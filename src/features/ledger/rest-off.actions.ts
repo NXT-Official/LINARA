@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { mapLimit } from "@/lib/map-limit";
 import { createAuthedClient } from "@/lib/supabase";
+import { requireShownHousehold } from "@/lib/household-scope.server";
 
 /**
  * Rest-off requests: the helper's route to actually *redeem* accrued rest
@@ -96,8 +97,9 @@ export const decideRestOffRequestFn = createServerFn({ method: "POST" })
       declineReason?: string;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const authedClient = createAuthedClient(data.token);
+    await requireShownHousehold(authedClient, context);
     const { data: rows, error } = await authedClient.rpc("decide_rest_off_request", {
       p_request_id: data.requestId,
       p_decision: data.decision,

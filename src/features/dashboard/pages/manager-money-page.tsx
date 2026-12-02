@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { ScreenHeaderTitle } from "@/components/shared/screen-header";
 import { Card } from "@/components/ui/card";
@@ -26,12 +26,19 @@ export function ManagerMoneyPage({
   focusHelperId,
   onOpenMember,
   onCloseMember,
+  onUnknownMember,
 }: {
   focusHelperId?: string;
   /** Open this member's money page (adds `?helper=` to the URL). */
   onOpenMember: (helperId: string) => void;
   /** Back to the list (drops `?helper=`). */
   onCloseMember: () => void;
+  /**
+   * The id in the link is no member of this household: the list is shown, and
+   * this takes the bad id out of the URL (replacing the entry, so Back does
+   * not return to it).
+   */
+  onUnknownMember?: () => void;
 }) {
   const t = useT();
   const { employedHelpers: employed, invites, session } = useAppStores();
@@ -47,6 +54,13 @@ export function ManagerMoneyPage({
     [employed, invites.invites],
   );
   const opened = focusHelperId ? members.find((h) => h.id === focusHelperId) : undefined;
+  // Only once members have loaded: before that, every id looks unknown.
+  const unknown = Boolean(focusHelperId) && invites.loaded && !opened;
+  const dropBadId = useRef(onUnknownMember);
+  dropBadId.current = onUnknownMember;
+  useEffect(() => {
+    if (unknown) dropBadId.current?.();
+  }, [unknown, focusHelperId]);
   // A tap on a list row is not "opened from a link about unpaid pay".
   const tapped = useRef(false);
 

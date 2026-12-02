@@ -34,7 +34,7 @@ export type SendGate = {
   intent: GateIntent | null;
   /** Resolves false when nothing was sent and nothing is waiting on a choice (a remote admin
    * while she is off shift). True when it went out or is held for the choice. */
-  sendUtos: (content: string) => Promise<boolean>;
+  sendUtos: (content: string) => Promise<boolean | "held">;
   addTask: (task: TaskDraft, opts?: { sendLive?: boolean }) => void;
   cancel: () => void;
   resolve: (choice: "queue" | "override" | "emergency") => void;
@@ -90,7 +90,8 @@ export function useSendGate({
   activeHelpers: Helper[];
   /** Approved time off counts as off (KNOWN_GAPS O19). */
   timeOff?: TimeOff[];
-  onSendUtos: (content: string, flags?: SendFlags) => void;
+  /** Resolves false when the request was not saved. */
+  onSendUtos: (content: string, flags?: SendFlags) => void | boolean | Promise<boolean | void>;
   onAddTask: (task: TaskDraft, flags?: AddTaskFlags) => void;
 }): SendGate {
   const t = useT();
@@ -111,7 +112,7 @@ export function useSendGate({
     createdBy: draft.createdBy ?? authorName,
   });
 
-  const sendUtos = async (content: string): Promise<boolean> => {
+  const sendUtos = async (content: string): Promise<boolean | "held"> => {
     const targetStatus = statusOf(utosTargetHelperId);
     // On shift by her schedule: "Available" (her own opt-in) still counts as
     // off for a remote admin, as it does for rest owed.
@@ -125,7 +126,7 @@ export function useSendGate({
     const remoteFlags = isRemote ? { emergency: true } : {};
     // As typed, with the wall for someone who's off: how it goes without the
     // AI router (src/lib/ai.ts), or when the router fails.
-    const sendAsTyped = () => {
+    const sendAsTyped = async (): Promise<boolean | "held"> => {
       if (targetStatus.status === "off") {
         setIntent({
           kind: "utos",
@@ -134,14 +135,11 @@ export function useSendGate({
           status: targetStatus,
           helperName: resolveHelperName(utosTargetHelperId),
         });
-      } else {
-        onSendUtos(content, { ...remoteFlags, from: authorName });
+        return "held";
       }
+      return (await onSendUtos(content, { ...remoteFlags, from: authorName })) !== false;
     };
-    if (!AI_ENABLED) {
-      sendAsTyped();
-      return true;
-    }
+    if (!AI_ENABLED) return sendAsTyped();
     try {
       const result = await routeUtosFn({
         data: {
@@ -190,17 +188,17 @@ export function useSendGate({
             status: targetStatus,
             helperName: resolveHelperName(utosTargetHelperId),
           });
-        } else {
-          onSendUtos(result.contentCleaned, { ...remoteFlags, from: authorName });
+          return "held";
         }
-      } else {
-        return false;
+        return (
+          (await onSendUtos(result.contentCleaned, { ...remoteFlags, from: authorName })) !== false
+        );
       }
+      return false;
     } catch (err) {
       console.error(err);
-      sendAsTyped();
+      return sendAsTyped();
     }
-    return true;
   };
 
   const addTask = (draft: TaskDraft, opts: { sendLive?: boolean } = {}) => {
@@ -247,10 +245,10 @@ export function useSendGate({
     if (!intent) return;
     if (intent.kind === "utos") {
       if (choice === "queue")
-        onSendUtos(intent.content, { waiting: true, afterHours: true, from: authorName });
+        void onSendUtos(intent.content, { waiting: true, afterHours: true, from: authorName });
       else if (choice === "override")
-        onSendUtos(intent.content, { afterHours: true, from: authorName });
-      else onSendUtos(intent.content, { afterHours: true, emergency: true, from: authorName });
+        void onSendUtos(intent.content, { afterHours: true, from: authorName });
+      else void onSendUtos(intent.content, { afterHours: true, emergency: true, from: authorName });
     } else {
       const task = stamp(intent.task);
       if (choice === "queue") onAddTask(task, { queuedForShift: true, afterHours: true });

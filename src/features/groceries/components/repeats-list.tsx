@@ -13,6 +13,7 @@ import { parseAmount } from "@/features/pantry/pantry.utils";
 import { HelperPicker } from "@/features/teams/components/helper-picker";
 
 import { useGrocery } from "../grocery-context";
+import { ActionsPortal } from "./actions-slot";
 import { ROW_CARD, RowIcon } from "./market-run-row";
 import type { GroceryTemplate, TemplateDraft, TemplateItem } from "../grocery.types";
 import { WEEKDAYS, fmtPeso, fmtQty, isoDate, nextDue } from "../grocery.utils";
@@ -24,7 +25,14 @@ import { richText } from "@/lib/i18n/rich-text";
  * and items. Start makes a draft run from one (start_grocery_run), pulling
  * matching lines out of Needed instead of listing them twice.
  */
-export function RepeatsList({ onStarted }: { onStarted: (runId: string) => void }) {
+export function RepeatsList({
+  onStarted,
+  actionsSlot,
+}: {
+  onStarted: (runId: string) => void;
+  /** Desktop: where "Add repeating item" goes (under the budget, left); the phone keeps it under the card. */
+  actionsSlot?: HTMLElement | null;
+}) {
   const t = useT();
   const ctx = useGrocery();
   const { teams } = useAppStores();
@@ -41,6 +49,12 @@ export function RepeatsList({ onStarted }: { onStarted: (runId: string) => void 
       setStarting(null);
     }
   };
+
+  const addRepeat = (
+    <Button type="button" variant="outline" onClick={() => setEditing("new")}>
+      <Plus aria-hidden /> {t("groceries.addRepeatingItem")}
+    </Button>
+  );
 
   return (
     <div className="space-y-3">
@@ -106,11 +120,12 @@ export function RepeatsList({ onStarted }: { onStarted: (runId: string) => void 
           })}
         </div>
       )}
-      <div className="flex justify-center">
-        <Button type="button" variant="outline" onClick={() => setEditing("new")}>
-          <Plus aria-hidden /> {t("groceries.addRepeatingItem")}
-        </Button>
-      </div>
+      <ActionsPortal
+        slot={actionsSlot}
+        fallback={<div className="flex justify-center">{addRepeat}</div>}
+      >
+        {addRepeat}
+      </ActionsPortal>
       {editing && (
         <TemplateModal
           template={editing === "new" ? undefined : editing}

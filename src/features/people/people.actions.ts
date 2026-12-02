@@ -4,6 +4,7 @@ import { createClient, isAuthApiError } from "@supabase/supabase-js";
 import crypto from "node:crypto";
 import { assertPayHrEnabled } from "@/lib/pay-hr";
 import { createAuthedClient } from "@/lib/supabase";
+import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 import { isMissingFeatureError } from "@/lib/optional-rpc";
 import { rateForCutoff } from "@/features/pay/wage-rate";
 
@@ -93,7 +94,7 @@ export const inviteHelperFn = createServerFn({ method: "POST" })
       token: string;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const {
       name,
       station,
@@ -108,28 +109,11 @@ export const inviteHelperFn = createServerFn({ method: "POST" })
       token,
     } = data;
 
-    // A. Authenticate caller and verify they are a manager
+    // A. Authenticate caller, check the screen's household, verify they are a manager
     const authedClient = createAuthedClient(token);
-    const {
-      data: { user },
-      error: authError,
-    } = await authedClient.auth.getUser();
+    const scope = await requireShownHousehold(authedClient, context);
 
-    if (authError || !user) {
-      throw new Error(currentT()("common.errors.invalidToken"));
-    }
-
-    const { data: profile, error: profileError } = await authedClient
-      .from("user_profiles")
-      .select("*")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError || !profile) {
-      throw new Error(currentT()("common.errors.profileNotFound"));
-    }
-
-    if (profile.user_type !== "primary_manager" && profile.user_type !== "co_manager") {
+    if (scope.userType !== "primary_manager" && scope.userType !== "co_manager") {
       throw new Error(currentT()("people.errManagersOnlyInvites"));
     }
 
@@ -140,7 +124,7 @@ export const inviteHelperFn = createServerFn({ method: "POST" })
     const { data: helperProfile, error: insertError } = await authedClient
       .from("helper_profiles")
       .insert({
-        household_id: profile.household_id,
+        household_id: scope.householdId,
         name,
         station,
         monthly_rate: monthlyRate,
@@ -157,7 +141,7 @@ export const inviteHelperFn = createServerFn({ method: "POST" })
         // Only sent when chosen, so an invite still works before
         // add-teams-and-labels.sql is applied.
         ...(data.teamId ? { team_id: data.teamId } : {}),
-        created_by: profile.id,
+        created_by: scope.userId,
       })
       .select()
       .single();
@@ -220,11 +204,13 @@ export const renewHelperInviteFn = createServerFn({ method: "POST" })
   .handler(
     async ({
       data,
+      context,
     }): Promise<
       | { status: "renewed"; helperId: string; code: string; expiresAt: string }
       | { status: "unsupported" }
     > => {
       const authedClient = createAuthedClient(data.token);
+      await requireShownHousehold(authedClient, context);
       const { data: row, error } = await authedClient
         .rpc("renew_helper_invite", { p_helper_id: data.helperId })
         .single();
@@ -479,13 +465,19 @@ export const listInviteFlagsFn = createServerFn({ method: "POST" })
 /** "Mark resolved" in Needs You: removes the flag for good, not just from this tab. */
 export const resolveInviteFlagFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; flagId: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const authedClient = createAuthedClient(data.token);
-    const { error } = await authedClient.from("invite_flags").delete().eq("id", data.flagId);
+    await requireShownHousehold(authedClient, context);
+    const { data: gone, error } = await authedClient
+      .from("invite_flags")
+      .delete()
+      .eq("id", data.flagId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(gone);
     return { flagId: data.flagId };
   });
 
@@ -497,19 +489,22 @@ export const resolveInviteFlagFn = createServerFn({ method: "POST" })
  */
 export const cancelInviteFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; helperId: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, helperId } = data;
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient
+    await requireShownHousehold(authedClient, context);
+    const { data: gone, error } = await authedClient
       .from("helper_profiles")
       .delete()
       .eq("id", helperId)
-      .eq("status", "PENDING_CLAIM");
+      .eq("status", "PENDING_CLAIM")
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(gone);
 
     return { helperId };
   });
@@ -598,8 +593,9 @@ export const endEmploymentFn = createServerFn({ method: "POST" })
   .validator(
     (data: { token: string; helperId: string; lastDay: string; reassignTo: string | null }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const authedClient = createAuthedClient(data.token);
+    await requireShownHousehold(authedClient, context);
     const { data: raw, error } = await authedClient.rpc("end_helper_employment", {
       p_helper_id: data.helperId,
       p_last_day: data.lastDay,
@@ -631,11 +627,12 @@ export const updateHelperScheduleFn = createServerFn({ method: "POST" })
       breakEnd?: string | null;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, helperId, shiftStart, shiftEnd, weeklyRestDay, breakStart, breakEnd } = data;
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient
+    await requireShownHousehold(authedClient, context);
+    const { data: changed, error } = await authedClient
       .from("helper_profiles")
       .update({
         shift_start: shiftStart,
@@ -644,11 +641,13 @@ export const updateHelperScheduleFn = createServerFn({ method: "POST" })
         break_start: breakStart ?? null,
         break_end: breakEnd ?? null,
       })
-      .eq("id", helperId);
+      .eq("id", helperId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { helperId };
   });
@@ -668,31 +667,14 @@ export const updateHelperWageFn = createServerFn({ method: "POST" })
     (data: { token: string; helperId: string; monthlyRate: number; effectiveFrom?: string }) =>
       data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     assertPayHrEnabled();
     const { token, helperId, monthlyRate, effectiveFrom } = data;
 
     const authedClient = createAuthedClient(token);
-    const {
-      data: { user },
-      error: authError,
-    } = await authedClient.auth.getUser();
+    const scope = await requireShownHousehold(authedClient, context);
 
-    if (authError || !user) {
-      throw new Error(currentT()("common.errors.invalidToken"));
-    }
-
-    const { data: profile, error: profileError } = await authedClient
-      .from("user_profiles")
-      .select("user_type")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError || !profile) {
-      throw new Error(currentT()("common.errors.profileNotFound"));
-    }
-
-    if (profile.user_type !== "primary_manager" && profile.user_type !== "co_manager") {
+    if (scope.userType !== "primary_manager" && scope.userType !== "co_manager") {
       throw new Error(currentT()("people.errManagersOnlyWage"));
     }
 
@@ -712,14 +694,16 @@ export const updateHelperWageFn = createServerFn({ method: "POST" })
     }
 
     // Before that migration: the one wage there is.
-    const { error } = await authedClient
+    const { data: changed, error } = await authedClient
       .from("helper_profiles")
       .update({ monthly_rate: monthlyRate })
-      .eq("id", helperId);
+      .eq("id", helperId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { helperId, monthlyRate, effectiveFrom: null };
   });
@@ -738,41 +722,26 @@ export const updateHelperPantryRoleFn = createServerFn({ method: "POST" })
     }
     return data;
   })
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, helperId, pantryRole } = data;
 
     const authedClient = createAuthedClient(token);
-    const {
-      data: { user },
-      error: authError,
-    } = await authedClient.auth.getUser();
+    const scope = await requireShownHousehold(authedClient, context);
 
-    if (authError || !user) {
-      throw new Error(currentT()("common.errors.invalidToken"));
-    }
-
-    const { data: profile, error: profileError } = await authedClient
-      .from("user_profiles")
-      .select("user_type")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError || !profile) {
-      throw new Error(currentT()("common.errors.profileNotFound"));
-    }
-
-    if (profile.user_type !== "primary_manager" && profile.user_type !== "co_manager") {
+    if (scope.userType !== "primary_manager" && scope.userType !== "co_manager") {
       throw new Error(currentT()("people.errManagersOnlyPantry"));
     }
 
-    const { error } = await authedClient
+    const { data: changed, error } = await authedClient
       .from("helper_profiles")
       .update({ pantry_role: pantryRole })
-      .eq("id", helperId);
+      .eq("id", helperId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { helperId, pantryRole };
   });

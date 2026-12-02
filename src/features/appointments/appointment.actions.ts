@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
+import { requireShownHousehold } from "@/lib/household-scope.server";
 import { isMissingFeatureError } from "@/lib/optional-rpc";
 import { pushToHelper } from "@/features/notifications/push";
 
@@ -260,10 +261,11 @@ export const createAppointmentFn = createServerFn({ method: "POST" })
       preps: PrepTicketDraft[];
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, title, scheduledTimeIso, recipeType, preps } = data;
 
     const authedClient = createAuthedClient(token);
+    await requireShownHousehold(authedClient, context);
     const { data: appointmentId, error } = await authedClient.rpc("create_appointment_with_preps", {
       p_title: title,
       p_scheduled_time: scheduledTimeIso,
@@ -305,10 +307,11 @@ export const rescheduleAppointmentFn = createServerFn({ method: "POST" })
       reachableHelperIds?: string[];
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, appointmentId, title, scheduledTimeIso, reachableHelperIds = [] } = data;
 
     const authedClient = createAuthedClient(token);
+    await requireShownHousehold(authedClient, context);
     const { data: rows, error: fetchError } = await authedClient
       .from("tickets")
       .select("id, helper_id, status, scheduled_start, lead_minutes")
@@ -367,10 +370,11 @@ export const rescheduleAppointmentFn = createServerFn({ method: "POST" })
  * of its prep tickets. Manager-only, enforced inside the RPC. */
 export const deleteAppointmentFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; appointmentId: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, appointmentId } = data;
 
     const authedClient = createAuthedClient(token);
+    await requireShownHousehold(authedClient, context);
     const { error } = await authedClient.rpc("delete_appointment_with_preps", {
       p_appointment_id: appointmentId,
     });
@@ -389,10 +393,12 @@ export const setAppointmentLocationFn = createServerFn({ method: "POST" })
   .handler(
     async ({
       data,
+      context,
     }): Promise<{ status: "saved"; location: string | null } | { status: "unsupported" }> => {
       const { token, appointmentId, location } = data;
 
       const authedClient = createAuthedClient(token);
+      await requireShownHousehold(authedClient, context);
       const { data: stored, error } = await authedClient.rpc("set_appointment_location", {
         p_appointment_id: appointmentId,
         p_location: location,

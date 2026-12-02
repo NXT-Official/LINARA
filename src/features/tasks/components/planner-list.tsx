@@ -58,7 +58,7 @@ export function PlannerList({
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
   return (
-    <div className="overflow-hidden rounded-card border border-neutral-tint bg-card shadow-soft">
+    <div className="overflow-hidden rounded-card border border-neutral-tint bg-card shadow-soft lg:mx-auto lg:max-w-[40rem]">
       {days.map((day) => {
         const iso = toISODate(day);
         const isToday = iso === todayIso;

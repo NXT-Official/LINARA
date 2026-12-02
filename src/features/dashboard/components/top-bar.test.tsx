@@ -47,6 +47,7 @@ const PATHS = [
   "/manager/money",
   "/manager/people",
   "/manager/plan",
+  "/manager/people/detail",
   "/manager/unknown",
 ];
 
@@ -260,5 +261,80 @@ describe("TopBar slot", () => {
     expect((screen.getByRole("banner").firstElementChild as HTMLElement).className).toContain(
       "pb-11",
     );
+  });
+});
+
+describe("TopBar page links (desktop row 1)", () => {
+  const nav = () => screen.getByRole("navigation", { name: "Primary" });
+  const links = () => within(nav()).getAllByRole("link");
+
+  it("lists the five pages in order, in a labelled navigation, to the right routes", async () => {
+    await renderAt("/manager/pass");
+    expect(links().map((l) => l.textContent)).toEqual([
+      "Today",
+      "Schedule",
+      "Pantry",
+      "Money",
+      "People",
+    ]);
+    expect(links().map((l) => l.getAttribute("href"))).toEqual([
+      "/manager/pass",
+      "/manager/schedule",
+      "/manager/pantry",
+      "/manager/money",
+      "/manager/people",
+    ]);
+  });
+
+  it.each([
+    ["/manager/pass", "Today"],
+    ["/manager/schedule", "Schedule"],
+    ["/manager/pantry", "Pantry"],
+    ["/manager/money", "Money"],
+    ["/manager/people", "People"],
+    ["/manager/people/detail", "People"],
+  ])("marks exactly one link as the current page at %s", async (path, name) => {
+    await renderAt(path);
+    const current = links().filter((l) => l.getAttribute("aria-current") === "page");
+    expect(current.map((l) => l.textContent)).toEqual([name]);
+  });
+
+  it("marks none on a page that is not one of the five (Plans)", async () => {
+    await renderAt("/manager/plan");
+    expect(links().filter((l) => l.hasAttribute("aria-current"))).toHaveLength(0);
+  });
+
+  it("moves the mark when the page changes", async () => {
+    await renderAt("/manager/pass");
+    fireEvent.click(within(nav()).getByRole("link", { name: "Money" }));
+    await screen.findByRole("heading", { level: 1, name: "Money" });
+    const current = links().filter((l) => l.getAttribute("aria-current") === "page");
+    expect(current.map((l) => l.textContent)).toEqual(["Money"]);
+  });
+
+  it("has no page links before the session is signed in", async () => {
+    store = baseStore({ status: "loading" });
+    await renderAt("/manager/pass");
+    expect(screen.queryByRole("navigation", { name: "Primary" })).toBeNull();
+  });
+
+  it("tabs through logo, household, the five links, then the simulate switch and account", async () => {
+    vi.stubEnv("DEV", true);
+    await renderAt("/manager/pass");
+    const tabbable = Array.from(
+      screen.getByRole("banner").querySelectorAll<HTMLElement>("a[href], button"),
+    ).map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim());
+    expect(tabbable).toEqual([
+      "Linara",
+      "Household: My Household. Switch household",
+      "Today",
+      "Schedule",
+      "Pantry",
+      "Money",
+      "People",
+      "Simulate offline",
+      "Account",
+      "About Today",
+    ]);
   });
 });

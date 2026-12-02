@@ -1,7 +1,7 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AlertCircle, Home, Loader2, Smartphone, UserRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { openAppScreen } from "@/lib/mobile-app";
@@ -106,6 +106,14 @@ export function ManagerAuthFlow({
     if (session.status === "authed") navigate({ to: "/manager/pass", replace: true });
   }, [session.status, navigate]);
 
+  // One request at a time even when Enter and a click land before a render.
+  // Taken only once the checks pass, so a refused form can be fixed and sent again.
+  const inFlight = useRef(false);
+  const onFormSubmit = (run: () => Promise<void>) => (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void run();
+  };
+
   const submit = async () => {
     if (!email.trim() || !password.trim()) {
       toast.error(t("people.kumpletuhinMunaAngEmailAt"));
@@ -127,6 +135,8 @@ export function ManagerAuthFlow({
       }
     }
 
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLoading(true);
     try {
       if (mode === "signup") {
@@ -180,6 +190,7 @@ export function ManagerAuthFlow({
       const message = err instanceof Error ? err.message : currentT()("people.errGeneric");
       toast.error(message);
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   };
@@ -189,6 +200,8 @@ export function ManagerAuthFlow({
       toast.error(t("people.ilagayAngIyongPangalan"));
       return;
     }
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLoading(true);
     try {
       await session.finishBootstrap({
@@ -201,6 +214,7 @@ export function ManagerAuthFlow({
       const message = err instanceof Error ? err.message : currentT()("people.errGeneric");
       toast.error(message);
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   };
@@ -229,7 +243,7 @@ export function ManagerAuthFlow({
             />
           </div>
         ) : (
-          <>
+          <form noValidate onSubmit={onFormSubmit(submitBootstrap)}>
             <AuthField label={t("people.yourName")}>
               {(id) => (
                 <AuthInput
@@ -238,6 +252,7 @@ export function ManagerAuthFlow({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder={t("people.eGBenSantos")}
+                  autoComplete="name"
                 />
               )}
             </AuthField>
@@ -249,21 +264,20 @@ export function ManagerAuthFlow({
                   value={householdName}
                   onChange={(e) => setHouseholdName(e.target.value)}
                   placeholder={t("people.eGSantosHousehold")}
+                  autoComplete="organization"
                 />
               )}
             </AuthField>
-          </>
-        )}
-        {!joining && (
-          <AuthButton onClick={submitBootstrap} disabled={loading || !fullName.trim()}>
-            {loading ? (
-              <>
-                <Loader2 className="animate-spin" /> {t("people.settingUp")}
-              </>
-            ) : (
-              t("people.finishSetup")
-            )}
-          </AuthButton>
+            <AuthButton type="submit" disabled={loading || !fullName.trim()}>
+              {loading ? (
+                <>
+                  <Loader2 className="animate-spin" /> {t("people.settingUp")}
+                </>
+              ) : (
+                t("people.finishSetup")
+              )}
+            </AuthButton>
+          </form>
         )}
         <SwitchRow
           onClick={() => setJoining(!joining)}
@@ -448,85 +462,88 @@ export function ManagerAuthFlow({
         </AuthNotice>
       )}
 
-      {mode === "signup" && withCode && (
-        <AuthField label={t("people.inviteCode")}>
+      <form noValidate onSubmit={onFormSubmit(submit)}>
+        {mode === "signup" && withCode && (
+          <AuthField label={t("people.inviteCode")}>
+            {(id) => (
+              <AuthInput
+                id={id}
+                disabled={loading}
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value)}
+                placeholder={t("people.8LettersAndNumbers")}
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
+                className="font-mono uppercase tracking-widest"
+              />
+            )}
+          </AuthField>
+        )}
+        <AuthField label={t("people.email")}>
           {(id) => (
             <AuthInput
               id={id}
               disabled={loading}
-              value={inviteCode}
-              onChange={(e) => setInviteCode(e.target.value)}
-              placeholder={t("people.8LettersAndNumbers")}
-              autoCapitalize="characters"
-              autoComplete="off"
-              spellCheck={false}
-              className="font-mono uppercase tracking-widest"
+              type="email"
+              autoComplete={mode === "signup" ? "email" : "username"}
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setExistingAccount(false);
+              }}
+              placeholder={t("people.eGBenGmailCom")}
             />
           )}
         </AuthField>
-      )}
-      <AuthField label={t("people.email")}>
-        {(id) => (
-          <AuthInput
-            id={id}
+        <PasswordField
+          label={t("people.password")}
+          value={password}
+          disabled={loading}
+          onChange={setPassword}
+          placeholder={mode === "signup" ? t("people.atLeast6") : undefined}
+          autoComplete={mode === "signup" ? "new-password" : "current-password"}
+          trailing={
+            mode === "login" ? (
+              <Link
+                to="/reset-password"
+                onClick={(e) => {
+                  if (openAppScreen("forgot-password")) e.preventDefault();
+                }}
+                className="-my-3 inline-flex min-h-11 items-center rounded-button text-body font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+              >
+                {t("people.authForgot")}
+              </Link>
+            ) : undefined
+          }
+        />
+        {mode === "signup" && (
+          <PasswordField
+            label={t("people.confirmPassword")}
+            value={confirmPassword}
             disabled={loading}
-            type="email"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              setExistingAccount(false);
-            }}
-            placeholder={t("people.eGBenGmailCom")}
+            onChange={setConfirmPassword}
+            autoComplete="new-password"
           />
         )}
-      </AuthField>
-      <PasswordField
-        label={t("people.password")}
-        value={password}
-        disabled={loading}
-        onChange={setPassword}
-        placeholder={mode === "signup" ? t("people.atLeast6") : undefined}
-        autoComplete={mode === "signup" ? "new-password" : "current-password"}
-        trailing={
-          mode === "login" ? (
-            <Link
-              to="/reset-password"
-              onClick={(e) => {
-                if (openAppScreen("forgot-password")) e.preventDefault();
-              }}
-              className="-my-3 inline-flex min-h-11 items-center rounded-button text-body font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
-            >
-              {t("people.authForgot")}
-            </Link>
-          ) : undefined
-        }
-      />
-      {mode === "signup" && (
-        <PasswordField
-          label={t("people.confirmPassword")}
-          value={confirmPassword}
-          disabled={loading}
-          onChange={setConfirmPassword}
-          autoComplete="new-password"
-        />
-      )}
 
-      <AuthButton onClick={submit} disabled={loading}>
-        {loading ? (
-          <>
-            <Loader2 className="animate-spin" />{" "}
-            {mode === "signup" ? t("people.settingUp") : t("people.authSigningIn")}
-          </>
-        ) : mode === "signup" ? (
-          withCode ? (
-            t("people.joinHousehold")
+        <AuthButton type="submit" disabled={loading}>
+          {loading ? (
+            <>
+              <Loader2 className="animate-spin" />{" "}
+              {mode === "signup" ? t("people.settingUp") : t("people.authSigningIn")}
+            </>
+          ) : mode === "signup" ? (
+            withCode ? (
+              t("people.joinHousehold")
+            ) : (
+              t("people.createHousehold")
+            )
           ) : (
-            t("people.createHousehold")
-          )
-        ) : (
-          t("people.authSignIn")
-        )}
-      </AuthButton>
+            t("people.authSignIn")
+          )}
+        </AuthButton>
+      </form>
 
       <div className="mt-3">
         <SwitchRow

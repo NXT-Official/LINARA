@@ -261,6 +261,8 @@
     "marketRunsLabel": "買い出し",
     "nothingToBuyYet": "買うものはまだありません",
     "addedByYou": "あなたが追加",
-    "addedByName": "{name}さんが追加"
+    "addedByName": "{name}さんが追加",
+    "qtyNeedsNumber": "数量：数値を入力してください。例：2",
+    "qtyTooBig": "数量：最大 9,999 です。"
   }
 }

@@ -11,6 +11,9 @@ import { useT } from "@/lib/i18n/locale-context";
 
 /** How long a chip stays green. A utos is wiped each day, but "water, please" can be asked twice. */
 const SENT_FOR_MS = 20_000;
+/** How long the line under the chips stays: the confirmation, and a failure. */
+const NOTE_MS = 5_000;
+const ERROR_NOTE_MS = 8_000;
 
 /**
  * Quick requests: the presets as chips that turn green once sent, and a typed
@@ -20,14 +23,19 @@ const SENT_FOR_MS = 20_000;
  */
 export function QuickUtosLauncher({
   onSend,
+  helperName,
   activeHelpers,
   selectedHelperId,
   onSelectHelper,
   gateCancelCount = 0,
   footer,
 }: {
-  /** Goes through the availability gate. Resolves false when nothing was sent. */
-  onSend: (content: string) => void | boolean | Promise<boolean | void>;
+  /**
+   * Goes through the availability gate. Resolves false when nothing was sent,
+   * and "held" when the gate is asking the manager what to do first.
+   */
+  onSend: (content: string) => void | boolean | "held" | Promise<boolean | "held" | void>;
+  /** Who it goes to, for the "Sent to ..." line. */
   helperName: string;
   /** More than one active helper -> show a recipient picker (see MULTI_HELPER_HANDLING.md). */
   activeHelpers: Helper[];
@@ -43,6 +51,26 @@ export function QuickUtosLauncher({
   const [sent, setSent] = useState<ReadonlySet<string>>(new Set());
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const inFlight = useRef(new Set<string>());
+  // The line under the chips: said once per send, gone after a few seconds.
+  const [note, setNote] = useState<{ kind: "sent" | "failed"; text: string } | null>(null);
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const customBusy = useRef(false);
+
+  const say = (kind: "sent" | "failed", text: string) => {
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+    setNote({ kind, text });
+    noteTimer.current = setTimeout(() => setNote(null), kind === "sent" ? NOTE_MS : ERROR_NOTE_MS);
+  };
+  /** Turns what the send resolved into the line under the chips. Returns false on failure. */
+  const report = (outcome: boolean | "held" | void): boolean => {
+    if (outcome === false) {
+      say("failed", t("utos.notSent"));
+      return false;
+    }
+    // "held": the gate is asking first, so nothing has been sent yet.
+    if (outcome !== "held") say("sent", t("utos.sentTo", { name: helperName }));
+    return true;
+  };
 
   const clearSent = () => {
     timers.current.forEach((id) => clearTimeout(id));
@@ -53,7 +81,10 @@ export function QuickUtosLauncher({
   useEffect(clearSent, [selectedHelperId, gateCancelCount]);
   useEffect(() => {
     const live = timers.current;
-    return () => live.forEach((id) => clearTimeout(id));
+    return () => {
+      live.forEach((id) => clearTimeout(id));
+      if (noteTimer.current) clearTimeout(noteTimer.current);
+    };
   }, []);
 
   // Sorted by name for the picker only -- not reordering the shared
@@ -80,7 +111,7 @@ export function QuickUtosLauncher({
         });
       }, SENT_FOR_MS),
     );
-    let ok: boolean | void = true;
+    let ok: boolean | "held" | void = true;
     try {
       ok = await onSend(preset);
     } catch {
@@ -88,6 +119,7 @@ export function QuickUtosLauncher({
     } finally {
       inFlight.current.delete(preset);
     }
+    report(ok);
     if (ok === false) {
       const id = timers.current.get(preset);
       if (id) clearTimeout(id);
@@ -100,11 +132,21 @@ export function QuickUtosLauncher({
     }
   };
 
-  const sendCustom = () => {
+  const sendCustom = async () => {
     const v = draft.trim();
-    if (!v) return;
-    void onSend(v);
+    if (!v || customBusy.current) return;
+    customBusy.current = true;
     setDraft("");
+    let ok: boolean | "held" | void = true;
+    try {
+      ok = await onSend(v);
+    } catch {
+      ok = false;
+    } finally {
+      customBusy.current = false;
+    }
+    // Not sent: give the words back to retry, unless something new was typed.
+    if (!report(ok)) setDraft((d) => (d === "" ? v : d));
   };
 
   const title = t("utos.quickRequests");
@@ -158,7 +200,7 @@ export function QuickUtosLauncher({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") sendCustom();
+            if (e.key === "Enter") void sendCustom();
           }}
           aria-label={t("utos.typeAQuickUtos")}
           placeholder={t("utos.typeAQuickUtos")}
@@ -166,7 +208,7 @@ export function QuickUtosLauncher({
         />
         <button
           type="button"
-          onClick={sendCustom}
+          onClick={() => void sendCustom()}
           disabled={!draft.trim()}
           aria-label={t("utos.send")}
           className="group absolute right-[2.5px] top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-field outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-80"
@@ -176,6 +218,22 @@ export function QuickUtosLauncher({
           </span>
         </button>
       </div>
+
+      {/* Always mounted, so a screen reader hears the line when it fills in. */}
+      <p
+        role="status"
+        aria-live="polite"
+        className={
+          note?.kind === "sent" ? "mt-2 text-small font-semibold text-header-green" : "sr-only"
+        }
+      >
+        {note?.kind === "sent" ? note.text : ""}
+      </p>
+      {note?.kind === "failed" && (
+        <p role="alert" className="mt-2 text-small font-semibold text-rose-ink">
+          {note.text}
+        </p>
+      )}
 
       {footer ? <div className="mt-3">{footer}</div> : null}
     </Card>

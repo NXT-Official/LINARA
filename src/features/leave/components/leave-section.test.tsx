@@ -79,6 +79,25 @@ function renderSection(over: Partial<Parameters<typeof LeaveSection>[0]> = {}) {
 
 afterEach(cleanup);
 
+describe("LeaveSection with nobody to show", () => {
+  it("says there are no members instead of rendering a blank tab", () => {
+    renderSection({ helpers: [], leave: [] });
+    expect(screen.getByRole("heading", { name: /No members yet/ })).toBeTruthy();
+    expect(screen.getByText(/Invite a member from the Members tab/)).toBeTruthy();
+  });
+
+  it("explains that invited members have not joined, with the count", () => {
+    renderSection({ helpers: [], leave: [], invitedCount: 3 });
+    expect(screen.getByRole("heading", { name: /Waiting for members to join/ })).toBeTruthy();
+    expect(screen.getByText(/3 invited members haven't joined yet/)).toBeTruthy();
+  });
+
+  it("uses the singular for one invited member", () => {
+    renderSection({ helpers: [], leave: [], invitedCount: 1 });
+    expect(screen.getByText(/1 invited member hasn't joined yet/)).toBeTruthy();
+  });
+});
+
 describe("LeaveSection", () => {
   it("shows what she has left", async () => {
     renderSection();

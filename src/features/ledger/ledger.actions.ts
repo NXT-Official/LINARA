@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { assertPayHrEnabled } from "@/lib/pay-hr";
 import { createAuthedClient } from "@/lib/supabase";
+import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 
 import type { LedgerReason, LedgerResolution } from "./ledger.types";
 import { RESOLUTION_TO_RESOLUTION_TYPE, RESOLUTION_TYPE_TO_RESOLUTION } from "./ledger.utils";
@@ -105,10 +106,11 @@ export const insertLedgerEntryFn = createServerFn({ method: "POST" })
       doneTsIso: string;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, helperId, title, kind, reason, resolution, autoMinutes, doneTsIso } = data;
 
     const authedClient = createAuthedClient(token);
+    await requireShownHousehold(authedClient, context);
     const { data: row, error } = await authedClient
       .from("ledger_entries")
       .insert({
@@ -148,7 +150,7 @@ export const updateLedgerEntryFn = createServerFn({ method: "POST" })
       resolution?: LedgerResolution;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, entryId, adjustMinutes, resolution } = data;
 
     const patch: Record<string, unknown> = {};
@@ -156,11 +158,17 @@ export const updateLedgerEntryFn = createServerFn({ method: "POST" })
     if (resolution !== undefined) patch.resolution_type = RESOLUTION_TO_RESOLUTION_TYPE[resolution];
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient.from("ledger_entries").update(patch).eq("id", entryId);
+    await requireShownHousehold(authedClient, context);
+    const { data: changed, error } = await authedClient
+      .from("ledger_entries")
+      .update(patch)
+      .eq("id", entryId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { entryId };
   });
@@ -186,10 +194,11 @@ export const setHelperDefaultResolutionFn = createServerFn({ method: "POST" })
   .validator(
     (data: { token: string; helperId: string; resolution: LedgerResolution | null }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, helperId, resolution } = data;
 
     const authedClient = createAuthedClient(token);
+    await requireShownHousehold(authedClient, context);
     const { data: rows, error } = await authedClient.rpc("set_helper_default_resolution", {
       p_helper_id: helperId,
       p_resolution: resolution ? RESOLUTION_TO_RESOLUTION_TYPE[resolution] : null,
@@ -251,11 +260,12 @@ export const listValesFn = createServerFn({ method: "POST" })
  */
 export const insertValeFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; helperId: string; amount: number; reason: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     assertPayHrEnabled();
     const { token, helperId, amount, reason } = data;
 
     const authedClient = createAuthedClient(token);
+    await requireShownHousehold(authedClient, context);
     const { data: row, error } = await authedClient
       .from("vales")
       .insert({ helper_id: helperId, amount, reason, status: "pending" })
@@ -276,44 +286,29 @@ export const insertValeFn = createServerFn({ method: "POST" })
  */
 export const decideValeFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; valeId: string; decision: "approved" | "declined" }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     assertPayHrEnabled();
     const { token, valeId, decision } = data;
 
     const authedClient = createAuthedClient(token);
-    const {
-      data: { user },
-      error: authError,
-    } = await authedClient.auth.getUser();
-
-    if (authError || !user) {
-      throw new Error(currentT()("common.errors.invalidToken"));
-    }
-
-    const { data: profile, error: profileError } = await authedClient
-      .from("user_profiles")
-      .select("user_type")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError || !profile) {
-      throw new Error(currentT()("common.errors.profileNotFound"));
-    }
+    const scope = await requireShownHousehold(authedClient, context);
 
     // A remote admin too: plan.md 1.2, "usually the funding source"
     // (supabase/add-household-managers.sql lets the database agree).
-    if (!["primary_manager", "co_manager", "remote_admin"].includes(profile.user_type)) {
+    if (!["primary_manager", "co_manager", "remote_admin"].includes(scope.userType)) {
       throw new Error(currentT()("ledger.errManagersOnlyVale"));
     }
 
-    const { error } = await authedClient
+    const { data: changed, error } = await authedClient
       .from("vales")
-      .update({ status: decision, approved_by: user.id })
-      .eq("id", valeId);
+      .update({ status: decision, approved_by: scope.userId })
+      .eq("id", valeId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { valeId };
   });

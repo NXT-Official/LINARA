@@ -32,6 +32,9 @@ function fakeDb(places: Reply[]) {
   const script = [...places];
   client.current = {
     rpc: async () => ({ data: [], error: null }),
+    // Who is writing, for the household check every write makes first
+    // (lib/household-scope.server.ts). No household is sent here: a legacy tab.
+    auth: { getUser: async () => ({ data: { user: { id: "u1" } }, error: null }) },
     from: (table: string) => {
       const op: Op = { op: "read" };
       const b: Record<string, unknown> = {};
@@ -51,6 +54,12 @@ function fakeDb(places: Reply[]) {
         return b;
       };
       b.then = (resolve: (v: unknown) => unknown) => {
+        if (table === "user_profiles") {
+          return resolve({
+            data: { household_id: "h1", user_type: "primary_manager" },
+            error: null,
+          });
+        }
         if (table !== "household_places") return resolve({ data: [], error: null });
         ops.push(op);
         const next = script.shift();

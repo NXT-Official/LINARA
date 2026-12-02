@@ -442,6 +442,12 @@
     "renewInviteCode": "招待コードを更新",
     "renewFor": "{name}さんのコードを更新",
     "codeRenewed": "新しいコードを発行しました。",
-    "errRenewInvite": "新しいコードを作成できませんでした。もう一度お試しください。"
+    "errRenewInvite": "新しいコードを作成できませんでした。もう一度お試しください。",
+    "wageNegative": "給与はマイナスにできません。",
+    "wageDigitsOnly": "整数のペソを数字のみで入力してください。例：6000",
+    "wageZero": "給与は ₱0 より大きくしてください。",
+    "wageTooHigh": "給与が高すぎます。月額は ₱1,000,000 以下で入力してください。",
+    "cancelInviteConfirm": "{name}さんの招待を取り消しますか？コードは使えなくなります。",
+    "cancelInviteConfirmLabel": "招待の取り消しを確認"
   }
 }

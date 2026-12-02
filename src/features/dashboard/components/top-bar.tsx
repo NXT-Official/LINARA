@@ -1,14 +1,15 @@
-import { useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Wifi, WifiOff } from "lucide-react";
 
 import { HelpTip } from "@/components/shared/help-tip";
+import { LogoMark } from "@/components/shared/logo";
 import { HouseholdSwitcher } from "@/features/people/components/household-switcher";
 import { useScreenHeaderState } from "@/components/shared/screen-header";
 import { useT } from "@/lib/i18n/locale-context";
 import { cn } from "@/lib/utils";
 
 import { useAppStores } from "../app-store-context";
-import { screenInfoFor } from "../nav.constants";
+import { MANAGER_NAV, screenInfoFor } from "../nav.constants";
 import { AccountButton } from "./account-sheet";
 // DISABLED 2026-08-15 (see use-sim-clock.ts / KNOWN_GAPS.md C28) -- time
 // simulation caused real testing confusion. Re-enable by restoring this
@@ -20,7 +21,8 @@ import { AccountButton } from "./account-sheet";
  * screen fills with `ScreenHeaderTitle`, `ScreenHeaderTabs`, `ScreenHeaderDay`
  * or `ScreenHeaderDetail` (see screen-header.tsx). A page that renders none
  * gets its route title and "?" from nav.constants.ts, so no screen is ever
- * untitled. Page navigation is the bottom bar at every width. A signed-out
+ * untitled. Page navigation is the bottom bar on the phone and the row of
+ * links in row 1 from `lg`. A signed-out
  * visitor, or one whose session is still loading, gets the frame without the
  * pill and account button, so nothing flashes.
  *
@@ -29,6 +31,14 @@ import { AccountButton } from "./account-sheet";
  * header there is 44px of extra green for the content well's -28px margin
  * (AppShell); otherwise 28px. Vertical rhythm measured on hm-13/32/33/09 at
  * 2.064 drawn px per CSS px: pill, 24px, title, 12px, tabs on the edge.
+ *
+ * Desktop (`lg`, DESKTOP-NOTES.md "Desktop frame"): a 75rem container with 32px
+ * side padding. Row 1 is the logo and wordmark, the household pill, the five
+ * pages, then (right) the offline pill, dev switch and account button; Tab
+ * order is that DOM order. Row 2 is the slot (title and sub-tabs on one line,
+ * or Today's date row, or the member header) and, at its right end, the
+ * page-actions slot where `Fab` renders as a normal button. Below `lg` the
+ * logo, links and actions slot are `display: none`.
  */
 export function TopBar() {
   const t = useT();
@@ -37,7 +47,8 @@ export function TopBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const screen = screenInfoFor(pathname);
   const title = screen ? t(screen.title) : "";
-  const { setSlot, hasTitle, hasTabs, overlap } = useScreenHeaderState();
+  const { setSlot, setActionsSlot, hasTitle, hasTabs, overlap, overlapDesktop } =
+    useScreenHeaderState();
 
   return (
     <header
@@ -48,8 +59,10 @@ export function TopBar() {
     >
       <div
         className={cn(
-          "relative mx-auto w-full max-w-[30rem] px-4 pt-3",
+          "relative mx-auto w-full max-w-[30rem] px-4 pt-3 lg:max-w-[75rem] lg:px-8 lg:pt-4",
           hasTabs ? "pb-0" : overlap ? "pb-11" : "pb-7",
+          // Desktop: 12px under the tabs; 56px when Today's card overlaps; 24px otherwise.
+          hasTabs ? "lg:pb-3" : overlapDesktop ? "lg:pb-14" : "lg:pb-6",
         )}
       >
         {/* The circle is clipped by the header, not the column. */}
@@ -57,9 +70,39 @@ export function TopBar() {
           aria-hidden
           className="pointer-events-none absolute -right-[74px] -top-[144px] h-[210px] w-[210px] rounded-full bg-white/5"
         />
-        <div className="relative flex items-center justify-between gap-3">
+        <div className="relative flex items-center justify-between gap-3 lg:justify-start lg:gap-3 xl:gap-6">
+          <Link
+            to="/manager/pass"
+            className="hidden shrink-0 cursor-pointer items-center gap-2.5 rounded-button outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green lg:flex"
+          >
+            <LogoMark className="size-10 shrink-0" onHeader />
+            <span aria-hidden className="text-date-line font-bold tracking-[-0.02em] text-white">
+              {
+                // The product name: the same in every language.
+                // eslint-disable-next-line i18next/no-literal-string
+                "Linara"
+              }
+            </span>
+          </Link>
           <div className="min-w-0">{authed && <HouseholdSwitcher />}</div>
-          <div className="flex shrink-0 items-center gap-1">
+          {authed && (
+            <nav
+              aria-label={t("common.primary")}
+              className="hidden shrink-0 items-center gap-1 lg:flex"
+            >
+              {MANAGER_NAV.map(({ to, label, Icon }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className="group inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-2.5 text-switcher font-medium text-white/80 xl:px-4 outline-none transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green active:scale-95 data-[status=active]:bg-white/15 data-[status=active]:font-bold data-[status=active]:text-white data-[status=active]:hover:bg-white/20 motion-reduce:transition-none motion-reduce:active:scale-100"
+                >
+                  <Icon className="size-4 shrink-0" aria-hidden />
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          )}
+          <div className="flex shrink-0 items-center gap-1 lg:ml-auto">
             {/* Being online is the normal case and says nothing; only a real
                 drop earns header space. The simulate switch is a test aid. */}
             {!import.meta.env.DEV && !isOnline && (
@@ -85,7 +128,7 @@ export function TopBar() {
                     ? t("dashboard.simulateOnlineTitle")
                     : t("dashboard.simulateOfflineTitle")
                 }
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-white/50 transition-colors duration-200 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:text-white motion-reduce:transition-none"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-white/50 transition-colors duration-200 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green active:text-white motion-reduce:transition-none lg:hover:bg-white/10"
               >
                 {isOfflineSimulated ? (
                   <WifiOff className="h-3.5 w-3.5" aria-hidden />
@@ -98,23 +141,36 @@ export function TopBar() {
           </div>
         </div>
 
-        {!hasTitle && (
-          <div className="relative mt-6 flex items-center gap-2 pl-1">
-            <h1 className="min-w-0 truncate text-screen-title font-bold leading-[1.1] tracking-[-0.02em] text-white">
-              {title}
-            </h1>
-            {screen && (
-              <HelpTip
-                tone="onGreen"
-                title={title}
-                body={t(screen.tip)}
-                label={t("dashboard.aboutScreen", { title })}
-              />
-            )}
-          </div>
-        )}
-        {/* Where the page's header pieces appear (flex column; pieces carry their order). */}
-        <div ref={setSlot} className="relative flex flex-col" data-screen-header-slot />
+        {/* Row 2 on desktop: the page's header pieces, then the page actions. */}
+        <div className="relative lg:mt-3 lg:flex lg:items-center lg:gap-6">
+          {!hasTitle && (
+            <div className="relative mt-6 flex items-center gap-2 pl-1 lg:mt-0 lg:shrink-0 lg:pl-0">
+              <h1 className="min-w-0 truncate text-screen-title font-bold leading-[1.1] tracking-[-0.02em] text-white">
+                {title}
+              </h1>
+              {screen && (
+                <HelpTip
+                  tone="onGreen"
+                  title={title}
+                  body={t(screen.tip)}
+                  label={t("dashboard.aboutScreen", { title })}
+                />
+              )}
+            </div>
+          )}
+          {/* Where the page's header pieces appear (flex column; pieces carry their order). */}
+          <div
+            ref={setSlot}
+            className="relative flex flex-col lg:min-w-0 lg:flex-1 lg:flex-row lg:items-center lg:gap-x-8"
+            data-screen-header-slot
+          />
+          {/* Where `Fab` renders on desktop. */}
+          <div
+            ref={setActionsSlot}
+            className="hidden shrink-0 items-center gap-2 lg:flex"
+            data-page-actions-slot
+          />
+        </div>
       </div>
     </header>
   );

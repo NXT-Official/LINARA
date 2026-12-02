@@ -65,7 +65,7 @@ export function TeamsLabelsSection({ canEdit }: { canEdit: boolean }) {
       <SectionHeading
         title={t("teams.teamsAndLabels")}
         sub={t("teams.teamsAndLabelsHelp")}
-        className="pt-4"
+        className="pt-4 lg:pt-[6.5px]"
       />
       <Card>
         {empty && <p className="mt-2 text-body text-muted-ink">{t("teams.noTeamsOrLabelsYet")}</p>}

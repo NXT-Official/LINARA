@@ -150,4 +150,64 @@ describe("StationsSection", () => {
     render(<StationsSection canEdit />);
     expect(screen.getByText(long).className).toContain("truncate");
   });
+
+  it("refuses a name that already exists, whatever its case or spacing, with a message", async () => {
+    render(<StationsSection canEdit />);
+    fireEvent.click(screen.getByRole("button", { name: /New station/ }));
+    const field = screen.getByLabelText("New station's name");
+    for (const typed of ["Cook", "  cook ", "DRIVER", "Driver", "  Cook  "]) {
+      fireEvent.change(field, { target: { value: typed } });
+      await act(async () => {
+        fireEvent.submit(field.closest("form")!);
+      });
+    }
+    expect(store.create).not.toHaveBeenCalled();
+    // Refused here, before the server is asked (so no toast about a failed save either).
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("shows 'already exists' under the field for a duplicate add, and clears it on typing", async () => {
+    render(<StationsSection canEdit />);
+    fireEvent.click(screen.getByRole("button", { name: /New station/ }));
+    const field = screen.getByLabelText("New station's name");
+    fireEvent.change(field, { target: { value: "cook" } });
+    await act(async () => {
+      fireEvent.submit(field.closest("form")!);
+    });
+    expect(screen.getByRole("alert").textContent).toBe("There's already a station with that name");
+    expect(store.create).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "Cooks" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("Enter in the add field adds the station once (a real form)", async () => {
+    render(<StationsSection canEdit />);
+    fireEvent.click(screen.getByRole("button", { name: /New station/ }));
+    const field = screen.getByLabelText("New station's name");
+    expect(field.closest("form")).not.toBeNull();
+    expect((screen.getByRole("button", { name: "Add" }) as HTMLButtonElement).type).toBe("submit");
+    fireEvent.change(field, { target: { value: "Gardener" } });
+    await act(async () => {
+      fireEvent.submit(field.closest("form")!);
+    });
+    expect(store.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses renaming to another station's name, but allows keeping or recasing its own", async () => {
+    render(<StationsSection canEdit />);
+    fireEvent.click(screen.getByRole("button", { name: /Cook/ }));
+    const field = screen.getByLabelText("Rename Cook");
+    fireEvent.change(field, { target: { value: "driver" } });
+    await act(async () => {
+      fireEvent.submit(field.closest("form")!);
+    });
+    expect(store.rename).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe("There's already a station with that name");
+    fireEvent.change(field, { target: { value: "COOK" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    await act(async () => {
+      fireEvent.submit(field.closest("form")!);
+    });
+    expect(store.rename).toHaveBeenCalledWith("s1", "COOK");
+  });
 });

@@ -21,6 +21,9 @@
     "somethingWentWrong": "May nangyaring mali.",
     "undo": "I-undo",
     "nothingWasCharged": "Walang siningil.",
+    "householdChanged": "Lumipat ka sa {household} sa ibang device. Magre-reload ang page na ito.",
+    "householdChangedNoName": "Lumipat ka ng household sa ibang device. Magre-reload ang page na ito.",
+    "queuedChangeDropped": "Ang pagbabagong na-save habang offline ay para sa ibang household, kaya hindi ito ipinadala.",
     "errors": {
       "notSignedIn": "Hindi naka-sign in.",
       "notAuthenticated": "Hindi napatunayan ang pagkakakilanlan",
@@ -33,7 +36,10 @@
       "noHousehold": "Walang sambahayan",
       "loginFailed": "Hindi nakapag-sign in",
       "browserPhotos": "Hindi maproseso ng browser na ito ang mga litrato.",
-      "readPhoto": "Hindi mabasa ang litratong iyon."
-    }
+      "readPhoto": "Hindi mabasa ang litratong iyon.",
+      "invalidHousehold": "Luma na ang page na ito. I-reload ito at subukan ulit.",
+      "nothingChanged": "Walang nabago. Maaaring natanggal na ito, o luma na ang page na ito. I-reload at subukan ulit."
+    },
+    "loadingScreen": "Naglo-load…"
   }
 }

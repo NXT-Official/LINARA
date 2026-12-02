@@ -162,6 +162,44 @@ describe("HelperRow", () => {
     await waitFor(() => expect(onShowCode).toHaveBeenCalledTimes(1));
     openSheet();
     fireEvent.click(sheet().getByRole("button", { name: "Cancel invite" }));
+    // Asked first: nothing is cancelled by the first tap.
+    expect(onCancelInvite).not.toHaveBeenCalled();
+    fireEvent.click(sheet().getByRole("button", { name: "Cancel invite" }));
+    await waitFor(() => expect(onCancelInvite).toHaveBeenCalledTimes(1));
+  });
+
+  it("asks before cancelling an invite, and Keep leaves it alone", () => {
+    const onCancelInvite = vi.fn();
+    render(
+      <HelperRow
+        {...baseProps}
+        inv={invite({ status: "pending" })}
+        onCancelInvite={onCancelInvite}
+      />,
+    );
+    openSheet();
+    fireEvent.click(sheet().getByRole("button", { name: "Cancel invite" }));
+    expect(sheet().getByRole("alert").textContent).toMatch(/invite\? Their code stops working/);
+    fireEvent.click(sheet().getByRole("button", { name: "Keep" }));
+    expect(onCancelInvite).not.toHaveBeenCalled();
+    expect(sheet().queryByRole("alert")).toBeNull();
+    expect(sheet().getByRole("button", { name: "Cancel invite" })).toBeTruthy();
+  });
+
+  it("cancels the invite once on a double tap of the confirm button", async () => {
+    const onCancelInvite = vi.fn();
+    render(
+      <HelperRow
+        {...baseProps}
+        inv={invite({ status: "pending" })}
+        onCancelInvite={onCancelInvite}
+      />,
+    );
+    openSheet();
+    fireEvent.click(sheet().getByRole("button", { name: "Cancel invite" }));
+    const confirm = sheet().getByRole("button", { name: "Cancel invite" });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
     await waitFor(() => expect(onCancelInvite).toHaveBeenCalledTimes(1));
   });
 

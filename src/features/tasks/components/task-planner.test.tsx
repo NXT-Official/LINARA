@@ -211,13 +211,13 @@ describe("TaskPlanner, top rows", () => {
 
   it("offers Week, Members, List and Month, Week first and chosen", () => {
     renderPlanner();
-    const group = screen.getByRole("group", { name: "Plan view" });
+    const group = screen.getByRole("radiogroup", { name: "Plan view" });
     expect(
       within(group)
-        .getAllByRole("button")
+        .getAllByRole("radio")
         .map((b) => b.textContent),
     ).toEqual(["Week", "Members", "List", "Month"]);
-    expect(within(group).getByRole("button", { name: "Week" }).getAttribute("aria-pressed")).toBe(
+    expect(within(group).getByRole("radio", { name: "Week" }).getAttribute("aria-checked")).toBe(
       "true",
     );
   });
@@ -352,7 +352,7 @@ describe("TaskPlanner, week cards", () => {
 describe("TaskPlanner, month", () => {
   it("shows the month, the legend, and the chosen day's rows under the grid", () => {
     renderPlanner();
-    fireEvent.click(screen.getByRole("button", { name: "Month" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Month" }));
     expect(screen.getByText("October 2026")).toBeTruthy();
     expect(screen.getByText("Tasks")).toBeTruthy();
     expect(screen.getByText("Events")).toBeTruthy();
@@ -364,7 +364,7 @@ describe("TaskPlanner, month", () => {
 
   it("steps months, chooses a day by tap, and the week view then opens on it", () => {
     renderPlanner();
-    fireEvent.click(screen.getByRole("button", { name: "Month" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Month" }));
     fireEvent.click(screen.getByRole("button", { name: "Next month" }));
     expect(screen.getByText("November 2026")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Thursday, November 12/ }));
@@ -372,13 +372,13 @@ describe("TaskPlanner, month", () => {
       screen.getByRole("button", { name: /^Thursday, November 12/ }).getAttribute("aria-pressed"),
     ).toBe("true");
     expect(screen.getByRole("region", { name: "Thu, Nov 12" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Week" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Week" }));
     expect(screen.getByText("Nov 9 – 15")).toBeTruthy();
   });
 
   it("adds a task on the chosen day, and not on a past one", () => {
     const { onAddOn } = renderPlanner();
-    fireEvent.click(screen.getByRole("button", { name: "Month" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Month" }));
     fireEvent.click(screen.getByRole("button", { name: /^Saturday, October 3,/ }));
     fireEvent.click(screen.getByRole("button", { name: "Add a task on Sat, Oct 3" }));
     expect(onAddOn).toHaveBeenCalledWith("2026-10-03");
@@ -390,7 +390,7 @@ describe("TaskPlanner, month", () => {
 describe("TaskPlanner, list", () => {
   const list = (over: Partial<Parameters<typeof TaskPlanner>[0]> = {}) => {
     const out = renderPlanner(over);
-    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    fireEvent.click(screen.getByRole("radio", { name: "List" }));
     return out;
   };
   const expand = (label: string) =>
@@ -474,7 +474,7 @@ describe("TaskPlanner, list", () => {
     list();
     cleanup();
     renderPlanner();
-    expect(screen.getByRole("button", { name: "List" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("radio", { name: "List" }).getAttribute("aria-checked")).toBe("true");
   });
 });
 
@@ -604,7 +604,7 @@ describe("TaskPlanner, time off", () => {
 describe("TaskPlanner, members", () => {
   const members = (over: Partial<Parameters<typeof TaskPlanner>[0]> = {}) => {
     const out = renderPlanner({ helpers: [rosa, lita], activeHelpers: [rosa, lita], ...over });
-    fireEvent.click(screen.getByRole("button", { name: "Members" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Members" }));
     return out;
   };
 

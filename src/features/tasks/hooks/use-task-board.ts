@@ -18,6 +18,7 @@ import {
   toHouseholdClock,
   toISODate,
 } from "@/lib/time";
+import { isHouseholdChangePending } from "@/lib/household-scope";
 import { addToQueue } from "@/lib/offline-queue";
 
 import {
@@ -179,6 +180,9 @@ export function useTaskBoard({
   const [tasks, setTasks] = useState<Task[]>([]);
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [boardClosed, setBoardClosed] = useState(false);
+  // False until the first load of tasks has finished (either way), so a screen
+  // never says "no tasks" about a board it has not read yet.
+  const [loaded, setLoaded] = useState(false);
   // The board's "today" -- starts as real today, but is corrected to the
   // household's persisted board_date once that loads (see the mount effect
   // below); can be pushed forward via startNewDay.
@@ -272,8 +276,9 @@ export function useTaskBoard({
         return made.spawned;
       })().catch((err) => {
         console.error("[useTaskBoard] Failed to make today's repeating tasks:", err);
-        // Let a later load try again.
-        spawning.current.delete(dayIso);
+        // Let a later load try again; not while the page is reloading into
+        // the household the account moved to (no retries from a stale tab).
+        if (!isHouseholdChangePending()) spawning.current.delete(dayIso);
         return 0;
       });
       spawning.current.set(dayIso, run);
@@ -297,9 +302,11 @@ export function useTaskBoard({
 
   useEffect(() => {
     if (!ready || !token) return;
-    refresh().catch((err) => {
-      console.error("[useTaskBoard] Failed to load the board:", err);
-    });
+    refresh()
+      .catch((err) => {
+        console.error("[useTaskBoard] Failed to load the board:", err);
+      })
+      .finally(() => setLoaded(true));
     getBoardClosedFn({ data: { token } })
       .then((res) => {
         setBoardClosed(res.boardClosed);
@@ -382,7 +389,8 @@ export function useTaskBoard({
       });
   };
 
-  const updateStatus = (id: string, status: Status, photo?: string) => {
+  /** Resolves true once saved (or queued while offline), false when it wasn't. */
+  const updateStatus = (id: string, status: Status, photo?: string): Promise<boolean> => {
     if (!isOnline) {
       // Offline mode! Mutate local state immediately and queue the real write
       // for reconnect (see app-store-provider.tsx's syncOfflineQueue).
@@ -428,12 +436,12 @@ export function useTaskBoard({
         .catch((err) => {
           console.error("Failed to add to offline queue:", err);
         });
-      return;
+      return Promise.resolve(true);
     }
 
-    if (!token) return;
+    if (!token) return Promise.resolve(false);
     const cur = tasks.find((t) => t.id === id);
-    if (!cur) return;
+    if (!cur) return Promise.resolve(false);
     let startedAt = cur.startedAt;
     if (status === "in_progress" && cur.status !== "in_progress" && !startedAt) startedAt = nowTs;
     if (status === "done" && cur.status !== "done" && cur.helperId) {
@@ -453,7 +461,7 @@ export function useTaskBoard({
       });
     }
 
-    updateTicketFn({
+    return updateTicketFn({
       data: {
         token,
         ticketId: id,
@@ -466,9 +474,11 @@ export function useTaskBoard({
       },
     })
       .then(() => refresh())
+      .then(() => true)
       .catch((err) => {
         console.error("[useTaskBoard] Failed to update task status:", err);
         toast.error(t("tasks.hindiNaSaveAngStatus"));
+        return false;
       });
   };
 
@@ -745,6 +755,7 @@ export function useTaskBoard({
 
   return {
     tasks,
+    loaded,
     routines,
     boardClosed,
     simDate,

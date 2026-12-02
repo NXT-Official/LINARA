@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { useRef, type ComponentType, type KeyboardEvent } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -7,8 +7,15 @@ import { cn } from "@/lib/utils";
  * Tasks", hm-13 "Week / Members / List / Month"): a `grey-chip` track with
  * 4px padding and equal-width options; the chosen one is a white pill with a
  * soft shadow and Bold ink text, the others are muted Medium. Each option has
- * a 44px hit area (the visual is shorter, as drawn). `aria-pressed` buttons in
- * a `role="group"`.
+ * a 44px hit area (the visual is shorter, as drawn).
+ *
+ * Semantics: a `role="radiogroup"` of `role="radio"` buttons (`aria-checked`).
+ * It switches a view in place, one choice always on, like radios: the group is
+ * ONE Tab stop (the chosen option has `tabIndex 0`, the others -1), and the
+ * arrow keys (Left/Up and Right/Down, wrapping) plus Home and End move to the
+ * neighbour and choose it at once. Today's Overview / People / Tasks and the
+ * planner's Week / Members / List / Month all behave this way. (Not a tablist:
+ * it has no panels of its own, and the header's sub-tabs are the tablist.)
  *
  * `equal={false}` gives the older natural-width, wrapping row inside the same
  * track. `size="lg"` is the taller Today switch (hm-09): a 44px track with a
@@ -35,6 +42,25 @@ export function Segmented<K extends string>({
   className?: string;
 }) {
   const lg = size === "lg";
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const chosen = options.some((o) => o.key === value) ? value : options[0]?.key;
+
+  const move = (to: number) => {
+    const next = options[(to + options.length) % options.length];
+    if (!next) return;
+    onChange(next.key);
+    refs.current[next.key]?.focus();
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const at = options.findIndex((o) => o.key === chosen);
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") move(at + 1);
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") move(at - 1);
+    else if (e.key === "Home") move(0);
+    else if (e.key === "End") move(options.length - 1);
+    else return;
+    e.preventDefault();
+  };
+
   return (
     <div
       className={cn(
@@ -43,17 +69,23 @@ export function Segmented<K extends string>({
         equal ? "flex w-full" : "inline-flex flex-wrap",
         className,
       )}
-      role="group"
+      role="radiogroup"
       aria-label={label}
+      onKeyDown={onKeyDown}
     >
       {options.map(({ key, label: text, Icon }) => {
         const active = value === key;
         return (
           <button
             key={key}
+            ref={(el) => {
+              refs.current[key] = el;
+            }}
             type="button"
+            role="radio"
+            aria-checked={active}
+            tabIndex={key === chosen ? 0 : -1}
             onClick={() => onChange(key)}
-            aria-pressed={active}
             className={cn(
               // The 26px (lg: 40px) visual is the button; the pseudo-element grows the hit area to 44px.
               "group relative inline-flex min-w-0 items-center justify-center gap-1.5 outline-none before:absolute before:inset-x-0 before:content-[''] focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2",
@@ -64,7 +96,7 @@ export function Segmented<K extends string>({
               equal && "flex-1",
               active
                 ? "bg-white font-bold text-foreground shadow-[0_1px_3px_0_rgb(30_43_32/0.14)]"
-                : "font-medium text-muted-ink hover:text-foreground",
+                : "font-medium text-muted-ink hover:bg-neutral-tint/70 hover:text-foreground",
             )}
           >
             {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden />}

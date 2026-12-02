@@ -21,6 +21,9 @@
     "somethingWentWrong": "Algo salió mal.",
     "undo": "Deshacer",
     "nothingWasCharged": "No se cobró nada.",
+    "householdChanged": "Cambiaste a {household} en otro dispositivo. Esta página se volverá a cargar.",
+    "householdChangedNoName": "Cambiaste de hogar en otro dispositivo. Esta página se volverá a cargar.",
+    "queuedChangeDropped": "Un cambio guardado sin conexión era de otro hogar, así que no se envió.",
     "errors": {
       "notSignedIn": "No has iniciado sesión.",
       "notAuthenticated": "No autenticado",
@@ -33,7 +36,10 @@
       "noHousehold": "Sin hogar",
       "loginFailed": "Error al iniciar sesión",
       "browserPhotos": "Este navegador no puede procesar fotos.",
-      "readPhoto": "No se pudo leer esa foto."
-    }
+      "readPhoto": "No se pudo leer esa foto.",
+      "invalidHousehold": "Esta página está desactualizada. Vuelve a cargarla e inténtalo de nuevo.",
+      "nothingChanged": "No se cambió nada. Puede que se haya eliminado o que esta página esté desactualizada. Vuelve a cargarla e inténtalo de nuevo."
+    },
+    "loadingScreen": "Cargando…"
   }
 }

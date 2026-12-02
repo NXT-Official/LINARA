@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
+import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 
 import { signReceipts, toGroceryItem, type GroceryItemRow } from "./grocery.actions";
 import type {
@@ -403,8 +404,9 @@ export const saveGroceryRunFn = createServerFn({ method: "POST" })
       send?: boolean;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
+    const scope = await requireShownHousehold(client, context);
     const { draft } = data;
     const fields = {
       title: draft.title.trim(),
@@ -416,12 +418,21 @@ export const saveGroceryRunFn = createServerFn({ method: "POST" })
     };
     let id = data.id;
     if (id) {
-      const { error } = await client.from("grocery_runs").update(fields).eq("id", id);
+      const { data: changed, error } = await client
+        .from("grocery_runs")
+        .update(fields)
+        .eq("id", id)
+        .select("id");
       if (error) throw new Error(error.message);
+      assertChanged(changed);
     } else {
       const { data: row, error } = await client
         .from("grocery_runs")
-        .insert({ ...fields, status: data.send ? "ready" : "draft" })
+        .insert({
+          ...fields,
+          household_id: scope.householdId,
+          status: data.send ? "ready" : "draft",
+        })
         .select("id")
         .single();
       if (error || !row) throw new Error(error?.message ?? currentT()("groceries.errMakeRun"));
@@ -462,21 +473,28 @@ export const setGroceryRunStatusFn = createServerFn({ method: "POST" })
       changeReturned?: number | null;
     }) => data,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
+    await requireShownHousehold(client, context);
     const patch: Record<string, unknown> = { status: data.status };
     if (data.cashGiven !== undefined) patch.cash_given = data.cashGiven;
     if (data.changeReturned !== undefined) patch.change_returned = data.changeReturned;
-    const { error } = await client.from("grocery_runs").update(patch).eq("id", data.id);
+    const { data: changed, error } = await client
+      .from("grocery_runs")
+      .update(patch)
+      .eq("id", data.id)
+      .select("id");
     if (error) throw new Error(error.message);
+    assertChanged(changed);
     return { id: data.id };
   });
 
 /** Only a draft or a run waiting for approval; its lines go back to the pool. */
 export const deleteGroceryRunFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; id: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
+    await requireShownHousehold(client, context);
     const { data: gone, error } = await client
       .from("grocery_runs")
       .delete()
@@ -490,16 +508,18 @@ export const deleteGroceryRunFn = createServerFn({ method: "POST" })
 /** Lines onto a run, or back to the pool (`runId` null). */
 export const moveGroceryItemsFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; itemIds: string[]; runId: string | null }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
+    await requireShownHousehold(client, context);
     return { moved: await moveLines(client, data.itemIds, data.runId) };
   });
 
 /** Makes or replaces a repeat, its items included. */
 export const saveGroceryTemplateFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; id?: string; draft: TemplateDraft }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
+    const scope = await requireShownHousehold(client, context);
     const { draft } = data;
     const fields = {
       title: draft.title.trim(),
@@ -510,14 +530,19 @@ export const saveGroceryTemplateFn = createServerFn({ method: "POST" })
     };
     let id = data.id;
     if (id) {
-      const { error } = await client.from("grocery_templates").update(fields).eq("id", id);
+      const { data: changed, error } = await client
+        .from("grocery_templates")
+        .update(fields)
+        .eq("id", id)
+        .select("id");
       if (error) throw new Error(error.message);
+      assertChanged(changed);
       const del = await client.from("grocery_template_items").delete().eq("template_id", id);
       if (del.error) throw new Error(del.error.message);
     } else {
       const { data: row, error } = await client
         .from("grocery_templates")
-        .insert(fields)
+        .insert({ ...fields, household_id: scope.householdId })
         .select("id")
         .single();
       if (error || !row) throw new Error(error?.message ?? currentT()("groceries.errSaveRepeat"));
@@ -540,18 +565,25 @@ export const saveGroceryTemplateFn = createServerFn({ method: "POST" })
 
 export const deleteGroceryTemplateFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; id: string }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
-    const { error } = await client.from("grocery_templates").delete().eq("id", data.id);
+    await requireShownHousehold(client, context);
+    const { data: gone, error } = await client
+      .from("grocery_templates")
+      .delete()
+      .eq("id", data.id)
+      .select("id");
     if (error) throw new Error(error.message);
+    assertChanged(gone);
     return { id: data.id };
   });
 
 /** A draft run from a repeat (start_grocery_run). */
 export const startGroceryTemplateFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; id: string; shopOn: string | null }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
+    await requireShownHousehold(client, context);
     const { data: runId, error } = await client.rpc("start_grocery_run", {
       p_template_id: data.id,
       p_shop_on: data.shopOn,
@@ -563,30 +595,41 @@ export const startGroceryTemplateFn = createServerFn({ method: "POST" })
 /** The house's monthly budget (`teamId` null) or a team's; `amount` null removes it. */
 export const setGroceryBudgetFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; teamId: string | null; amount: number | null }) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
+    const scope = await requireShownHousehold(client, context);
+    const budgets = client
+      .from("grocery_budgets")
+      .select("id")
+      .eq("household_id", scope.householdId);
     const existing =
-      data.teamId === null
-        ? client.from("grocery_budgets").select("id").is("team_id", null)
-        : client.from("grocery_budgets").select("id").eq("team_id", data.teamId);
+      data.teamId === null ? budgets.is("team_id", null) : budgets.eq("team_id", data.teamId);
     const { data: rows, error } = await existing;
     if (error) throw new Error(error.message);
     const id = (rows ?? [])[0]?.id as string | undefined;
     if (data.amount === null) {
       if (id) {
-        const res = await client.from("grocery_budgets").delete().eq("id", id);
+        const res = await client.from("grocery_budgets").delete().eq("id", id).select("id");
         if (res.error) throw new Error(res.error.message);
+        assertChanged(res.data);
       }
       return { ok: true };
     }
-    const res = id
-      ? await client
-          .from("grocery_budgets")
-          .update({ monthly_amount: data.amount, updated_at: new Date().toISOString() })
-          .eq("id", id)
-      : await client
-          .from("grocery_budgets")
-          .insert({ team_id: data.teamId, monthly_amount: data.amount });
+    if (id) {
+      const res = await client
+        .from("grocery_budgets")
+        .update({ monthly_amount: data.amount, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .select("id");
+      if (res.error) throw new Error(res.error.message);
+      assertChanged(res.data);
+      return { ok: true };
+    }
+    const res = await client.from("grocery_budgets").insert({
+      household_id: scope.householdId,
+      team_id: data.teamId,
+      monthly_amount: data.amount,
+    });
     if (res.error) throw new Error(res.error.message);
     return { ok: true };
   });

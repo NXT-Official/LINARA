@@ -69,6 +69,8 @@ export function useAppointments({
 }) {
   const t = useT();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  // False until the first load has finished (either way): empty before that is not "no events".
+  const [loaded, setLoaded] = useState(false);
   // False once the database is known to lack the location column or function:
   // the dialogs then leave the field out and nothing calls the function.
   const [locationSupported, setLocationSupported] = useState(locationAvailable);
@@ -88,9 +90,11 @@ export function useAppointments({
 
   useEffect(() => {
     if (!ready || !token) return;
-    refresh().catch((err) => {
-      console.error("[useAppointments] Failed to load appointments:", err);
-    });
+    refresh()
+      .catch((err) => {
+        console.error("[useAppointments] Failed to load appointments:", err);
+      })
+      .finally(() => setLoaded(true));
   }, [ready, token, refresh]);
 
   /** Sets (text) or clears (null) the location. "unsupported" when the database
@@ -222,5 +226,5 @@ export function useAppointments({
     return outcome;
   };
 
-  return { appointments, add, remove, update, setLocation, locationSupported, refresh };
+  return { appointments, loaded, add, remove, update, setLocation, locationSupported, refresh };
 }

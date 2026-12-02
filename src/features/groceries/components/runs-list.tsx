@@ -19,6 +19,7 @@ import {
   sortOpenRuns,
   spentOn,
 } from "../grocery.utils";
+import { ActionsPortal } from "./actions-slot";
 import { MarketRunRow, ROW_CARD } from "./market-run-row";
 import { RunStatusPill } from "./run-status-pill";
 import { useT } from "@/lib/i18n/locale-context";
@@ -34,9 +35,12 @@ import { richText } from "@/lib/i18n/rich-text";
 export function RunsList({
   onOpen,
   onNew,
+  actionsSlot,
 }: {
   onOpen: (runId: string) => void;
   onNew: () => void;
+  /** Desktop: where "New run" goes (under the budget, left); the phone keeps it under the card. */
+  actionsSlot?: HTMLElement | null;
 }) {
   const t = useT();
   const ctx = useGrocery();
@@ -63,6 +67,12 @@ export function RunsList({
       setStarting(null);
     }
   };
+
+  const newRun = (
+    <Button type="button" variant="outline" onClick={onNew}>
+      <Plus aria-hidden /> {t("groceries.newRun")}
+    </Button>
+  );
 
   return (
     <div className="space-y-3">
@@ -140,11 +150,12 @@ export function RunsList({
         </div>
       )}
 
-      <div className="flex justify-center">
-        <Button type="button" variant="outline" onClick={onNew}>
-          <Plus aria-hidden /> {t("groceries.newRun")}
-        </Button>
-      </div>
+      <ActionsPortal
+        slot={actionsSlot}
+        fallback={<div className="flex justify-center">{newRun}</div>}
+      >
+        {newRun}
+      </ActionsPortal>
     </div>
   );
 }

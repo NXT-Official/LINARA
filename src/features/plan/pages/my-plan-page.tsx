@@ -2,6 +2,7 @@ import { Check, Info, Loader2, Lock, Minus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { PageColumns } from "@/components/shared/desktop-layout";
 import { Modal } from "@/components/shared/modal";
 import { HelpTip } from "@/components/shared/help-tip";
 import { StatusChip } from "@/components/shared/status-chip";
@@ -943,223 +944,251 @@ export function MyPlanPage({
         <ReturnNotice paymentId={paymentId} result={paymentResult} onDismiss={onPaymentSeen} />
       ) : null}
 
-      <Card role="region" aria-labelledby="plan-heading">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-small text-muted-ink">{t("plan.yourPlan")}</p>
-            <div className="flex items-center gap-2">
-              <h2
-                id="plan-heading"
-                className="min-w-0 break-words text-card-title font-semibold text-foreground"
-              >
-                {plan?.name ?? t("plan.unknownPlan")}
-              </h2>
-              {introVisible ? null : (
-                <HelpTip title={t("plan.yourPlan")} body={intro} label={t("plan.aboutYourPlan")} />
-              )}
-            </div>
-          </div>
-          {!live || (testMode && paymentsOpen) ? (
-            <StatusChip status="onit">{live ? t("plan.testMode") : t("plan.preview")}</StatusChip>
-          ) : null}
-        </div>
-        {plan?.description ? (
-          <p className="mt-1 text-body break-words text-muted-ink">{plan.description}</p>
-        ) : null}
-        {introVisible ? <p className="mt-1 text-body text-muted-ink">{intro}</p> : null}
-        {canBuy && amount.ok ? (
-          <p className="mt-2 text-item text-foreground tabular-nums">
-            {priceText(amount.amount, sub.cycle, t)}
-            {plan?.pricePlaceholder ? (
-              <span className="ml-1.5 font-normal text-muted-ink">
-                {t("plan.placeholderPrice")}
-              </span>
-            ) : null}
-          </p>
-        ) : null}
-        {canBuy && owner ? (
-          <div className="mt-3 flex flex-col gap-2">
-            {owes && amount.ok && amount.amount > 0 ? (
-              <button
-                type="button"
-                disabled={confirming}
-                onClick={() => setPayingNow(true)}
-                className={primaryBtn}
-              >
-                {t("plan.payAmountNow", { amount: formatCentavos(amount.amount) })}
-              </button>
-            ) : null}
-            <button
-              type="button"
-              disabled={confirming}
-              onClick={() => setChanging({})}
-              className={owes ? secondaryBtn : primaryBtn}
-            >
-              {t("plan.changePlan")}
-            </button>
-          </div>
-        ) : null}
-        <div
-          className={`mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-button px-3 py-2 text-body ${
-            status.tone === "late"
-              ? "bg-rose-chip text-rose-ink"
-              : status.tone === "warn"
-                ? "bg-apricot-tint text-apricot-deep"
-                : "bg-grey-chip text-foreground"
-          }`}
+      <PageColumns className="lg:grid-rows-[auto_auto_1fr]">
+        <Card
+          role="region"
+          aria-labelledby="plan-heading"
+          className="lg:col-span-7 lg:col-start-1 lg:row-start-1"
         >
-          <p className="min-w-0 break-words">{status.text}</p>
-          {!inApp && owner && running ? (
-            sub.cancelAtPeriodEnd ? (
-              <button
-                type="button"
-                disabled={keeping}
-                onClick={async () => {
-                  setKeeping(true);
-                  setKeepError(null);
-                  const res = live ? await resumePlanLive() : resumePlan();
-                  setKeeping(false);
-                  if (!res.ok) {
-                    setKeepError(res.message);
-                    return;
-                  }
-                  toast.success(
-                    plan ? t("plan.youReKeeping", { name: plan.name }) : t("plan.keepingYourPlan"),
-                    {
-                      description: sub.periodEnd
-                        ? t("plan.renewsOn", { day: dayText(sub.periodEnd, t) })
-                        : undefined,
-                    },
-                  );
-                }}
-                className={ghostBtn}
-              >
-                {keeping ? (
-                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
-                ) : null}
-                {t("plan.keepMyPlan")}
-              </button>
-            ) : (
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-small text-muted-ink">{t("plan.yourPlan")}</p>
+              <div className="flex items-center gap-2">
+                <h2
+                  id="plan-heading"
+                  className="min-w-0 break-words text-card-title font-semibold text-foreground lg:text-date-line lg:font-bold"
+                >
+                  {plan?.name ?? t("plan.unknownPlan")}
+                </h2>
+                {introVisible ? null : (
+                  <HelpTip
+                    title={t("plan.yourPlan")}
+                    body={intro}
+                    label={t("plan.aboutYourPlan")}
+                  />
+                )}
+              </div>
+            </div>
+            {!live || (testMode && paymentsOpen) ? (
+              <StatusChip status="onit">{live ? t("plan.testMode") : t("plan.preview")}</StatusChip>
+            ) : null}
+          </div>
+          {plan?.description ? (
+            <p className="mt-1 text-body break-words text-muted-ink">{plan.description}</p>
+          ) : null}
+          {introVisible ? <p className="mt-1 text-body text-muted-ink">{intro}</p> : null}
+          {canBuy && amount.ok ? (
+            <p className="mt-2 text-item text-foreground tabular-nums lg:text-date-line lg:font-bold">
+              {priceText(amount.amount, sub.cycle, t)}
+              {plan?.pricePlaceholder ? (
+                <span className="ml-1.5 font-normal text-muted-ink lg:text-body">
+                  {t("plan.placeholderPrice")}
+                </span>
+              ) : null}
+            </p>
+          ) : null}
+          {canBuy && owner ? (
+            <div className="mt-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap">
+              {owes && amount.ok && amount.amount > 0 ? (
+                <button
+                  type="button"
+                  disabled={confirming}
+                  onClick={() => setPayingNow(true)}
+                  className={primaryBtn}
+                >
+                  {t("plan.payAmountNow", { amount: formatCentavos(amount.amount) })}
+                </button>
+              ) : null}
               <button
                 type="button"
                 disabled={confirming}
-                onClick={() => setCancelling(true)}
-                className={ghostBtn}
+                onClick={() => setChanging({})}
+                className={owes ? secondaryBtn : primaryBtn}
               >
-                {t("plan.cancelPlan")}
+                {t("plan.changePlan")}
               </button>
-            )
+            </div>
           ) : null}
-        </div>
-        {confirming ? (
-          <p className="mt-2 text-body text-muted-ink">{t("plan.waitingForXenditToConfirm")}</p>
-        ) : null}
-        {keepError ? (
-          <p role="alert" className="mt-2 text-body text-rose-ink">
-            {keepError}
-          </p>
-        ) : null}
-        {inApp || !paymentsOpen ? (
-          <p className="mt-3 flex items-start gap-2 text-body text-muted-ink">
-            <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {inApp ? t("plan.planChangesArenTAvailable") : t("plan.paymentsNotOpen")}
-          </p>
-        ) : null}
-      </Card>
+          <div
+            className={`mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-button px-3 py-2 text-body ${
+              status.tone === "late"
+                ? "bg-rose-chip text-rose-ink"
+                : status.tone === "warn"
+                  ? "bg-apricot-tint text-apricot-deep"
+                  : "bg-grey-chip text-foreground"
+            }`}
+          >
+            <p className="min-w-0 break-words">{status.text}</p>
+            {!inApp && owner && running ? (
+              sub.cancelAtPeriodEnd ? (
+                <button
+                  type="button"
+                  disabled={keeping}
+                  onClick={async () => {
+                    setKeeping(true);
+                    setKeepError(null);
+                    const res = live ? await resumePlanLive() : resumePlan();
+                    setKeeping(false);
+                    if (!res.ok) {
+                      setKeepError(res.message);
+                      return;
+                    }
+                    toast.success(
+                      plan
+                        ? t("plan.youReKeeping", { name: plan.name })
+                        : t("plan.keepingYourPlan"),
+                      {
+                        description: sub.periodEnd
+                          ? t("plan.renewsOn", { day: dayText(sub.periodEnd, t) })
+                          : undefined,
+                      },
+                    );
+                  }}
+                  className={ghostBtn}
+                >
+                  {keeping ? (
+                    <Loader2
+                      className="size-4 animate-spin motion-reduce:animate-none"
+                      aria-hidden
+                    />
+                  ) : null}
+                  {t("plan.keepMyPlan")}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={confirming}
+                  onClick={() => setCancelling(true)}
+                  className={ghostBtn}
+                >
+                  {t("plan.cancelPlan")}
+                </button>
+              )
+            ) : null}
+          </div>
+          {confirming ? (
+            <p className="mt-2 text-body text-muted-ink">{t("plan.waitingForXenditToConfirm")}</p>
+          ) : null}
+          {keepError ? (
+            <p role="alert" className="mt-2 text-body text-rose-ink">
+              {keepError}
+            </p>
+          ) : null}
+          {inApp || !paymentsOpen ? (
+            <p className="mt-3 flex items-start gap-2 text-body text-muted-ink">
+              <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {inApp ? t("plan.planChangesArenTAvailable") : t("plan.paymentsNotOpen")}
+            </p>
+          ) : null}
+        </Card>
 
-      <PlanCards
-        sub={sub}
-        canBuy={canBuy}
-        owner={owner}
-        confirming={confirming}
-        onChoose={(planId) => setChanging({ planId })}
-      />
+        <PlanCards
+          className="lg:col-span-5 lg:col-start-8 lg:row-span-3 lg:row-start-1"
+          sub={sub}
+          canBuy={canBuy}
+          owner={owner}
+          confirming={confirming}
+          onChoose={(planId) => setChanging({ planId })}
+        />
 
-      <section className={card} aria-labelledby="usage-heading">
-        <div className="flex items-center gap-2">
-          <h2 id="usage-heading" className="text-card-title font-semibold text-foreground">
-            {t("plan.whatYouReUsing")}
-          </h2>
-          <HelpTip
-            title={t("plan.whatYouReUsing")}
-            body={live && owner ? t("plan.acrossHouseholds") : t("plan.countsThisHousehold")}
-            label={t("plan.aboutUsage")}
+        <section
+          className={cn(card, "lg:col-span-7 lg:col-start-1 lg:row-start-2")}
+          aria-labelledby="usage-heading"
+        >
+          <div className="flex items-center gap-2">
+            <h2 id="usage-heading" className="text-card-title font-semibold text-foreground">
+              {t("plan.whatYouReUsing")}
+            </h2>
+            <HelpTip
+              title={t("plan.whatYouReUsing")}
+              body={live && owner ? t("plan.acrossHouseholds") : t("plan.countsThisHousehold")}
+              label={t("plan.aboutUsage")}
+            />
+          </div>
+          <ul className="mt-2 divide-y divide-border">
+            {(Object.keys(limits) as LimitKey[]).map((k) => (
+              <UsageRow
+                key={k}
+                k={k}
+                used={usage[k]}
+                limit={limits[k]}
+                canAddOn={!addonsBlocked(sub) && !!addonFor(k)}
+              />
+            ))}
+          </ul>
+          {addonLines.length ? (
+            <p className="mt-3 text-body text-foreground">
+              {t("plan.addOnsLine", {
+                items: listText(
+                  addonLines.map((l) =>
+                    t("plan.addonQty", {
+                      name: ADDONS.find((a) => a.id === l.addonId)?.name ?? l.addonId,
+                      count: l.quantity,
+                    }),
+                  ),
+                ),
+              })}
+            </p>
+          ) : null}
+        </section>
+
+        <IncludedSection
+          sub={sub}
+          className={cn(card, "lg:col-span-7 lg:col-start-1 lg:row-start-3")}
+        />
+
+        <div className="min-w-0 lg:col-span-7 lg:col-start-1 lg:row-start-4">
+          <AddonsSection
+            sub={sub}
+            inApp={inApp}
+            closed={!paymentsOpen}
+            owner={owner}
+            preset={buyAddon}
+            waiting={confirming}
+            onPresetUsed={onBuyAddonUsed}
           />
         </div>
-        <ul className="mt-2 divide-y divide-border">
-          {(Object.keys(limits) as LimitKey[]).map((k) => (
-            <UsageRow
-              key={k}
-              k={k}
-              used={usage[k]}
-              limit={limits[k]}
-              canAddOn={!addonsBlocked(sub) && !!addonFor(k)}
-            />
-          ))}
-        </ul>
-        {addonLines.length ? (
-          <p className="mt-3 text-body text-foreground">
-            {t("plan.addOnsLine", {
-              items: listText(
-                addonLines.map((l) =>
-                  t("plan.addonQty", {
-                    name: ADDONS.find((a) => a.id === l.addonId)?.name ?? l.addonId,
-                    count: l.quantity,
-                  }),
-                ),
-              ),
-            })}
-          </p>
-        ) : null}
-      </section>
 
-      <IncludedSection sub={sub} className={card} />
-
-      <AddonsSection
-        sub={sub}
-        inApp={inApp}
-        closed={!paymentsOpen}
-        owner={owner}
-        preset={buyAddon}
-        waiting={confirming}
-        onPresetUsed={onBuyAddonUsed}
-      />
-
-      {!inApp && owner ? <PaymentHistory payments={payments} live={live} /> : null}
-
-      {live ? null : (
-        <section
-          className="rounded-card border border-dashed border-border p-3"
-          aria-labelledby="preview-heading"
-        >
-          <h2 id="preview-heading" className="text-card-title font-semibold text-foreground">
-            {t("plan.previewControls")}
-          </h2>
-          <p className="mt-0.5 text-small text-muted-ink">{t("plan.seeHowTheAppLooks")}</p>
-          <div className="mt-3 flex flex-col gap-2">
-            <div
-              className="inline-flex flex-wrap rounded-button border border-border bg-card p-1"
-              role="group"
-              aria-label={t("plan.paymentStatus")}
-            >
-              {PREVIEW.map((p) => (
-                <button
-                  key={p.value}
-                  type="button"
-                  aria-pressed={sub.status === p.value}
-                  onClick={() => previewStatus(p.value)}
-                  className={`min-h-9 rounded-button px-3 py-1.5 text-item transition-colors ${sub.status === p.value ? "bg-primary text-primary-foreground shadow-soft" : "text-muted-ink hover:text-foreground"}`}
-                >
-                  {t(p.label)}
-                </button>
-              ))}
-            </div>
-            <button type="button" onClick={resetPlan} className={secondaryBtn}>
-              {t("plan.resetPreview")}
-            </button>
+        {!inApp && owner ? (
+          <div className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-4">
+            <PaymentHistory payments={payments} live={live} />
           </div>
-        </section>
-      )}
+        ) : null}
+
+        {live ? null : (
+          <section
+            className="rounded-card border border-dashed border-border p-3 lg:col-span-5 lg:col-start-8 lg:row-start-5"
+            aria-labelledby="preview-heading"
+          >
+            <h2 id="preview-heading" className="text-card-title font-semibold text-foreground">
+              {t("plan.previewControls")}
+            </h2>
+            <p className="mt-0.5 text-small text-muted-ink">{t("plan.seeHowTheAppLooks")}</p>
+            <div className="mt-3 flex flex-col gap-2">
+              <div
+                className="inline-flex flex-wrap rounded-button border border-border bg-card p-1"
+                role="group"
+                aria-label={t("plan.paymentStatus")}
+              >
+                {PREVIEW.map((p) => (
+                  <button
+                    key={p.value}
+                    type="button"
+                    aria-pressed={sub.status === p.value}
+                    onClick={() => previewStatus(p.value)}
+                    className={`min-h-9 rounded-button px-3 py-1.5 text-item transition-colors ${sub.status === p.value ? "bg-primary text-primary-foreground shadow-soft" : "text-muted-ink hover:text-foreground"}`}
+                  >
+                    {t(p.label)}
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={resetPlan} className={secondaryBtn}>
+                {t("plan.resetPreview")}
+              </button>
+            </div>
+          </section>
+        )}
+      </PageColumns>
 
       {changing ? (
         <ChangePlanModal

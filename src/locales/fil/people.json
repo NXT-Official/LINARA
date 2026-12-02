@@ -442,6 +442,12 @@
     "renewInviteCode": "I-renew ang invite code",
     "renewFor": "I-renew ang code para kay {name}",
     "codeRenewed": "May bago nang code.",
-    "errRenewInvite": "Hindi nakagawa ng bagong code. Subukan ulit."
+    "errRenewInvite": "Hindi nakagawa ng bagong code. Subukan ulit.",
+    "wageNegative": "Hindi puwedeng negatibo ang sahod.",
+    "wageDigitsOnly": "Buong piso lang, numero lang, halimbawa 6000.",
+    "wageZero": "Dapat higit sa ₱0 ang sahod.",
+    "wageTooHigh": "Masyadong mataas ang sahod. Maglagay ng buwanang halagang hanggang ₱1,000,000.",
+    "cancelInviteConfirm": "Kanselahin ang imbitasyon ni {name}? Hindi na gagana ang code niya.",
+    "cancelInviteConfirmLabel": "Kumpirmahin ang pagkansela ng imbitasyon"
   }
 }

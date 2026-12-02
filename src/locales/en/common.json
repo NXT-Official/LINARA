@@ -21,6 +21,9 @@
     "somethingWentWrong": "Something went wrong.",
     "undo": "Undo",
     "nothingWasCharged": "Nothing was charged.",
+    "householdChanged": "You switched to {household} on another device. This page will reload.",
+    "householdChangedNoName": "You switched households on another device. This page will reload.",
+    "queuedChangeDropped": "A change saved while offline was for another household, so it wasn't sent.",
     "errors": {
       "notSignedIn": "Not signed in.",
       "notAuthenticated": "Not authenticated",
@@ -33,7 +36,10 @@
       "noHousehold": "No household",
       "loginFailed": "Sign-in failed",
       "browserPhotos": "This browser can't process photos.",
-      "readPhoto": "Couldn't read that photo."
-    }
+      "readPhoto": "Couldn't read that photo.",
+      "invalidHousehold": "This page is out of date. Reload it and try again.",
+      "nothingChanged": "Nothing was changed. It may have been removed, or this page is out of date. Reload and try again."
+    },
+    "loadingScreen": "Loading…"
   }
 }

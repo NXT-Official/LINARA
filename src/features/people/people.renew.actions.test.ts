@@ -26,6 +26,17 @@ const db = vi.hoisted(() => ({
 vi.mock("@/lib/supabase", () => ({
   supabaseClient: {},
   createAuthedClient: () => ({
+    // Who is writing, for the household check every write makes first
+    // (lib/household-scope.server.ts). No household is sent here: a legacy tab.
+    auth: { getUser: async () => ({ data: { user: { id: "u1" } }, error: null }) },
+    from: () => {
+      const q = {
+        select: () => q,
+        eq: () => q,
+        single: async () => ({ data: { household_id: "hh1", user_type: "primary_manager" } }),
+      };
+      return q;
+    },
     rpc: (name: string, args: Record<string, unknown>) => {
       db.calls.push([name, args]);
       return {

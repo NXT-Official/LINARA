@@ -10,6 +10,8 @@
     "errSend": "Couldn't send the quick request",
     "quickRequests": "Quick request",
     "quickRequestsTip": "Tap a request to send it to {helperName}. It turns green once sent.",
-    "learnMore": "Learn more"
+    "learnMore": "Learn more",
+    "sentTo": "Sent to {name}.",
+    "notSent": "Not sent. Check your connection and try again."
   }
 }
