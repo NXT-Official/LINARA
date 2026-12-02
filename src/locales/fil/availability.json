@@ -6,7 +6,7 @@
     "cancel": "Kanselahin",
     "sending": "Ipinapadala ang {kindLabel}",
     "overridesSOffStatusFlagged": "Ino-override ang Off status ni {helperName}. Naka-flag, naka-log, at bibilangin bilang utang na pahinga.",
-    "reachingOffHoursIsReserved": "Ang pag-contact kay {helperName} nang off-hours ay para lang sa mga on-site manager (Primary o Co-manager). Bilang remote manager, puwede mo itong i-queue para sa susunod na shift ni {helperName2}.",
+    "reachingOffHoursIsReserved": "Ang pag-contact kay {helperName} nang off-hours ay para lang sa mga on-site manager (Pangunahing manager o Co-manager). Bilang remote manager, puwede mo itong i-queue para sa susunod na shift ni {helperName2}.",
     "until": "· hanggang {value}",
     "letItWait": "Ipagpaliban muna",
     "queueForNextShift": "I-queue sa susunod na shift",

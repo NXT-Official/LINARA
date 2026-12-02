@@ -191,7 +191,7 @@ describe("AccountButton and sheet", () => {
       expect(within(sheet).queryByRole("link", { name: "See plans" })).toBeNull();
     });
 
-    it("shows the primary manager the row before load, but not the sample plan's name", async () => {
+    it("shows the main manager the row before load, but not the sample plan's name", async () => {
       live = false;
       const { sheet } = await setup();
       expect(within(sheet).getByRole("link", { name: "See plans" })).toBeTruthy();
@@ -199,7 +199,7 @@ describe("AccountButton and sheet", () => {
       expect(within(sheet).queryByText(/Free/)).toBeNull();
     });
 
-    it("shows the primary manager the real plan name once loaded", async () => {
+    it("shows the main manager the real plan name once loaded", async () => {
       const { sheet } = await setup();
       expect(within(sheet).getByText("Your plan: Free")).toBeTruthy();
     });

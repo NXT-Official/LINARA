@@ -63,9 +63,19 @@ export function RoutineRow({
   status,
   onToggle,
   member,
+  onOpen,
+  opening = false,
 }: {
   routine: Routine;
   onRemove: () => void;
+  /**
+   * Where the row opens an editor (Schedule -> Routines). Left out, tapping the
+   * row asks to stop repeating, as before. With it, Stop repeating stays one
+   * Tab further on, hidden until it has focus, and is also in the editor.
+   */
+  onOpen?: () => void;
+  /** The editor is being fetched: the row says it is busy and ignores taps. */
+  opening?: boolean;
   /**
    * Without a status the row is the Schedule one (hm-41): a repeat icon, the
    * pattern and time, the member's avatar (or a dashed Unassigned pill when
@@ -82,7 +92,15 @@ export function RoutineRow({
   const [confirming, setConfirming] = useState(false);
   const done = status === "done";
   if (!status) {
-    return <ScheduleRoutineRow routine={routine} onRemove={onRemove} member={member ?? null} />;
+    return (
+      <ScheduleRoutineRow
+        routine={routine}
+        onRemove={onRemove}
+        member={member ?? null}
+        onOpen={onOpen}
+        opening={opening}
+      />
+    );
   }
   const chip = status ? statusChip(status) : null;
   const meta = [
@@ -154,6 +172,8 @@ export function RoutineRow({
   );
 }
 
+const HAS_DIALOG = "dialog" as const;
+
 const ROW_FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green";
 
@@ -166,21 +186,31 @@ function ScheduleRoutineRow({
   routine,
   onRemove,
   member,
+  onOpen,
+  opening,
 }: {
   routine: Routine;
   onRemove: () => void;
   member: { id: string; initials: string; name: string } | null;
+  onOpen?: () => void;
+  opening: boolean;
 }) {
   const t = useT();
   // Stopping a routine ends it for good, so it asks first.
   const [confirming, setConfirming] = useState(false);
   return (
-    <div>
+    <div className="relative">
       <button
         type="button"
-        onClick={() => setConfirming((c) => !c)}
-        aria-expanded={confirming}
-        aria-label={t("tasks.routineRowLabel", { title: routine.title })}
+        onClick={onOpen ? () => !opening && onOpen() : () => setConfirming((c) => !c)}
+        {...(onOpen
+          ? { "aria-haspopup": HAS_DIALOG, "aria-busy": opening }
+          : { "aria-expanded": confirming })}
+        aria-label={
+          onOpen
+            ? t("tasks.editRoutineLabel", { title: routine.title })
+            : t("tasks.routineRowLabel", { title: routine.title })
+        }
         className={`flex min-h-11 w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-background active:bg-grey-chip/60 ${ROW_FOCUS}`}
       >
         <span
@@ -206,6 +236,19 @@ function ScheduleRoutineRow({
         )}
         <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />
       </button>
+      {onOpen && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-label={t("tasks.routineRowLabel", { title: routine.title })}
+          aria-expanded={confirming}
+          onClick={() => setConfirming((c) => !c)}
+          className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:right-12 focus-visible:top-2 focus-visible:z-10"
+        >
+          {t("tasks.stopRepeating")}
+        </Button>
+      )}
       {routine.note && (
         <div className="mx-3 mb-2 break-words rounded-field bg-apricot-tint px-2.5 py-1.5 text-body text-apricot-deep">
           <span className="mr-1 font-semibold">{t("tasks.houseStandard")}</span>

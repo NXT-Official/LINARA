@@ -1,6 +1,6 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { Plus, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { Loader2, Plus, Trash2, X } from "lucide-react";
+import { useRef, useState } from "react";
 
 import { Modal } from "@/components/shared/modal";
 import { HelperPicker } from "@/features/teams/components/helper-picker";
@@ -11,7 +11,14 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Helper } from "@/features/people/people.types";
 
 import { EVENT_TEMPLATES } from "../appointment.constants";
-import type { Appointment, EventTemplate, PrepDraft } from "../appointment.types";
+import {
+  LOCATION_MAX,
+  type Appointment,
+  type EventTemplate,
+  type PrepDraft,
+  type SaveOutcome,
+} from "../appointment.types";
+import { LocationField } from "./location-field";
 import { useT } from "@/lib/i18n/locale-context";
 
 export type PrepRow = {
@@ -30,17 +37,33 @@ export function NewAppointmentModal({
   onClose,
   onAdd,
   defaultDate,
+  onSetLocation,
+  locationSupported = true,
 }: {
   activeHelpers: Helper[];
   onClose: () => void;
-  onAdd: (a: Omit<Appointment, "id">, preps: PrepDraft[]) => void;
+  /** Creates the event, then its location when one was typed. */
+  onAdd: (
+    a: Omit<Appointment, "id">,
+    preps: PrepDraft[],
+    location?: string | null,
+  ) => Promise<SaveOutcome | void> | SaveOutcome | void;
   defaultDate: string;
+  /** Retries just the location of an event that was already created. */
+  onSetLocation?: (id: string, location: string | null) => Promise<SaveOutcome>;
+  /** False once the database has no location column: the field is left out. */
+  locationSupported?: boolean;
 }) {
   const t = useT();
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(defaultDate);
   const [time, setTime] = useState("06:00");
+  const [location, setLocation] = useState("");
+  const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
+  // The event exists but its location did not save: only the location can be retried.
+  const [created, setCreated] = useState<{ id: string; message: string } | null>(null);
   const [preps, setPreps] = useState<PrepRow[]>([
     { title: "", leadValue: 1, leadUnit: "h", helperId: activeHelpers[0]?.id ?? "", note: "" },
   ]);
@@ -84,8 +107,20 @@ export function NewAppointmentModal({
   const updateRow = (i: number, patch: Partial<PrepRow>) =>
     setPreps((p) => p.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
 
-  const submit = () => {
-    if (!title.trim()) return;
+  const typedLocation = locationSupported ? location.trim() : "";
+  const locationTooLong = [...typedLocation].length > LOCATION_MAX;
+
+  const finish = (outcome: SaveOutcome | void) => {
+    if (outcome && outcome.kind === "failed") return; // the store said why; the form stays
+    if (outcome && outcome.kind === "location-failed") {
+      setCreated({ id: outcome.appointmentId, message: outcome.message });
+      return;
+    }
+    onClose();
+  };
+
+  const submit = async () => {
+    if (inFlight.current || !title.trim() || locationTooLong) return;
     const [h, m] = time.split(":").map(Number);
     const suffix = h >= 12 ? "PM" : "AM";
     const hr = ((h + 11) % 12) + 1;
@@ -98,11 +133,71 @@ export function NewAppointmentModal({
         helperId: r.helperId,
         note: r.note.trim() || undefined,
       }));
-    onAdd(
-      { title: title.trim(), date, time: appTime, recipeType: templateId ?? undefined },
-      validPreps,
-    );
+    inFlight.current = true;
+    setSaving(true);
+    try {
+      const outcome = await onAdd(
+        { title: title.trim(), date, time: appTime, recipeType: templateId ?? undefined },
+        validPreps,
+        typedLocation === "" ? undefined : typedLocation,
+      );
+      finish(outcome);
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
   };
+
+  const retryLocation = async () => {
+    if (inFlight.current || !created || !onSetLocation || locationTooLong) return;
+    inFlight.current = true;
+    setSaving(true);
+    try {
+      const outcome = await onSetLocation(created.id, typedLocation === "" ? null : typedLocation);
+      if (outcome.kind === "location-failed")
+        setCreated({ id: created.id, message: outcome.message });
+      else onClose();
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
+  };
+
+  if (created) {
+    return (
+      <Modal onClose={onClose} size="lg">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-card-title font-semibold text-foreground">
+            {t("appointments.newAppointment")}
+          </h3>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label={t("leave.close")}>
+            <X />
+          </Button>
+        </div>
+        <p role="alert" className="mt-3 rounded-field bg-rose-chip p-3 text-body text-rose-ink">
+          {t("appointments.eventSavedLocationNot", { message: created.message })}
+        </p>
+        <div className="mt-4">
+          <LocationField
+            value={location}
+            onChange={setLocation}
+            disabled={saving}
+            autoFocus
+            onEnter={() => void retryLocation()}
+          />
+        </div>
+        <div className="mt-5 flex items-center justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>
+            {t("leave.close")}
+          </Button>
+          <Button onClick={() => void retryLocation()} disabled={saving || locationTooLong}>
+            {saving && <Loader2 className="animate-spin motion-reduce:animate-none" />}
+            {t("appointments.saveLocation")}
+          </Button>
+        </div>
+      </Modal>
+    );
+  }
 
   return (
     <Modal onClose={onClose} size="lg">
@@ -168,6 +263,7 @@ export function NewAppointmentModal({
             <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
           </Field>
         </div>
+        {locationSupported && <LocationField value={location} onChange={setLocation} />}
 
         <div>
           <div className="mb-1 flex items-center justify-between">
@@ -249,7 +345,10 @@ export function NewAppointmentModal({
         <Button variant="outline" onClick={onClose}>
           {t("appointments.cancel")}
         </Button>
-        <Button onClick={submit}>{t("appointments.saveAppointment")}</Button>
+        <Button onClick={() => void submit()} disabled={saving || locationTooLong}>
+          {saving && <Loader2 className="animate-spin motion-reduce:animate-none" />}
+          {t("appointments.saveAppointment")}
+        </Button>
       </div>
     </Modal>
   );

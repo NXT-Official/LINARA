@@ -83,6 +83,7 @@
     "offShiftTitle": "班次外工作 - {month}",
     "offShiftHelp": "成员班次之外完成的工作会列在这里。点按一条记录，可调整其分钟数或补偿方式。",
     "noOffShift": "本月没有班次外工作。无需核对。",
+    "noOffShiftPast": "{month}没有班次外工作。无需核对。",
     "defaultLead": "班次外工作的补偿方式。",
     "defaultHelp": "即使标记为“有空”，班次外完成的工作仍会增加待补休。",
     "notSetLine": "{word} · 默认计入累计补休",

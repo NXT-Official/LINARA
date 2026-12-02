@@ -101,6 +101,7 @@ export function PeoplePage({
                   return invite;
                 }}
                 onCancelInvite={invites.cancel}
+                onRenewInvite={invites.renewAvailable ? invites.renew : undefined}
                 onUpdateWage={async (id, wage, effectiveFrom) => {
                   await invites.updateWage(id, wage, effectiveFrom);
                   // Each period's wage comes with the periods.

@@ -102,6 +102,7 @@ export function ManagerSchedulePage({
 
   const isRemote = adminType === "remote";
   const canEditShifts = adminType === "primary" || adminType === "co";
+  const canEditRoutines = adminType === "primary" || adminType === "co";
   const canOverride = adminType === "primary" || adminType === "co";
   const authorName = currentAdmin?.name ?? currentT()("common.manager");
 
@@ -206,6 +207,21 @@ export function ManagerSchedulePage({
           activeHelpers={activeHelpers}
           onAdd={addRoutine}
           onRemove={removeRoutine}
+          // Editing a routine edits its series' newest task: the days after it
+          // are made from that. A remote manager (or anyone whose role is not
+          // known yet) only sees the list, as with the plan's tasks.
+          editor={
+            canEditRoutines
+              ? {
+                  scheduleFor: schedules.scheduleFor,
+                  timeOff: timeOff.list,
+                  myUserId: session.userId,
+                  onSave: editTask,
+                  onStop: stopRepeating,
+                  onRestore: restoreTask,
+                }
+              : undefined
+          }
         />
       )}
 

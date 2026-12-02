@@ -31,7 +31,7 @@ export type Helper = {
    * "flexible per worker" resolution type from home-management-concept.md.
    *
    * `defaultResolution` is the manager's EXPLICIT choice, or null meaning
-   * "follow employment". `effectiveResolution` is the answer that actually
+   * "nobody has chosen" (it then reads as rest owed, whatever she lives). `effectiveResolution` is the answer that actually
    * gets used, derived in Postgres (helper_profiles.effective_resolution, a
    * generated column -- see supabase/add-helper-default-resolution.sql).
    * Read `effectiveResolution`; never re-derive it from employment here, or
@@ -114,5 +114,8 @@ export type Invite = {
   pantryRole?: PantryRole;
   /** Her team (add-teams-and-labels.sql); null for none. */
   teamId?: string | null;
+  /** When an unclaimed code stops working (ISO). null: no expiry. Undefined: the database has no
+   * invite_expires_at yet (add-helper-invite-expiry.sql), so nothing about expiry is shown. */
+  expiresAt?: string | null;
   flags: InviteFlag[];
 };

@@ -55,6 +55,11 @@ const newerFirst = (a: SeriesRow, b: SeriesRow): number => {
   return Date.parse(b.scheduled_start) - Date.parse(a.scheduled_start);
 };
 
+/** A series' newest task: the one the next day's is made from, and the one a routine's edit changes. */
+export function newestOfSeries<R extends SeriesRow>(rows: R[], series: string): R | undefined {
+  return rows.filter((r) => seriesOf(r) === series).sort(newerFirst)[0];
+}
+
 /**
  * The household's live repeating tasks, one per series, earliest in the day
  * first. A series whose newest task no longer repeats has been stopped; one

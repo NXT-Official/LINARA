@@ -71,7 +71,7 @@ describe("ManagersSection", () => {
     expect(screen.getAllByText("Remote manager").length).toBeGreaterThan(0);
   });
 
-  it("gives the primary manager the controls, and open codes", async () => {
+  it("gives the main manager the controls, and open codes", async () => {
     render(<ManagersSection />);
     expect(screen.getByRole("button", { name: /Invite a manager/ })).toBeTruthy();
     expect(screen.getByLabelText("Nora Reyes's role")).toBeTruthy();
@@ -82,10 +82,10 @@ describe("ManagersSection", () => {
 
   it("asks before handing over primary, then hands it over", async () => {
     render(<ManagersSection />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Make primary" })[0]);
-    const prompt = screen.getByText(/Make Nora the primary manager\? You'll become a co-manager/);
+    fireEvent.click(screen.getAllByRole("button", { name: "Make main manager" })[0]);
+    const prompt = screen.getByText(/Make Nora the main manager\? You'll become a co-manager/);
     expect(session.setManagerRole).not.toHaveBeenCalled();
-    fireEvent.click(within(prompt).getByRole("button", { name: /Make primary/ }));
+    fireEvent.click(within(prompt).getByRole("button", { name: /Make main manager/ }));
     await waitFor(() =>
       expect(session.setManagerRole).toHaveBeenCalledWith("u-nora", "primary_manager"),
     );

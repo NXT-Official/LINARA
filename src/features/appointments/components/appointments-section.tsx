@@ -50,7 +50,14 @@ export function AppointmentsSection({
 }) {
   const t = useT();
   const listText = useListText();
-  const { appointments: all, add: onAdd, remove: onRemove, update: onUpdate } = appointments;
+  const {
+    appointments: all,
+    add: onAdd,
+    remove: onRemove,
+    update: onUpdate,
+    setLocation: onSetLocation,
+    locationSupported,
+  } = appointments;
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Appointment | null>(null);
   const [prompt, setPrompt] = useState("");
@@ -210,8 +217,17 @@ export function AppointmentsSection({
                     <span className="block break-words text-card-title font-bold text-foreground">
                       {a.title}
                     </span>
-                    <span className="block text-body text-muted-ink">
-                      {`${a.date === todayIso ? t("tasks.today") : formatAppointmentDate(a.date)} · ${a.time}`}
+                    <span className="block break-words text-body text-muted-ink">
+                      {a.location
+                        ? t("appointments.eventWhenWhere", {
+                            day:
+                              a.date === todayIso
+                                ? t("tasks.today")
+                                : formatAppointmentDate(a.date),
+                            time: a.time,
+                            place: a.location,
+                          })
+                        : `${a.date === todayIso ? t("tasks.today") : formatAppointmentDate(a.date)} · ${a.time}`}
                     </span>
                     {preps.length > 0 && (
                       <span className="mt-1.5 inline-block max-w-full break-words rounded-field bg-sage-tint/60 px-2.5 py-1 text-body text-header-green">
@@ -236,10 +252,9 @@ export function AppointmentsSection({
         <NewAppointmentModal
           activeHelpers={activeHelpers}
           onClose={() => setOpen(false)}
-          onAdd={(a, preps) => {
-            onAdd(a, preps);
-            setOpen(false);
-          }}
+          onAdd={onAdd}
+          onSetLocation={onSetLocation}
+          locationSupported={locationSupported}
           defaultDate={toISODate(simDate)}
         />
       )}
@@ -261,10 +276,9 @@ export function AppointmentsSection({
             onRemove(editing.id);
             setEditing(null);
           }}
-          onSave={(patch) => {
-            onUpdate(editing.id, patch);
-            setEditing(null);
-          }}
+          onSave={(patch, location) => onUpdate(editing.id, patch, location)}
+          onSetLocation={onSetLocation}
+          locationSupported={locationSupported}
         />
       )}
     </div>

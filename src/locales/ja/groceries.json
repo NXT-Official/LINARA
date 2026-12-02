@@ -259,6 +259,8 @@
     "groceryHistory": "買い物履歴",
     "back": "戻る",
     "marketRunsLabel": "買い出し",
-    "nothingToBuyYet": "買うものはまだありません"
+    "nothingToBuyYet": "買うものはまだありません",
+    "addedByYou": "あなたが追加",
+    "addedByName": "{name}さんが追加"
   }
 }

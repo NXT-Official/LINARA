@@ -38,6 +38,19 @@
     "aboutAlsoWorkingHere": "Tungkol sa mga ibinahaging miyembro",
     "placesIntro": "I-save ang mga lugar na madalas puntahan at pinanggagalingan ng iyong sambahayan.",
     "yourHouse": "Ang iyong bahay",
-    "yourOtherHouse": "Isa mo pang bahay"
+    "yourOtherHouse": "Isa mo pang bahay",
+    "editItem": "I-edit ang {name}",
+    "editPlace": "I-edit ang lugar",
+    "editPlaceHelp": "Palitan ang pangalan o detalye ng lugar, o alisin ito.",
+    "placeName": "Pangalan",
+    "placeDetail": "Detalye (opsyonal)",
+    "placeDetailPlaceholder": "hal. Ateneo Grade School, Katipunan",
+    "save": "I-save",
+    "remove": "Alisin",
+    "keep": "Panatilihin",
+    "removePlaceConfirm": "Alisin ang {name}? Mananatili ang mga biyaheng pumunta roon, nang wala ang dulong iyon.",
+    "errDetailKeepTo": "Hanggang {max} character lang ang detalye",
+    "errSavePlace": "Hindi ma-save ang lugar",
+    "errPlaceNotAllowed": "Pangunahing manager o co-manager lang ang puwedeng magbago ng mga lugar"
   }
 }

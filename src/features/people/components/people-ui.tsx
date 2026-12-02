@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Copy, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Loader2, RefreshCw, X } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type SelectHTMLAttributes,
 } from "react";
+import { toast } from "sonner";
 
 import { HelpTip } from "@/components/shared/help-tip";
 import { StatusChip } from "@/components/shared/status-chip";
@@ -166,6 +167,7 @@ const PILL_TONE = {
   grey: "bg-grey-chip text-muted-ink",
   sage: "bg-sage-tint text-header-green",
   apricot: "bg-apricot-tint text-apricot-deep",
+  rose: "bg-rose-chip text-rose-ink",
 } as const;
 
 /** A small rounded label next to a name ("You", "Has not accepted yet"). */
@@ -235,6 +237,57 @@ export function CopyCodeButton({ code, name }: { code: string; name?: string }) 
   );
 }
 
+/**
+ * Renew an invite code: a new code and a fresh expiry. Fires once however many times it is
+ * tapped while the request is out, is disabled meanwhile, and shows the database's own
+ * message when it refuses. `onRenew` resolves when it is done and rejects with the reason.
+ */
+export function RenewCodeButton({
+  onRenew,
+  name,
+  className,
+  children,
+}: {
+  onRenew: () => Promise<unknown>;
+  name?: string;
+  className?: string;
+  children?: ReactNode;
+}) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+  const run = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      await onRenew();
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : t("common.couldntSaveThat"));
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  };
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className={cn("shrink-0", COPY_BUTTON, "text-[11.5px]", className)}
+      onClick={() => void run()}
+      disabled={busy}
+      aria-label={name ? t("people.renewFor", { name }) : undefined}
+    >
+      {busy ? (
+        <Loader2 className="animate-spin motion-reduce:animate-none" />
+      ) : (
+        <RefreshCw aria-hidden />
+      )}
+      {children ?? t("people.renew")}
+    </Button>
+  );
+}
+
 /** A drawn code: the code in a small grey monospaced pill. */
 export function CodePill({ code }: { code: string }) {
   return (
@@ -287,6 +340,7 @@ export function InviteCodeRow({
   code,
   expires,
   copyName,
+  action,
   children,
 }: {
   title: ReactNode;
@@ -294,6 +348,8 @@ export function InviteCodeRow({
   /** "expires in 5 days"; left out when the code carries no expiry. */
   expires?: ReactNode;
   copyName?: string;
+  /** Replaces Copy (Renew, for a code that has run out). */
+  action?: ReactNode;
   children?: ReactNode;
 }) {
   const t = useT();
@@ -310,7 +366,7 @@ export function InviteCodeRow({
             {expires ? <span className="text-[10.5px]">{expires}</span> : null}
           </div>
         </div>
-        <CopyCodeButton code={code} name={copyName} />
+        {action ?? <CopyCodeButton code={code} name={copyName} />}
       </div>
       {children}
     </>

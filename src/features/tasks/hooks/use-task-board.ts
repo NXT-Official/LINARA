@@ -36,7 +36,7 @@ import {
   type TicketRow,
 } from "../task.actions";
 import { firstRoutineDay, routinesDueOn, routinesFromTickets } from "../routine.utils";
-import type { Routine, Status, Task } from "../task.types";
+import type { Recurrence, Routine, Status, Task } from "../task.types";
 import { decodeRecurrence, encodeRecurrence, movedFromLabel } from "../task.utils";
 import { useT } from "@/lib/i18n/locale-context";
 
@@ -514,6 +514,8 @@ export function useTaskBoard({
       to?: PlaceRef | null;
       /** How long; null clears it, absent leaves it. */
       durationMinutes?: number | null;
+      /** A routine's pattern, when its edit changed it. */
+      recurrence?: Exclude<Recurrence, "none">;
     },
   ): Promise<boolean> => {
     if (!token) return Promise.resolve(false);
@@ -529,6 +531,9 @@ export function useTaskBoard({
           from: edit.from,
           to: edit.to,
           durationMinutes: edit.durationMinutes,
+          recurrence: edit.recurrence
+            ? (encodeRecurrence(edit.recurrence) ?? undefined)
+            : undefined,
         },
         notifyHelper: !!edit.helperId && !!isReachable?.(edit.helperId),
       },

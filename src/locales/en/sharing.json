@@ -38,6 +38,19 @@
     "aboutAlsoWorkingHere": "About shared members",
     "placesIntro": "Save the places your household regularly travels to and from.",
     "yourHouse": "Your house",
-    "yourOtherHouse": "Your other house"
+    "yourOtherHouse": "Your other house",
+    "editItem": "Edit {name}",
+    "editPlace": "Edit place",
+    "editPlaceHelp": "Change the place's name or details, or remove it.",
+    "placeName": "Name",
+    "placeDetail": "Details (optional)",
+    "placeDetailPlaceholder": "e.g. Ateneo Grade School, Katipunan",
+    "save": "Save",
+    "remove": "Remove",
+    "keep": "Keep",
+    "removePlaceConfirm": "Remove {name}? Trips that went there stay, without that end.",
+    "errDetailKeepTo": "Keep the details to {max} characters",
+    "errSavePlace": "Couldn't save the place",
+    "errPlaceNotAllowed": "Only a main or co-manager can change places"
   }
 }

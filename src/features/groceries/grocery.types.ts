@@ -10,6 +10,8 @@ export type GroceryItem = {
   runId?: string;
   /** When it was ticked bought, for the month it counts against. */
   boughtAt?: string;
+  /** Who put it on the list (user_profiles.id); absent when unknown or before supabase/add-grocery-item-author.sql. */
+  addedBy?: string;
 };
 
 /**

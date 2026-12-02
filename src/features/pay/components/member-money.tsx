@@ -1,16 +1,17 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
 import { ScreenHeaderDetail } from "@/components/shared/screen-header";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { PaydayCard } from "@/features/dashboard/components/spend-and-payday";
 import { OffShiftWork, RestDefaultCard } from "@/features/ledger/components/after-hours-ledger";
-import { monthSummary } from "@/features/ledger/ledger.utils";
+import { monthSummaryFor } from "@/features/ledger/ledger.utils";
 import { RestOffRequests } from "@/features/ledger/components/rest-off-requests";
 import type { Helper } from "@/features/people/people.types";
 import { useMounted } from "@/hooks/use-mounted";
 import { useT } from "@/lib/i18n/locale-context";
 import { PAY_HR_ENABLED } from "@/lib/pay-hr";
+import { householdNow, toHouseholdClock } from "@/lib/time";
 
 import { useHouseholdCutoff } from "../hooks/use-household-cutoff";
 import { useUnpaidLeaveDue } from "../hooks/use-unpaid-leave-due";
@@ -89,7 +90,32 @@ export function MemberMoney({
   });
 
   // The month is read on the client only: the server's clock may be in another month.
-  const month = mounted ? monthSummary(helperLedgerEntries) : null;
+  // Months are the household's, not the device's. `back` counts months before the
+  // current one for the member whose id it carries (another member starts at 0).
+  const [browsed, setBrowsed] = useState({ id: helper.id, back: 0 });
+  const nowClock = mounted ? householdNow() : null;
+  const current = nowClock ? { y: nowClock.getFullYear(), m: nowClock.getMonth() } : null;
+  const currentIdx = current ? current.y * 12 + current.m : 0;
+  // Back stops at the month of this member's earliest entry (or this month if none).
+  let earliestIdx = currentIdx;
+  for (const e of helperLedgerEntries) {
+    const c = toHouseholdClock(e.doneTs);
+    earliestIdx = Math.min(earliestIdx, c.getFullYear() * 12 + c.getMonth());
+  }
+  const maxBack = currentIdx - earliestIdx;
+  const back = browsed.id === helper.id ? Math.min(Math.max(browsed.back, 0), maxBack) : 0;
+  const step = (delta: number) =>
+    setBrowsed((s) => {
+      const from = s.id === helper.id ? s.back : 0;
+      return { id: helper.id, back: Math.min(Math.max(from + delta, 0), maxBack) };
+    });
+  const viewIdx = currentIdx - back;
+  const viewYear = Math.floor(viewIdx / 12);
+  const viewMonth = viewIdx - viewYear * 12;
+  // The Rest owed chip is always about the CURRENT month, whatever is browsed.
+  const month = current ? monthSummaryFor(helperLedgerEntries, current.y, current.m) : null;
+  const viewed =
+    current && back > 0 ? monthSummaryFor(helperLedgerEntries, viewYear, viewMonth) : month;
 
   return (
     <div className="space-y-3">
@@ -111,8 +137,20 @@ export function MemberMoney({
         addedThisMonthMin={month?.restMin ?? null}
         premiumThisMonthMin={month?.premiumMin ?? 0}
         offShift={
-          month ? (
-            <OffShiftWork entries={month.monthEntries} onUpdateEntry={ledger.updateEntry} />
+          viewed && current ? (
+            <OffShiftWork
+              entries={viewed.monthEntries}
+              onUpdateEntry={ledger.updateEntry}
+              now={new Date(viewYear, viewMonth, 1)}
+              past={back > 0}
+              showYear={viewYear !== current.y}
+              nav={{
+                canPrev: back < maxBack,
+                canNext: back > 0,
+                onPrev: () => step(1),
+                onNext: () => step(-1),
+              }}
+            />
           ) : undefined
         }
       />

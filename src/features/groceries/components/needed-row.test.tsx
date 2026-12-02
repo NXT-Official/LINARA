@@ -93,4 +93,69 @@ describe("NeededRow (hm-26)", () => {
     render(<NeededRow item={line({ name: "白菜と青菜" })} onToggleBought={() => {}} />);
     expect(screen.getByText("白菜と青菜")).toBeTruthy();
   });
+
+  describe("who added it", () => {
+    it("shows the ready-made line as the second line", () => {
+      render(<NeededRow item={line()} onToggleBought={() => {}} addedBy="Added by Lourdes" />);
+      expect(screen.getByText("Added by Lourdes")).toBeTruthy();
+      cleanup();
+      render(<NeededRow item={line()} onToggleBought={() => {}} addedBy="Added by you" />);
+      expect(screen.getByText("Added by you")).toBeTruthy();
+    });
+
+    it("shows nothing when there is none (NULL, unknown, deleted user)", () => {
+      for (const addedBy of [undefined, null, ""]) {
+        render(<NeededRow item={line()} onToggleBought={() => {}} addedBy={addedBy} />);
+        expect(screen.queryByText(/Added by/)).toBeNull();
+        cleanup();
+      }
+    });
+
+    it("Running low takes precedence, as drawn", () => {
+      render(
+        <NeededRow
+          item={line({ pantryItemId: "p1" })}
+          onToggleBought={() => {}}
+          addedBy="Added by Lourdes"
+        />,
+      );
+      expect(screen.getByText("Running low")).toBeTruthy();
+      expect(screen.queryByText("Added by Lourdes")).toBeNull();
+    });
+
+    it("keeps working inside the editable name button, and a tap there still opens the editor", () => {
+      render(
+        <NeededRow
+          item={line()}
+          onEdit={() => {}}
+          onToggleBought={() => {}}
+          addedBy="Added by you"
+        />,
+      );
+      const button = screen.getByRole("button", { name: "Edit Pechay" });
+      expect(button.textContent).toContain("Added by you");
+      fireEvent.click(button);
+      expect(screen.getByLabelText("Item")).toBeTruthy();
+    });
+
+    it("a suggestion (not on the list yet) has no author", () => {
+      render(
+        <NeededRow
+          item={line({ id: "sug-1", pantryItemId: "p1" })}
+          onToggleBought={() => {}}
+          addedBy="Added by you"
+        />,
+      );
+      expect(screen.queryByText("Added by you")).toBeNull();
+    });
+
+    it("a very long and a CJK author line stay readable", () => {
+      const long = "Added by " + "Bartholomew".repeat(30);
+      render(<NeededRow item={line()} onToggleBought={() => {}} addedBy={long} />);
+      expect(screen.getByText(long)).toBeTruthy();
+      cleanup();
+      render(<NeededRow item={line()} onToggleBought={() => {}} addedBy="田中さんが追加" />);
+      expect(screen.getByText("田中さんが追加")).toBeTruthy();
+    });
+  });
 });

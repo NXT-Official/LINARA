@@ -1,4 +1,5 @@
 import type { useT } from "@/lib/i18n/locale-context";
+import { toHouseholdClock } from "@/lib/time";
 
 import { stationHex } from "../people.constants";
 
@@ -31,4 +32,39 @@ export function flagFieldLabel(field: string, t: ReturnType<typeof useT>): strin
     default:
       return field;
   }
+}
+
+export type InviteExpiry =
+  { kind: "expired" } | { kind: "today" } | { kind: "days"; count: number };
+
+/**
+ * Where an unclaimed code stands, counted on the household's clock (the same
+ * calendar-day count as the Pass's "tomorrow" and "yesterday"): gone once the instant has
+ * passed (the database stops accepting it at that instant), "today" on its last day,
+ * otherwise the calendar days left. null: no expiry known (NULL, a missing column, or a
+ * date that does not parse), so nothing is said.
+ */
+export function inviteExpiry(
+  expiresAt: string | null | undefined,
+  nowMs: number = Date.now(),
+): InviteExpiry | null {
+  if (!expiresAt) return null;
+  const at = new Date(expiresAt).getTime();
+  if (Number.isNaN(at)) return null;
+  if (at <= nowMs) return { kind: "expired" };
+  const end = toHouseholdClock(at);
+  const now = toHouseholdClock(nowMs);
+  const count = Math.round(
+    (Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) -
+      Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) /
+      86_400_000,
+  );
+  return count <= 0 ? { kind: "today" } : { kind: "days", count };
+}
+
+/** "expires in 5 days", "expires today" or "Expired". */
+export function inviteExpiryText(expiry: InviteExpiry, t: ReturnType<typeof useT>): string {
+  if (expiry.kind === "expired") return t("people.inviteExpired");
+  if (expiry.kind === "today") return t("people.expiresToday");
+  return t("people.expiresInDays", { count: expiry.count });
 }

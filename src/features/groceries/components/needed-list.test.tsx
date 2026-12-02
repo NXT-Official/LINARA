@@ -5,21 +5,40 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppStoreContext } from "@/features/dashboard/app-store-context";
 
 import { GroceryContext } from "../grocery-context";
-import type { GroceryContextValue } from "../grocery.types";
+import type { GroceryContextValue, GroceryItem } from "../grocery.types";
 import { NeededList } from "./needed-list";
 
 afterEach(cleanup);
 
-function show(onPlanRun?: () => void, toBuyCount = 1) {
+type Stores = {
+  userId?: string | null;
+  admins?: { id: string; name: string }[];
+  staff?: { user_id?: string | null; name: string }[];
+};
+
+function show(
+  onPlanRun?: () => void,
+  toBuyCount = 1,
+  needed: GroceryItem[] = [],
+  stores: Stores = {},
+) {
   const addManual = vi.fn();
   const ctx = {
     runsAvailable: true,
-    needed: [],
+    needed,
     toBuyCount,
     addManual,
   } as unknown as GroceryContextValue;
   render(
-    <AppStoreContext.Provider value={{ pantry: { items: [] } } as never}>
+    <AppStoreContext.Provider
+      value={
+        {
+          pantry: { items: [] },
+          session: { userId: stores.userId ?? null, admins: stores.admins ?? [] },
+          staffProfiles: stores.staff ?? [],
+        } as never
+      }
+    >
       <GroceryContext.Provider value={ctx}>
         <NeededList onPlanRun={onPlanRun} />
       </GroceryContext.Provider>
@@ -74,5 +93,60 @@ describe("the two bottom buttons", () => {
   it("hide Start shopping when nothing is to buy", () => {
     show(() => {}, 0);
     expect(screen.queryByRole("button", { name: "Start shopping" })).toBeNull();
+  });
+});
+
+describe("who added each line (hm-26)", () => {
+  const item = (id: string, name: string, over: Partial<GroceryItem> = {}): GroceryItem => ({
+    id,
+    name,
+    qty: 1,
+    unit: "pcs",
+    bought: false,
+    ...over,
+  });
+  const stores: Stores = {
+    userId: "me",
+    admins: [
+      { id: "me", name: "Aira Santos" },
+      { id: "u-co", name: "Marco Reyes" },
+    ],
+    staff: [{ user_id: "u-lourdes", name: "Lourdes Dela Cruz" }, { name: "Shared Staff" }],
+  };
+
+  it("says 'Added by you', 'Added by <first name>' for a member and for another manager", () => {
+    show(
+      undefined,
+      1,
+      [
+        item("1", "Rice", { addedBy: "me" }),
+        item("2", "Eggs", { addedBy: "u-lourdes" }),
+        item("3", "Milk", { addedBy: "u-co" }),
+      ],
+      stores,
+    );
+    expect(screen.getByText("Added by you")).toBeTruthy();
+    expect(screen.getByText("Added by Lourdes")).toBeTruthy();
+    expect(screen.getByText("Added by Marco")).toBeTruthy();
+  });
+
+  it("says nothing for an old line, a deleted user, or an id nobody loaded can name", () => {
+    show(
+      undefined,
+      1,
+      [
+        item("1", "Rice"),
+        item("2", "Eggs", { addedBy: "u-deleted" }),
+        item("3", "Milk", { addedBy: "undefined" }),
+      ],
+      stores,
+    );
+    expect(screen.queryByText(/Added by/)).toBeNull();
+  });
+
+  it("Running low wins over the author on the same row", () => {
+    show(undefined, 1, [item("1", "Rice", { addedBy: "me", pantryItemId: "p1" })], stores);
+    expect(screen.getByText("Running low")).toBeTruthy();
+    expect(screen.queryByText("Added by you")).toBeNull();
   });
 });

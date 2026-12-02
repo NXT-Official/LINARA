@@ -9,8 +9,12 @@ vi.mock("@/features/tasks/components/task-planner", () => ({
     return <div>planner</div>;
   },
 }));
+const routinesView = vi.fn();
 vi.mock("@/features/tasks/components/routines-view", () => ({
-  RoutinesView: () => <div>routines</div>,
+  RoutinesView: (props: { editor?: unknown }) => {
+    routinesView(props);
+    return <div>routines</div>;
+  },
 }));
 vi.mock("@/features/tasks/components/edit-task-modal", () => ({ EditTaskModal: () => null }));
 vi.mock("@/features/availability/components/availability-gate", () => ({
@@ -96,6 +100,7 @@ afterEach(() => {
   cleanup();
   planner.mockClear();
   newTask.mockClear();
+  routinesView.mockClear();
   adminType = "primary";
   restDays = { r1: 0 };
 });
@@ -170,4 +175,22 @@ describe("ManagerSchedulePage plan", () => {
     fireEvent.click(screen.getByRole("button", { name: "shifts" }));
     expect(onGoToPeople).toHaveBeenCalledTimes(1);
   });
+});
+
+describe("ManagerSchedulePage routines", () => {
+  it.each([["primary"], ["co"]])("lets a %s manager edit routines", (type) => {
+    adminType = type;
+    page("routines");
+    expect(routinesView.mock.calls.at(-1)?.[0].editor).toBeTruthy();
+  });
+
+  it.each([["remote"], [null]])(
+    "gives a remote manager, or a role not known yet (%s), no way to edit routines",
+    (type) => {
+      adminType = type as string;
+      page("routines");
+      expect(routinesView).toHaveBeenCalled();
+      expect(routinesView.mock.calls.at(-1)?.[0].editor).toBeUndefined();
+    },
+  );
 });

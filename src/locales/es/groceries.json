@@ -259,6 +259,8 @@
     "groceryHistory": "Historial de compras",
     "back": "Atrás",
     "marketRunsLabel": "Salidas al mercado",
-    "nothingToBuyYet": "Aún no hay nada por comprar"
+    "nothingToBuyYet": "Aún no hay nada por comprar",
+    "addedByYou": "Añadido por ti",
+    "addedByName": "Añadido por {name}"
   }
 }

@@ -1,4 +1,4 @@
-import { Home, Loader2, MapPin, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Home, Loader2, MapPin, Plus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -9,20 +9,29 @@ import { useAppStores } from "@/features/dashboard/app-store-context";
 import { SectionHeading } from "@/features/people/components/people-ui";
 import { useT } from "@/lib/i18n/locale-context";
 
-/** One drawn row (hm-36): a grey rounded square with an icon, the name Bold, a muted line. */
+import type { SavedPlace } from "../sharing.types";
+import { clip, PLACE_DETAIL_LIMIT, PLACE_NAME_LIMIT } from "../sharing.utils";
+import { PlaceEditDialog } from "./place-edit-dialog";
+
+/**
+ * One drawn row (hm-36): a grey rounded square with an icon, the name Bold, a
+ * muted line. With `onOpen` the whole row is a button with a chevron.
+ */
 function PlaceRow({
   icon,
   name,
   line,
-  action,
+  onOpen,
+  openLabel,
 }: {
   icon: ReactNode;
   name: string;
   line?: string;
-  action?: ReactNode;
+  onOpen?: () => void;
+  openLabel?: string;
 }) {
-  return (
-    <li className="flex min-h-14 items-center gap-3 px-3 py-2">
+  const body = (
+    <>
       <span
         aria-hidden
         className="grid size-9 shrink-0 place-items-center rounded-field bg-grey-chip text-muted-ink [&>svg]:size-4"
@@ -31,9 +40,22 @@ function PlaceRow({
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="block truncate text-card-title font-bold text-foreground">{name}</span>
-        {line ? <span className="text-body text-muted-ink">{line}</span> : null}
+        {line ? <span className="break-words text-body text-muted-ink">{line}</span> : null}
       </span>
-      {action}
+    </>
+  );
+  if (!onOpen) return <li className="flex min-h-14 items-center gap-3 px-3 py-2">{body}</li>;
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={openLabel}
+        className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition-colors duration-200 hover:bg-background active:bg-grey-chip motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
+      >
+        {body}
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-ink" />
+      </button>
     </li>
   );
 }
@@ -49,18 +71,21 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
   const t = useT();
   const { sharing, session } = useAppStores();
   const [draft, setDraft] = useState<string | null>(null);
+  const [draftDetail, setDraftDetail] = useState("");
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<SavedPlace | null>(null);
   if (!sharing.available) return null;
 
   const own = sharing.family.find((h) => h.id === session.householdId);
   const houses = sharing.family.filter((h) => h.id !== session.householdId);
 
   const add = async () => {
-    if (!draft?.trim()) return;
+    if (!draft?.trim() || busy) return;
     setBusy(true);
     try {
-      await sharing.createPlace(draft);
+      await sharing.createPlace(draft, sharing.placeDetailAvailable ? draftDetail : undefined);
       setDraft(null);
+      setDraftDetail("");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("sharing.couldntAddPlace"));
     } finally {
@@ -83,26 +108,9 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
               key={p.id}
               icon={<MapPin />}
               name={p.name}
-              action={
-                canEdit ? (
-                  <button
-                    type="button"
-                    aria-label={t("sharing.removeItem", { name: p.name })}
-                    onClick={() =>
-                      sharing
-                        .deletePlace(p.id)
-                        .catch((err) =>
-                          toast.error(
-                            err instanceof Error ? err.message : t("common.couldntRemoveIt"),
-                          ),
-                        )
-                    }
-                    className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted-ink transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-grey-chip hover:text-foreground active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                ) : null
-              }
+              line={p.detail ?? undefined}
+              onOpen={canEdit ? () => setEditing(p) : undefined}
+              openLabel={canEdit ? t("sharing.editItem", { name: p.name }) : undefined}
             />
           ))}
           {!own && houses.length === 0 && sharing.places.length === 0 && (
@@ -113,7 +121,10 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
               {draft === null ? (
                 <button
                   type="button"
-                  onClick={() => setDraft("")}
+                  onClick={() => {
+                    setDraft("");
+                    setDraftDetail("");
+                  }}
                   className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-b-card px-3 text-left text-item font-bold text-header-green transition-colors duration-200 hover:bg-background motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
                 >
                   <span aria-hidden className="grid size-9 place-items-center">
@@ -122,46 +133,70 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
                   {t("sharing.newPlace")}
                 </button>
               ) : (
-                <div className="flex items-center gap-2 px-3 py-2">
-                  <Input
-                    autoFocus
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") void add();
-                      if (e.key === "Escape") setDraft(null);
-                    }}
-                    maxLength={40}
-                    placeholder={t("sharing.eGSchoolOfficeLola")}
-                    aria-label={t("sharing.newPlaceSName")}
-                    className="min-w-0 flex-1"
-                  />
-                  <Button
-                    type="button"
-                    onClick={add}
-                    disabled={!draft.trim() || busy}
-                    className="shrink-0"
-                  >
-                    {busy ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-                    ) : (
-                      t("sharing.add")
-                    )}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => setDraft(null)}
-                    className="shrink-0"
-                  >
-                    {t("sharing.cancel")}
-                  </Button>
+                <div className="flex flex-col gap-2 px-3 py-2">
+                  <div className="flex items-center gap-2">
+                    <Input
+                      autoFocus
+                      value={draft}
+                      onChange={(e) => setDraft(clip(e.target.value, PLACE_NAME_LIMIT))}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") void add();
+                        if (e.key === "Escape") setDraft(null);
+                      }}
+                      placeholder={t("sharing.eGSchoolOfficeLola")}
+                      aria-label={t("sharing.newPlaceSName")}
+                      className="min-w-0 flex-1"
+                    />
+                    <Button
+                      type="button"
+                      onClick={add}
+                      disabled={!draft.trim() || busy}
+                      className="shrink-0"
+                    >
+                      {busy ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+                      ) : (
+                        t("sharing.add")
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setDraft(null)}
+                      className="shrink-0"
+                    >
+                      {t("sharing.cancel")}
+                    </Button>
+                  </div>
+                  {sharing.placeDetailAvailable && (
+                    <Input
+                      value={draftDetail}
+                      onChange={(e) => setDraftDetail(clip(e.target.value, PLACE_DETAIL_LIMIT))}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") void add();
+                        if (e.key === "Escape") setDraft(null);
+                      }}
+                      placeholder={t("sharing.placeDetailPlaceholder")}
+                      aria-label={t("sharing.placeDetail")}
+                      className="min-w-0"
+                    />
+                  )}
                 </div>
               )}
             </li>
           )}
         </ul>
       </Card>
+      {editing && (
+        <PlaceEditDialog
+          key={editing.id}
+          place={editing}
+          detailAvailable={sharing.placeDetailAvailable}
+          onSave={(name, detail) => sharing.updatePlace(editing.id, name, detail)}
+          onRemove={() => sharing.deletePlace(editing.id)}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   );
 }

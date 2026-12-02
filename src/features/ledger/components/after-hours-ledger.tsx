@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { LearnMore } from "@/components/shared/help-tip";
 import { LEARN_MORE_TIGHT } from "@/features/pay/learn-more-tight";
@@ -18,6 +19,33 @@ const FOCUS =
 
 const RESOLUTIONS = ["rest", "premium"] as const;
 
+/** A quiet 28 px arrow inside a 44 px hit area (the planner's arrows, without the border). */
+function MonthArrow({
+  label,
+  disabled,
+  onClick,
+  icon,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn("group grid size-11 place-items-center rounded-button", FOCUS)}
+    >
+      <span className="grid size-7 place-items-center rounded-button text-foreground transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:bg-grey-chip group-active:scale-95 group-disabled:text-faint group-disabled:group-hover:bg-transparent group-disabled:group-active:scale-100 motion-reduce:transition-none motion-reduce:group-active:scale-100">
+        {icon}
+      </span>
+    </button>
+  );
+}
+
 /**
  * "Off-shift work - November" (hm-46, hm-45): this month's after-hours entries
  * as date, title, time and the rest each one adds. A row opens to the actions
@@ -27,6 +55,9 @@ export function OffShiftWork({
   entries,
   onUpdateEntry,
   now = new Date(),
+  nav,
+  past = false,
+  showYear = false,
 }: {
   /** This month's entries, newest first (monthSummary). */
   entries: LedgerEntry[];
@@ -34,20 +65,57 @@ export function OffShiftWork({
     id: string,
     patch: Partial<Pick<LedgerEntry, "adjustMinutes" | "resolution">>,
   ) => void;
+  /** A date whose local fields read the month shown (the household's clock). */
   now?: Date;
+  /** Previous and next month controls; left out, the title stands alone. */
+  nav?: {
+    canPrev: boolean;
+    canNext: boolean;
+    onPrev: () => void;
+    onNext: () => void;
+  };
+  /** The month shown is not this one: its empty text speaks of that month. */
+  past?: boolean;
+  /** The month shown is not in this year: the title carries the year. */
+  showYear?: boolean;
 }) {
   const t = useT();
   const locale = useIntlLocale();
   const [openId, setOpenId] = useState<string | null>(null);
-  const month = new Intl.DateTimeFormat(locale, { month: "long" }).format(now);
+  const month = new Intl.DateTimeFormat(
+    locale,
+    showYear ? { month: "long", year: "numeric" } : { month: "long" },
+  ).format(now);
   const monthShort = new Intl.DateTimeFormat(locale, { month: "short" });
   const title = t("ledger.offShiftTitle", { month });
 
   return (
     <section aria-labelledby="off-shift-title">
-      <h3 id="off-shift-title" className="text-[13.5px] font-bold text-foreground">
-        {title}
-      </h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3
+          id="off-shift-title"
+          aria-live="polite"
+          className="min-w-0 text-[13.5px] font-bold text-foreground [overflow-wrap:anywhere]"
+        >
+          {title}
+        </h3>
+        {nav && (
+          <div className="-my-2 -mr-2 flex shrink-0 items-center">
+            <MonthArrow
+              label={t("tasks.previousMonth")}
+              disabled={!nav.canPrev}
+              onClick={nav.onPrev}
+              icon={<ChevronLeft className="size-4" aria-hidden />}
+            />
+            <MonthArrow
+              label={t("tasks.nextMonth")}
+              disabled={!nav.canNext}
+              onClick={nav.onNext}
+              icon={<ChevronRight className="size-4" aria-hidden />}
+            />
+          </div>
+        )}
+      </div>
       {entries.length === 0 ? (
         <>
           <LearnMore
@@ -56,7 +124,9 @@ export function OffShiftWork({
             className={LEARN_MORE_TIGHT}
             compact
           />
-          <p className="mt-1 text-[12.5px] text-muted-ink">{t("ledger.noOffShift")}</p>
+          <p className="mt-1 text-[12.5px] text-muted-ink">
+            {past ? t("ledger.noOffShiftPast", { month }) : t("ledger.noOffShift")}
+          </p>
         </>
       ) : (
         <ul className="mt-1">

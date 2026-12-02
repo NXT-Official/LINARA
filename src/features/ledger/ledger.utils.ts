@@ -1,4 +1,5 @@
 import { currentT } from "@/lib/i18n/current-t";
+import { fromHouseholdClock } from "@/lib/time";
 import type { LedgerEntry, LedgerReason, LedgerResolution } from "./ledger.types";
 
 /**
@@ -54,6 +55,31 @@ export function fmtHoursMinutes(min: number) {
   if (h === 0) return `${m}m`;
   if (m === 0) return `${h}h`;
   return `${h}h ${m}m`;
+}
+
+/**
+ * The instants a calendar month (`month0` is 0-11) starts and ends on the
+ * HOUSEHOLD's clock: [start, end). Never the device's zone.
+ */
+export function householdMonthRange(year: number, month0: number) {
+  return {
+    start: fromHouseholdClock(year, month0 + 1, 1).getTime(),
+    end: fromHouseholdClock(year, month0 + 2, 1).getTime(),
+  };
+}
+
+/**
+ * One calendar month on the household's clock, through monthSummary unchanged:
+ * the entries are cut to [start, end) first, and monthSummary is given the
+ * month's first instant (its own lower bound, the device's start of that
+ * month, can never be later than that).
+ */
+export function monthSummaryFor(entries: LedgerEntry[], year: number, month0: number) {
+  const { start, end } = householdMonthRange(year, month0);
+  return monthSummary(
+    entries.filter((e) => e.doneTs >= start && e.doneTs < end),
+    new Date(start),
+  );
 }
 
 /** This month's entries (by doneTs, newest first) and their totals. */

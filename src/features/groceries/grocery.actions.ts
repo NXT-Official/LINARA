@@ -32,6 +32,12 @@ export interface GroceryItemRow {
   /** Absent before supabase/add-grocery-runs.sql. */
   run_id?: string | null;
   bought_at?: string | null;
+  /**
+   * Who added the line (supabase/add-grocery-item-author.sql). Every grocery
+   * read here is `select("*")`, which carries the column once it exists and
+   * simply omits it before, so no read names it and none can fail on it.
+   */
+  added_by?: string | null;
 }
 
 export function toGroceryItem(row: GroceryItemRow): GroceryItem {
@@ -45,6 +51,7 @@ export function toGroceryItem(row: GroceryItemRow): GroceryItem {
     costPHP: row.actual_cost === null ? undefined : Number(row.actual_cost),
     runId: row.run_id ?? undefined,
     boughtAt: row.bought_at ?? undefined,
+    addedBy: row.added_by ?? undefined,
   };
 }
 

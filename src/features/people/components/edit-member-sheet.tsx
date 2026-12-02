@@ -26,12 +26,12 @@ import { richText } from "@/lib/i18n/rich-text";
 import { PAY_HR_ENABLED } from "@/lib/pay-hr";
 
 import { REGIONAL_MINIMUM_WAGE } from "../people.constants";
-import type { Invite, Station } from "../people.types";
+import type { Employment, Invite, Station } from "../people.types";
 import { initialsOf } from "../people.utils";
 import { LegalContributionSplitCard } from "./legal-contribution-split-card";
 import { PANTRY_ROLE_LABEL } from "./pantry-role-picker";
-import { SheetSelect } from "./people-ui";
-import { flagFieldLabel } from "./people-ui.utils";
+import { RenewCodeButton, SheetSelect } from "./people-ui";
+import { flagFieldLabel, inviteExpiry, inviteExpiryText } from "./people-ui.utils";
 
 /** The status line under a member's name: a tick and "Account has been set-up", or "Invited". */
 export function MemberStatusLine({ active }: { active: boolean }) {
@@ -88,6 +88,7 @@ export function EditMemberSheet({
   stations,
   onSetStation,
   onAddStation,
+  onSetEmployment,
   teamName,
   labels,
   alsoAt,
@@ -97,6 +98,7 @@ export function EditMemberSheet({
   onEditTeam,
   onEditPantry,
   onEnd,
+  onRenewInvite,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -106,6 +108,8 @@ export function EditMemberSheet({
   onSetStation?: (station: Station) => Promise<void>;
   /** Absent until add-household-stations.sql is applied, and for roles that cannot edit stations. */
   onAddStation?: (name: string) => Promise<void>;
+  /** Where she lives. Absent for roles that cannot edit it. */
+  onSetEmployment?: (employment: Employment) => Promise<void>;
   teamName: string | null;
   labels: Label[];
   alsoAt: string[];
@@ -115,6 +119,8 @@ export function EditMemberSheet({
   onEditTeam?: () => void;
   onEditPantry: () => void;
   onEnd: () => void;
+  /** A new code for an invite that ran out; absent for roles that cannot, or before the SQL is applied. */
+  onRenewInvite?: () => Promise<unknown>;
 }) {
   const t = useT();
   const listText = useListText();
@@ -122,7 +128,12 @@ export function EditMemberSheet({
   const displayName = inv.claimedName || inv.name;
   const isActive = inv.status === "active";
   const belowMinimum = inv.wagePHP < REGIONAL_MINIMUM_WAGE;
+  const expiry = inv.status === "pending" ? inviteExpiry(inv.expiresAt) : null;
+  const lapsed = expiry?.kind === "expired";
   const [draft, setDraft] = useState<Station>(inv.station);
+  const [draftLives, setDraftLives] = useState<Employment>(inv.employment);
+  const [confirmingLives, setConfirmingLives] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showContributions, setShowContributions] = useState(false);
   const saveInFlight = useRef(false);
@@ -132,9 +143,12 @@ export function EditMemberSheet({
   useEffect(() => {
     if (open) {
       setDraft(inv.station);
+      setDraftLives(inv.employment);
+      setConfirmingLives(false);
+      setSaveError(null);
       setShowContributions(false);
     }
-  }, [open, inv.station]);
+  }, [open, inv.station, inv.employment]);
 
   const then = (fn: () => void) => () => {
     next.current = fn;
@@ -142,18 +156,42 @@ export function EditMemberSheet({
   };
 
   const canEditStation = canInvite && Boolean(onSetStation);
+  const canEditLives = canInvite && Boolean(onSetEmployment);
   const stationOptions = stations.includes(inv.station) ? stations : [inv.station, ...stations];
+  const stationChanged = canEditStation && draft !== inv.station;
+  const livesChanged = canEditLives && draftLives !== inv.employment;
 
-  const save = async () => {
-    if (!onSetStation || saveInFlight.current || draft === inv.station) return;
+  // Save. A change to where an accepted member lives is one of the terms she
+  // reviewed, so it asks first (she sees it in her app); an invite's terms
+  // are just edited. Station first, then where she lives, one at a time.
+  const save = async (confirmed = false) => {
+    if (saveInFlight.current || (!stationChanged && !livesChanged)) return;
+    if (livesChanged && isActive && !confirmed) {
+      setConfirmingLives(true);
+      return;
+    }
     saveInFlight.current = true;
     setSaving(true);
+    setConfirmingLives(false);
+    setSaveError(null);
     try {
-      await onSetStation(draft);
-      toast.success(t("people.isOnStationNow", { name: displayName, station: draft }));
+      if (stationChanged && onSetStation) {
+        await onSetStation(draft);
+        toast.success(t("people.isOnStationNow", { name: displayName, station: draft }));
+      }
+      if (livesChanged && onSetEmployment) {
+        try {
+          await onSetEmployment(draftLives);
+        } catch (err) {
+          setDraftLives(inv.employment);
+          throw err;
+        }
+      }
       onOpenChange(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("common.couldntSaveThat"));
+      const message = err instanceof Error ? err.message : t("common.couldntSaveThat");
+      setSaveError(message);
+      toast.error(message);
     } finally {
       saveInFlight.current = false;
       setSaving(false);
@@ -180,8 +218,8 @@ export function EditMemberSheet({
           type="button"
           variant="ghost"
           className="px-2 font-bold"
-          disabled={!canEditStation || saving || draft === inv.station}
-          onClick={save}
+          disabled={saving || confirmingLives || (!stationChanged && !livesChanged)}
+          onClick={() => void save()}
         >
           {saving && <Loader2 className="animate-spin motion-reduce:animate-none" />}
           {richText(t("people.save"), { value: "" })}
@@ -211,12 +249,51 @@ export function EditMemberSheet({
             </option>
           ))}
         </SheetSelect>
-        {/* Where they live isn't something the app lets a manager change, so it is shown, not editable. */}
-        <SheetSelect label={t("people.lives")} value={inv.employment} disabled onChange={() => {}}>
+        <SheetSelect
+          label={t("people.lives")}
+          value={draftLives}
+          disabled={!canEditLives || saving}
+          onChange={(e) => {
+            setDraftLives(e.target.value as Employment);
+            setConfirmingLives(false);
+          }}
+        >
           <option value="live-in">{t("people.liveIn")}</option>
           <option value="live-out">{t("people.liveOut")}</option>
         </SheetSelect>
       </div>
+
+      {confirmingLives && (
+        <div
+          role="group"
+          aria-label={t("people.livesConfirmLabel")}
+          className="mt-3 rounded-field bg-apricot-tint p-3 text-body text-apricot-deep"
+        >
+          <p>{t("people.livesConfirm", { name: displayName })}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button type="button" className="min-h-11" onClick={() => void save(true)}>
+              {t("people.livesConfirmYes")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={() => {
+                setDraftLives(inv.employment);
+                setConfirmingLives(false);
+              }}
+            >
+              {t("people.cancel")}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {saveError && (
+        <AlertStrip tone="rose" className="mt-3">
+          <span role="alert">{saveError}</span>
+        </AlertStrip>
+      )}
 
       {canEditStation && onAddStation && (
         <AddStationField
@@ -297,6 +374,14 @@ export function EditMemberSheet({
               ),
             })}
         </div>
+        {expiry && (
+          <div className={lapsed ? "font-semibold text-rose-ink" : undefined}>
+            {lapsed
+              ? t("people.codeExpiredLine")
+              : t("people.codeExpiryLine", { when: inviteExpiryText(expiry, t) })}
+          </div>
+        )}
+        {lapsed && <div>{t("people.expiredStillCounts")}</div>}
       </div>
 
       {belowMinimum && (
@@ -358,6 +443,14 @@ export function EditMemberSheet({
           <ActionRow icon={<KeyRound />} onClick={then(onShowCode)}>
             {t("people.showCode")}
           </ActionRow>
+        )}
+        {!isActive && canInvite && lapsed && onRenewInvite && (
+          <RenewCodeButton
+            onRenew={onRenewInvite}
+            className="h-11 w-full justify-start gap-3 rounded-button border-neutral-tint bg-background px-3 text-item font-semibold text-foreground hover:bg-grey-chip [&_svg]:size-4"
+          >
+            {t("people.renewInviteCode")}
+          </RenewCodeButton>
         )}
       </div>
     </BottomSheet>

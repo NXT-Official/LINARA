@@ -115,7 +115,7 @@ describe("HouseholdSwitcher sheet", () => {
     expect(switchHousehold).toHaveBeenCalledTimes(2);
   });
 
-  it("offers 'Create a new household' only to a primary manager", () => {
+  it("offers 'Create a new household' only to a main manager", () => {
     setup();
     openSheet();
     expect(screen.getByRole("button", { name: "Create a new household" })).toBeTruthy();

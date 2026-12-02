@@ -9,8 +9,9 @@ import { useIntlLocale, useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
 import { REGIONAL_MINIMUM_WAGE } from "../people.constants";
-import type { Invite, PantryRole, Station } from "../people.types";
+import type { Employment, Invite, PantryRole, Station } from "../people.types";
 import { initialsOf } from "../people.utils";
+import { inviteExpiry } from "./people-ui.utils";
 import { EditMemberSheet, MemberStatusLine } from "./edit-member-sheet";
 import { PantryRolePicker } from "./pantry-role-picker";
 import { Pill, SheetHeader } from "./people-ui";
@@ -41,6 +42,8 @@ export function HelperRow({
   stations = [],
   onSetStation,
   onAddStation,
+  onSetEmployment,
+  onRenewInvite,
 }: {
   inv: Invite;
   canInvite: boolean;
@@ -66,6 +69,10 @@ export function HelperRow({
   onSetStation?: (station: Station) => Promise<void>;
   /** Absent until add-household-stations.sql is applied. */
   onAddStation?: (name: string) => Promise<void>;
+  /** Where they live; absent for roles that cannot edit it. */
+  onSetEmployment?: (employment: Employment) => Promise<void>;
+  /** A new code for an invite that ran out; absent for roles that cannot, or before the SQL is applied. */
+  onRenewInvite?: () => Promise<unknown>;
 }) {
   const t = useT();
   const intl = useIntlLocale();
@@ -73,6 +80,7 @@ export function HelperRow({
   const [editingPantry, setEditingPantry] = useState(false);
   const displayName = inv.claimedName || inv.name;
   const isActive = inv.status === "active";
+  const inviteLapsed = inv.status === "pending" && inviteExpiry(inv.expiresAt)?.kind === "expired";
   const belowMinimum = inv.wagePHP < REGIONAL_MINIMUM_WAGE;
   const notes = [
     ...(isActive && inv.noticeLastDay
@@ -116,7 +124,11 @@ export function HelperRow({
         </span>
         {!isActive && (
           <span className="shrink-0 whitespace-nowrap">
-            <Pill tone="apricot">{t("people.notAcceptedYet")}</Pill>
+            {inviteLapsed ? (
+              <Pill tone="rose">{t("people.inviteExpiredPill")}</Pill>
+            ) : (
+              <Pill tone="apricot">{t("people.notAcceptedYet")}</Pill>
+            )}
           </span>
         )}
         {/* Not drawn: things a manager must not miss stay reachable as a dot on the
@@ -140,6 +152,7 @@ export function HelperRow({
         stations={stations}
         onSetStation={onSetStation}
         onAddStation={onAddStation}
+        onSetEmployment={onSetEmployment}
         teamName={teamName}
         labels={labels}
         alsoAt={alsoAt}
@@ -149,6 +162,7 @@ export function HelperRow({
         onEditTeam={onEditTeam}
         onEditPantry={() => setEditingPantry(true)}
         onEnd={onEnd}
+        onRenewInvite={onRenewInvite}
       />
 
       {editingPantry && inv.pantryRole && (

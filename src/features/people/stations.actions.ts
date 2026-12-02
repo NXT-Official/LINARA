@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
 
-import { DEFAULT_STATIONS, type Station } from "./people.types";
+import { DEFAULT_STATIONS, type Employment, type Station } from "./people.types";
 
 // A household's stations (supabase/add-household-stations.sql). Everyone in
 // it reads them; primary and co-managers change them. RLS and the table's
@@ -161,5 +161,41 @@ export const setHelperStationFn = createServerFn({ method: "POST" })
       .select("id");
     if (error) throw stationError(error);
     if (!rows?.length) throw new Error(currentT()("people.errChangeStation"));
+    return { ok: true };
+  });
+
+const EMPLOYMENTS: readonly Employment[] = ["live-in", "live-out"];
+
+/** Only the two stored values pass; anything else is refused before the database sees it. */
+function assertEmployment(value: unknown): Employment {
+  if (typeof value !== "string" || !EMPLOYMENTS.includes(value as Employment)) {
+    throw new Error(currentT()("people.errUnknownLives"));
+  }
+  return value as Employment;
+}
+
+/**
+ * Where a member lives (helper_profiles.employment): the same editors as her
+ * station, for a current member or a pending invite alike (for an invite it is
+ * just one of the terms being edited). A member can't change her own: the
+ * database's helper_profiles_guard_own_update allows her availability only.
+ */
+export const setHelperEmploymentFn = createServerFn({ method: "POST" })
+  .validator((data: { token: string; helperId: string; employment: Employment }) => {
+    assertEmployment(data.employment);
+    return data;
+  })
+  .handler(async ({ data }) => {
+    const employment = assertEmployment(data.employment);
+    const { client, householdId, canEdit } = await currentHousehold(data.token);
+    if (!canEdit) throw new Error(currentT()("people.errLivesManagers"));
+    const { data: rows, error } = await client
+      .from("helper_profiles")
+      .update({ employment })
+      .eq("id", data.helperId)
+      .eq("household_id", householdId)
+      .select("id");
+    if (error) throw new Error(error.message);
+    if (!rows?.length) throw new Error(currentT()("people.errChangeLives"));
     return { ok: true };
   });

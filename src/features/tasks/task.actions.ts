@@ -753,6 +753,8 @@ export interface TicketPatch {
   to?: PlaceRef | null;
   /** How long; null clears it, undefined leaves it. */
   durationMinutes?: number | null;
+  /** How a repeating task repeats (encodeRecurrence); undefined leaves it. */
+  recurrence?: string[];
 }
 
 /** The columns for a trip's ends that were given (undefined: leave them). */
@@ -802,6 +804,7 @@ export const updateTicketFn = createServerFn({ method: "POST" })
     if (patch.helperId !== undefined) dbPatch.helper_id = patch.helperId;
     Object.assign(dbPatch, tripColumns(patch.from, patch.to));
     if (patch.durationMinutes !== undefined) dbPatch.duration_minutes = patch.durationMinutes;
+    if (patch.recurrence !== undefined) dbPatch.recurrence = patch.recurrence;
 
     const authedClient = createAuthedClient(token);
 
@@ -813,7 +816,8 @@ export const updateTicketFn = createServerFn({ method: "POST" })
       patch.notes !== undefined ||
       patch.helperId !== undefined ||
       patch.scheduledStartIso !== undefined ||
-      patch.durationMinutes !== undefined;
+      patch.durationMinutes !== undefined ||
+      patch.recurrence !== undefined;
     if (editsRecord && patch.status === undefined) {
       const { data: current } = await authedClient
         .from("tickets")

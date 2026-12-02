@@ -43,6 +43,14 @@
     "eventsUpcoming": "即将到来",
     "eventsAddNew": "新增",
     "eventsPrepSummary_one": "{count} 项准备任务 - {names}",
-    "eventsPrepSummary_other": "{count} 项准备任务 - {names}"
+    "eventsPrepSummary_other": "{count} 项准备任务 - {names}",
+    "location": "地点",
+    "locationPlaceholder": "例如：圣卢克医院，或在家",
+    "locationCount": "{used} / {max}",
+    "locationTooLong": "地点不能超过 120 个字符",
+    "eventWhenWhere": "{day} {time}：{place}",
+    "saveLocation": "保存地点",
+    "eventSavedLocationNot": "活动已保存，但地点没有保存。（{message}）请重新保存地点，或关闭后稍后再添加。",
+    "changesSavedLocationNot": "您的修改已保存，但地点没有保存。（{message}）请重新保存地点，或关闭后稍后再试。"
   }
 }

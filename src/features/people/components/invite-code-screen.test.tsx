@@ -2,6 +2,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setHouseholdTimeZone } from "@/lib/time";
+
 import type { Invite } from "../people.types";
 import { InviteCodeScreen } from "./invite-code-screen";
 
@@ -91,5 +93,31 @@ describe("InviteCodeScreen", () => {
     const code = "ABCDEFGH".repeat(8);
     render(<InviteCodeScreen invite={{ ...invite, code }} onClose={() => {}} />);
     expect(screen.getByTestId("invite-code").textContent).toBe(code);
+  });
+
+  it("says when the code expires, counting days on the household's clock", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T04:00:00Z"));
+    setHouseholdTimeZone("UTC");
+    try {
+      render(
+        <InviteCodeScreen
+          invite={{ ...invite, expiresAt: "2026-12-09T04:00:00Z" }}
+          onClose={() => {}}
+        />,
+      );
+      expect(screen.getByText("This code expires in 7 days.")).toBeTruthy();
+    } finally {
+      setHouseholdTimeZone(null);
+    }
+  });
+
+  it("says nothing about expiry when there is none or the database has no such column", () => {
+    const { rerender } = render(
+      <InviteCodeScreen invite={{ ...invite, expiresAt: null }} onClose={() => {}} />,
+    );
+    expect(screen.queryByText(/expires|expired/i)).toBeNull();
+    rerender(<InviteCodeScreen invite={invite} onClose={() => {}} />);
+    expect(screen.queryByText(/expires|expired/i)).toBeNull();
   });
 });

@@ -38,6 +38,7 @@ const BANNED: Rule[] = [
   { name: "organiser", re: /\borgani[sz]ers?\b/i },
   { name: "employer", re: /\bemployers?\b/i },
   { name: "family", re: /\bfamil(y|ies)\b/i },
+  { name: "primary manager", re: /\bprimary managers?\b|\bprimary or co\b|\bmake primary\b/i },
   { name: "Normal", re: /\bNormal\b/ },
   { name: "Pass", re: /\bPass\b/ },
   { name: "utos", re: /\butos\b/i },

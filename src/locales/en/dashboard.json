@@ -152,7 +152,7 @@
     "flagShift": "Shift hours",
     "flagRestDay": "Rest day",
     "flagStation": "Role / station",
-    "flagEmployment": "Live-in / live-out",
+    "flagEmployment": "On-site / stay-out",
     "flagOther": "Something else",
     "flagBelowMinimum": "Below the regional minimum wage",
     "messageHelper": "Message {name}…",

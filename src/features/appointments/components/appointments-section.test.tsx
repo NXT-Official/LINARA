@@ -23,9 +23,9 @@ const appt = (over: Partial<Appointment>): Appointment => ({
   ...over,
 });
 
-function setup(list: Appointment[], tasks: Task[] = []) {
+function setup(list: Appointment[], tasks: Task[] = [], locationSupported = true) {
   const remove = vi.fn();
-  const store = { appointments: list, add: vi.fn(), remove, update: vi.fn() };
+  const store = { appointments: list, add: vi.fn(), remove, update: vi.fn(), locationSupported };
   render(
     <AppointmentsSection
       appointments={store as unknown as AppointmentStore}
@@ -115,5 +115,46 @@ describe("AppointmentsSection", () => {
     setup([appt({})]);
     fireEvent.click(screen.getByRole("button", { name: "Add new" }));
     expect(screen.getByRole("dialog", { name: "New appointment" })).toBeTruthy();
+  });
+
+  it("draws a location as drawn: day, time, colon, place (hm-22)", () => {
+    setup([appt({ date: "2026-12-01", location: "St. Luke's" })]);
+    expect(screen.getByText("Today 8:00 AM: St. Luke's")).toBeTruthy();
+  });
+
+  it("does the same for a later day, with no dot between day and time", () => {
+    setup([appt({ location: "At home" })]);
+    const line = screen.getByText(/8:00 AM: At home$/);
+    expect(line.textContent).not.toContain("·");
+  });
+
+  it("an event without a location (or an empty one) keeps today's line", () => {
+    setup([appt({ date: "2026-12-01" }), appt({ id: "a2", date: "2026-12-01", location: "" })]);
+    expect(screen.getAllByText("Today · 8:00 AM")).toHaveLength(2);
+    expect(screen.queryByText(/:\s*$/)).toBeNull();
+  });
+
+  it("shows a long CJK location whole instead of cutting it", () => {
+    const place = "聖ルカ国際病院".repeat(15);
+    setup([appt({ date: "2026-12-01", location: place })]);
+    expect(screen.getByText(`Today 8:00 AM: ${place}`)).toBeTruthy();
+  });
+
+  it("shows the place as text, never as markup", () => {
+    setup([appt({ date: "2026-12-01", location: "<b>Clinic</b> {day}" })]);
+    expect(screen.getByText("Today 8:00 AM: <b>Clinic</b> {day}")).toBeTruthy();
+  });
+
+  it("offers the Location field in the new and edit forms, and drops it when the database lacks it", () => {
+    setup([appt({})]);
+    fireEvent.click(screen.getByRole("button", { name: "Add new" }));
+    expect(screen.getByLabelText("Location")).toBeTruthy();
+    cleanup();
+    setup([appt({})], [], false);
+    fireEvent.click(screen.getByRole("button", { name: "Add new" }));
+    expect(screen.queryByLabelText("Location")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: /Flight to Cebu/ }));
+    expect(screen.queryByLabelText("Location")).toBeNull();
   });
 });

@@ -43,6 +43,14 @@
     "eventsUpcoming": "Upcoming",
     "eventsAddNew": "Add new",
     "eventsPrepSummary_one": "{count} prep task - {names}",
-    "eventsPrepSummary_other": "{count} prep tasks - {names}"
+    "eventsPrepSummary_other": "{count} prep tasks - {names}",
+    "location": "Location",
+    "locationPlaceholder": "e.g. St. Luke's or At home",
+    "locationCount": "{used} of {max}",
+    "locationTooLong": "Keep the location to 120 characters or fewer",
+    "eventWhenWhere": "{day} {time}: {place}",
+    "saveLocation": "Save location",
+    "eventSavedLocationNot": "The event was saved, but its location was not. ({message}) Save the location again, or close this and add it later.",
+    "changesSavedLocationNot": "Your changes were saved, but the location was not. ({message}) Save the location again, or close this and try later."
   }
 }

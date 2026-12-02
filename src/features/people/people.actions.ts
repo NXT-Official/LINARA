@@ -4,6 +4,7 @@ import { createClient, isAuthApiError } from "@supabase/supabase-js";
 import crypto from "node:crypto";
 import { assertPayHrEnabled } from "@/lib/pay-hr";
 import { createAuthedClient } from "@/lib/supabase";
+import { isMissingFeatureError } from "@/lib/optional-rpc";
 import { rateForCutoff } from "@/features/pay/wage-rate";
 
 // The Supabase client here isn't generated against a Database type, so
@@ -47,7 +48,7 @@ interface HelperProfileRow {
   manual_status: "available" | "off" | null;
   manual_available_until: string | null;
   /** Per-helper rest/premium default (Session E / E2). `default_resolution` is
-   * the manager's explicit choice, NULL meaning "follow employment";
+   * the manager's explicit choice, NULL meaning "not set" (rest owed, whatever she lives);
    * `effective_resolution` is the generated column that resolves the two and is
    * what callers should read. supabase/add-helper-default-resolution.sql. */
   default_resolution: "rest_owed" | "premium_pay" | null;
@@ -200,8 +201,40 @@ export const inviteHelperFn = createServerFn({ method: "POST" })
       helperId: helperProfile.id,
       inviteCode,
       status: "PENDING_CLAIM",
+      // The database's default (7 days); absent before add-helper-invite-expiry.sql.
+      expiresAt:
+        "invite_expires_at" in helperProfile
+          ? ((helperProfile.invite_expires_at as string | null) ?? null)
+          : undefined,
     };
   });
+
+/**
+ * Renews an invite nobody has claimed: a new code and a fresh expiry; the old code stops
+ * working (renew_helper_invite, add-helper-invite-expiry.sql). The database answers with
+ * its own message when it refuses. "unsupported": no such function (or column) yet, so
+ * the caller keeps the app as it was.
+ */
+export const renewHelperInviteFn = createServerFn({ method: "POST" })
+  .validator((data: { token: string; helperId: string }) => data)
+  .handler(
+    async ({
+      data,
+    }): Promise<
+      | { status: "renewed"; helperId: string; code: string; expiresAt: string }
+      | { status: "unsupported" }
+    > => {
+      const authedClient = createAuthedClient(data.token);
+      const { data: row, error } = await authedClient
+        .rpc("renew_helper_invite", { p_helper_id: data.helperId })
+        .single();
+
+      if (isMissingFeatureError(error)) return { status: "unsupported" };
+      if (error || !row) throw new Error(error?.message || currentT()("people.errRenewInvite"));
+      const r = row as { helper_id: string; code: string; expires_at: string };
+      return { status: "renewed", helperId: r.helper_id, code: r.code, expiresAt: r.expires_at };
+    },
+  );
 
 /**
  * The household's IANA time zone (households.timezone), so the dashboard

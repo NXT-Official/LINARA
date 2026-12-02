@@ -29,13 +29,15 @@ import {
   parseHM,
   parseISODate,
   toISODate,
+  WEEKDAYS,
   weekdayOf,
+  type Weekday,
 } from "@/lib/time";
 
-import type { Task } from "../task.types";
-import { recurrenceLabel, taskFormErrors } from "../task.utils";
+import type { Recurrence, Task } from "../task.types";
+import { encodeRecurrence, recurrenceLabel, taskFormErrors } from "../task.utils";
 import { DurationField } from "./duration-field";
-import { FIELD_CLASS } from "./task-form-parts";
+import { FIELD_CLASS, RepeatPicker } from "./task-form-parts";
 import { TaskUpdates } from "./task-updates";
 import { useIntlLocale, useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
@@ -51,6 +53,8 @@ export type TaskEdit = {
   to?: PlaceRef | null;
   /** How long; null clears it. Only sent when it changed. */
   durationMinutes?: number | null;
+  /** A routine's pattern. Only sent when it changed. */
+  recurrence?: Exclude<Recurrence, "none">;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -72,6 +76,9 @@ export function EditTaskModal({
   onCancelTask,
   onRestore,
   onStopRepeating,
+  editPattern = false,
+  saving = false,
+  error = null,
 }: {
   task: Task;
   /** Who it can go to: the household's current helpers. */
@@ -90,6 +97,16 @@ export function EditTaskModal({
   onRestore?: () => void;
   /** For a repeating task: no more after the ones already there (KNOWN_GAPS O43). */
   onStopRepeating?: () => void;
+  /**
+   * Editing a routine's newest task (Schedule -> Routines): the day stays as it
+   * is and the weekday pattern can be changed. The days after this one are made
+   * from this task, so saving it changes them.
+   */
+  editPattern?: boolean;
+  /** A save is in flight: Save is held so a second tap can't send it twice. */
+  saving?: boolean;
+  /** Why the last save failed; shown above the buttons. */
+  error?: string | null;
 }) {
   const t = useT();
   const intl = useIntlLocale();
@@ -116,6 +133,18 @@ export function EditTaskModal({
   );
   const [time, setTime] = useState(() => displayTimeTo24h(task.time));
   const [duration, setDuration] = useState<number | null>(task.durationMinutes ?? null);
+  const [repeatKind, setRepeatKind] = useState<"daily" | "weekdays">(
+    Array.isArray(task.recurrence) ? "weekdays" : "daily",
+  );
+  const [days, setDays] = useState<Weekday[]>(
+    Array.isArray(task.recurrence) ? task.recurrence : [],
+  );
+  const noDays = editPattern && repeatKind === "weekdays" && days.length === 0;
+  const pattern: Exclude<Recurrence, "none"> =
+    repeatKind === "daily" ? "daily" : WEEKDAYS.filter((d) => days.includes(d));
+  const patternChanged =
+    editPattern &&
+    JSON.stringify(encodeRecurrence(pattern)) !== JSON.stringify(encodeRecurrence(task.recurrence));
 
   // Editing never bypasses her boundaries silently: say so when the new time
   // lands outside her shift, on a break, or on her rest day.
@@ -138,13 +167,14 @@ export function EditTaskModal({
   const errors = tried ? taskFormErrors({ title, date, time }) : {};
   const submit = () => {
     setTried(true);
-    if (Object.keys(taskFormErrors({ title, date, time })).length > 0) return;
+    if (Object.keys(taskFormErrors({ title, date, time })).length > 0 || noDays) return;
     onSave({
       title: title.trim(),
       note: note.trim() || undefined,
       scheduledStartIso: combineDateAndTime(date, fmtHM12(time)),
       helperId,
       ...(duration !== (task.durationMinutes ?? null) ? { durationMinutes: duration } : {}),
+      ...(patternChanged ? { recurrence: pattern } : {}),
       // Only sent when it changed: a plain task saves as before.
       ...(trip.from !== task.from || trip.to !== task.to
         ? { from: trip.from ?? null, to: trip.to ?? null }
@@ -160,7 +190,9 @@ export function EditTaskModal({
             ? t("tasks.cancelledTask")
             : task.status === "done"
               ? t("tasks.doneTask")
-              : t("tasks.editTask")}
+              : editPattern
+                ? t("tasks.editRoutine")
+                : t("tasks.editTask")}
         </h3>
         <Button
           type="button"
@@ -358,15 +390,17 @@ export function EditTaskModal({
           {helperId === null && (
             <LearnMore linkLabel={t("tasks.learnMore")} body={t("tasks.staysOnYourBoardOnly")} />
           )}
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t("tasks.date")} error={errors.date}>
-              <Input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                aria-invalid={!!errors.date}
-              />
-            </Field>
+          <div className={editPattern ? "" : "grid grid-cols-2 gap-3"}>
+            {!editPattern && (
+              <Field label={t("tasks.date")} error={errors.date}>
+                <Input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  aria-invalid={!!errors.date}
+                />
+              </Field>
+            )}
             <Field label={t("tasks.time")} error={errors.time}>
               <Input
                 type="time"
@@ -376,6 +410,26 @@ export function EditTaskModal({
               />
             </Field>
           </div>
+          {editPattern && (
+            <Field
+              label={t("tasks.repeat")}
+              error={tried && noDays ? t("tasks.pickDay") : undefined}
+            >
+              <RepeatPicker
+                options={[
+                  { key: "daily", label: t("tasks.repeatDaily") },
+                  { key: "weekdays", label: t("tasks.repeatWeekdays") },
+                ]}
+                value={repeatKind}
+                onChange={setRepeatKind}
+                weekdaysKey="weekdays"
+                days={days}
+                onToggleDay={(d) =>
+                  setDays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]))
+                }
+              />
+            </Field>
+          )}
           <DurationField value={duration} onChange={setDuration} className={FIELD_CLASS} />
           {(inTimeOff || outsideShift) && (
             <AlertStrip>
@@ -409,6 +463,14 @@ export function EditTaskModal({
         <div className="mt-5 border-t border-neutral-tint pt-4">
           <TaskUpdates token={token} ticketId={task.id} myUserId={myUserId} />
         </div>
+      )}
+      {error && (
+        <p
+          role="alert"
+          className="mt-4 rounded-field bg-rose-chip px-3 py-2 text-body text-rose-ink"
+        >
+          {error}
+        </p>
       )}
       <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
         {canCancel &&
@@ -446,7 +508,7 @@ export function EditTaskModal({
           {t("tasks.close")}
         </Button>
         {!locked && (
-          <Button type="button" onClick={submit}>
+          <Button type="button" onClick={submit} disabled={saving} aria-busy={saving}>
             {t("tasks.save")}
           </Button>
         )}

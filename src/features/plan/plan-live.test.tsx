@@ -295,23 +295,26 @@ describe("Your plan, live", () => {
     expect(getPlanState().subscription.planId).toBe("free");
   });
 
-  it("a refusal from the database is shown, and nothing changes", async () => {
-    await goLive(billing({ subscription: { ...billing().subscription, planId: "normal" } }));
-    server.changeToFreeFn.mockResolvedValue({
-      ok: false,
-      message: "Only a household's primary manager manages its plan.",
-    });
-    render(<MyPlanPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Change plan" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("radio", { name: /Free/ }));
-    await act(async () => {
-      fireEvent.click(
-        within(screen.getByRole("dialog")).getByRole("button", { name: "Change plan" }),
-      );
-    });
-    expect(screen.getByRole("alert").textContent).toMatch(/primary manager/);
-    expect(getPlanState().subscription.planId).toBe("normal");
-  });
+  it.each(["primary", "main"])(
+    "a refusal from the database is shown, and nothing changes (%s manager wording)",
+    async (word) => {
+      await goLive(billing({ subscription: { ...billing().subscription, planId: "normal" } }));
+      server.changeToFreeFn.mockResolvedValue({
+        ok: false,
+        message: `Only a household's ${word} manager manages its plan.`,
+      });
+      render(<MyPlanPage />);
+      fireEvent.click(screen.getByRole("button", { name: "Change plan" }));
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("radio", { name: /Free/ }));
+      await act(async () => {
+        fireEvent.click(
+          within(screen.getByRole("dialog")).getByRole("button", { name: "Change plan" }),
+        );
+      });
+      expect(screen.getByRole("alert").textContent).toContain(`${word} manager`);
+      expect(getPlanState().subscription.planId).toBe("normal");
+    },
+  );
 
   it("buying add-ons live never claims it's a sample", async () => {
     await goLive(billing({ subscription: { ...billing().subscription, planId: "normal" } }));
@@ -374,7 +377,7 @@ describe("Your plan, live", () => {
     render(<MyPlanPage />);
     expect(screen.queryByRole("button", { name: "Change plan" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Buy add-ons" })).toBeNull();
-    expect(screen.getByText("Only the household's primary manager buys add-ons.")).toBeTruthy();
+    expect(screen.getByText("Only the household's main manager buys add-ons.")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Payments" })).toBeNull();
   });
 

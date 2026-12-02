@@ -20,7 +20,7 @@ the bottom.
 
 - **Found:** 2026-11-03, security test against linara dev with only the public anon key. `record_payout_attempt_result` is `SECURITY DEFINER`, had no caller check, and was never revoked from PUBLIC, so anon could execute it (confirmed live: a random attempt id came back "Payout attempt not found", not "permission denied"). With an attempt id, anyone could mark a payout `succeeded` (a payslip saying the helper was paid) or `failed` (releasing its vales and unpaid leave so they're taken again). Attempt ids are random UUIDs, but household members can read them. `add-remote-admin-pay.sql`'s note that it "checks the household" was never true.
 - **Fixed in code:** `supabase/fix-payout-result-auth.sql`. A signed-in caller must be a primary manager, co-manager or remote admin of the payslip's household in `household_managers` (the web's stuck-payout reconcile, `src/features/pay/pay.actions.ts`, runs with the manager's token). With no user, only a non-anon, non-user JWT gets in (the service-role `xendit-payout-webhook`, the SQL editor). An unknown id reads "Forbidden" to a signed-in user, so ids can't be probed. EXECUTE revoked from PUBLIC and anon. PGlite: `supabase/tests/payout-result-auth.test.mjs` (13 failures before the fix, 20/20 after).
-- **Applied:** `fix-payout-result-auth.sql` on linara dev, 2026-11-03 (by the owner). Verified live: an anon call gets `permission denied for function record_payout_attempt_result`, and a signed-in manager with an attempt id that isn't theirs gets "Forbidden". Dev is the only environment; a future prod project gets it with the rest of the schema.
+- **Applied:** `fix-payout-result-auth.sql` on linara dev, 2026-11-03 (by the owner). Verified live: an anon call gets `permission denied for function record_payout_attempt_result`, and a signed-in manager with an attempt id that isn't theirs gets "Forbidden". Dev was the only environment when this was applied; since 2026-11-05 linara-staging is the live database (see the environment note under Closed Gaps), so confirm whether it has been run there (schema changes reach the live project only by hand).
 - **To close:** one real sandbox payout through the webhook after this, to confirm the service-role path end to end (covered in PGlite, not yet live, since pay & HR is off, O72). Owned by `LINARA`.
 
 ### O70. Push notifications: Android phones never register, and several events never notify anyone (unresolved)
@@ -42,7 +42,7 @@ the bottom.
 - **Found:** 2026-10-26, the owner asked for payroll to be "temporarily disabled due to adhering to the law".
 - **What's off:** payslips and paying staff (Pay now, "I've sent it", missed periods, final and 13th-month pay figures), the payroll summary and spend/payday dials, vale (request and approval), where a helper is paid, wage changes, and the SSS / PhilHealth / Pag-IBIG figures. A notice ("temporarily disabled while we make sure they follow the law") stands where they were. **Still on:** leave, rest-off, the after-hours ledger, ending an employment, My Record's own history. Nothing is deleted.
 - **How:** `PAY_HR_ENABLED = false` in `src/lib/pay-hr.ts` and `../LINARA_MOBILE/lib/pay-hr.ts` (UI; the web's pay-writing server functions call `assertPayHrEnabled()`), and `supabase/add-pay-hr-switch.sql` (`app_switches.staff_pay_hr`, triggers refusing new payslips, vales, vale approvals, payout accounts and wage changes for every caller, so installed app builds and direct API calls are refused too). Tested: `supabase/tests/pay-hr-switch.test.mjs`, `src/lib/pay-hr.test.tsx`.
-- **Applied:** `add-pay-hr-switch.sql` on linara dev, 2026-10-26 (by the owner). Dev is the only environment; a future prod project gets it with the rest of the schema.
+- **Applied:** `add-pay-hr-switch.sql` on linara dev, 2026-10-26 (by the owner). Dev was the only environment when this was applied; since 2026-11-05 linara-staging is the live database (see the environment note under Closed Gaps), so confirm whether it has been run there (schema changes reach the live project only by hand).
 - **Blocks:** `e2e/deep/pay.spec.ts` (records a payment) fails while it's off, by design.
 - **Open:** which features count as pay or HR is still the team lead's call (rest owed, leave); the subscription plan's global switch (`documentation/specs/2026-10-26-subscriptions-plan.md`, R5) should take over `app_switches`.
 - **To close:** flip both constants and `UPDATE public.app_switches SET enabled = true WHERE key = 'household_pay_hr'`, then update `pay-hr.test.tsx`. Owned by `LINARA`.
@@ -446,6 +446,20 @@ re-investigates something already resolved.
 > hand — but data caution does not: rows in it are disposable. Revisit this
 > note the moment a real household is onboarded, because the retention
 > obligations in RA 10361 attach at that point.
+>
+> **Environment note (current state, 2 December 2026):** the note above is kept
+> as history and is **no longer true**. Since 5 November 2026 the Supabase
+> project named **linara-staging** (ref starts `yipleb`) is the **live
+> database**: the live site, the production Business Console and both Android
+> builds use it, and real client accounts were copied into it. **linara dev**
+> (`tueckh`) is the only rehearsal database. There is **no separate staging
+> database**. Schema changes are SQL files run by hand in the Supabase SQL
+> editor, development first, then the live project once the owner decides;
+> there is no migrations table and no rollback other than a hand-written
+> reverse file. Data caution now applies to linara-staging: rows in it are
+> real, and the RA 10361 retention obligations attach. Entries that say "dev
+> is the only environment" or "the only project" describe the time they were
+> written.
 
 ### C1. `user_profiles_isolation` (and every household_id policy copying its pattern) caused infinite recursion (Postgres 42P17)
 

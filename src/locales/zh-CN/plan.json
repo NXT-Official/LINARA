@@ -200,7 +200,7 @@
     "bannerRestricted": "您的套餐付款已逾期，因此只有您选择的内容保持启用。其余部分将暂停新增任务和更改，直至付款。",
     "bannerOver": "您的使用量超出了套餐允许的范围。请选择保持启用的内容；其余部分将暂停新增任务和更改。",
     "addonsChooseHowMany": "请选择要添加的数量。",
-    "addonsPrimaryOnly": "只有家庭的主要管理员可以购买附加项。",
+    "addonsPrimaryOnly": "只有家庭的主管理员可以购买附加项。",
     "addonsRemoveOne": "减少一个{name}",
     "errPlanNotOffered": "没有提供该套餐。",
     "errPlanNotSold": "该套餐不支持这种购买方式。",

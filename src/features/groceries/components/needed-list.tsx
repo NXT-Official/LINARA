@@ -11,7 +11,7 @@ import { groupByPantryCategory, parseAmount } from "@/features/pantry/pantry.uti
 import { useT } from "@/lib/i18n/locale-context";
 
 import { useGrocery } from "../grocery-context";
-import { UNITS } from "../grocery.utils";
+import { resolveAuthor, UNITS } from "../grocery.utils";
 import { NeededRow } from "./needed-row";
 
 type GroceryFilter = "all" | "to_buy" | "bought";
@@ -28,7 +28,7 @@ type GroceryFilter = "all" | "to_buy" | "bought";
 export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
   const t = useT();
   const ctx = useGrocery();
-  const { pantry } = useAppStores();
+  const { pantry, session, staffProfiles } = useAppStores();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<GroceryFilter>("all");
   const [name, setName] = useState("");
@@ -58,6 +58,22 @@ export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
       label: ctx.runsAvailable ? t("groceries.chipBoughtToday") : t("groceries.chipBought"),
     },
   ];
+
+  // Names the app already loaded: the managers, and members whose account id is known.
+  const people = [
+    ...session.admins.map((a) => ({ userId: a.id, name: a.name })),
+    ...staffProfiles.map((p) => ({
+      userId: (p as { user_id?: string | null }).user_id,
+      name: p.name,
+    })),
+  ];
+  const addedByLine = (g: { addedBy?: string }) => {
+    const who = resolveAuthor(g.addedBy, { meId: session.userId, people });
+    if (!who) return null;
+    return "you" in who
+      ? t("groceries.addedByYou")
+      : t("groceries.addedByName", { name: who.name });
+  };
 
   const submit = () => {
     const n = parseAmount(qty);
@@ -171,6 +187,7 @@ export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
                 onEdit={(patch) => ctx.edit(g, patch)}
                 onAddSuggestion={() => void ctx.addSuggestion(g).catch(() => {})}
                 onToggleBought={() => ctx.toggleBought(g)}
+                addedBy={addedByLine(g)}
               />
             ))}
           </div>

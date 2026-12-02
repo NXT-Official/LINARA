@@ -259,6 +259,8 @@
     "groceryHistory": "Kasaysayan ng pamimili",
     "back": "Bumalik",
     "marketRunsLabel": "Mga market run",
-    "nothingToBuyYet": "Wala pang bibilhin"
+    "nothingToBuyYet": "Wala pang bibilhin",
+    "addedByYou": "Idinagdag mo",
+    "addedByName": "Idinagdag ni {name}"
   }
 }

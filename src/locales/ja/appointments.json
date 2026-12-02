@@ -43,6 +43,14 @@
     "eventsUpcoming": "今後の予定",
     "eventsAddNew": "追加",
     "eventsPrepSummary_one": "準備タスク {count}件 - {names}",
-    "eventsPrepSummary_other": "準備タスク {count}件 - {names}"
+    "eventsPrepSummary_other": "準備タスク {count}件 - {names}",
+    "location": "場所",
+    "locationPlaceholder": "例：聖ルカ病院、自宅",
+    "locationCount": "{used} / {max}",
+    "locationTooLong": "場所は120文字以内にしてください",
+    "eventWhenWhere": "{day} {time}：{place}",
+    "saveLocation": "場所を保存",
+    "eventSavedLocationNot": "予定は保存されましたが、場所は保存されませんでした。（{message}）場所をもう一度保存するか、閉じて後で追加してください。",
+    "changesSavedLocationNot": "変更は保存されましたが、場所は保存されませんでした。（{message}）場所をもう一度保存するか、閉じて後でもう一度お試しください。"
   }
 }

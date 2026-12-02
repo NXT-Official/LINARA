@@ -259,6 +259,8 @@
     "groceryHistory": "采购历史",
     "back": "返回",
     "marketRunsLabel": "采购行程",
-    "nothingToBuyYet": "还没有要买的东西"
+    "nothingToBuyYet": "还没有要买的东西",
+    "addedByYou": "由你添加",
+    "addedByName": "由{name}添加"
   }
 }

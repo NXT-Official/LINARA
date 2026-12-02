@@ -38,6 +38,19 @@
     "aboutAlsoWorkingHere": "Sobre los miembros compartidos",
     "placesIntro": "Guarda los lugares a los que tu hogar viaja con frecuencia.",
     "yourHouse": "Tu casa",
-    "yourOtherHouse": "Tu otra casa"
+    "yourOtherHouse": "Tu otra casa",
+    "editItem": "Editar {name}",
+    "editPlace": "Editar lugar",
+    "editPlaceHelp": "Cambia el nombre o los detalles del lugar, o quítalo.",
+    "placeName": "Nombre",
+    "placeDetail": "Detalles (opcional)",
+    "placeDetailPlaceholder": "p. ej. Ateneo Grade School, Katipunan",
+    "save": "Guardar",
+    "remove": "Quitar",
+    "keep": "Conservar",
+    "removePlaceConfirm": "¿Quitar {name}? Los viajes que fueron allí se conservan, sin ese extremo.",
+    "errDetailKeepTo": "Los detalles admiten {max} caracteres como máximo",
+    "errSavePlace": "No se pudo guardar el lugar",
+    "errPlaceNotAllowed": "Solo el manager principal o un co-manager puede cambiar los lugares"
   }
 }

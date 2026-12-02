@@ -6,9 +6,11 @@ import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
 import { InviteCodeBlock, SheetHeader } from "./people-ui";
+import { inviteExpiry, inviteExpiryText } from "./people-ui.utils";
 
 export function InviteCodeScreen({ invite, onClose }: { invite: Invite; onClose: () => void }) {
   const t = useT();
+  const expiry = inviteExpiry(invite.expiresAt);
   return (
     <Modal onClose={onClose}>
       <SheetHeader
@@ -18,6 +20,13 @@ export function InviteCodeScreen({ invite, onClose }: { invite: Invite; onClose:
       />
 
       <InviteCodeBlock code={invite.code} />
+      {expiry && (
+        <p className="mt-2 text-center text-body text-muted-ink">
+          {expiry.kind === "expired"
+            ? t("people.codeExpiredLine")
+            : t("people.codeExpiryLine", { when: inviteExpiryText(expiry, t) })}
+        </p>
+      )}
 
       <div className="mt-4 space-y-1 rounded-field bg-background p-3 text-body text-muted-ink">
         <div>

@@ -20,8 +20,9 @@ type Patch = { name: string; qty: number; unit: string };
  * a line not yet bought; a bought line is struck through, shows what it cost
  * and takes a cost when `onCost` is given; a suggestion from a low pantry
  * item can't be ticked until it is added, so it offers "Add to list" and
- * dismiss instead of a working checkbox. Added-by names are not stored on a
- * line, so none is shown.
+ * dismiss instead of a working checkbox. `addedBy` is the ready-made line
+ * ("Added by you", "Added by Lourdes"); it is the second line only when the
+ * row has no other (Running low, or what a bought line cost), as drawn.
  */
 export function NeededRow({
   item,
@@ -30,6 +31,7 @@ export function NeededRow({
   onAddSuggestion,
   onToggleBought,
   onCost,
+  addedBy,
 }: {
   item: GroceryItem;
   onRemove?: () => void;
@@ -37,6 +39,7 @@ export function NeededRow({
   onAddSuggestion?: () => void;
   onToggleBought?: () => void;
   onCost?: (cost: number | null) => void;
+  addedBy?: string | null;
 }) {
   const t = useT();
   const suggested = item.id.startsWith("sug-");
@@ -100,13 +103,17 @@ export function NeededRow({
     "min-w-0 break-words text-left text-item font-bold",
     item.bought ? "text-faint line-through" : "text-foreground",
   );
-  const note = item.bought
+  const stateNote = item.bought
     ? item.costPHP != null && !onCost
       ? fmtPeso(item.costPHP)
       : null
     : item.pantryItemId
       ? t("pantry.runningLowLabel")
       : null;
+  const author = !stateNote && !suggested && addedBy ? addedBy : null;
+  const note = stateNote ?? author;
+  // Apricot marks "Running low"; who added it is plain muted text.
+  const noteTone = author ? "text-muted-ink" : "text-apricot-deep";
 
   return (
     <div>
@@ -125,7 +132,9 @@ export function NeededRow({
             >
               <span className="block">{item.name}</span>
               {note && (
-                <span className="block text-body font-normal text-apricot-deep no-underline">
+                <span
+                  className={cn("block break-words text-body font-normal no-underline", noteTone)}
+                >
                   {note}
                 </span>
               )}
@@ -137,7 +146,7 @@ export function NeededRow({
                 <span
                   className={cn(
                     "block break-words text-body",
-                    item.bought ? "text-muted-ink" : "text-apricot-deep",
+                    item.bought ? "text-muted-ink" : noteTone,
                   )}
                 >
                   {note}

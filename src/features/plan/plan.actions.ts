@@ -87,13 +87,13 @@ export type BillingLoad = { missing: true } | { missing: false; billing: MyBilli
 
 /**
  * The plan the signed-in manager sees, for the household they're in. Their
- * own (my_billing) when they're its primary manager; otherwise the
+ * own (my_billing) when they're its main manager; otherwise the
  * household's, which is its owner's (R2), read-only.
  */
 export async function loadMyBilling(client: BillingClient): Promise<BillingLoad> {
   const { data: row, error } = await client.rpc("my_billing");
   if (isMissing(error)) return { missing: true };
-  if (error && !/primary manager/i.test(error.message)) throw new Error(error.message);
+  if (error && !/(primary|main) manager/i.test(error.message)) throw new Error(error.message);
   // my_billing is theirs wherever they own a household; in one they only
   // co-manage, the household's plan is what applies (and what the database
   // checks), so their own mustn't unlock or lock anything there.

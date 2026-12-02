@@ -1,12 +1,13 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { useCallback, useEffect, useState } from "react";
 
-import { DEFAULT_STATIONS, type Station } from "../people.types";
+import { DEFAULT_STATIONS, type Employment, type Station } from "../people.types";
 import {
   createStationFn,
   deleteStationFn,
   listStationsFn,
   renameStationFn,
+  setHelperEmploymentFn,
   setHelperStationFn,
   type StationsSnapshot,
 } from "../stations.actions";
@@ -69,6 +70,11 @@ export function useStations({
     await Promise.all([refresh(), onRosterChange()]);
   };
 
+  const setHelperEmployment = async (helperId: string, employment: Employment) => {
+    await setHelperEmploymentFn({ data: { token: need(), helperId, employment } });
+    await onRosterChange();
+  };
+
   return {
     /** False until add-household-stations.sql is applied: the five, and no editing. */
     available: snapshot.available,
@@ -80,5 +86,6 @@ export function useStations({
     rename,
     remove,
     setHelperStation,
+    setHelperEmployment,
   };
 }

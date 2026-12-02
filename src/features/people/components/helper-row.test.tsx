@@ -83,7 +83,7 @@ describe("HelperRow", () => {
     expect((sheet().getByLabelText("Station") as HTMLSelectElement).value).toBe("Cook");
     const lives = sheet().getByLabelText("Lives") as HTMLSelectElement;
     expect(lives.value).toBe("live-in");
-    // Where they live can't be changed from here.
+    // Nothing to save it with here (no handler), so it is shown, not editable.
     expect(lives.disabled).toBe(true);
   });
 
@@ -291,5 +291,143 @@ describe("HelperRow", () => {
     render(<HelperRow {...baseProps} inv={invite({ name: "Ro", claimedName: "Rosario Lim" })} />);
     expect(screen.getByText("Rosario Lim")).toBeTruthy();
     expect(screen.queryByText("Ro")).toBeNull();
+  });
+});
+
+describe("HelperRow: where a member lives", () => {
+  const lives = () => sheet().getByLabelText("Lives") as HTMLSelectElement;
+  const pick = (value: string) => fireEvent.change(lives(), { target: { value } });
+  const save = () => sheet().getByRole("button", { name: "Save" }) as HTMLButtonElement;
+  const open = (over: Partial<Invite>, props: Record<string, unknown> = {}) => {
+    const onSetEmployment = vi.fn(async () => {});
+    render(
+      <HelperRow {...baseProps} onSetEmployment={onSetEmployment} inv={invite(over)} {...props} />,
+    );
+    openSheet();
+    return onSetEmployment;
+  };
+
+  it("offers On-site and Stay-out, as stored live-in and live-out", () => {
+    open({});
+    const options = Array.from(lives().options).map((o) => [o.value, o.textContent]);
+    expect(options).toEqual([
+      ["live-in", "On-site"],
+      ["live-out", "Stay-out"],
+    ]);
+  });
+
+  it.each([
+    ["a main or co-manager with the handler", { canInvite: true }, false],
+    ["a manager without the handler", { canInvite: true, onSetEmployment: undefined }, true],
+    ["a remote manager or read-only role (cannot manage)", { canInvite: false }, true],
+  ])("is enabled or disabled for %s", (_who, props, disabled) => {
+    open({}, props);
+    expect(lives().disabled).toBe(disabled);
+    if (disabled) expect(save().disabled).toBe(true);
+  });
+
+  it("asks before changing an accepted member's, and says she will see it in her app", () => {
+    const onSet = open({});
+    expect(save().disabled).toBe(true);
+    pick("live-out");
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
+    const confirm = screen.getByRole("group", { name: "Change where they live" });
+    expect(confirm.textContent).toContain("Rosa Dela Cruz will see this change in their app.");
+    expect(confirm.textContent).not.toMatch(/pay|rest|premium/i);
+    expect(onSet).not.toHaveBeenCalled();
+  });
+
+  it("saves once on confirm, even on a double tap, then closes", async () => {
+    let release: () => void = () => {};
+    const onSet = open({});
+    onSet.mockImplementation(() => new Promise<void>((r) => (release = r)));
+    pick("live-out");
+    fireEvent.click(save());
+    const yes = within(screen.getByRole("group", { name: "Change where they live" })).getByRole(
+      "button",
+      { name: "Change" },
+    );
+    fireEvent.click(yes);
+    fireEvent.click(save());
+    expect(onSet).toHaveBeenCalledTimes(1);
+    expect(onSet).toHaveBeenCalledWith("live-out");
+    expect(save().disabled).toBe(true);
+    expect(lives().disabled).toBe(true);
+    release();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("leaves the old value when the confirmation is cancelled", () => {
+    const onSet = open({});
+    pick("live-out");
+    fireEvent.click(save());
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Change where they live" })).getByRole("button", {
+        name: "Cancel",
+      }),
+    );
+    expect(screen.queryByRole("group", { name: "Change where they live" })).toBeNull();
+    expect(lives().value).toBe("live-in");
+    expect(save().disabled).toBe(true);
+    expect(onSet).not.toHaveBeenCalled();
+  });
+
+  it("does not ask, or save, when the value is picked and then put back", () => {
+    const onSet = open({});
+    pick("live-out");
+    pick("live-in");
+    expect(save().disabled).toBe(true);
+    fireEvent.click(save());
+    expect(screen.queryByRole("group", { name: "Change where they live" })).toBeNull();
+    expect(onSet).not.toHaveBeenCalled();
+  });
+
+  it("edits an invited member's through the same handler, with no question, once on a double tap", async () => {
+    let release: () => void = () => {};
+    const onSet = open({ status: "pending" });
+    onSet.mockImplementation(() => new Promise<void>((r) => (release = r)));
+    pick("live-out");
+    fireEvent.click(save());
+    fireEvent.click(save());
+    expect(screen.queryByRole("group", { name: "Change where they live" })).toBeNull();
+    expect(onSet).toHaveBeenCalledTimes(1);
+    expect(onSet).toHaveBeenCalledWith("live-out");
+    release();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("shows the error in the sheet and restores the old value when the save fails", async () => {
+    const onSet = open({});
+    onSet.mockRejectedValue(new Error("Only the main manager or a co-manager can change it"));
+    pick("live-out");
+    fireEvent.click(save());
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Change where they live" })).getByRole("button", {
+        name: "Change",
+      }),
+    );
+    expect((await sheet().findByRole("alert")).textContent).toBe(
+      "Only the main manager or a co-manager can change it",
+    );
+    expect(lives().value).toBe("live-in");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(save().disabled).toBe(true);
+  });
+
+  it("changes the station and where they live together, station first, and reports a refusal of the second", async () => {
+    const calls: string[] = [];
+    const onSetStation = vi.fn(async () => void calls.push("station"));
+    const onSet = open({ status: "pending" }, { stations: ["Cook", "Driver"], onSetStation });
+    onSet.mockImplementation(async () => {
+      calls.push("lives");
+      throw new Error("refused");
+    });
+    fireEvent.change(sheet().getByLabelText("Station"), { target: { value: "Driver" } });
+    pick("live-out");
+    fireEvent.click(save());
+    expect((await sheet().findByRole("alert")).textContent).toBe("refused");
+    expect(calls).toEqual(["station", "lives"]);
+    expect(lives().value).toBe("live-in");
   });
 });

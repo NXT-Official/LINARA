@@ -43,6 +43,14 @@
     "eventsUpcoming": "Próximos",
     "eventsAddNew": "Añadir",
     "eventsPrepSummary_one": "{count} tarea de preparación - {names}",
-    "eventsPrepSummary_other": "{count} tareas de preparación - {names}"
+    "eventsPrepSummary_other": "{count} tareas de preparación - {names}",
+    "location": "Lugar",
+    "locationPlaceholder": "p. ej., Hospital San Lucas o En casa",
+    "locationCount": "{used} de {max}",
+    "locationTooLong": "Usa 120 caracteres o menos para el lugar",
+    "eventWhenWhere": "{day} {time}: {place}",
+    "saveLocation": "Guardar lugar",
+    "eventSavedLocationNot": "El evento se guardó, pero su lugar no. ({message}) Vuelve a guardar el lugar, o cierra esto y añádelo más tarde.",
+    "changesSavedLocationNot": "Tus cambios se guardaron, pero el lugar no. ({message}) Vuelve a guardar el lugar, o cierra esto e inténtalo más tarde."
   }
 }

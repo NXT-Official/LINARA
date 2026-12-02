@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
+import { isMissingFeatureError } from "@/lib/optional-rpc";
 import { pushToHelper } from "@/features/notifications/push";
 
 export interface ParsedSchedule {
@@ -203,6 +204,8 @@ export interface AppointmentRow {
   title: string;
   scheduled_time: string;
   recipe_type: string | null;
+  /** add-appointment-location.sql; the key is missing from the row until it is applied. */
+  location?: string | null;
 }
 
 /** Lists every appointment in the caller's household. appointments_isolation
@@ -376,3 +379,27 @@ export const deleteAppointmentFn = createServerFn({ method: "POST" })
       throw new Error(error.message);
     }
   });
+
+/** Sets or clears where an event is (set_appointment_location, add-appointment-location.sql).
+ * The database trims it, turns "" into null and refuses more than 120 characters; who may
+ * is the same as for a reschedule. "unsupported": the database has no such function or
+ * column yet, so the caller keeps the app as it was (no location) without an error. */
+export const setAppointmentLocationFn = createServerFn({ method: "POST" })
+  .validator((data: { token: string; appointmentId: string; location: string | null }) => data)
+  .handler(
+    async ({
+      data,
+    }): Promise<{ status: "saved"; location: string | null } | { status: "unsupported" }> => {
+      const { token, appointmentId, location } = data;
+
+      const authedClient = createAuthedClient(token);
+      const { data: stored, error } = await authedClient.rpc("set_appointment_location", {
+        p_appointment_id: appointmentId,
+        p_location: location,
+      });
+
+      if (isMissingFeatureError(error)) return { status: "unsupported" };
+      if (error) throw new Error(error.message);
+      return { status: "saved", location: (stored as string | null) ?? null };
+    },
+  );

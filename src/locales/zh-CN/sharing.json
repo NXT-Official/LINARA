@@ -38,6 +38,19 @@
     "aboutAlsoWorkingHere": "关于共享成员",
     "placesIntro": "保存您的家庭经常往返的地点。",
     "yourHouse": "您的住所",
-    "yourOtherHouse": "您的其他住所"
+    "yourOtherHouse": "您的其他住所",
+    "editItem": "编辑{name}",
+    "editPlace": "编辑地点",
+    "editPlaceHelp": "修改地点的名称或详细信息，或将其删除。",
+    "placeName": "名称",
+    "placeDetail": "详细信息（可选）",
+    "placeDetailPlaceholder": "例如：学校，卡蒂普南",
+    "save": "保存",
+    "remove": "删除",
+    "keep": "保留",
+    "removePlaceConfirm": "删除{name}？去过那里的行程会保留，但会清除该端。",
+    "errDetailKeepTo": "详细信息最多{max}个字符",
+    "errSavePlace": "无法保存地点",
+    "errPlaceNotAllowed": "只有主管理员或共同管理员可以修改地点"
   }
 }

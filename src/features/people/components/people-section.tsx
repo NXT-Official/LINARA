@@ -25,8 +25,8 @@ import { EndEmploymentModal } from "./end-employment-modal";
 import { HelperRow } from "./helper-row";
 import { InviteCodeScreen } from "./invite-code-screen";
 import { InviteHelperModal } from "./invite-helper-modal";
-import { HEADING_BUTTON, InviteCodeRow, SectionHeading } from "./people-ui";
-import { stationDot } from "./people-ui.utils";
+import { HEADING_BUTTON, InviteCodeRow, RenewCodeButton, SectionHeading } from "./people-ui";
+import { inviteExpiry, inviteExpiryText, stationDot } from "./people-ui.utils";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -43,6 +43,7 @@ export function PeopleSection({
   activeHelpers,
   token,
   onEndEmployment,
+  onRenewInvite,
 }: {
   /** Pending and current helpers; people who have left are in PastStaffSection. */
   invites: Invite[];
@@ -63,6 +64,9 @@ export function PeopleSection({
   activeHelpers: Helper[];
   token: string | null;
   onEndEmployment: (id: string, lastDay: string, reassignTo: string | null) => Promise<void>;
+  /** A new code for an invite that ran out. Left out for a role that cannot renew, and
+   * once the database is known to have no renew function. */
+  onRenewInvite?: (id: string) => Promise<unknown>;
 }) {
   const t = useT();
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -112,6 +116,8 @@ export function PeopleSection({
         stations.available ? (station) => stations.setHelperStation(inv.id, station) : undefined
       }
       onAddStation={stations.available ? (name) => stations.create(name) : undefined}
+      onSetEmployment={(employment) => stations.setHelperEmployment(inv.id, employment)}
+      onRenewInvite={canInvite && onRenewInvite ? () => onRenewInvite(inv.id) : undefined}
     />
   );
 
@@ -218,12 +224,26 @@ export function PeopleSection({
             <Card className="divide-y divide-neutral-tint px-[14.5px] py-0">
               {withCode.map((inv) => {
                 const who = inv.claimedName || inv.name;
+                const expiry = inviteExpiry(inv.expiresAt);
+                const lapsed = expiry?.kind === "expired";
                 return (
                   <div key={inv.id} className="py-[13px]">
                     <InviteCodeRow
                       title={inv.station ? `${who} ${inv.station}` : who}
                       code={inv.code}
                       copyName={who}
+                      expires={
+                        expiry ? (
+                          <span className={lapsed ? "font-semibold text-rose-ink" : undefined}>
+                            {inviteExpiryText(expiry, t)}
+                          </span>
+                        ) : undefined
+                      }
+                      action={
+                        lapsed && canInvite && onRenewInvite ? (
+                          <RenewCodeButton name={who} onRenew={() => onRenewInvite(inv.id)} />
+                        ) : undefined
+                      }
                     />
                   </div>
                 );

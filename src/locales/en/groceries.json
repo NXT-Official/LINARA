@@ -259,6 +259,8 @@
     "groceryHistory": "Grocery history",
     "back": "Back",
     "marketRunsLabel": "Market runs",
-    "nothingToBuyYet": "Nothing to buy yet"
+    "nothingToBuyYet": "Nothing to buy yet",
+    "addedByYou": "Added by you",
+    "addedByName": "Added by {name}"
   }
 }

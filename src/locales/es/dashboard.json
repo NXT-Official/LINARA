@@ -152,7 +152,7 @@
     "flagShift": "Horas del turno",
     "flagRestDay": "Día de descanso",
     "flagStation": "Función / puesto",
-    "flagEmployment": "Interna / externa",
+    "flagEmployment": "En casa / fuera de casa",
     "flagOther": "Otra cosa",
     "flagBelowMinimum": "Por debajo del salario mínimo regional",
     "messageHelper": "Escribir a {name}…",

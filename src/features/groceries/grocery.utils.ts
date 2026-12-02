@@ -2,6 +2,7 @@ import { dateLocale } from "@/lib/i18n/date-locale";
 import { currentT } from "@/lib/i18n/current-t";
 import { weekdayName, type Weekday } from "@/lib/time";
 import type { GroceryItem, GroceryRun, GroceryTemplate, RunStatus } from "./grocery.types";
+import { shortNameOf } from "@/features/people/people.utils";
 
 export const fmtPeso = (n: number) => `₱${Math.round(n).toLocaleString()}`;
 
@@ -166,3 +167,26 @@ export const UNITS = [
   "gal",
   "tank",
 ];
+
+/** Who can be named on a line: the signed-in manager, and people whose user id and name are already loaded. */
+export type AuthorDirectory = {
+  meId: string | null;
+  people: { userId: string | null | undefined; name: string }[];
+};
+
+/**
+ * Who added a line (hm-26): `{ you: true }` for the signed-in manager,
+ * `{ name }` (first name) for someone the loaded data can name, null when it
+ * is unknown (NULL, an old line, a deleted account) or the id names nobody we
+ * can see. Never guesses.
+ */
+export function resolveAuthor(
+  addedBy: string | null | undefined,
+  dir: AuthorDirectory,
+): { you: true } | { name: string } | null {
+  if (!addedBy) return null;
+  if (dir.meId && addedBy === dir.meId) return { you: true };
+  const person = dir.people.find((p) => p.userId === addedBy);
+  const name = person ? shortNameOf(person.name) : "";
+  return name ? { name } : null;
+}

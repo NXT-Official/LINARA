@@ -38,6 +38,19 @@
     "aboutAlsoWorkingHere": "共有メンバーについて",
     "placesIntro": "世帯がよく行き来する場所を保存します。",
     "yourHouse": "あなたの家",
-    "yourOtherHouse": "あなたの他の家"
+    "yourOtherHouse": "あなたの他の家",
+    "editItem": "{name}を編集",
+    "editPlace": "場所を編集",
+    "editPlaceHelp": "場所の名前や詳細を変更するか、削除します。",
+    "placeName": "名前",
+    "placeDetail": "詳細（任意）",
+    "placeDetailPlaceholder": "例：アテネオ小学校、カティプナン",
+    "save": "保存",
+    "remove": "削除",
+    "keep": "残す",
+    "removePlaceConfirm": "{name}を削除しますか？そこへの移動は残りますが、その行き先は空になります。",
+    "errDetailKeepTo": "詳細は{max}文字までです",
+    "errSavePlace": "場所を保存できませんでした",
+    "errPlaceNotAllowed": "場所を変更できるのはメインマネージャーとコマネージャーだけです"
   }
 }

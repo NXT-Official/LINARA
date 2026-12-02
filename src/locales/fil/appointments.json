@@ -43,6 +43,14 @@
     "eventsUpcoming": "Paparating",
     "eventsAddNew": "Magdagdag",
     "eventsPrepSummary_one": "{count} prep task - {names}",
-    "eventsPrepSummary_other": "{count} prep task - {names}"
+    "eventsPrepSummary_other": "{count} prep task - {names}",
+    "location": "Lokasyon",
+    "locationPlaceholder": "hal. St. Luke's o Sa bahay",
+    "locationCount": "{used} sa {max}",
+    "locationTooLong": "Gawing 120 character o mas kaunti ang lokasyon",
+    "eventWhenWhere": "{day} {time}: {place}",
+    "saveLocation": "I-save ang lokasyon",
+    "eventSavedLocationNot": "Na-save ang event, pero hindi ang lokasyon nito. ({message}) I-save ulit ang lokasyon, o isara ito at idagdag mamaya.",
+    "changesSavedLocationNot": "Na-save ang mga pagbabago mo, pero hindi ang lokasyon. ({message}) I-save ulit ang lokasyon, o isara ito at subukan mamaya."
   }
 }

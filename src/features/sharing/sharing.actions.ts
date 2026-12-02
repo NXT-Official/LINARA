@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
+import { withOptionalColumn } from "@/lib/optional-column";
 
 import type { FamilyHouse, SavedPlace, SharedHelperRow } from "./sharing.types";
 
@@ -30,7 +31,23 @@ export type SharingSnapshot = {
   /** The ones the caller runs (primary or co), which they can share staff into. */
   runs: string[];
   places: SavedPlace[];
+  /** household_places.detail exists (supabase/add-place-detail.sql): false hides the detail field. */
+  placeDetailAvailable: boolean;
 };
+
+/** Key for the session memory of "this database has no household_places.detail yet". */
+const PLACE_DETAIL = "household_places.detail";
+export const PLACE_DETAIL_MAX = 80;
+const PLACE_NAME_MAX = 40;
+
+/** A detail as the database stores it: trimmed, 1 to 80 characters (code points), else null. Throws when too long. */
+function cleanDetail(raw: string): string | null {
+  const detail = raw.trim();
+  if (!detail) return null;
+  if ([...detail].length > PLACE_DETAIL_MAX)
+    throw new Error(currentT()("sharing.errDetailKeepTo", { max: PLACE_DETAIL_MAX }));
+  return detail;
+}
 
 const EMPTY: SharingSnapshot = {
   available: false,
@@ -40,6 +57,7 @@ const EMPTY: SharingSnapshot = {
   family: [],
   runs: [],
   places: [],
+  placeDetailAvailable: false,
 };
 
 /** A shared helper's approved leave (whole days) or rest off (a window), dates only. */
@@ -118,7 +136,12 @@ export const listSharingFn = createServerFn({ method: "POST" })
       client.from("helper_team_covers").select("helper_id, team_id"),
       client.rpc("family_households"),
       client.rpc("my_households"),
-      client.from("household_places").select("id, name").order("name"),
+      withOptionalColumn(PLACE_DETAIL, (withDetail) =>
+        client
+          .from("household_places")
+          .select(withDetail ? "id, name, detail" : "id, name")
+          .order("name"),
+      ),
     ]);
     if (isMissing(shared.error) || isMissing(places.error)) return EMPTY;
     const failed = shared.error ?? elsewhere.error ?? covers.error ?? family.error ?? places.error;
@@ -141,7 +164,12 @@ export const listSharingFn = createServerFn({ method: "POST" })
         : ((mine.data ?? []) as { household_id: string; role: string }[])
             .filter((r) => r.role === "primary_manager" || r.role === "co_manager")
             .map((r) => r.household_id),
-      places: (places.data ?? []) as SavedPlace[],
+      places: ((places.data ?? []) as unknown as SavedPlace[]).map((p) => ({
+        id: p.id,
+        name: p.name,
+        detail: p.detail ?? null,
+      })),
+      placeDetailAvailable: places.columnPresent,
     };
   });
 
@@ -200,23 +228,79 @@ export const setCoverFn = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
   });
 
+/** Name as the database wants it: trimmed, inner runs of spaces collapsed, 1 to 40 characters. */
+function cleanPlaceName(raw: string): string {
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (!name) throw new Error(currentT()("sharing.errNameIt"));
+  if ([...name].length > PLACE_NAME_MAX)
+    throw new Error(currentT()("sharing.errKeepTo", { max: PLACE_NAME_MAX }));
+  return name;
+}
+
+/** Maps the database's refusals of a place write to words. */
+function placeWriteError(error: { code?: string; message?: string }): Error {
+  if (error.code === "23505") return new Error(currentT()("sharing.errPlaceExists"));
+  if (error.code === "23514" && /detail/.test(error.message ?? ""))
+    return new Error(currentT()("sharing.errDetailKeepTo", { max: PLACE_DETAIL_MAX }));
+  return new Error(error.message ?? currentT()("sharing.errSavePlace"));
+}
+
 export const createPlaceFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; householdId: string; name: string }) => {
-    const name = data.name.trim().replace(/\s+/g, " ");
-    if (!name) throw new Error(currentT()("sharing.errNameIt"));
-    if (name.length > 40) throw new Error(currentT()("sharing.errKeepTo", { max: 40 }));
-    return { ...data, name };
-  })
+  .validator((data: { token: string; householdId: string; name: string; detail?: string }) => ({
+    ...data,
+    name: cleanPlaceName(data.name),
+    detail: data.detail === undefined ? null : cleanDetail(data.detail),
+  }))
   .handler(async ({ data }): Promise<SavedPlace> => {
     const client = createAuthedClient(data.token);
-    const { data: row, error } = await client
-      .from("household_places")
-      .insert({ household_id: data.householdId, name: data.name })
-      .select("id, name")
-      .single();
-    if (error?.code === "23505") throw new Error(currentT()("sharing.errPlaceExists"));
-    if (error || !row) throw new Error(error?.message ?? currentT()("sharing.errAddPlace"));
-    return row as SavedPlace;
+    // Without the column (or while it's remembered as missing) the place is
+    // added with its name only, as before.
+    const { data: row, error } = await withOptionalColumn(PLACE_DETAIL, (withDetail) =>
+      client
+        .from("household_places")
+        .insert({
+          household_id: data.householdId,
+          name: data.name,
+          ...(withDetail && data.detail ? { detail: data.detail } : {}),
+        })
+        .select(withDetail ? "id, name, detail" : "id, name")
+        .single(),
+    );
+    if (error) throw placeWriteError(error);
+    if (!row) throw new Error(currentT()("sharing.errAddPlace"));
+    const saved = row as unknown as SavedPlace;
+    return { id: saved.id, name: saved.name, detail: saved.detail ?? null };
+  });
+
+/**
+ * Renames a place and sets or clears its detail (`detail` omitted leaves it
+ * alone; blank clears it). Who may is the database's rule (the household's
+ * main and co-managers, household_places_write): anyone else updates zero
+ * rows, which is said out loud here instead of looking like a save.
+ */
+export const updatePlaceFn = createServerFn({ method: "POST" })
+  .validator((data: { token: string; placeId: string; name: string; detail?: string }) => ({
+    ...data,
+    name: cleanPlaceName(data.name),
+    detail: data.detail === undefined ? undefined : cleanDetail(data.detail),
+  }))
+  .handler(async ({ data }): Promise<SavedPlace> => {
+    const client = createAuthedClient(data.token);
+    const { data: rows, error } = await withOptionalColumn(PLACE_DETAIL, (withDetail) =>
+      client
+        .from("household_places")
+        .update(
+          withDetail && data.detail !== undefined
+            ? { name: data.name, detail: data.detail }
+            : { name: data.name },
+        )
+        .eq("id", data.placeId)
+        .select(withDetail ? "id, name, detail" : "id, name"),
+    );
+    if (error) throw placeWriteError(error);
+    const saved = (rows ?? [])[0] as unknown as SavedPlace | undefined;
+    if (!saved) throw new Error(currentT()("sharing.errPlaceNotAllowed"));
+    return { id: saved.id, name: saved.name, detail: saved.detail ?? null };
   });
 
 /** Trips that went there keep their task; that end of the trip is cleared. */
