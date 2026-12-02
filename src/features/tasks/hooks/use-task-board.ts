@@ -187,6 +187,11 @@ export function useTaskBoard({
   // household's persisted board_date once that loads (see the mount effect
   // below); can be pushed forward via startNewDay.
   const [simDate, setSimDate] = useState<Date>(() => householdNow());
+  // False until the household's stored board date has been read (or the read failed, so
+  // there is nothing more to wait for). `simDate` above is real today until then, so a
+  // screen that prints the date must wait for this, or it shows a day that then jumps to
+  // the stored one. Display only: it changes neither the date the board uses nor the rollover.
+  const [boardDateKnown, setBoardDateKnown] = useState(false);
   // Set when the real device date has moved past simDate -- either the mount
   // fetch found a stale persisted board_date, or a tab has been left open
   // across a real day boundary (see the nowTs effect below). Consumed by
@@ -328,9 +333,11 @@ export function useTaskBoard({
           });
         }
         setSimDate((prev) => (toISODate(prev) === toISODate(persisted) ? prev : persisted));
+        setBoardDateKnown(true);
       })
       .catch((err) => {
         console.error("[useTaskBoard] Failed to load board-closed state:", err);
+        setBoardDateKnown(true);
       });
   }, [ready, token, refresh]);
 
@@ -756,6 +763,7 @@ export function useTaskBoard({
   return {
     tasks,
     loaded,
+    boardDateKnown,
     routines,
     boardClosed,
     simDate,

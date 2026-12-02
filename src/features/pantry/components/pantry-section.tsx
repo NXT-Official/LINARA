@@ -110,7 +110,7 @@ export function PantrySection({
   return (
     <div className="space-y-3">
       <PageColumns className="gap-3 lg:gap-6">
-        <Col span={4} className="gap-3 lg:gap-3">
+        <Col span={4} sticky className="gap-3 lg:gap-3">
           {lowCount > 0 && (
             <div
               role="status"
@@ -205,7 +205,15 @@ export function PantrySection({
               {t("pantry.nothingMatches")}
             </p>
           )}
-          <div className="space-y-3 xl:columns-2 xl:gap-4 xl:space-y-0 [&>section]:break-inside-avoid xl:[&>section]:mb-4">
+          <div
+            className={
+              // Shelves flow into two columns from xl; one shelf alone would leave the second
+              // column empty, so it takes the width up to the readable limit instead.
+              grouped.length > 1
+                ? "space-y-3 xl:columns-2 xl:gap-4 xl:space-y-0 [&>section]:break-inside-avoid xl:[&>section]:mb-4"
+                : "space-y-3 xl:max-w-[40rem]"
+            }
+          >
             {grouped.map((g) => (
               <section key={g.cat} aria-label={CATEGORY_LABEL[g.cat]}>
                 <div className="mb-1.5 flex items-baseline justify-between gap-2 px-1">

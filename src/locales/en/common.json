@@ -40,6 +40,14 @@
       "invalidHousehold": "This page is out of date. Reload it and try again.",
       "nothingChanged": "Nothing was changed. It may have been removed, or this page is out of date. Reload and try again."
     },
-    "loadingScreen": "Loading…"
+    "loadingScreen": "Loading…",
+    "photo": {
+      "save": "Save photo",
+      "saving": "Saving…",
+      "failed": "Couldn't save the photo. Check your connection and try again.",
+      "gone": "This photo was removed after {days} days.",
+      "errBadRequest": "This request is not valid. Reload the page and try again.",
+      "errManagersOnly": "Only managers can save photos."
+    }
   }
 }

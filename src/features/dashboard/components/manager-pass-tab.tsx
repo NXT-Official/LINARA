@@ -377,6 +377,8 @@ export function ManagerPassTab({
       <ScreenHeaderDay
         label={isToday ? t("dashboard.screenToday") : formatSimDate(shownDate)}
         date={shortDate(shownDate)}
+        // Today's date is real today until the board's stored day has been read.
+        loading={isToday && dayLoading}
         onPrev={() => onShiftDay(-1)}
         onNext={() => onShiftDay(1)}
         prevLabel={t("dashboard.previousDay")}
@@ -393,7 +395,7 @@ export function ManagerPassTab({
 
       {/* Blocks sit 10px apart, as drawn (hm-09). Desktop: the day's summary and quick actions on the left, the day itself on the right. */}
       <PageColumns className="gap-2.5 lg:gap-6">
-        <Col span={5} className="gap-2.5 lg:gap-4">
+        <Col span={5} sticky className="gap-2.5 lg:gap-4">
           {/* Summary */}
           <Card className="px-[18px] py-[18px]">
             {!isToday && (

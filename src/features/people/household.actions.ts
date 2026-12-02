@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
 import { requireShownHousehold } from "@/lib/household-scope.server";
+import { rpcInShownHousehold } from "@/lib/household-rpc.server";
 
 import { householdTimeZoneOf } from "./people.actions";
 import type { HouseholdSummary, ManagerInvite, ManagerMember, ManagerRole } from "./people.types";
@@ -91,8 +92,14 @@ export const leaveHouseholdFn = createServerFn({ method: "POST" })
     const client = createAuthedClient(data.token);
     // leave_household() leaves the household the account is in now: from a
     // stale screen that could be the other one.
-    await requireShownHousehold(client, context);
-    const { data: row, error } = await client.rpc("leave_household").maybeSingle();
+    const scope = await requireShownHousehold(client, context);
+    const { data: row, error } = await rpcInShownHousehold(
+      client,
+      scope,
+      "leave_household",
+      {},
+      { maybeSingle: true },
+    );
     if (error) fail(error, currentT()("people.errLeaveHousehold"));
     return activeResult(client, row as { household_id: string | null; user_type: string } | null);
   });
@@ -128,8 +135,8 @@ export const setManagerRoleFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; userId: string; role: ManagerRole }) => data)
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
-    await requireShownHousehold(client, context);
-    const { error } = await client.rpc("set_manager_role", {
+    const scope = await requireShownHousehold(client, context);
+    const { error } = await rpcInShownHousehold(client, scope, "set_manager_role", {
       p_user_id: data.userId,
       p_role: data.role,
     });
@@ -141,8 +148,10 @@ export const removeManagerFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; userId: string }) => data)
   .handler(async ({ data, context }) => {
     const client = createAuthedClient(data.token);
-    await requireShownHousehold(client, context);
-    const { error } = await client.rpc("remove_manager", { p_user_id: data.userId });
+    const scope = await requireShownHousehold(client, context);
+    const { error } = await rpcInShownHousehold(client, scope, "remove_manager", {
+      p_user_id: data.userId,
+    });
     if (error) fail(error, currentT()("people.errRemoveThem"));
     return { ok: true };
   });
@@ -176,10 +185,14 @@ export const createManagerInviteFn = createServerFn({ method: "POST" })
   .validator((data: { token: string; role: Exclude<ManagerRole, "primary_manager"> }) => data)
   .handler(async ({ data, context }): Promise<ManagerInvite> => {
     const client = createAuthedClient(data.token);
-    await requireShownHousehold(client, context);
-    const { data: row, error } = await client
-      .rpc("create_manager_invite", { p_role: data.role })
-      .maybeSingle();
+    const scope = await requireShownHousehold(client, context);
+    const { data: row, error } = await rpcInShownHousehold(
+      client,
+      scope,
+      "create_manager_invite",
+      { p_role: data.role },
+      { maybeSingle: true },
+    );
     if (error || !row) fail(error, currentT()("people.errMakeCode"));
     const r = row as {
       id: string;

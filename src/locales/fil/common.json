@@ -40,6 +40,14 @@
       "invalidHousehold": "Luma na ang page na ito. I-reload ito at subukan ulit.",
       "nothingChanged": "Walang nabago. Maaaring natanggal na ito, o luma na ang page na ito. I-reload at subukan ulit."
     },
-    "loadingScreen": "Naglo-load…"
+    "loadingScreen": "Naglo-load…",
+    "photo": {
+      "save": "I-save ang litrato",
+      "saving": "Sine-save…",
+      "failed": "Hindi na-save ang litrato. Tingnan ang koneksyon mo at subukan ulit.",
+      "gone": "Inalis ang litratong ito pagkatapos ng {days} araw.",
+      "errBadRequest": "Hindi wasto ang kahilingang ito. I-reload ang page at subukan ulit.",
+      "errManagersOnly": "Mga manager lang ang puwedeng mag-save ng litrato."
+    }
   }
 }

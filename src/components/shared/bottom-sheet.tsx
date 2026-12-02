@@ -173,7 +173,7 @@ export function BottomSheet({
               : [
                   "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(85vh,calc(100dvh-var(--app-header-bottom,0px)))] w-full max-w-[30rem] flex-col overflow-y-auto rounded-t-[28px] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lift outline-none",
                   // Desktop dialog: centred in the space under the header.
-                  "lg:inset-auto lg:left-1/2 lg:top-[calc(50dvh+var(--app-header-bottom,0px)/2)] lg:mx-0 lg:max-h-[calc(100dvh-var(--app-header-bottom,0px)-3rem)] lg:w-[calc(100%-3rem)] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[24px] lg:p-5 lg:pb-5",
+                  "lg:inset-auto lg:left-1/2 lg:top-[calc(50dvh+var(--app-header-bottom,0px)/2)] lg:mx-0 lg:max-h-[calc(100dvh-var(--app-header-bottom,0px)-3rem)] lg:w-[calc(100%-3rem)] lg:overflow-hidden lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[24px] lg:p-5 lg:pb-5",
                 ],
             tone === "background" ? "bg-background" : "bg-card",
             // Keyboard focus lands on the panel itself: show it.
@@ -197,21 +197,29 @@ export function BottomSheet({
             />
           )}
           {headerAction && !hideTitle ? (
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex shrink-0 items-start justify-between gap-3 lg:items-center">
               {titleEl}
-              <div className="-mt-2 shrink-0">{headerAction}</div>
+              <div className="-mt-2 shrink-0 lg:-my-2">{headerAction}</div>
             </div>
           ) : (
             titleEl
           )}
           {description ? (
-            <DialogPrimitive.Description className="mt-1 text-small text-muted-ink">
+            <DialogPrimitive.Description className="mt-1 shrink-0 text-small text-muted-ink">
               {description}
             </DialogPrimitive.Description>
           ) : null}
-          {children}
+          {/* The one scroll container of the desktop dialog: the title row stays above it
+              and the close link below it. On a phone this is a plain column, so the sheet
+              scrolls as a whole exactly as before. */}
+          <div
+            data-sheet-body=""
+            className="flex shrink-0 flex-col lg:-mx-1.5 lg:-my-1 lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-y-auto lg:overscroll-contain lg:px-1.5 lg:py-1"
+          >
+            {children}
+          </div>
           {closeLabel ? (
-            <DialogPrimitive.Close className="sr-only focus-visible:not-sr-only focus-visible:mt-2 focus-visible:flex focus-visible:min-h-11 focus-visible:w-full focus-visible:items-center focus-visible:justify-center focus-visible:rounded-button focus-visible:text-body focus-visible:font-semibold focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2">
+            <DialogPrimitive.Close className="sr-only focus-visible:not-sr-only focus-visible:mt-2 focus-visible:shrink-0 focus-visible:flex focus-visible:min-h-11 focus-visible:w-full focus-visible:items-center focus-visible:justify-center focus-visible:rounded-button focus-visible:text-body focus-visible:font-semibold focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2">
               {closeLabel}
             </DialogPrimitive.Close>
           ) : null}

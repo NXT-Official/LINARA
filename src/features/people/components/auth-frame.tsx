@@ -24,14 +24,14 @@ const motion =
  * LanguageMenu), so phones show their own picker and the open list keeps the
  * full names. The label is the 44px hit area; the pill inside is smaller.
  */
-function LanguageChip() {
+export function LanguageChip() {
   const t = useT();
   const { locale, setLocale } = useLocale();
   const current = LOCALES.find((l) => l.code === locale) ?? LOCALES[0];
   return (
     <label
       className={cn(
-        "group relative inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full focus-within:ring-2 focus-within:ring-white focus-within:ring-offset-2 focus-within:ring-offset-header-green",
+        "pointer-events-auto group relative inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full focus-within:ring-2 focus-within:ring-white focus-within:ring-offset-2 focus-within:ring-offset-header-green",
       )}
     >
       <span
@@ -62,7 +62,7 @@ function LanguageChip() {
 }
 
 /** The Linara mark on the deep header green, in an outlined tile (hm-02). */
-function LogoTile() {
+export function LogoTile() {
   return (
     <svg viewBox="0 0 512 512" className="size-[49px] shrink-0" aria-hidden>
       <rect
@@ -96,7 +96,7 @@ function LogoTile() {
 function LegalLine() {
   const t = useT();
   return (
-    <p className="px-4 pb-8 pt-8 text-center lg:pt-6 text-small text-muted-ink [text-wrap:balance]">
+    <p className="px-4 pb-8 pt-8 text-center text-small text-muted-ink [text-wrap:balance] lg:z-10 lg:col-start-1 lg:row-start-6 lg:mx-12 lg:p-0 lg:text-left lg:text-body lg:text-white/80 lg:[text-wrap:pretty]">
       {textParts(t("people.authLegal")).map((part, i) =>
         typeof part === "string" ? (
           part
@@ -105,8 +105,9 @@ function LegalLine() {
             key={i}
             to={part.name === "terms" ? "/terms" : "/privacy"}
             className={cn(
-              "rounded-sm font-semibold text-foreground underline-offset-4 hover:underline",
+              "rounded-sm font-semibold text-foreground underline-offset-4 hover:underline lg:text-white",
               focusRing,
+              "lg:focus-visible:ring-white lg:focus-visible:ring-offset-header-green",
             )}
           >
             {part.name === "terms" ? t("people.authTermsLink") : t("people.authPrivacyLink")}
@@ -114,6 +115,50 @@ function LegalLine() {
         ),
       )}
     </p>
+  );
+}
+
+/**
+ * Desktop header band for the reading pages (privacy, terms): the brand
+ * green, logo and wordmark linking home on the left, the language chooser and
+ * a Sign in link on the right. Not rendered visibly below `lg`.
+ */
+function DesktopBand() {
+  const t = useT();
+  return (
+    <div className="relative z-30 hidden overflow-hidden bg-header-green text-white lg:sticky lg:top-0 lg:block">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -right-16 -top-28 size-[14rem] rounded-full border border-white/30 bg-white/[0.08]"
+      />
+      <div className="relative mx-auto flex h-[4.5rem] max-w-[75rem] items-center justify-between px-8">
+        <Link
+          to="/"
+          className="flex items-center gap-3 rounded-button focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green"
+        >
+          <LogoTile />
+          <span className="text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-white">
+            {
+              // The product name: the same in every language.
+              // eslint-disable-next-line i18next/no-literal-string
+              "Linara"
+            }
+          </span>
+        </Link>
+        <div className="flex items-center gap-3">
+          <LanguageChip />
+          <Link
+            to="/login"
+            className={cn(
+              "inline-flex min-h-11 items-center rounded-button bg-white/15 px-4 text-body font-semibold text-white hover:bg-white/25 active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green",
+              motion,
+            )}
+          >
+            {t("people.authSignIn")}
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -135,6 +180,7 @@ export function AuthFrame({
   accentOnNewLine = false,
   legal = false,
   wide = false,
+  aside,
   children,
 }: {
   title: string;
@@ -147,29 +193,64 @@ export function AuthFrame({
   legal?: boolean;
   /** Desktop only: a reading column of 44rem instead of 30rem (privacy, terms). */
   wide?: boolean;
+  /** Desktop only, wide pages: a sticky left column (the contents list). */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   const t = useT();
-  const column = cn("mx-auto w-full max-w-[30rem]", wide && "lg:max-w-[44rem]");
+  // Below `lg` every page is the phone column. At `lg`, a page is either the
+  // two-panel layout (green brand panel left, the form right) or, when
+  // `wide`, a header band over a reading column with a contents list.
+  const split = !wide;
+  const column = cn("mx-auto w-full max-w-[30rem]", wide && "lg:max-w-[64rem]");
   // On the web the back button leads to the home page; in the app there's no
   // home page to go to, only the app's own screens.
   const onWeb = !inMobileApp();
   return (
-    <div className="min-h-dvh bg-background">
+    <div
+      className={cn(
+        "relative min-h-dvh bg-background",
+        split &&
+          "lg:grid lg:grid-cols-[clamp(26rem,41.667vw,34rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_auto_1fr_auto_auto]",
+      )}
+    >
+      {split ? (
+        /* Desktop brand panel: the same soft circles as the phone header, on the full-height green. */
+        <span
+          aria-hidden
+          className="relative z-0 hidden overflow-hidden bg-header-green lg:col-start-1 lg:row-span-7 lg:row-start-1 lg:block"
+        >
+          <span className="absolute -right-24 -top-28 size-[22rem] rounded-full border border-white/30 bg-white/[0.08]" />
+          <span className="absolute -left-20 bottom-44 size-[13rem] rounded-full bg-white/[0.08]" />
+        </span>
+      ) : (
+        <DesktopBand />
+      )}
       {/* The green top is a full-width band (like the app's header); its
-          content, the card and the legal line sit in the phone-width column. */}
-      <header className="overflow-hidden rounded-b-[24px] bg-header-green text-white">
-        <div className={cn(column, "relative px-4 pb-[102px] pt-[11px] lg:pt-4")}>
+          content, the card and the legal line sit in the phone-width column.
+          At lg its pieces become cells of the brand panel (`contents`). */}
+      <header
+        className={cn(
+          "overflow-hidden rounded-b-[24px] bg-header-green text-white",
+          split ? "lg:contents" : "lg:hidden",
+        )}
+      >
+        <div className={cn(column, "relative px-4 pb-[102px] pt-[11px]", split && "lg:contents")}>
           {/* Drawn artwork (hm-02): one large circle with a thin outline top right, a smaller one bottom left. */}
           <span
             aria-hidden
-            className="pointer-events-none absolute -right-[83px] -top-[104px] size-[266px] rounded-full border border-white/30 bg-white/[0.08]"
+            className="pointer-events-none absolute -right-[83px] -top-[104px] size-[266px] rounded-full border border-white/30 bg-white/[0.08] lg:hidden"
           />
           <span
             aria-hidden
-            className="pointer-events-none absolute -left-[51px] top-[123px] size-[146px] rounded-full bg-white/[0.08]"
+            className="pointer-events-none absolute -left-[51px] top-[123px] size-[146px] rounded-full bg-white/[0.08] lg:hidden"
           />
-          <div className="relative flex h-11 items-center justify-between">
+          <div
+            className={cn(
+              "relative flex h-11 items-center justify-between",
+              split && "lg:z-10 lg:col-start-1 lg:row-start-1 lg:mx-12 lg:mt-10",
+            )}
+          >
             {onWeb ? (
               <Link
                 to="/"
@@ -190,9 +271,13 @@ export function AuthFrame({
             ) : (
               <span />
             )}
-            <LanguageChip />
           </div>
-          <div className="relative mt-[29px] flex items-start gap-3">
+          <div
+            className={cn(
+              "relative mt-[29px] flex items-start gap-3",
+              split && "lg:z-10 lg:col-start-1 lg:row-start-2 lg:mx-12 lg:mt-8",
+            )}
+          >
             <LogoTile />
             <div className="flex min-w-0 flex-col pt-1.5">
               <span className="text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-white">
@@ -213,22 +298,50 @@ export function AuthFrame({
       <div
         className={cn(
           column,
-          // Desktop: the page is as tall as its content; the legal line sits right under the card.
           "flex min-h-[calc(100dvh-235px)] flex-col bg-background lg:min-h-0",
+          split && "lg:contents",
         )}
       >
-        <main className={cn("relative -mt-[71px] px-4", !legal && "lg:pb-12")}>
-          <div className="rounded-[20px] bg-card px-[22px] pb-3 pt-[26px] shadow-soft lg:px-8 lg:pb-5 lg:pt-8">
-            {icon}
+        <main
+          className={cn(
+            "relative -mt-[71px] px-4",
+            split ? "lg:contents" : "lg:mt-0 lg:px-8 lg:pb-16 lg:pt-12",
+          )}
+        >
+          <div
+            className={cn(
+              "rounded-[20px] bg-card px-[22px] pb-3 pt-[26px] shadow-soft",
+              split
+                ? "lg:contents"
+                : "lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-12 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none",
+            )}
+          >
+            {/* Before the text in the DOM, so Tab reaches the contents list first, as it reads. */}
+            {aside && (
+              <div className="hidden lg:sticky lg:top-24 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:block lg:max-h-[calc(100dvh-8rem)] lg:self-start lg:overflow-y-auto">
+                {aside}
+              </div>
+            )}
+            {/* The decorative phone icon has no place on the brand panel. */}
+            {icon && <div className="lg:hidden">{icon}</div>}
             <h1
               className={cn(
                 "text-[1.5rem] font-bold leading-[1.1] tracking-[-0.02em] text-foreground",
                 icon && "mt-3.5",
+                split
+                  ? "lg:z-10 lg:col-start-1 lg:row-start-3 lg:mx-12 lg:mt-14 lg:text-[2.75rem] lg:leading-[1.05] lg:text-white"
+                  : "lg:col-start-2 lg:text-[2rem]",
               )}
             >
               {richText(title, {
                 word: accent ? (
-                  <span className={cn("text-accent-word", accentOnNewLine && "block")}>
+                  <span
+                    className={cn(
+                      "text-accent-word",
+                      split && "lg:text-apricot",
+                      accentOnNewLine && "block",
+                    )}
+                  >
                     {accent}
                   </span>
                 ) : (
@@ -236,13 +349,48 @@ export function AuthFrame({
                 ),
               })}
             </h1>
-            {hint && <p className="mt-2 text-body text-muted-ink">{hint}</p>}
-            {children}
+            {hint && (
+              <p
+                className={cn(
+                  "mt-2 text-body text-muted-ink",
+                  split
+                    ? "lg:z-10 lg:col-start-1 lg:row-start-4 lg:mx-12 lg:mt-5 lg:max-w-[26rem] lg:text-[1.0625rem] lg:leading-[1.5] lg:text-white/85"
+                    : "lg:col-start-2",
+                )}
+              >
+                {hint}
+              </p>
+            )}
+            {/* The form side. One structure: a plain block on the phone, the
+                right-hand panel at lg (centred when it fits, scrolling when not). */}
+            <div
+              className={cn(
+                split
+                  ? "lg:col-start-2 lg:row-span-7 lg:row-start-1 lg:flex lg:flex-col lg:justify-center lg:px-12 lg:py-12"
+                  : "lg:col-start-2",
+              )}
+            >
+              <div className={cn(split && "lg:mx-auto lg:w-full lg:max-w-[27rem]")}>{children}</div>
+            </div>
           </div>
         </main>
 
         <div className="flex-1 lg:hidden" />
         {legal && <LegalLine />}
+      </div>
+
+      {/* The language chooser. Last in the DOM so Tab reaches the form first;
+          drawn top right on the phone (as before) and bottom left of the
+          brand panel at lg. */}
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-x-0 top-[11px] z-10 mx-auto flex h-11 w-full max-w-[30rem] items-center justify-end px-4",
+          split
+            ? "lg:pointer-events-auto lg:static lg:z-10 lg:col-start-1 lg:row-start-7 lg:mx-12 lg:mb-10 lg:mt-4 lg:w-auto lg:max-w-none lg:justify-start lg:px-0"
+            : "lg:hidden",
+        )}
+      >
+        <LanguageChip />
       </div>
     </div>
   );

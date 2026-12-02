@@ -321,23 +321,31 @@ export interface ScreenHeaderDayProps {
   action?: ReactNode;
   /** Default: yes, the summary card overlaps the header. */
   overlap?: boolean;
+  /**
+   * The date is not settled yet (the board's stored day is still being read): show a
+   * placeholder in its place and hold the arrows, instead of a date that then changes.
+   */
+  loading?: boolean;
 }
 
 function ArrowButton({
   onClick,
   label,
   children,
+  disabled,
 }: {
   onClick: () => void;
   label: string;
   children: ReactNode;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       aria-label={label}
-      className="group -mx-2 grid h-11 w-11 shrink-0 place-items-center rounded-button outline-none focus-visible:ring-2 focus-visible:ring-white"
+      className="group -mx-2 grid h-11 w-11 shrink-0 place-items-center rounded-button outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span
         aria-hidden
@@ -358,6 +366,7 @@ export function ScreenHeaderDay({
   nextLabel,
   action,
   overlap,
+  loading = false,
 }: ScreenHeaderDayProps) {
   useClaim({ title: true, tabs: false, overlap, day: true });
   return (
@@ -366,13 +375,16 @@ export function ScreenHeaderDay({
         <p className="min-h-4 truncate text-switcher text-white/75">{label}</p>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
-            <ArrowButton onClick={onPrev} label={prevLabel}>
+            <ArrowButton onClick={onPrev} label={prevLabel} disabled={loading}>
               <ChevronLeft className="h-4 w-4" />
             </ArrowButton>
-            <h1 className="min-w-0 truncate text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-white">
-              {date}
+            <h1
+              aria-busy={loading || undefined}
+              className="min-w-0 truncate text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-white"
+            >
+              {loading ? "…" : date}
             </h1>
-            <ArrowButton onClick={onNext} label={nextLabel}>
+            <ArrowButton onClick={onNext} label={nextLabel} disabled={loading}>
               <ChevronRight className="h-4 w-4" />
             </ArrowButton>
           </div>

@@ -589,12 +589,16 @@ export function TaskPlanner({
           )}
 
           {view === "week" ? (
-            <div className="grid gap-2 lg:grid-cols-2 lg:items-start lg:gap-4">
+            // lg: two CSS columns, so the days flow without holes whatever their heights: Mon, Tue,
+            // Wed... fill the left column top to bottom, then the right one (each column is
+            // chronological). Each day card stays whole (break-inside-avoid) and carries its own
+            // 16px bottom margin; the negative bottom margin here takes the last one back.
+            <div className="grid gap-2 lg:-mb-4 lg:block lg:columns-2 lg:gap-x-4">
               {hideEarlier && (
                 <button
                   type="button"
                   onClick={() => setShowEarlier(true)}
-                  className="-mb-2 -mt-3 min-h-11 rounded-field lg:col-span-2 lg:m-0 px-3 text-center text-body text-header-green outline-none hover:bg-grey-chip/60 focus-visible:ring-2 focus-visible:ring-header-green"
+                  className="-mb-2 -mt-3 min-h-11 rounded-field lg:m-0 lg:mb-4 lg:block lg:w-full lg:[column-span:all] px-3 text-center text-body text-header-green outline-none hover:bg-grey-chip/60 focus-visible:ring-2 focus-visible:ring-header-green"
                 >
                   {richText(t("tasks.planPreviousDay"), {
                     word: (
@@ -631,7 +635,9 @@ export function TaskPlanner({
                     onOpenTask={onOpenTask}
                     onOpenAppointment={onOpenAppointment}
                     onAdd={isPast ? undefined : () => onAddOn(iso)}
-                    className={isPast && hideEarlier ? "hidden" : "flex"}
+                    className={
+                      isPast && hideEarlier ? "hidden" : "flex lg:mb-4 lg:break-inside-avoid"
+                    }
                   />
                 );
               })}

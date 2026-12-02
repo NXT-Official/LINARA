@@ -8,6 +8,7 @@ import { assertChanged, requireShownHousehold } from "@/lib/household-scope.serv
 import {
   evidenceThumbPath,
   HOUSEHOLD_EVIDENCE_BUCKET,
+  SIGNED_URL_EXPIRY_SECONDS,
   signEvidencePhotos,
 } from "@/lib/evidence-photo";
 
@@ -284,6 +285,61 @@ export const listGroceryReceiptsFn = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
 
     return signReceipts(authedClient, (rows ?? []) as unknown as ReceiptDbRow[]);
+  });
+
+/** The most photos one "save all" asks to sign at once. A month has far fewer. */
+const MAX_SIGN_PATHS = 200;
+
+/**
+ * Fresh 15-minute links to the full receipt and task photos at `paths`, so a
+ * manager can keep their own copies. A READ: it changes nothing. Managers of
+ * the shown household only, and only for that household's receipts and task
+ * photos (never a thumbnail, a payout QR, or another household's file). A
+ * path with no photo behind it (deleted by the retention job) comes back
+ * null, so the screen can say so.
+ */
+export const signEvidenceDownloadsFn = createServerFn({ method: "POST" })
+  .validator((data: { token: string; paths: string[] }) => data)
+  .handler(async ({ data, context }): Promise<Record<string, string | null>> => {
+    const { paths } = data;
+    if (
+      !Array.isArray(paths) ||
+      paths.length > MAX_SIGN_PATHS ||
+      paths.some((p) => typeof p !== "string")
+    ) {
+      throw new Error(currentT()("common.photo.errBadRequest"));
+    }
+
+    const authedClient = createAuthedClient(data.token);
+    const scope = await requireShownHousehold(authedClient, context);
+    if (!["primary_manager", "co_manager", "remote_admin"].includes(scope.userType)) {
+      throw new Error(currentT()("common.photo.errManagersOnly"));
+    }
+
+    const home = scope.householdId.toLowerCase();
+    const own = [...new Set(paths)].filter((p) => {
+      const [household, folder, ...rest] = p.split("/");
+      return (
+        household?.toLowerCase() === home &&
+        (folder === "receipts" || folder === "tickets") &&
+        rest.length > 0 &&
+        rest.every((part) => part !== "") &&
+        !p.includes("..") &&
+        !/\.thumb\.jpe?g$/i.test(p)
+      );
+    });
+
+    const result: Record<string, string | null> = Object.fromEntries(paths.map((p) => [p, null]));
+    if (own.length === 0) return result;
+
+    const { data: signed, error } = await authedClient.storage
+      .from(HOUSEHOLD_EVIDENCE_BUCKET)
+      .createSignedUrls(own, SIGNED_URL_EXPIRY_SECONDS);
+    if (error) throw new Error(error.message);
+    for (const s of signed ?? []) {
+      if (s.path && s.signedUrl && !s.error) result[s.path] = s.signedUrl;
+    }
+    return result;
   });
 
 /** A shrunk receipt is about 150 to 300 KB; anything near this isn't one. */

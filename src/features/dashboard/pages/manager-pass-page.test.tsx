@@ -46,20 +46,23 @@ vi.mock("../components/end-day-modal", () => ({ EndDayModal: () => null }));
 vi.mock("../components/stale-day", () => ({ StaleDayNotice: () => null }));
 vi.mock("../components/manager-pass-tab", () => ({
   NewTaskButton: () => null,
-  ManagerPassTab: (props: { onEditTask: (t: unknown) => void }) => (
-    <button
-      onClick={() =>
-        props.onEditTask({
-          id: "task-1",
-          title: "Mop",
-          status: "todo",
-          helperId: "h1",
-          routineId: null,
-        })
-      }
-    >
-      open task
-    </button>
+  ManagerPassTab: (props: { onEditTask: (t: unknown) => void; dayLoading?: boolean }) => (
+    <>
+      <output data-testid="day-loading">{String(props.dayLoading)}</output>
+      <button
+        onClick={() =>
+          props.onEditTask({
+            id: "task-1",
+            title: "Mop",
+            status: "todo",
+            helperId: "h1",
+            routineId: null,
+          })
+        }
+      >
+        open task
+      </button>
+    </>
   ),
 }));
 
@@ -93,7 +96,25 @@ import { ManagerPassPage } from "./manager-pass-page";
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  delete (board as Record<string, unknown>).loaded;
+  delete (board as Record<string, unknown>).boardDateKnown;
   adminType = "primary";
+});
+
+describe("Today > the day while the board date is unknown", () => {
+  const loading = () => screen.getByTestId("day-loading").textContent;
+
+  it("is loading until the stored board date is read, even with the tasks in", () => {
+    Object.assign(board, { loaded: true, boardDateKnown: false });
+    render(<ManagerPassPage view={undefined} onViewChange={() => {}} />);
+    expect(loading()).toBe("true");
+  });
+
+  it("is settled once tasks and board date are both in", () => {
+    Object.assign(board, { loaded: true, boardDateKnown: true });
+    render(<ManagerPassPage view={undefined} onViewChange={() => {}} />);
+    expect(loading()).toBe("false");
+  });
 });
 
 describe("Today > edit task dialog", () => {

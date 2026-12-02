@@ -341,6 +341,23 @@ describe("ScreenHeaderDay", () => {
     expect(state()).toEqual({ hasTitle: true, hasTabs: false, overlap: true });
   });
 
+  it("while the date is not settled it shows a placeholder, not the date, and holds the arrows", () => {
+    const p = day({ loading: true });
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1.textContent).toBe("…");
+    expect(h1.getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryByText("Mon, Oct 26")).toBeNull();
+    const prev = screen.getByRole("button", { name: "Previous day" }) as HTMLButtonElement;
+    const next = screen.getByRole("button", { name: "Next day" }) as HTMLButtonElement;
+    expect(prev.disabled).toBe(true);
+    expect(next.disabled).toBe(true);
+    fireEvent.click(prev);
+    fireEvent.click(next);
+    expect(p.onPrev).not.toHaveBeenCalled();
+    // "Plan ahead" is unaffected: it is not about the date.
+    expect(screen.getByRole("button", { name: "Plan ahead" })).toBeTruthy();
+  });
+
   it("passes a double tap on an arrow through twice, and works without an action", () => {
     const p = day({ action: undefined });
     const next = screen.getByRole("button", { name: "Next day" });

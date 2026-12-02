@@ -28,9 +28,30 @@ export type HouseholdScope = {
    * before this release, the account's current one.
    */
   householdId: string;
+  /**
+   * True for a tab from before this release, which sent no household: its
+   * writes go where they always did, and database calls keep their old shape
+   * (household-rpc.server.ts).
+   */
+  legacy: boolean;
   userType: string;
   fullName: string | null;
 };
+
+/**
+ * The refusal for an account that is in `current` now (null: in none), with
+ * the household's name when it can be read, so the notice can say where.
+ */
+export async function householdChangedError(
+  client: Client,
+  current: string | null,
+): Promise<HouseholdChangedError> {
+  const { data: household } = current
+    ? await client.from("households").select("name").eq("id", current).maybeSingle()
+    : { data: null };
+  const name = (household?.name as string | undefined) ?? null;
+  return new HouseholdChangedError(householdChangedMessage(name), current, name);
+}
 
 /** The household id the client sent, checked; null when it sent none. */
 function shownHouseholdOf(context: unknown): string | null {
@@ -74,17 +95,14 @@ export async function requireShownHousehold(
   const current = (profile?.household_id as string | null | undefined) ?? null;
 
   if (shown && shown !== current?.toLowerCase()) {
-    const { data: household } = current
-      ? await client.from("households").select("name").eq("id", current).maybeSingle()
-      : { data: null };
-    const name = (household?.name as string | undefined) ?? null;
-    throw new HouseholdChangedError(householdChangedMessage(name), current, name);
+    throw await householdChangedError(client, current);
   }
   if (!profile || !current) throw new Error(currentT()("common.errors.profileNotFound"));
 
   return {
     userId: user.id,
     householdId: shown ?? current,
+    legacy: shown === null,
     userType: profile.user_type as string,
     fullName: (profile.full_name as string | null) ?? null,
   };

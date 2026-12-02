@@ -130,11 +130,38 @@ export function ManagerSchedulePage({
     >
       <ScreenHeaderTitle
         title={t("dashboard.screenSchedule")}
-        help={{
-          title: t("dashboard.screenSchedule"),
-          body: t("dashboard.tipSchedule"),
-          label: t("dashboard.aboutScreen", { title: t("dashboard.screenSchedule") }),
-        }}
+        // The "?" explains the tab that is open: each tab already has its own help text
+        // (the one its section heading carries), so the header bubble must not repeat the
+        // general Schedule line on Events, Shifts and Routines.
+        help={
+          tab === "events"
+            ? {
+                title: t("appointments.eventsHeading"),
+                body: richText(t("appointments.eventsTip"), {
+                  word: <strong>{t("appointments.eventsTipWord")}</strong>,
+                }),
+                label: t("appointments.aboutAppointments"),
+              }
+            : tab === "shifts"
+              ? {
+                  title: t("shifts.shifts"),
+                  body: t("shifts.shiftsTip"),
+                  label: t("shifts.aboutShifts"),
+                }
+              : tab === "routines"
+                ? {
+                    title: t("tasks.routines"),
+                    body: richText(t("tasks.routineTip"), {
+                      word: <strong>{t("tasks.routineTipWord")}</strong>,
+                    }),
+                    label: t("tasks.aboutSection", { title: t("tasks.routines") }),
+                  }
+                : {
+                    title: t("dashboard.screenSchedule"),
+                    body: t("dashboard.tipSchedule"),
+                    label: t("dashboard.aboutScreen", { title: t("dashboard.screenSchedule") }),
+                  }
+        }
       />
       <ScreenHeaderTabs
         label={t("dashboard.scheduleSection")}

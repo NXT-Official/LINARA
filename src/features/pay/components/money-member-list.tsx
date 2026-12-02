@@ -57,7 +57,7 @@ export function MoneyMemberList({
 
   if (members.length === 0) {
     return (
-      <div className="lg:mx-auto lg:w-full lg:max-w-[40rem]">
+      <div className="lg:w-full lg:max-w-[40rem]">
         <EmptyState
           icon={<Wallet />}
           heading={richText(t("pay.money.emptyHeading"), {

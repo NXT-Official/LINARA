@@ -11,6 +11,7 @@ import { shortNameOf } from "@/features/people/people.utils";
 import type { GroceryHistory } from "../grocery.types";
 import { fmtPeso, fmtQty, monthBounds, reconcile, spentOn, unpricedCount } from "../grocery.utils";
 import { useGroceryHistory } from "../hooks/use-grocery-history";
+import { HistoryExport } from "./history-export";
 import { MarketRunRow, ROW_CARD, RowIcon } from "./market-run-row";
 import { AddReceiptButton, ReceiptSlot } from "./receipt-slot";
 import { RunModal } from "./run-modal";
@@ -93,7 +94,7 @@ export function HistoryView({ onBack }: { onBack?: () => void }) {
   return (
     <div className="space-y-3">
       <PageColumns className="gap-3 lg:gap-6">
-        <Col span={5} className="gap-3 lg:gap-4">
+        <Col span={5} sticky className="gap-3 lg:gap-4">
           <div className="flex items-center gap-3">
             {onBack && (
               <NavSquare onClick={onBack} label={t("groceries.back")}>
@@ -145,6 +146,8 @@ export function HistoryView({ onBack }: { onBack?: () => void }) {
               />
             </div>
           )}
+
+          {state === "ready" && <HistoryExport history={history} month={month} label={label} />}
         </Col>
         <Col span={7} className="gap-3">
           {state === "loading" ? (
@@ -167,7 +170,9 @@ export function HistoryView({ onBack }: { onBack?: () => void }) {
               })}
             </p>
           ) : runs.length === 0 && !showOutside ? (
-            <p className="py-4 text-center text-body text-muted-ink">
+            // lg: the same dashed card the other empty lists use, at the top of this column
+            // (one element, so the phone keeps its plain centred line).
+            <p className="py-4 text-center text-body text-muted-ink lg:rounded-card lg:border lg:border-dashed lg:border-neutral-tint lg:bg-card lg:px-4 lg:py-6 lg:font-semibold lg:text-foreground">
               {query.trim()
                 ? t("groceries.nothingMatches")
                 : t("groceries.noRunsClosedIn", { label })}

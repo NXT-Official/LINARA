@@ -2,7 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { Loader2, Plus, Trash2, X } from "lucide-react";
 import { useRef, useState } from "react";
 
-import { Modal } from "@/components/shared/modal";
+import { Modal, modalFormClass } from "@/components/shared/modal";
 import { HelperPicker } from "@/features/teams/components/helper-picker";
 import { Field } from "@/components/shared/field";
 import { Button } from "@/components/ui/button";
@@ -200,7 +200,7 @@ export function NewAppointmentModal({
   }
 
   return (
-    <Modal onClose={onClose} size="lg">
+    <Modal onClose={onClose} size="lg" scroll="body">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-card-title font-semibold text-foreground">
           {t("appointments.newAppointment")}
@@ -210,13 +210,14 @@ export function NewAppointmentModal({
         </Button>
       </div>
       <form
+        className={modalFormClass}
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
-        <div className="mt-4 max-h-[70vh] space-y-3 overflow-y-auto pr-1">
+        <div className="mt-4 max-h-[70vh] space-y-3 overflow-y-auto pr-1 lg:max-h-none lg:min-h-0 lg:flex-1">
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <span className="text-small font-semibold text-foreground">

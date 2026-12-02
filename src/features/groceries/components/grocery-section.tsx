@@ -89,7 +89,7 @@ export function GrocerySection({
           <HistoryView onBack={() => onViewChange("needed")} />
         ) : (
           <PageColumns className="gap-3 lg:gap-6">
-            <Col span={5} className="gap-3 lg:gap-4">
+            <Col span={5} sticky className="gap-3 lg:gap-4">
               <MonthBudget onHistory={() => onViewChange("history")} />
               <FilterPills
                 label={t("groceries.pillsLabel")}
@@ -120,7 +120,7 @@ export function GrocerySection({
         )
       ) : (
         <PageColumns className="gap-3 lg:gap-6">
-          <Col span={5} className="gap-3 lg:gap-4">
+          <Col span={5} sticky className="gap-3 lg:gap-4">
             <LegacyBudget />
             {actionsElement}
           </Col>

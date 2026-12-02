@@ -1,13 +1,13 @@
 import { dateLocale } from "@/lib/i18n/date-locale";
 import { currentT } from "@/lib/i18n/current-t";
-import { Camera, Download, Loader2 } from "lucide-react";
+import { Camera, Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ListRow, ListRows } from "@/components/shared/list-row";
 import { Modal } from "@/components/shared/modal";
 import { Button } from "@/components/ui/button";
-import { photoFilename, savePhotoUrl } from "@/lib/evidence-photo";
+import { SavePhotoButton } from "@/components/shared/save-photo-button";
 import { shortNameOf } from "@/features/people/people.utils";
 
 import { useGrocery } from "../grocery-context";
@@ -125,6 +125,7 @@ export function ReceiptSlot({
   receipts,
   onAdded,
   hideAdd,
+  nameHint,
 }: {
   compact?: boolean;
   runId?: string;
@@ -132,6 +133,8 @@ export function ReceiptSlot({
   onAdded?: () => void;
   /** The page puts the add control elsewhere (History's heading). */
   hideAdd?: boolean;
+  /** The run's name, for the file name when a receipt is saved. */
+  nameHint?: string | null;
 } = {}) {
   const t = useT();
   const ctx = useGrocery();
@@ -200,14 +203,14 @@ export function ReceiptSlot({
                 className="max-h-[78dvh] rounded-card shadow-lift"
               />
             </button>
-            <figcaption className="flex items-center gap-3 rounded-full bg-card px-3 py-1.5 text-small text-muted-ink shadow-lift">
+            <figcaption className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-card bg-card px-3 py-1.5 text-small text-muted-ink shadow-lift">
               <span>{t("groceries.kept2Months")}</span>
-              <a
-                href={savePhotoUrl(preview.url, photoFilename("receipt", preview.takenAt))}
-                className="inline-flex min-h-11 items-center gap-1 font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
-              >
-                <Download aria-hidden className="size-3.5" /> {t("groceries.saveReceipt")}
-              </a>
+              <SavePhotoButton
+                photoUrl={preview.url}
+                kind="receipt"
+                when={preview.takenAt}
+                label={nameHint}
+              />
             </figcaption>
           </figure>
         </Modal>

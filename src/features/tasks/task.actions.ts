@@ -5,6 +5,7 @@ import { placeColumns } from "@/features/sharing/sharing.utils";
 import type { PlaceRef } from "@/features/sharing/sharing.types";
 import { createAuthedClient } from "@/lib/supabase";
 import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
+import { rpcInShownHousehold } from "@/lib/household-rpc.server";
 import { extractHouseholdEvidencePath, signEvidencePhotos } from "@/lib/evidence-photo";
 import { pushToHelper } from "@/features/notifications/push";
 
@@ -600,8 +601,15 @@ export const spawnRoutineTasksFn = createServerFn({ method: "POST" })
   .validator((data: { token: string }) => data)
   .handler(async ({ data, context }): Promise<{ spawned: number } | null> => {
     const client = createAuthedClient(data.token);
-    await requireShownHousehold(client, context);
-    const { data: spawned, error } = await client.rpc("spawn_routine_tasks");
+    const scope = await requireShownHousehold(client, context);
+    // A database without the guarded overload is retried with the old
+    // spawn_routine_tasks() inside the helper, before isMissing: only a
+    // database with neither falls back to insertRoutineTasksFn.
+    const { data: spawned, error } = await rpcInShownHousehold(
+      client,
+      scope,
+      "spawn_routine_tasks",
+    );
     if (isMissing(error)) return null;
     if (error) throw new Error(error.message);
     return { spawned: (spawned as number | null) ?? 0 };

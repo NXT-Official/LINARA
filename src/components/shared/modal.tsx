@@ -5,6 +5,29 @@ import { holdPointerShield } from "./click-guard";
 import { useInertHeader } from "./use-inert-header";
 
 /**
+ * The scrolling middle of a dialog opened with `scroll="body"`. On a phone it is
+ * a plain wrapper (the whole panel scrolls as drawn); from `lg` it is the one
+ * scroll container: the header above it and the footer actions below it (its
+ * siblings inside `Modal`) never scroll out of view. The small negative margins
+ * and padding keep focus rings from being clipped at its edges.
+ */
+/** Put on the `<form>` that holds a `ModalBody` and the footer actions (`scroll="body"`). */
+export const modalFormClass = "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col";
+
+export function ModalBody({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      data-modal-body=""
+      className={`lg:-mx-1.5 lg:-my-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-1.5 lg:py-1${
+        className ? ` ${className}` : ""
+      }`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
  * Every overlay in the app goes through this. Layering, top to bottom:
  * toasts (sonner) > top bar while a dialog is open (z-[51], inert) > modal (z-50) > bottom nav (z-40) > top bar (z-30).
  *
@@ -31,8 +54,13 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
   size?: "md" | "lg";
-  /** "inner": the content lays out its own scrolling body (header/body/footer). */
-  scroll?: "panel" | "inner";
+  /**
+   * "inner": the content lays out its own scrolling body (header/body/footer).
+   * "body": the whole panel scrolls on a phone (as drawn); from `lg` the content
+   * wraps its middle in `ModalBody`, so the header and the footer actions stay
+   * in view and only the body scrolls.
+   */
+  scroll?: "panel" | "inner" | "body";
   closeOnBackdrop?: boolean;
   /** No panel chrome -- for a media lightbox. */
   bare?: boolean;
@@ -111,24 +139,28 @@ export function Modal({
           "max-h-full",
           scroll === "panel"
             ? "overflow-y-auto overscroll-contain"
-            : "flex flex-col overflow-hidden",
+            : scroll === "body"
+              ? "overflow-y-auto overscroll-contain lg:flex lg:flex-col lg:overflow-hidden"
+              : "flex flex-col overflow-hidden",
         ].join(" ");
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex animate-in fade-in-0 justify-center duration-200 motion-reduce:animate-none ${
+      className={`fixed inset-0 z-50 flex [--modal-pt:calc(var(--app-header-bottom,0px)+0.75rem)] lg:[--modal-pt:calc(var(--app-header-bottom,0px)+1.5rem)] animate-in fade-in-0 justify-center duration-200 motion-reduce:animate-none ${
         bare
           ? "items-center bg-foreground/70 p-4"
           : centred
-            ? "items-center bg-foreground/45 p-6 pb-[var(--modal-pb)] lg:pb-3"
-            : "items-end bg-foreground/45 sm:items-center sm:p-3"
+            ? "items-center bg-foreground/45 p-6 pb-[var(--modal-pb)] lg:pb-6"
+            : "items-end bg-foreground/45 sm:items-center sm:p-3 lg:px-6 lg:pb-6"
       }`}
       // The dialog stays clear of the (bright, inert) header.
       style={
         bare
           ? undefined
           : {
-              paddingTop: "calc(var(--app-header-bottom, 0px) + 0.75rem)",
+              // Phone and tablet: 12px under the header. From lg: 24px, like the bottom
+              // margin, so a tall dialog is capped to the window with room on both sides.
+              paddingTop: "var(--modal-pt)",
               // Phone: centred dialogs balance the space so they sit on the screen's middle.
               // From lg they centre in the space under the header, like the sheet dialogs
               // (see the `lg:pb-3` on the wrapper); a class cannot beat inline style, so the

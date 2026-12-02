@@ -5,7 +5,7 @@ import { PANTRY_CATEGORIES, type PantryCategory, type PantryItem } from "../pant
 import { CATEGORY_LABEL, pantryItemErrors, parseAmount } from "../pantry.utils";
 
 import { Field } from "@/components/shared/field";
-import { Modal } from "@/components/shared/modal";
+import { Modal, ModalBody, modalFormClass } from "@/components/shared/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/lib/i18n/locale-context";
@@ -59,8 +59,8 @@ export function PantryItemModal({
   };
 
   return (
-    <Modal onClose={onClose}>
-      <div className="flex items-start justify-between">
+    <Modal onClose={onClose} scroll="body">
+      <div className="flex items-start justify-between lg:items-center">
         <h3 className="min-w-0 break-words text-card-title font-semibold text-foreground">
           {initial ? t("pantry.editItem", { name: initial.name }) : t("pantry.addPantryItem")}
         </h3>
@@ -68,7 +68,7 @@ export function PantryItemModal({
           type="button"
           variant="ghost"
           size="icon"
-          className="-mr-2 -mt-2 shrink-0 text-muted-ink"
+          className="-mr-2 -mt-2 shrink-0 text-muted-ink lg:-mb-2"
           onClick={onClose}
           aria-label={t("pantry.close")}
         >
@@ -76,100 +76,103 @@ export function PantryItemModal({
         </Button>
       </div>
       <form
+        className={modalFormClass}
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           save();
         }}
       >
-        <div className="mt-4 space-y-3">
-          <Field label={t("pantry.name")} error={errors.name}>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t("pantry.eGToiletPaper")}
-              aria-invalid={!!errors.name}
-            />
-          </Field>
-          <div className={`grid gap-2 ${initial ? "grid-cols-2" : "grid-cols-3"}`}>
-            {!initial && (
-              <Field label={t("pantry.onHand")} error={errors.qty}>
+        <ModalBody>
+          <div className="mt-4 space-y-3">
+            <Field label={t("pantry.name")} error={errors.name}>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t("pantry.eGToiletPaper")}
+                aria-invalid={!!errors.name}
+              />
+            </Field>
+            <div className={`grid gap-2 ${initial ? "grid-cols-2" : "grid-cols-3"}`}>
+              {!initial && (
+                <Field label={t("pantry.onHand")} error={errors.qty}>
+                  <Input
+                    type="number"
+                    min={0}
+                    step="any"
+                    inputMode="decimal"
+                    value={qty}
+                    onChange={(e) => setQty(e.target.value)}
+                    aria-invalid={!!errors.qty}
+                    className="tabular-nums"
+                  />
+                </Field>
+              )}
+              <Field label={t("pantry.unit")}>
+                <Input
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value)}
+                  placeholder={t("pantry.pcsKgL")}
+                />
+              </Field>
+              <Field label={t("pantry.keepAtLeast")} error={errors.par}>
                 <Input
                   type="number"
                   min={0}
                   step="any"
                   inputMode="decimal"
-                  value={qty}
-                  onChange={(e) => setQty(e.target.value)}
-                  aria-invalid={!!errors.qty}
+                  value={par}
+                  onChange={(e) => setPar(e.target.value)}
+                  aria-invalid={!!errors.par}
                   className="tabular-nums"
                 />
               </Field>
-            )}
-            <Field label={t("pantry.unit")}>
-              <Input
-                value={unit}
-                onChange={(e) => setUnit(e.target.value)}
-                placeholder={t("pantry.pcsKgL")}
-              />
-            </Field>
-            <Field label={t("pantry.keepAtLeast")} error={errors.par}>
-              <Input
-                type="number"
-                min={0}
-                step="any"
-                inputMode="decimal"
-                value={par}
-                onChange={(e) => setPar(e.target.value)}
-                aria-invalid={!!errors.par}
-                className="tabular-nums"
-              />
+            </div>
+            <Field label={t("pantry.category")}>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as PantryCategory)}
+                className={SELECT}
+              >
+                {PANTRY_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {CATEGORY_LABEL[c]}
+                  </option>
+                ))}
+              </select>
             </Field>
           </div>
-          <Field label={t("pantry.category")}>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value as PantryCategory)}
-              className={SELECT}
+          {confirmingRemove && initial && (
+            <div
+              role="alert"
+              className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-field bg-rose-chip px-3 py-2 text-body text-rose-ink"
             >
-              {PANTRY_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {CATEGORY_LABEL[c]}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        {confirmingRemove && initial && (
-          <div
-            role="alert"
-            className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-field bg-rose-chip px-3 py-2 text-body text-rose-ink"
-          >
-            <span className="min-w-0 break-words">
-              {t("pantry.removeConfirm", { name: initial.name })}
-            </span>
-            <span className="flex shrink-0 items-center gap-1">
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                className="min-h-11"
-                onClick={onRemove}
-              >
-                {t("pantry.remove")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="min-h-11"
-                onClick={() => setConfirmingRemove(false)}
-              >
-                {t("pantry.keep")}
-              </Button>
-            </span>
-          </div>
-        )}
+              <span className="min-w-0 break-words">
+                {t("pantry.removeConfirm", { name: initial.name })}
+              </span>
+              <span className="flex shrink-0 items-center gap-1">
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  className="min-h-11"
+                  onClick={onRemove}
+                >
+                  {t("pantry.remove")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-11"
+                  onClick={() => setConfirmingRemove(false)}
+                >
+                  {t("pantry.keep")}
+                </Button>
+              </span>
+            </div>
+          )}
+        </ModalBody>
         <div className="mt-5 flex items-center justify-end gap-2">
           {initial && onRemove && !confirmingRemove && (
             <Button

@@ -342,7 +342,8 @@ function ShiftEditor({
       title={t("shifts.editorTitle")}
       hideTitle
     >
-      <div className="flex items-center justify-between gap-3">
+      {/* From lg the sheet body scrolls: this row (Cancel, title, Save) stays at its top. */}
+      <div className="flex items-center justify-between gap-3 lg:sticky lg:-top-1 lg:z-10 lg:-mt-1 lg:bg-card lg:pb-1 lg:pt-1">
         <button type="button" onClick={onClose} disabled={saving} className={headerButton}>
           {t("shifts.cancel")}
         </button>

@@ -29,9 +29,9 @@ const CIRCLE_BASE =
 const BUBBLE_MOTION = [
   "[overflow-wrap:anywhere] outline-none",
   "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-[160ms]",
-  "data-[side=bottom]:slide-in-from-top-1 data-[side=top]:slide-in-from-bottom-1",
+  "data-[side=bottom]:slide-in-from-top-1 data-[side=top]:slide-in-from-bottom-1 data-[side=right]:slide-in-from-left-1 data-[side=left]:slide-in-from-right-1",
   "ease-[cubic-bezier(0.2,0.8,0.2,1)]",
-  "motion-reduce:data-[side=bottom]:slide-in-from-top-0 motion-reduce:data-[side=top]:slide-in-from-bottom-0 motion-reduce:duration-[1ms]",
+  "motion-reduce:data-[side=bottom]:slide-in-from-top-0 motion-reduce:data-[side=top]:slide-in-from-bottom-0 motion-reduce:data-[side=right]:slide-in-from-left-0 motion-reduce:data-[side=left]:slide-in-from-right-0 motion-reduce:duration-[1ms]",
 ].join(" ");
 
 /**
@@ -47,8 +47,13 @@ const DESKTOP_EDGE_PX = 32;
 /**
  * The bubble hangs from its anchor (the "?" or the "i" circle), left-aligned
  * with it, with a small pointer notch at the top left. It is wide (nearly the
- * whole column, 16px from each edge) so the text sets in a few lines, and on
- * a desktop window it keeps inside the centred phone-width column.
+ * whole column, 16px from each edge) so the text sets in a few lines.
+ *
+ * On a desktop window (`lg` and up) it opens to the right of its icon instead
+ * (the arrow on its left edge), so it does not cover the row of controls or
+ * the first card directly under the title or the link; Radix flips it to the
+ * left or below when there is no room, and it keeps inside the 75rem container
+ * with a readable maximum width.
  */
 function Bubble({
   title,
@@ -92,12 +97,15 @@ function Bubble({
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         ref={contentRef}
-        side="bottom"
+        side={wide ? "right" : "bottom"}
         align="start"
-        sideOffset={9}
+        sideOffset={wide ? 12 : 9}
+        // Right-hand bubble: lift it so the arrow (14px in, 6px half-width) points at the
+        // middle of the 18px icon.
+        alignOffset={wide ? -11 : 0}
         collisionPadding={{ left: edge, right: edge, top: 12, bottom: 12 }}
-        arrowPadding={0}
-        style={{ width: `min(calc(100vw - ${edge * 2}px), ${white ? 18 : 28}rem)` }}
+        arrowPadding={wide ? 14 : 0}
+        style={{ width: `min(calc(100vw - ${edge * 2}px), ${white ? 18 : wide ? 22 : 28}rem)` }}
         className={cn(
           "z-50 shadow-lift",
           white
@@ -203,6 +211,28 @@ export interface LearnMoreProps {
 
 export function LearnMore({ linkLabel, title, body, label, compact, className }: LearnMoreProps) {
   const [open, setOpen] = React.useState(false);
+  // On a desktop window the bubble opens to the right, so it hangs from the end of the
+  // words (not the little "i" at their start) and leaves the link itself readable. On a
+  // phone it hangs from the "i" as drawn.
+  const wide = typeof window !== "undefined" && window.innerWidth >= DESKTOP_MIN_PX;
+  const circle = (
+    <span
+      aria-hidden="true"
+      className={cn(
+        CIRCLE_BASE,
+        "bg-header-green/85 text-white group-hover:scale-110 group-active:scale-95",
+        compact ? "h-[11.5px] w-[11.5px] text-[7px]" : "h-4 w-4 text-[9px]",
+      )}
+    >
+      {
+        // eslint-disable-next-line i18next/no-literal-string
+        "i"
+      }
+    </span>
+  );
+  const words = (
+    <span className="underline underline-offset-2 group-hover:decoration-2">{linkLabel}</span>
+  );
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
       <PopoverPrimitive.Trigger asChild>
@@ -220,22 +250,8 @@ export function LearnMore({ linkLabel, title, body, label, compact, className }:
             className,
           )}
         >
-          <PopoverPrimitive.Anchor asChild>
-            <span
-              aria-hidden="true"
-              className={cn(
-                CIRCLE_BASE,
-                "bg-header-green/85 text-white group-hover:scale-110 group-active:scale-95",
-                compact ? "h-[11.5px] w-[11.5px] text-[7px]" : "h-4 w-4 text-[9px]",
-              )}
-            >
-              {
-                // eslint-disable-next-line i18next/no-literal-string
-                "i"
-              }
-            </span>
-          </PopoverPrimitive.Anchor>
-          <span className="underline underline-offset-2 group-hover:decoration-2">{linkLabel}</span>
+          {wide ? circle : <PopoverPrimitive.Anchor asChild>{circle}</PopoverPrimitive.Anchor>}
+          {wide ? <PopoverPrimitive.Anchor asChild>{words}</PopoverPrimitive.Anchor> : words}
         </button>
       </PopoverPrimitive.Trigger>
       <Bubble title={title} body={body} look="green" open={open} onDismiss={() => setOpen(false)} />

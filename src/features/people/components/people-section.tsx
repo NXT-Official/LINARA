@@ -141,8 +141,11 @@ export function PeopleSection({
   return (
     <>
       {/* Phone: one stack (managers, members, codes, past members). lg: members in the wide
-          column, managers and unused codes stacked in the side column beside them. */}
-      <div className="flex flex-col gap-2 lg:grid lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-6 lg:gap-y-4">
+          column, managers and unused codes stacked in the side column beside them. The
+          rows have no gap of their own (an empty row would still add one): the blocks that
+          exist carry their 16px margin, so what follows the grid sits one normal gap below
+          the taller column. */}
+      <div className="flex flex-col gap-2 lg:grid lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-6 lg:gap-y-0">
         {aside && (
           <div className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-1">{aside}</div>
         )}
@@ -244,11 +247,13 @@ export function PeopleSection({
           invites={current}
           canInvite={canInvite}
           onRenewInvite={onRenewInvite}
-          className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-2"
+          className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-2 lg:mt-4"
         />
 
         {footer && (
-          <div className="min-w-0 lg:col-span-7 lg:col-start-1 lg:row-start-4">{footer}</div>
+          <div className="min-w-0 lg:col-span-7 lg:col-start-1 lg:row-start-4 lg:mt-4 lg:empty:hidden">
+            {footer}
+          </div>
         )}
       </div>
 

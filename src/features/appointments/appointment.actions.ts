@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
 import { requireShownHousehold } from "@/lib/household-scope.server";
+import { rpcInShownHousehold } from "@/lib/household-rpc.server";
 import { isMissingFeatureError } from "@/lib/optional-rpc";
 import { pushToHelper } from "@/features/notifications/push";
 
@@ -265,13 +266,18 @@ export const createAppointmentFn = createServerFn({ method: "POST" })
     const { token, title, scheduledTimeIso, recipeType, preps } = data;
 
     const authedClient = createAuthedClient(token);
-    await requireShownHousehold(authedClient, context);
-    const { data: appointmentId, error } = await authedClient.rpc("create_appointment_with_preps", {
-      p_title: title,
-      p_scheduled_time: scheduledTimeIso,
-      p_recipe_type: recipeType ?? null,
-      p_preps: prepsToRpc(preps),
-    });
+    const scope = await requireShownHousehold(authedClient, context);
+    const { data: appointmentId, error } = await rpcInShownHousehold(
+      authedClient,
+      scope,
+      "create_appointment_with_preps",
+      {
+        p_title: title,
+        p_scheduled_time: scheduledTimeIso,
+        p_recipe_type: recipeType ?? null,
+        p_preps: prepsToRpc(preps),
+      },
+    );
 
     if (error || !appointmentId) {
       throw new Error(error?.message || "Failed to create appointment");

@@ -2,7 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { X } from "lucide-react";
 import { useState } from "react";
 
-import { Modal } from "@/components/shared/modal";
+import { Modal, ModalBody, modalFormClass } from "@/components/shared/modal";
 import { AlertStrip } from "@/components/shared/alert-strip";
 import { Field } from "@/components/shared/field";
 import { HelpTip } from "@/components/shared/help-tip";
@@ -131,8 +131,8 @@ export function NewTaskModal({
   const heading = isRemote ? t("tasks.suggestATask") : t("tasks.newTask");
 
   return (
-    <Modal onClose={onClose}>
-      <div className="flex items-start justify-between gap-2">
+    <Modal onClose={onClose} scroll="body">
+      <div className="flex items-start justify-between gap-2 lg:items-center">
         <div className="flex min-w-0 items-center gap-2">
           <h3 className="text-card-title font-semibold text-foreground">{heading}</h3>
           {isRemote && (
@@ -149,120 +149,125 @@ export function NewTaskModal({
           size="icon"
           onClick={onClose}
           aria-label={t("tasks.close")}
-          className="-mr-2 -mt-2 shrink-0"
+          className="-mr-2 -mt-2 shrink-0 lg:-mb-2"
         >
           <X />
         </Button>
       </div>
       <form
+        className={modalFormClass}
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
       >
-        <div className="mt-4 space-y-3">
-          <Field label={t("tasks.title")} error={errors.title}>
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t("tasks.eGFoldLaundry")}
-              aria-invalid={!!errors.title}
-            />
-          </Field>
-          <Field label={t("tasks.assignTo")}>
-            <HelperPicker
-              helpers={activeHelpers}
-              value={helperId}
-              onChange={setHelperId}
-              ariaLabel={currentT()("tasks.assignTo")}
-              before={[{ value: "", label: currentT()("tasks.unassignedLater") }]}
-              className={FIELD_CLASS}
-            />
-          </Field>
-          <TripFields
-            from={trip.from}
-            to={trip.to}
-            onChange={(from, to) => setTrip({ from, to })}
-          />
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t("tasks.date")} error={errors.date}>
+        <ModalBody>
+          <div className="mt-4 space-y-3">
+            <Field label={t("tasks.title")} error={errors.title}>
               <Input
-                type="date"
-                value={date}
-                min={todayIso < defaultDate ? todayIso : defaultDate}
-                onChange={(e) => setDate(e.target.value)}
-                aria-invalid={!!errors.date}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={t("tasks.eGFoldLaundry")}
+                aria-invalid={!!errors.title}
               />
             </Field>
-            <Field label={t("tasks.time")} error={errors.time}>
-              <Input
-                type="time"
-                value={time}
-                onChange={(e) => setPickedTime(e.target.value)}
-                aria-invalid={!!errors.time}
+            <Field label={t("tasks.assignTo")}>
+              <HelperPicker
+                helpers={activeHelpers}
+                value={helperId}
+                onChange={setHelperId}
+                ariaLabel={currentT()("tasks.assignTo")}
+                before={[{ value: "", label: currentT()("tasks.unassignedLater") }]}
+                className={FIELD_CLASS}
+              />
+            </Field>
+            <TripFields
+              from={trip.from}
+              to={trip.to}
+              onChange={(from, to) => setTrip({ from, to })}
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t("tasks.date")} error={errors.date}>
+                <Input
+                  type="date"
+                  value={date}
+                  min={todayIso < defaultDate ? todayIso : defaultDate}
+                  onChange={(e) => setDate(e.target.value)}
+                  aria-invalid={!!errors.date}
+                />
+              </Field>
+              <Field label={t("tasks.time")} error={errors.time}>
+                <Input
+                  type="time"
+                  value={time}
+                  onChange={(e) => setPickedTime(e.target.value)}
+                  aria-invalid={!!errors.time}
+                />
+              </Field>
+            </div>
+            <DurationField value={duration} onChange={setDuration} className={FIELD_CLASS} />
+            {(inTimeOff || outsideShift) && (
+              <AlertStrip>
+                {inTimeOff
+                  ? t("tasks.inApprovedTimeOff", { name: assignee?.short ?? t("tasks.theHelper") })
+                  : t("tasks.outsideShift", { name: assignee?.short ?? t("tasks.theHelper") })}{" "}
+                {t("tasks.countsAsAfterHours")}
+              </AlertStrip>
+            )}
+            {elsewhere && (
+              <AlertStrip>
+                {t("tasks.isAtElsewhere", {
+                  name: assignee?.short ?? t("tasks.theHelperCap"),
+                  place: elsewhere.householdName,
+                  time: slotTime(elsewhere),
+                })}
+              </AlertStrip>
+            )}
+            <Field label={t("tasks.houseStandardNoteOptional")}>
+              <Textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                rows={2}
+                placeholder={t("tasks.eGWarmWaterOnly")}
+                className="resize-none"
+              />
+            </Field>
+            <Field label={t("tasks.repeat")}>
+              <RepeatPicker
+                options={[
+                  { key: "none", label: t("tasks.repeatNone") },
+                  { key: "daily", label: t("tasks.repeatDaily") },
+                  { key: "weekdays", label: t("tasks.repeatWeekdays") },
+                ]}
+                value={repeatKind}
+                onChange={setRepeatKind}
+                weekdaysKey="weekdays"
+                days={days}
+                onToggleDay={toggleDay}
               />
             </Field>
           </div>
-          <DurationField value={duration} onChange={setDuration} className={FIELD_CLASS} />
-          {(inTimeOff || outsideShift) && (
-            <AlertStrip>
-              {inTimeOff
-                ? t("tasks.inApprovedTimeOff", { name: assignee?.short ?? t("tasks.theHelper") })
-                : t("tasks.outsideShift", { name: assignee?.short ?? t("tasks.theHelper") })}{" "}
-              {t("tasks.countsAsAfterHours")}
-            </AlertStrip>
+          {isRemote && (
+            <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-2.5 rounded-field bg-background p-3">
+              <input
+                type="checkbox"
+                checked={sendLive}
+                onChange={(e) => setSendLive(e.target.checked)}
+                className="mt-0.5 size-4 accent-header-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+              />
+              <span className="text-small text-muted-ink">
+                {richText(t("tasks.straightToTheHelperIf"), {
+                  span: (
+                    <span className="font-semibold text-foreground">
+                      {t("tasks.sendLiveUrgent")}
+                    </span>
+                  ),
+                })}
+              </span>
+            </label>
           )}
-          {elsewhere && (
-            <AlertStrip>
-              {t("tasks.isAtElsewhere", {
-                name: assignee?.short ?? t("tasks.theHelperCap"),
-                place: elsewhere.householdName,
-                time: slotTime(elsewhere),
-              })}
-            </AlertStrip>
-          )}
-          <Field label={t("tasks.houseStandardNoteOptional")}>
-            <Textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              rows={2}
-              placeholder={t("tasks.eGWarmWaterOnly")}
-              className="resize-none"
-            />
-          </Field>
-          <Field label={t("tasks.repeat")}>
-            <RepeatPicker
-              options={[
-                { key: "none", label: t("tasks.repeatNone") },
-                { key: "daily", label: t("tasks.repeatDaily") },
-                { key: "weekdays", label: t("tasks.repeatWeekdays") },
-              ]}
-              value={repeatKind}
-              onChange={setRepeatKind}
-              weekdaysKey="weekdays"
-              days={days}
-              onToggleDay={toggleDay}
-            />
-          </Field>
-        </div>
-        {isRemote && (
-          <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-2.5 rounded-field bg-background p-3">
-            <input
-              type="checkbox"
-              checked={sendLive}
-              onChange={(e) => setSendLive(e.target.checked)}
-              className="mt-0.5 size-4 accent-header-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
-            />
-            <span className="text-small text-muted-ink">
-              {richText(t("tasks.straightToTheHelperIf"), {
-                span: (
-                  <span className="font-semibold text-foreground">{t("tasks.sendLiveUrgent")}</span>
-                ),
-              })}
-            </span>
-          </label>
-        )}
+        </ModalBody>
         <div className="mt-5 flex items-center justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             {t("tasks.cancel")}

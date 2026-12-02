@@ -3,7 +3,7 @@ import { BookOpen, BookmarkPlus, Check, Loader2, X } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 
-import { Modal } from "@/components/shared/modal";
+import { Modal, ModalBody } from "@/components/shared/modal";
 import { Field } from "@/components/shared/field";
 import { HelpTip } from "@/components/shared/help-tip";
 import { Button } from "@/components/ui/button";
@@ -135,8 +135,8 @@ export function NewRoutineModal({
   };
 
   return (
-    <Modal onClose={onClose}>
-      <div className="flex items-start justify-between gap-2">
+    <Modal onClose={onClose} scroll="body">
+      <div className="flex items-start justify-between gap-2 lg:items-center">
         <div className="flex min-w-0 items-center gap-2">
           <h3 className="text-card-title font-semibold text-foreground">{t("tasks.newRoutine")}</h3>
           <HelpTip
@@ -151,135 +151,137 @@ export function NewRoutineModal({
           size="icon"
           onClick={onClose}
           aria-label={t("tasks.close")}
-          className="-mr-2 -mt-2 shrink-0"
+          className="-mr-2 -mt-2 shrink-0 lg:-mb-2"
         >
           <X />
         </Button>
       </div>
-      <div className="mt-4 space-y-3">
-        <Field label={t("tasks.title")}>
-          <Input
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              setGeneratedSop(null);
-              setSavedSopId(null);
-            }}
-            placeholder={t("tasks.eGWaterThePlants")}
-          />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("tasks.assignTo")}>
-            <HelperPicker
-              helpers={activeHelpers}
-              value={helperId}
-              onChange={setHelperId}
-              ariaLabel={currentT()("tasks.assignTo")}
-              emptyLabel={currentT()("tasks.noActiveHelpers")}
+      <ModalBody>
+        <div className="mt-4 space-y-3">
+          <Field label={t("tasks.title")}>
+            <Input
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                setGeneratedSop(null);
+                setSavedSopId(null);
+              }}
+              placeholder={t("tasks.eGWaterThePlants")}
             />
           </Field>
-          <Field label={t("tasks.time")}>
-            <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-          </Field>
-        </div>
-        <div>
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <label htmlFor={noteId} className="text-small font-semibold text-foreground">
-              {t("tasks.houseStandardNoteOptional")}
-            </label>
-            {AI_ENABLED && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={!title.trim() || isGenerating}
-                onClick={handleAIGenerate}
-              >
-                {isGenerating ? (
-                  <>
-                    <Loader2 className="animate-spin motion-reduce:animate-none" />
-                    {t("tasks.generating")}
-                  </>
-                ) : (
-                  <>
-                    <BookOpen />
-                    {t("tasks.generateSopWithAi")}
-                  </>
-                )}
-              </Button>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t("tasks.assignTo")}>
+              <HelperPicker
+                helpers={activeHelpers}
+                value={helperId}
+                onChange={setHelperId}
+                ariaLabel={currentT()("tasks.assignTo")}
+                emptyLabel={currentT()("tasks.noActiveHelpers")}
+              />
+            </Field>
+            <Field label={t("tasks.time")}>
+              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            </Field>
+          </div>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label htmlFor={noteId} className="text-small font-semibold text-foreground">
+                {t("tasks.houseStandardNoteOptional")}
+              </label>
+              {AI_ENABLED && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={!title.trim() || isGenerating}
+                  onClick={handleAIGenerate}
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 className="animate-spin motion-reduce:animate-none" />
+                      {t("tasks.generating")}
+                    </>
+                  ) : (
+                    <>
+                      <BookOpen />
+                      {t("tasks.generateSopWithAi")}
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+            <Textarea
+              id={noteId}
+              value={note}
+              onChange={(e) => {
+                setNote(e.target.value);
+                setGeneratedSop(null);
+                setSavedSopId(null);
+              }}
+              rows={5}
+              placeholder={t("tasks.eGDeepWaterThe")}
+              className="resize-none"
+            />
+            {generatedSop && (
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-field bg-sage-tint px-3 py-2">
+                <p className="min-w-0 text-small text-muted-ink">
+                  {savedSopId
+                    ? t("tasks.savedToLibrary")
+                    : token
+                      ? t("tasks.stepsReady")
+                      : t("tasks.signInToSave")}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!token || isSavingSop || !!savedSopId}
+                  onClick={handleSaveToLibrary}
+                  className="shrink-0"
+                >
+                  {isSavingSop ? (
+                    <>
+                      <Loader2 className="animate-spin motion-reduce:animate-none" />
+                      {t("tasks.saving")}
+                    </>
+                  ) : savedSopId ? (
+                    <>
+                      <Check />
+                      {t("tasks.saved")}
+                    </>
+                  ) : (
+                    <>
+                      <BookmarkPlus />
+                      {t("tasks.saveToLibrary")}
+                    </>
+                  )}
+                </Button>
+              </div>
             )}
           </div>
-          <Textarea
-            id={noteId}
-            value={note}
-            onChange={(e) => {
-              setNote(e.target.value);
-              setGeneratedSop(null);
-              setSavedSopId(null);
-            }}
-            rows={5}
-            placeholder={t("tasks.eGDeepWaterThe")}
-            className="resize-none"
-          />
-          {generatedSop && (
-            <div className="mt-2 flex items-center justify-between gap-2 rounded-field bg-sage-tint px-3 py-2">
-              <p className="min-w-0 text-small text-muted-ink">
-                {savedSopId
-                  ? t("tasks.savedToLibrary")
-                  : token
-                    ? t("tasks.stepsReady")
-                    : t("tasks.signInToSave")}
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!token || isSavingSop || !!savedSopId}
-                onClick={handleSaveToLibrary}
-                className="shrink-0"
-              >
-                {isSavingSop ? (
-                  <>
-                    <Loader2 className="animate-spin motion-reduce:animate-none" />
-                    {t("tasks.saving")}
-                  </>
-                ) : savedSopId ? (
-                  <>
-                    <Check />
-                    {t("tasks.saved")}
-                  </>
-                ) : (
-                  <>
-                    <BookmarkPlus />
-                    {t("tasks.saveToLibrary")}
-                  </>
-                )}
-              </Button>
-            </div>
-          )}
+          <Field label={t("tasks.repeat")}>
+            <RepeatPicker
+              options={[
+                { key: "daily", label: t("tasks.repeatDaily") },
+                { key: "weekdays", label: t("tasks.repeatWeekdays") },
+              ]}
+              value={repeatKind}
+              onChange={setRepeatKind}
+              weekdaysKey="weekdays"
+              days={days}
+              onToggleDay={toggleDay}
+            />
+          </Field>
         </div>
-        <Field label={t("tasks.repeat")}>
-          <RepeatPicker
-            options={[
-              { key: "daily", label: t("tasks.repeatDaily") },
-              { key: "weekdays", label: t("tasks.repeatWeekdays") },
-            ]}
-            value={repeatKind}
-            onChange={setRepeatKind}
-            weekdaysKey="weekdays"
-            days={days}
-            onToggleDay={toggleDay}
-          />
-        </Field>
-      </div>
-      {activeHelpers.length === 0 && (
-        <p
-          role="note"
-          className="mt-4 rounded-field bg-apricot-tint px-3 py-2 text-body text-apricot-deep"
-        >
-          {t("tasks.routineNeedsMember")}
-        </p>
-      )}
+        {activeHelpers.length === 0 && (
+          <p
+            role="note"
+            className="mt-4 rounded-field bg-apricot-tint px-3 py-2 text-body text-apricot-deep"
+          >
+            {t("tasks.routineNeedsMember")}
+          </p>
+        )}
+      </ModalBody>
       <div className="mt-5 flex items-center justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>
           {t("tasks.cancel")}

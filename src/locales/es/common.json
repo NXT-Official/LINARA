@@ -40,6 +40,14 @@
       "invalidHousehold": "Esta página está desactualizada. Vuelve a cargarla e inténtalo de nuevo.",
       "nothingChanged": "No se cambió nada. Puede que se haya eliminado o que esta página esté desactualizada. Vuelve a cargarla e inténtalo de nuevo."
     },
-    "loadingScreen": "Cargando…"
+    "loadingScreen": "Cargando…",
+    "photo": {
+      "save": "Guardar foto",
+      "saving": "Guardando…",
+      "failed": "No se pudo guardar la foto. Revisa tu conexión e inténtalo de nuevo.",
+      "gone": "Esta foto se eliminó después de {days} días.",
+      "errBadRequest": "Esta solicitud no es válida. Recarga la página e inténtalo de nuevo.",
+      "errManagersOnly": "Solo los administradores pueden guardar fotos."
+    }
   }
 }

@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Field } from "@/components/shared/field";
-import { Modal } from "@/components/shared/modal";
+import { Modal, ModalBody } from "@/components/shared/modal";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -573,7 +573,7 @@ export function RunModal({
   );
 
   return (
-    <Modal onClose={onClose} size="lg">
+    <Modal onClose={onClose} size="lg" scroll="body">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -606,116 +606,123 @@ export function RunModal({
         </Button>
       </div>
 
-      {/* A closed run reads as a record, details first. Otherwise what to buy is
+      <ModalBody>
+        {/* A closed run reads as a record, details first. Otherwise what to buy is
           the point of the run, so it comes first and the details follow. */}
-      <div className="mt-4 space-y-5">
-        {closed ? detailsSection : linesSection}
-        {closed ? linesSection : detailsSection}
-      </div>
+        <div className="mt-4 space-y-5">
+          {closed ? detailsSection : linesSection}
+          {closed ? linesSection : detailsSection}
+        </div>
 
-      {/* Money */}
-      {run && (status === "ready" || closed) && (
-        <div className="mt-5 border-t border-neutral-tint pt-4">
-          <div className="mb-2 text-small font-semibold text-muted-ink">
-            {t("groceries.pettyCash")}
-          </div>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div>
-              <div className="text-small text-muted-ink">{t("groceries.cashGiven2")}</div>
-              <Input
-                value={cash}
-                onChange={(e) => setCash(e.target.value)}
-                inputMode="decimal"
-                placeholder={t("groceries.text")}
-                aria-label={t("groceries.cashGiven2")}
-                aria-invalid={cashN === "bad"}
-                className="mt-1 px-2 text-center tabular-nums"
-              />
+        {/* Money */}
+        {run && (status === "ready" || closed) && (
+          <div className="mt-5 border-t border-neutral-tint pt-4">
+            <div className="mb-2 text-small font-semibold text-muted-ink">
+              {t("groceries.pettyCash")}
             </div>
-            <div>
-              <div className="text-small text-muted-ink">{t("groceries.spent")}</div>
-              <div className="text-date-line font-bold tabular-nums text-foreground">
-                {fmtPeso(spent)}
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div>
+                <div className="text-small text-muted-ink">{t("groceries.cashGiven2")}</div>
+                <Input
+                  value={cash}
+                  onChange={(e) => setCash(e.target.value)}
+                  inputMode="decimal"
+                  placeholder={t("groceries.text")}
+                  aria-label={t("groceries.cashGiven2")}
+                  aria-invalid={cashN === "bad"}
+                  className="mt-1 px-2 text-center tabular-nums"
+                />
+              </div>
+              <div>
+                <div className="text-small text-muted-ink">{t("groceries.spent")}</div>
+                <div className="text-date-line font-bold tabular-nums text-foreground">
+                  {fmtPeso(spent)}
+                </div>
+              </div>
+              <div>
+                <div className="text-small text-muted-ink">{t("groceries.changeBack")}</div>
+                <Input
+                  value={change}
+                  onChange={(e) => setChange(e.target.value)}
+                  inputMode="decimal"
+                  placeholder={t("groceries.text")}
+                  aria-label={t("groceries.changeReturned")}
+                  className="mt-1 px-2 text-center tabular-nums"
+                />
               </div>
             </div>
-            <div>
-              <div className="text-small text-muted-ink">{t("groceries.changeBack")}</div>
-              <Input
-                value={change}
-                onChange={(e) => setChange(e.target.value)}
-                inputMode="decimal"
-                placeholder={t("groceries.text")}
-                aria-label={t("groceries.changeReturned")}
-                className="mt-1 px-2 text-center tabular-nums"
-              />
-            </div>
-          </div>
-          {cashN !== "bad" && cashN !== null && cashN > 0 && (
-            <div className="mt-3">
-              <ProgressBar value={spent} max={cashN} label={t("groceries.spent")} tone="apricot" />
-            </div>
-          )}
-          {/* The expected change is said in words, with a button to use it: as a
+            {cashN !== "bad" && cashN !== null && cashN > 0 && (
+              <div className="mt-3">
+                <ProgressBar
+                  value={spent}
+                  max={cashN}
+                  label={t("groceries.spent")}
+                  tone="apricot"
+                />
+              </div>
+            )}
+            {/* The expected change is said in words, with a button to use it: as a
               placeholder it looked already typed in. Only once every cost is in,
               or it would be a wrong number to accept. */}
-          {change.trim() === "" && expected !== null && unpriced === 0 && (
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted-ink">
-              <span>
-                {t("groceries.expectedBack")}{" "}
-                <span className="font-semibold tabular-nums text-foreground">
-                  {fmtPeso(expected)}
+            {change.trim() === "" && expected !== null && unpriced === 0 && (
+              <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted-ink">
+                <span>
+                  {t("groceries.expectedBack")}{" "}
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {fmtPeso(expected)}
+                  </span>
                 </span>
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setChange(String(expected))}
-              >
-                {t("groceries.useAmount", { amount: fmtPeso(expected) })}
-              </Button>
-            </p>
-          )}
-          {/* A bought line with no cost counts as ₱0, so the gap may be that, not
-              missing cash. Say which, rather than "not accounted for". */}
-          {unpriced > 0 ? (
-            <p className="mt-2 text-small font-semibold text-apricot-deep">
-              {t("groceries.unpricedLines", { count: unpriced })}
-            </p>
-          ) : (
-            recon.gap !== null && (
-              <p
-                className={`mt-2 text-small font-semibold ${recon.gap === 0 ? "text-header-green" : "text-status-late-ink"}`}
-              >
-                {recon.gap === 0
-                  ? t("groceries.itBalances")
-                  : recon.gap > 0
-                    ? t("groceries.notAccountedFor", { amount: fmtPeso(recon.gap) })
-                    : t("groceries.moreCameBack", { amount: fmtPeso(-recon.gap) })}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setChange(String(expected))}
+                >
+                  {t("groceries.useAmount", { amount: fmtPeso(expected) })}
+                </Button>
               </p>
-            )
-          )}
-          {status === "ready" && unbought > 0 && (
-            <p className="mt-1 text-small text-muted-ink">
-              {t("groceries.unboughtBack", { count: unbought })}
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Receipts */}
-      {run && (status === "ready" || closed) && (
-        <div className="mt-5">
-          <div className="mb-2 text-small font-semibold text-muted-ink">
-            {t("groceries.receipts")}
+            )}
+            {/* A bought line with no cost counts as ₱0, so the gap may be that, not
+              missing cash. Say which, rather than "not accounted for". */}
+            {unpriced > 0 ? (
+              <p className="mt-2 text-small font-semibold text-apricot-deep">
+                {t("groceries.unpricedLines", { count: unpriced })}
+              </p>
+            ) : (
+              recon.gap !== null && (
+                <p
+                  className={`mt-2 text-small font-semibold ${recon.gap === 0 ? "text-header-green" : "text-status-late-ink"}`}
+                >
+                  {recon.gap === 0
+                    ? t("groceries.itBalances")
+                    : recon.gap > 0
+                      ? t("groceries.notAccountedFor", { amount: fmtPeso(recon.gap) })
+                      : t("groceries.moreCameBack", { amount: fmtPeso(-recon.gap) })}
+                </p>
+              )
+            )}
+            {status === "ready" && unbought > 0 && (
+              <p className="mt-1 text-small text-muted-ink">
+                {t("groceries.unboughtBack", { count: unbought })}
+              </p>
+            )}
           </div>
-          {closed ? (
-            <ReceiptSlot receipts={closedReceipts ?? []} />
-          ) : (
-            <ReceiptSlot runId={run.id} />
-          )}
-        </div>
-      )}
+        )}
+
+        {/* Receipts */}
+        {run && (status === "ready" || closed) && (
+          <div className="mt-5">
+            <div className="mb-2 text-small font-semibold text-muted-ink">
+              {t("groceries.receipts")}
+            </div>
+            {closed ? (
+              <ReceiptSlot receipts={closedReceipts ?? []} nameHint={run.title} />
+            ) : (
+              <ReceiptSlot runId={run.id} nameHint={run.title} />
+            )}
+          </div>
+        )}
+      </ModalBody>
 
       {error && (
         <p role="alert" className="mt-3 text-small font-semibold text-destructive">

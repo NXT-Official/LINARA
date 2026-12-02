@@ -225,7 +225,13 @@ export function ManagerPassPage({
         shownDate={shownDate}
         isToday={isToday}
         // Today waits for the board's first read; another day for its own fetch.
-        dayLoading={isToday ? board.loaded === false : otherDay.tasks === null}
+        dayLoading={
+          isToday
+            ? // Also until the stored board date is read: before that the date is real today
+              // and then jumps to the board's day.
+              board.loaded === false || board.boardDateKnown === false
+            : otherDay.tasks === null
+        }
         onShiftDay={shiftDay}
         onToday={() => setPickedDay(null)}
         boardClosed={boardClosed}

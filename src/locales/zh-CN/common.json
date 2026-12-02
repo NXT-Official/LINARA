@@ -40,6 +40,14 @@
       "invalidHousehold": "此页面已过期。请重新加载后再试。",
       "nothingChanged": "没有任何更改。它可能已被删除，或此页面已过期。请重新加载后再试。"
     },
-    "loadingScreen": "加载中…"
+    "loadingScreen": "加载中…",
+    "photo": {
+      "save": "保存照片",
+      "saving": "正在保存…",
+      "failed": "无法保存照片。请检查网络连接后重试。",
+      "gone": "此照片已在 {days} 天后删除。",
+      "errBadRequest": "此请求无效。请刷新页面后重试。",
+      "errManagersOnly": "只有管理员可以保存照片。"
+    }
   }
 }

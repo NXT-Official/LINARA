@@ -75,7 +75,7 @@ export function PlannerMonth({
   return (
     // Desktop: the calendar on the left, the picked day's rows beside it.
     <PageColumns className="gap-0 lg:gap-6">
-      <Col span={7} className="gap-0 lg:gap-0">
+      <Col span={7} sticky className="gap-0 lg:gap-0">
         <div className="rounded-card border border-neutral-tint bg-card px-1 py-2 shadow-soft lg:px-3 lg:py-3">
           <div className="grid grid-cols-7" aria-hidden>
             {WEEKDAYS.map((d) => (

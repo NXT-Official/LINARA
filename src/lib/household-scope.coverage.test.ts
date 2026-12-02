@@ -485,6 +485,7 @@ const READS = [
   "listGroceryBoardFn",
   "listGroceryHistoryFn",
   "listGroceryReceiptsFn",
+  "signEvidenceDownloadsFn",
   "listLeaveFn",
   "getLeaveBalancesFn",
   "getLeavePolicyFn",

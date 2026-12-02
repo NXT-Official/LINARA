@@ -107,11 +107,21 @@ export function PageColumns({
 export function Col({
   span = 12,
   start,
+  sticky = false,
   children,
   className,
 }: {
   span?: ColumnCount;
   start?: ColumnCount;
+  /**
+   * `lg` and up: a short column (a summary beside a long list) stays in view while
+   * the list scrolls past, 24px under the top of the window. CSS only: the column
+   * is never taller than the window (`max-h`), and scrolls inside itself if its
+   * content is, so nothing in it can become unreachable. The 12px of padding (and
+   * the matching negative margin, so the grid does not move) keeps the cards'
+   * shadows and focus rings from being clipped by that scrolling. Phone: no effect.
+   */
+  sticky?: boolean;
   children?: ReactNode;
   className?: string;
 }) {
@@ -121,6 +131,8 @@ export function Col({
         "flex min-w-0 flex-col gap-2 lg:gap-4",
         SPAN[span],
         start !== undefined && START[start],
+        sticky &&
+          "lg:sticky lg:top-3 lg:-m-3 lg:max-h-[calc(100dvh-1.5rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:p-3",
         className,
       )}
     >

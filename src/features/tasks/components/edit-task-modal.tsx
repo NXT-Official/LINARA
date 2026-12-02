@@ -1,8 +1,8 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { Ban, Camera, CheckCircle2, Download, RotateCcw, X } from "lucide-react";
+import { Ban, Camera, CheckCircle2, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 
-import { Modal } from "@/components/shared/modal";
+import { Modal, ModalBody } from "@/components/shared/modal";
 import { AlertStrip } from "@/components/shared/alert-strip";
 import { Field } from "@/components/shared/field";
 import { LearnMore } from "@/components/shared/help-tip";
@@ -12,7 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { HelperPicker } from "@/features/teams/components/helper-picker";
 import { TripFields } from "@/features/sharing/components/trip-fields";
 import type { PlaceRef } from "@/features/sharing/sharing.types";
-import { photoFilename, savePhotoUrl, TASK_PHOTO_DAYS } from "@/lib/evidence-photo";
+import { SavePhotoButton } from "@/components/shared/save-photo-button";
+import { TASK_PHOTO_DAYS } from "@/lib/evidence-photo";
 import type { Helper } from "@/features/people/people.types";
 import type { HelperSchedule } from "@/features/shifts/shift.types";
 import { isMinuteInShift } from "@/features/shifts/shift.utils";
@@ -183,8 +184,8 @@ export function EditTaskModal({
   };
 
   return (
-    <Modal onClose={onClose}>
-      <div className="flex items-start justify-between gap-2">
+    <Modal onClose={onClose} scroll="body">
+      <div className="flex items-start justify-between gap-2 lg:items-center">
         <h3 className="min-w-0 break-words text-card-title font-semibold text-foreground">
           {cancelled
             ? t("tasks.cancelledTask")
@@ -200,270 +201,275 @@ export function EditTaskModal({
           size="icon"
           onClick={onClose}
           aria-label={t("tasks.close")}
-          className="-mr-2 -mt-2 shrink-0"
+          className="-mr-2 -mt-2 shrink-0 lg:-mb-2"
         >
           <X />
         </Button>
       </div>
-      {task.status === "done" && (
-        // What finishing it left behind: when, by whom, and her photo (client
-        // feedback 2026-10-02: a task finished with a photo showed neither).
-        <div className="mt-3 rounded-field bg-sage-tint px-3 py-2.5 text-body text-foreground">
-          <p className="flex items-center gap-1.5 font-semibold">
-            <CheckCircle2 className="size-4 shrink-0 text-header-green" />
-            {(() => {
-              const by = helpers.find((h) => h.id === task.helperId)?.short;
-              return by ? t("tasks.doneBy", { name: by }) : t("tasks.doneLabel");
-            })()}
-            {task.finishedAt
-              ? ` · ${new Date(task.finishedAt).toLocaleString(intl, {
-                  timeZone: householdTimeZone(),
-                  month: "short",
-                  day: "numeric",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}`
-              : ""}
-          </p>
-          {task.photo ? (
-            <>
-              <a
-                href={task.photo}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-2 block overflow-hidden rounded-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
-                aria-label={currentT()("tasks.openPhoto")}
-              >
-                <img
-                  src={task.photo}
-                  alt={t("tasks.photoFromFinishingThisTask")}
-                  className="max-h-64 w-full object-cover"
-                />
-              </a>
-              {/* Photos are deleted after a while (KNOWN_GAPS.md O28); what
+      <ModalBody>
+        {task.status === "done" && (
+          // What finishing it left behind: when, by whom, and her photo (client
+          // feedback 2026-10-02: a task finished with a photo showed neither).
+          <div className="mt-3 rounded-field bg-sage-tint px-3 py-2.5 text-body text-foreground">
+            <p className="flex items-center gap-1.5 font-semibold">
+              <CheckCircle2 className="size-4 shrink-0 text-header-green" />
+              {(() => {
+                const by = helpers.find((h) => h.id === task.helperId)?.short;
+                return by ? t("tasks.doneBy", { name: by }) : t("tasks.doneLabel");
+              })()}
+              {task.finishedAt
+                ? ` · ${new Date(task.finishedAt).toLocaleString(intl, {
+                    timeZone: householdTimeZone(),
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}`
+                : ""}
+            </p>
+            {task.photo ? (
+              <>
+                <a
+                  href={task.photo}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 block overflow-hidden rounded-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+                  aria-label={currentT()("tasks.openPhoto")}
+                >
+                  <img
+                    src={task.photo}
+                    alt={t("tasks.photoFromFinishingThisTask")}
+                    className="max-h-64 w-full object-cover"
+                  />
+                </a>
+                {/* Photos are deleted after a while (KNOWN_GAPS.md O28); what
                   the task was, who did it and when stay. A palengke run's
                   photo is its receipt, kept as long as receipts are. */}
-              <p className="mt-1.5 flex items-center justify-between gap-2 text-small text-muted-ink">
-                <span>
-                  {task.photo.includes("/receipts/")
-                    ? t("tasks.photosKept2Months")
-                    : t("tasks.photosKeptDays", { days: TASK_PHOTO_DAYS })}
-                </span>
-                <a
-                  href={savePhotoUrl(task.photo, photoFilename("task", task.finishedAt))}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1 font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
-                >
-                  <Download className="size-3.5" /> {t("tasks.savePhoto")}
-                </a>
+                <p className="mt-1.5 flex items-center justify-between gap-2 text-small text-muted-ink">
+                  <span>
+                    {task.photo.includes("/receipts/")
+                      ? t("tasks.photosKept2Months")
+                      : t("tasks.photosKeptDays", { days: TASK_PHOTO_DAYS })}
+                  </span>
+                  <SavePhotoButton
+                    photoUrl={task.photo}
+                    kind="task"
+                    when={task.finishedAt}
+                    label={task.title}
+                    className="shrink-0"
+                  />
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 flex items-center gap-1.5 text-small text-muted-ink">
+                <Camera className="size-3.5 shrink-0" />
+                {task.finishedAt && Date.now() - task.finishedAt > TASK_PHOTO_DAYS * DAY_MS
+                  ? t("tasks.noPhotoNow", { days: TASK_PHOTO_DAYS })
+                  : t("tasks.noPhotoWithThis")}
               </p>
-            </>
-          ) : (
-            <p className="mt-1 flex items-center gap-1.5 text-small text-muted-ink">
-              <Camera className="size-3.5 shrink-0" />
-              {task.finishedAt && Date.now() - task.finishedAt > TASK_PHOTO_DAYS * DAY_MS
-                ? t("tasks.noPhotoNow", { days: TASK_PHOTO_DAYS })
-                : t("tasks.noPhotoWithThis")}
-            </p>
-          )}
-        </div>
-      )}
-      {cancelled && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-field bg-grey-chip px-3 py-2 text-body text-foreground">
-          <span className="min-w-0">
-            {t("tasks.cancelledLine", {
-              by: task.cancelledBy ? t("tasks.cancelledBy", { name: task.cancelledBy }) : "",
-              on: task.cancelledAt
-                ? t("tasks.cancelledOn", {
-                    date: new Date(task.cancelledAt).toLocaleDateString(intl, {
-                      month: "short",
-                      day: "numeric",
-                    }),
-                  })
-                : "",
-            })}
-          </span>
-          {onRestore && (
-            <Button type="button" size="sm" onClick={onRestore}>
-              <RotateCcw /> {t("tasks.restore")}
-            </Button>
-          )}
-        </div>
-      )}
-      {repeats && (
-        <div className="mt-3 rounded-field bg-grey-chip px-3 py-2 text-body text-foreground">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="min-w-0">
-              {task.recurrence === "daily"
-                ? t("tasks.repeatsEveryDay")
-                : t("tasks.repeatsOn", { days: repeats })}
-            </span>
-            {onStopRepeating &&
-              (confirmingStop ? (
-                <span className="inline-flex flex-wrap items-center gap-2 text-body">
-                  {richText(t("tasks.noMoreAfterThisOne"), {
-                    button: (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="destructive"
-                        onClick={onStopRepeating}
-                      >
-                        {t("tasks.stopRepeating")}
-                      </Button>
-                    ),
-                    button2: (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setConfirmingStop(false)}
-                      >
-                        {t("tasks.keep")}
-                      </Button>
-                    ),
-                  })}
-                </span>
-              ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setConfirmingStop(true)}
-                >
-                  {t("tasks.stopRepeating")}
-                </Button>
-              ))}
+            )}
           </div>
-          <LearnMore
-            linkLabel={t("tasks.learnMore")}
-            body={`${t("tasks.eachNextDayCopies")}${canCancel ? t("tasks.cancelSkipsThisDay") : ""}`.trim()}
-          />
-        </div>
-      )}
-      {locked ? (
-        <dl className="mt-4 divide-y divide-neutral-tint text-body">
-          {[
-            [t("tasks.termTitle"), task.title],
-            [
-              t("tasks.termAssignedTo"),
-              assignee ? `${assignee.short} · ${assignee.station}` : t("tasks.unassigned"),
-            ],
-            [
-              t("tasks.termWhen"),
-              `${parseISODate(date).toLocaleDateString(intl, { weekday: "short", month: "short", day: "numeric" })} · ${task.time}`,
-            ],
-            ...(task.note ? [[t("tasks.termHouseNote"), task.note]] : []),
-          ].map(([term, value]) => (
-            <div key={term} className="flex items-baseline justify-between gap-4 py-2">
-              <dt className="shrink-0 text-muted-ink">{term}</dt>
-              <dd className="min-w-0 break-words text-right font-semibold text-foreground">
-                {value}
-              </dd>
+        )}
+        {cancelled && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-field bg-grey-chip px-3 py-2 text-body text-foreground">
+            <span className="min-w-0">
+              {t("tasks.cancelledLine", {
+                by: task.cancelledBy ? t("tasks.cancelledBy", { name: task.cancelledBy }) : "",
+                on: task.cancelledAt
+                  ? t("tasks.cancelledOn", {
+                      date: new Date(task.cancelledAt).toLocaleDateString(intl, {
+                        month: "short",
+                        day: "numeric",
+                      }),
+                    })
+                  : "",
+              })}
+            </span>
+            {onRestore && (
+              <Button type="button" size="sm" onClick={onRestore}>
+                <RotateCcw /> {t("tasks.restore")}
+              </Button>
+            )}
+          </div>
+        )}
+        {repeats && (
+          <div className="mt-3 rounded-field bg-grey-chip px-3 py-2 text-body text-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="min-w-0">
+                {task.recurrence === "daily"
+                  ? t("tasks.repeatsEveryDay")
+                  : t("tasks.repeatsOn", { days: repeats })}
+              </span>
+              {onStopRepeating &&
+                (confirmingStop ? (
+                  <span className="inline-flex flex-wrap items-center gap-2 text-body">
+                    {richText(t("tasks.noMoreAfterThisOne"), {
+                      button: (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="destructive"
+                          onClick={onStopRepeating}
+                        >
+                          {t("tasks.stopRepeating")}
+                        </Button>
+                      ),
+                      button2: (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setConfirmingStop(false)}
+                        >
+                          {t("tasks.keep")}
+                        </Button>
+                      ),
+                    })}
+                  </span>
+                ) : (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setConfirmingStop(true)}
+                  >
+                    {t("tasks.stopRepeating")}
+                  </Button>
+                ))}
             </div>
-          ))}
-        </dl>
-      ) : (
-        <div className="mt-4 space-y-3">
-          <Field label={t("tasks.title")} error={errors.title}>
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              aria-invalid={!!errors.title}
+            <LearnMore
+              linkLabel={t("tasks.learnMore")}
+              body={`${t("tasks.eachNextDayCopies")}${canCancel ? t("tasks.cancelSkipsThisDay") : ""}`.trim()}
             />
-          </Field>
-          <Field label={t("tasks.assignedTo")}>
-            <HelperPicker
-              helpers={helpers}
-              value={helperId ?? ""}
-              onChange={(v) => setHelperId(v || null)}
-              ariaLabel={currentT()("tasks.assignedTo")}
-              before={[{ value: "", label: currentT()("tasks.unassignedLater") }]}
-              describe={(h) => `${h.short} · ${h.station}`}
-              className={FIELD_CLASS}
+          </div>
+        )}
+        {locked ? (
+          <dl className="mt-4 divide-y divide-neutral-tint text-body">
+            {[
+              [t("tasks.termTitle"), task.title],
+              [
+                t("tasks.termAssignedTo"),
+                assignee ? `${assignee.short} · ${assignee.station}` : t("tasks.unassigned"),
+              ],
+              [
+                t("tasks.termWhen"),
+                `${parseISODate(date).toLocaleDateString(intl, { weekday: "short", month: "short", day: "numeric" })} · ${task.time}`,
+              ],
+              ...(task.note ? [[t("tasks.termHouseNote"), task.note]] : []),
+            ].map(([term, value]) => (
+              <div key={term} className="flex items-baseline justify-between gap-4 py-2">
+                <dt className="shrink-0 text-muted-ink">{term}</dt>
+                <dd className="min-w-0 break-words text-right font-semibold text-foreground">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <div className="mt-4 space-y-3">
+            <Field label={t("tasks.title")} error={errors.title}>
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                aria-invalid={!!errors.title}
+              />
+            </Field>
+            <Field label={t("tasks.assignedTo")}>
+              <HelperPicker
+                helpers={helpers}
+                value={helperId ?? ""}
+                onChange={(v) => setHelperId(v || null)}
+                ariaLabel={currentT()("tasks.assignedTo")}
+                before={[{ value: "", label: currentT()("tasks.unassignedLater") }]}
+                describe={(h) => `${h.short} · ${h.station}`}
+                className={FIELD_CLASS}
+              />
+            </Field>
+            <TripFields
+              from={trip.from}
+              to={trip.to}
+              onChange={(from, to) => setTrip({ from, to })}
             />
-          </Field>
-          <TripFields
-            from={trip.from}
-            to={trip.to}
-            onChange={(from, to) => setTrip({ from, to })}
-          />
-          {helperId === null && (
-            <LearnMore linkLabel={t("tasks.learnMore")} body={t("tasks.staysOnYourBoardOnly")} />
-          )}
-          <div className={editPattern ? "" : "grid grid-cols-2 gap-3"}>
-            {!editPattern && (
-              <Field label={t("tasks.date")} error={errors.date}>
+            {helperId === null && (
+              <LearnMore linkLabel={t("tasks.learnMore")} body={t("tasks.staysOnYourBoardOnly")} />
+            )}
+            <div className={editPattern ? "" : "grid grid-cols-2 gap-3"}>
+              {!editPattern && (
+                <Field label={t("tasks.date")} error={errors.date}>
+                  <Input
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    aria-invalid={!!errors.date}
+                  />
+                </Field>
+              )}
+              <Field label={t("tasks.time")} error={errors.time}>
                 <Input
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  aria-invalid={!!errors.date}
+                  type="time"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                  aria-invalid={!!errors.time}
+                />
+              </Field>
+            </div>
+            {editPattern && (
+              <Field
+                label={t("tasks.repeat")}
+                error={tried && noDays ? t("tasks.pickDay") : undefined}
+              >
+                <RepeatPicker
+                  options={[
+                    { key: "daily", label: t("tasks.repeatDaily") },
+                    { key: "weekdays", label: t("tasks.repeatWeekdays") },
+                  ]}
+                  value={repeatKind}
+                  onChange={setRepeatKind}
+                  weekdaysKey="weekdays"
+                  days={days}
+                  onToggleDay={(d) =>
+                    setDays((prev) =>
+                      prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d],
+                    )
+                  }
                 />
               </Field>
             )}
-            <Field label={t("tasks.time")} error={errors.time}>
-              <Input
-                type="time"
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-                aria-invalid={!!errors.time}
+            <DurationField value={duration} onChange={setDuration} className={FIELD_CLASS} />
+            {(inTimeOff || outsideShift) && (
+              <AlertStrip>
+                {inTimeOff
+                  ? t("tasks.inApprovedTimeOff", { name: helperName })
+                  : t("tasks.outsideShift", { name: helperName })}{" "}
+                {t("tasks.countsAsAfterHours")}
+              </AlertStrip>
+            )}
+            {elsewhere && (
+              <AlertStrip>
+                {richText(t("tasks.isAt"), {
+                  el1: null,
+                  helperName: helperName,
+                  householdName: elsewhere.householdName,
+                  value: slotTime(elsewhere),
+                })}
+              </AlertStrip>
+            )}
+            <Field label={t("tasks.houseStandardNoteOptional")}>
+              <Textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                rows={2}
+                className="resize-none"
               />
             </Field>
           </div>
-          {editPattern && (
-            <Field
-              label={t("tasks.repeat")}
-              error={tried && noDays ? t("tasks.pickDay") : undefined}
-            >
-              <RepeatPicker
-                options={[
-                  { key: "daily", label: t("tasks.repeatDaily") },
-                  { key: "weekdays", label: t("tasks.repeatWeekdays") },
-                ]}
-                value={repeatKind}
-                onChange={setRepeatKind}
-                weekdaysKey="weekdays"
-                days={days}
-                onToggleDay={(d) =>
-                  setDays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]))
-                }
-              />
-            </Field>
-          )}
-          <DurationField value={duration} onChange={setDuration} className={FIELD_CLASS} />
-          {(inTimeOff || outsideShift) && (
-            <AlertStrip>
-              {inTimeOff
-                ? t("tasks.inApprovedTimeOff", { name: helperName })
-                : t("tasks.outsideShift", { name: helperName })}{" "}
-              {t("tasks.countsAsAfterHours")}
-            </AlertStrip>
-          )}
-          {elsewhere && (
-            <AlertStrip>
-              {richText(t("tasks.isAt"), {
-                el1: null,
-                helperName: helperName,
-                householdName: elsewhere.householdName,
-                value: slotTime(elsewhere),
-              })}
-            </AlertStrip>
-          )}
-          <Field label={t("tasks.houseStandardNoteOptional")}>
-            <Textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              rows={2}
-              className="resize-none"
-            />
-          </Field>
-        </div>
-      )}
-      {token && (
-        <div className="mt-5 border-t border-neutral-tint pt-4">
-          <TaskUpdates token={token} ticketId={task.id} myUserId={myUserId} />
-        </div>
-      )}
+        )}
+        {token && (
+          <div className="mt-5 border-t border-neutral-tint pt-4">
+            <TaskUpdates token={token} ticketId={task.id} myUserId={myUserId} />
+          </div>
+        )}
+      </ModalBody>
       {error && (
         <p
           role="alert"

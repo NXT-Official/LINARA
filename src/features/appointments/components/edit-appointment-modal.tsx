@@ -2,7 +2,7 @@ import { Loader2, X } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
-import { Modal } from "@/components/shared/modal";
+import { Modal, ModalBody } from "@/components/shared/modal";
 import { Field } from "@/components/shared/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -125,7 +125,7 @@ export function EditAppointmentModal({
   }
 
   return (
-    <Modal onClose={onClose}>
+    <Modal onClose={onClose} scroll="body">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-card-title font-semibold text-foreground">
           {t("appointments.editAppointment")}
@@ -137,38 +137,40 @@ export function EditAppointmentModal({
       <p className="mt-1 text-body text-muted-ink">
         {t("appointments.prepTasksWillMoveAutomatically")}
       </p>
-      <div className="mt-4 space-y-3">
-        <Field label={t("appointments.title")}>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("appointments.date")}>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <ModalBody>
+        <div className="mt-4 space-y-3">
+          <Field label={t("appointments.title")}>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
-          <Field label={t("appointments.time")}>
-            <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t("appointments.date")}>
+              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </Field>
+            <Field label={t("appointments.time")}>
+              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            </Field>
+          </div>
+          {locationSupported && <LocationField value={location} onChange={setLocation} />}
         </div>
-        {locationSupported && <LocationField value={location} onChange={setLocation} />}
-      </div>
-      {preps.length > 0 && (
-        <div className="mt-4">
-          <h4 className="text-item font-bold text-foreground">{t("appointments.prepTasks")}</h4>
-          <ul className="mt-1.5 divide-y divide-neutral-tint rounded-field border border-neutral-tint">
-            {preps.map((p) => (
-              <li key={p.id} className="flex items-center gap-2.5 px-3 py-2">
-                <Avatar initials={p.initials} colorKey={p.helperId ?? p.id} />
-                <div className="min-w-0">
-                  <div className="break-words text-item font-semibold text-foreground">
-                    {p.title}
+        {preps.length > 0 && (
+          <div className="mt-4">
+            <h4 className="text-item font-bold text-foreground">{t("appointments.prepTasks")}</h4>
+            <ul className="mt-1.5 divide-y divide-neutral-tint rounded-field border border-neutral-tint">
+              {preps.map((p) => (
+                <li key={p.id} className="flex items-center gap-2.5 px-3 py-2">
+                  <Avatar initials={p.initials} colorKey={p.helperId ?? p.id} />
+                  <div className="min-w-0">
+                    <div className="break-words text-item font-semibold text-foreground">
+                      {p.title}
+                    </div>
+                    <div className="break-words text-small text-muted-ink">{p.meta}</div>
                   </div>
-                  <div className="break-words text-small text-muted-ink">{p.meta}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </ModalBody>
       <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
         {onRemove && (
           <Button variant="ghost" className="mr-auto text-rose-ink" onClick={onRemove}>

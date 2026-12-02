@@ -115,6 +115,26 @@ describe("ManagerSchedulePage header", () => {
     expect(slot.getByRole("tab", { name: "Plan" }).getAttribute("aria-selected")).toBe("true");
   });
 
+  it.each([
+    ["plan", "About Schedule", "Shifts, rest days and appointments for the week."],
+    ["events", "About Appointments", "Events and tasks set for a date and time"],
+    ["shifts", "About Shifts", "work hours and rest day"],
+    ["routines", "About Routines", "Tasks that repeat"],
+  ] as const)(
+    "the header's ? on the %s tab explains that tab, not the general Schedule line",
+    async (tab, name, text) => {
+      page(tab);
+      const trigger = within(screen.getByTestId("slot")).getByRole("button", { name });
+      fireEvent.pointerDown(trigger);
+      fireEvent.click(trigger);
+      const bubble = (await screen.findByText(new RegExp(text))).closest("[data-side]");
+      expect(bubble).toBeTruthy();
+      if (tab !== "plan") {
+        expect(within(bubble as HTMLElement).queryByText(/for the week\./)).toBeNull();
+      }
+    },
+  );
+
   it("changes tab on a tap and on the arrow key, and calls nothing twice for a double tap", () => {
     const onTabChange = vi.fn();
     page("plan", { onTabChange });
