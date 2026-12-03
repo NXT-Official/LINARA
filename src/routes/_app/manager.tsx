@@ -1,8 +1,9 @@
-import { Outlet, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Outlet, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { ManagerShell } from "@/features/dashboard/components/manager-shell";
+import { safeReturnPath } from "@/lib/return-path";
 
 const noSubscribe = () => () => {};
 /** False on the server and while hydrating; true in every client render after (a client navigation included). */
@@ -47,14 +48,26 @@ function ManagerLayoutRoute() {
 function RequireManagerAuth({ children }: { children: React.ReactNode }) {
   const { session } = useAppStores();
   const navigate = useNavigate();
+  const router = useRouter();
 
   // Replace, not push: a pushed /login leaves this page behind it, so the
   // browser's Back would land here and bounce straight back to /login.
+  // A deep link rides along as ?next, to land on after signing in (F6); Today
+  // is where sign-in goes anyway. Read where the browser is now, not where it
+  // was at render: Log out has already moved it to /login, and must not carry
+  // the page it left.
   useEffect(() => {
     if (session.status === "anon" || session.status === "needs_bootstrap") {
-      navigate({ to: "/login", replace: true });
+      const { pathname, search, hash } = router.history.location;
+      const next =
+        pathname.replace(/\/+$/, "") === "/manager/pass"
+          ? undefined
+          : safeReturnPath(`${pathname}${search}${hash}`);
+      navigate(
+        next ? { to: "/login", search: { next }, replace: true } : { to: "/login", replace: true },
+      );
     }
-  }, [session.status, navigate]);
+  }, [session.status, navigate, router]);
 
   const mounted = useHydrated();
   const pending = session.status === "loading";

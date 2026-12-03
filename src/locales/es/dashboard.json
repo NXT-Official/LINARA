@@ -235,6 +235,7 @@
     "todayPayrollDue": "Nómina pendiente",
     "todayMembersPaid_one": "{paid} de {count} miembro pagado",
     "todayMembersPaid_other": "{paid} de {count} miembros pagados",
-    "todayRegularCutoff": "Corte habitual"
+    "todayRegularCutoff": "Corte habitual",
+    "offlinePageUnavailable": "Estás sin conexión. Esta página se abrirá cuando vuelvas a estar en línea."
   }
 }

@@ -9,6 +9,7 @@ const board = vi.hoisted(() => ({
   stopRepeating: vi.fn(),
 }));
 let adminType = "primary";
+let dayRolloverPending = false;
 
 vi.mock("@/features/tasks/components/edit-task-modal", () => ({
   EditTaskModal: (props: {
@@ -88,6 +89,7 @@ vi.mock("../app-store-context", () => ({
     clock: { nowTs: NOW },
     staleBoardToday: null,
     catchUpToToday: vi.fn(),
+    dayRolloverPending,
   }),
 }));
 
@@ -99,6 +101,7 @@ afterEach(() => {
   delete (board as Record<string, unknown>).loaded;
   delete (board as Record<string, unknown>).boardDateKnown;
   adminType = "primary";
+  dayRolloverPending = false;
 });
 
 describe("Today > the day while the board date is unknown", () => {
@@ -114,6 +117,15 @@ describe("Today > the day while the board date is unknown", () => {
     Object.assign(board, { loaded: true, boardDateKnown: true });
     render(<ManagerPassPage view={undefined} onViewChange={() => {}} />);
     expect(loading()).toBe("false");
+  });
+
+  // Found on the dev link, 3 December: the first load of the day printed
+  // yesterday ("Wed, Dec 2") for about 1.5 s, then jumped to today.
+  it("stays loading while the board is about to move from the stored day to today", () => {
+    Object.assign(board, { loaded: true, boardDateKnown: true });
+    dayRolloverPending = true;
+    render(<ManagerPassPage view={undefined} onViewChange={() => {}} />);
+    expect(loading()).toBe("true");
   });
 });
 

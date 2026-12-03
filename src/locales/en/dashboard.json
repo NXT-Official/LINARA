@@ -235,6 +235,7 @@
     "todayPayrollDue": "Payroll due",
     "todayMembersPaid_one": "{paid} of {count} member paid",
     "todayMembersPaid_other": "{paid} of {count} members paid",
-    "todayRegularCutoff": "Regular cutoff"
+    "todayRegularCutoff": "Regular cutoff",
+    "offlinePageUnavailable": "You're offline. This page will open when you're back online."
   }
 }

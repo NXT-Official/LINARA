@@ -196,7 +196,30 @@ describe("sign in screen", () => {
     render(<ManagerAuthFlow page="login" />);
     fill("ana@example.com", "secret1");
     fireEvent.click(signIn());
-    await waitFor(() => expect(screen.getByText("Your Linara is in the app")).toBeTruthy());
+    // Member-side reference, page 5 "04 Use the app" (3 December 2026).
+    const heading = await screen.findByRole("heading", { name: "Your household is on your phone" });
+    expect(heading).toBeTruthy();
+    expect(h.navigate).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(
+        "Member accounts open in the Linara app. Your tasks, pay, and rest days are waiting there.",
+      ),
+    ).toBeTruthy();
+    const open = screen.getByRole("link", { name: "Open the Linara app" });
+    expect(open.getAttribute("href")).toBe("linaramobile://sign-in");
+    // The help line, with its bold part, reads as one sentence.
+    expect(
+      screen.getByText(
+        (_, el) =>
+          el?.tagName === "P" &&
+          el.textContent ===
+            "Can't access the app? Ask your household manager to send you a code or invite link.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Your Linara is in the app/)).toBeNull();
+    // Back to sign in returns to the form, still without leaving the page.
+    fireEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+    await waitFor(() => expect(signIn()).toBeTruthy());
     expect(h.navigate).not.toHaveBeenCalled();
   });
 
@@ -218,6 +241,57 @@ describe("sign in screen", () => {
     h.session = { ...h.session, status: "authed" };
     render(<ManagerAuthFlow page="login" />);
     expect(h.navigate).toHaveBeenCalledWith({ to: "/manager/pass", replace: true });
+  });
+});
+
+// F6: the page a signed-out deep link asked for, checked again here so a
+// caller that forgets to validate still cannot send her off-site.
+describe("after signing in, the return path", () => {
+  it("goes to a valid one, query and hash kept, replacing /login", () => {
+    h.session = { ...h.session, status: "authed" };
+    render(<ManagerAuthFlow page="login" returnTo="/manager/money?helper=abc#pay" />);
+    expect(h.navigate).toHaveBeenCalledTimes(1);
+    expect(h.navigate).toHaveBeenCalledWith({
+      href: "/manager/money?helper=abc#pay",
+      replace: true,
+    });
+  });
+
+  it("goes there once the sign-in itself succeeds", async () => {
+    logIn.mockImplementation(async () => {
+      h.session = { ...h.session, status: "authed" };
+      return "authed";
+    });
+    const { rerender } = render(<ManagerAuthFlow page="login" returnTo="/manager/people" />);
+    fill("ben@example.com", "secret1");
+    fireEvent.click(signIn());
+    await waitFor(() => expect(logIn).toHaveBeenCalledTimes(1));
+    rerender(<ManagerAuthFlow page="login" returnTo="/manager/people" />);
+    expect(h.navigate).toHaveBeenCalledWith({ href: "/manager/people", replace: true });
+    expect(h.navigate).not.toHaveBeenCalledWith(expect.objectContaining({ to: "/manager/pass" }));
+  });
+
+  it.each([
+    "//evil.com",
+    "/\\evil.com",
+    "https://evil.com/manager/pass",
+    "javascript:alert(1)",
+    "/manager/../../login",
+    "/manager/%2e%2e/x",
+    "/manager//evil.com",
+    "/manager/pass@evil.com",
+    "/login?next=/manager/pass",
+    "",
+  ])("falls back to Today for the hostile %j, never navigating by href", (hostile) => {
+    h.session = { ...h.session, status: "authed" };
+    render(<ManagerAuthFlow page="login" returnTo={hostile} />);
+    expect(h.navigate).toHaveBeenCalledTimes(1);
+    expect(h.navigate).toHaveBeenCalledWith({ to: "/manager/pass", replace: true });
+  });
+
+  it("does not navigate anywhere before the session is signed in", () => {
+    render(<ManagerAuthFlow page="login" returnTo="/manager/people" />);
+    expect(h.navigate).not.toHaveBeenCalled();
   });
 });
 

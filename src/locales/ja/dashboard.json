@@ -235,6 +235,7 @@
     "todayPayrollDue": "支払い予定の給与",
     "todayMembersPaid_one": "{count} 名中 {paid} 名に支払い済み",
     "todayMembersPaid_other": "{count} 名中 {paid} 名に支払い済み",
-    "todayRegularCutoff": "通常の締め日"
+    "todayRegularCutoff": "通常の締め日",
+    "offlinePageUnavailable": "オフラインです。オンラインに戻ると、このページを開けます。"
   }
 }

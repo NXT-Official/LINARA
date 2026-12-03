@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { isEmailFormat } from "@/lib/email-format";
 import { openAppScreen } from "@/lib/mobile-app";
+import { safeReturnPath } from "@/lib/return-path";
 
 import { useSession } from "../hooks/use-session";
 import { ExistingAccountError } from "../people.auth";
@@ -45,10 +46,13 @@ export function ManagerAuthFlow({
   page,
   step,
   confirmationSent = false,
+  returnTo,
 }: {
   page: "login" | "signup";
   step?: SignupStep;
   confirmationSent?: boolean;
+  /** The manager page to land on once signed in (F6); Today when missing or unsafe. */
+  returnTo?: string;
 }) {
   const t = useT();
   const session = useSession();
@@ -101,11 +105,16 @@ export function ManagerAuthFlow({
     clearPendingCode();
   };
 
-  // Signed in (already, or just now): into the app. Replace, so Back from the
-  // app goes to wherever the visitor came from, not to this form.
+  // Signed in (already, or just now): into the app, on the page she asked for
+  // if it is one of ours (checked again here, whoever passed it), else Today.
+  // Replace, so Back from the app goes to wherever the visitor came from, not
+  // to this form.
+  const target = safeReturnPath(returnTo);
   useEffect(() => {
-    if (session.status === "authed") navigate({ to: "/manager/pass", replace: true });
-  }, [session.status, navigate]);
+    if (session.status !== "authed") return;
+    if (target) navigate({ href: target, replace: true });
+    else navigate({ to: "/manager/pass", replace: true });
+  }, [session.status, navigate, target]);
 
   // One request at a time even when Enter and a click land before a render.
   // Taken only once the checks pass, so a refused form can be fixed and sent again.
@@ -379,6 +388,15 @@ export function ManagerAuthFlow({
     return (
       <AuthFrame
         title={t("people.kasambahayLinaraInApp")}
+        accent={t("people.kasambahayLinaraInAppAccent")}
+        icon={
+          <span
+            aria-hidden
+            className="grid size-[53px] place-items-center rounded-[18px] bg-apricot-tint text-accent-word"
+          >
+            <Smartphone className="size-5" />
+          </span>
+        }
         hint={t("people.kasambahayAccountSignInApp")}
       >
         <AuthButton asChild className="mt-7">
@@ -391,7 +409,11 @@ export function ManagerAuthFlow({
             <Smartphone /> {t("people.buksanAngLinaraApp")}
           </a>
         </AuthButton>
-        <p className="mt-3 text-center text-small text-muted-ink">{t("people.walaPaAngAppSa")}</p>
+        <p className="mt-3 text-center text-body text-muted-ink">
+          {richText(t("people.kasambahayNoAccess"), {
+            bold: <strong className="font-bold">{t("people.kasambahayNoAccessBold")}</strong>,
+          })}
+        </p>
         <SwitchRow
           onClick={() => (page === "login" ? setHelperSignedIn(false) : goToLogin())}
           action={t("people.backToSignIn")}

@@ -235,6 +235,7 @@
     "todayPayrollDue": "待发工资",
     "todayMembersPaid_one": "已付 {paid}/{count} 名成员",
     "todayMembersPaid_other": "已付 {paid}/{count} 名成员",
-    "todayRegularCutoff": "常规结算日"
+    "todayRegularCutoff": "常规结算日",
+    "offlinePageUnavailable": "你已离线。恢复联网后即可打开此页面。"
   }
 }

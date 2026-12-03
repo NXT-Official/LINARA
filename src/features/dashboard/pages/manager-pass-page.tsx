@@ -64,6 +64,7 @@ export function ManagerPassPage({
     clock,
     staleBoardToday,
     catchUpToToday,
+    dayRolloverPending,
   } = useAppStores();
   const { adminType, currentAdmin } = session;
 
@@ -229,7 +230,8 @@ export function ManagerPassPage({
           isToday
             ? // Also until the stored board date is read: before that the date is real today
               // and then jumps to the board's day.
-              board.loaded === false || board.boardDateKnown === false
+              // And while a stored day behind today is being moved to today.
+              board.loaded === false || board.boardDateKnown === false || dayRolloverPending
             : otherDay.tasks === null
         }
         onShiftDay={shiftDay}

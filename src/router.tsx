@@ -4,6 +4,7 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { routeTree } from "./routeTree.gen";
 import { installRouterTransitions, type RouterLike } from "./lib/motion/view-transitions";
+import { installOfflineNavigationGuard } from "./lib/offline-navigation";
 
 /**
  * This response's script nonce (made in server.ts, which also puts it in the
@@ -33,6 +34,9 @@ export const getRouter = () => {
 
   // Page, detail and sign-up step changes animate (never browser back/forward).
   installRouterTransitions(router as unknown as RouterLike);
+  // Offline, a page whose code isn't loaded yet keeps the manager where they
+  // are with a toast, never the browser's error page (F1).
+  installOfflineNavigationGuard(router);
 
   return router;
 };

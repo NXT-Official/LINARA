@@ -28,12 +28,12 @@ import { clearAllUtosForHelpersFn } from "@/features/utos/utos.actions";
 import { supabaseClient } from "@/lib/supabase";
 import { getLoadedHousehold, isHouseholdChangePending } from "@/lib/household-scope";
 import { getQueue, removeFromQueue, replayQueue } from "@/lib/offline-queue";
-import { parseISODate, toISODate } from "@/lib/time";
+import { parseISODate, toHouseholdClock, toISODate } from "@/lib/time";
 import { toast } from "sonner";
 
 import { AppStoreContext, type AppStores } from "../app-store-context";
 import { useSimClock } from "../hooks/use-sim-clock";
-import { rolloverDecision } from "./stale-day.logic";
+import { autoRolloverPending, rolloverDecision } from "./stale-day.logic";
 import { useT } from "@/lib/i18n/locale-context";
 
 // A device clock that's wildly wrong (stuck, epoch-adjacent, set years off)
@@ -506,6 +506,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   // Today's date when the board is more than two weeks behind: the Pass shows
   // StaleDayNotice and the manager moves it (no automatic jump that big).
   const [staleBoardToday, setStaleBoardToday] = useState<string | null>(null);
+  // The device day whose automatic rollover ended without moving the board
+  // (device clock wrong, too far behind, or the call failed): the Pass stops
+  // holding its day back for it (autoRolloverPending).
+  const [rolloverSettledDay, setRolloverSettledDay] = useState<string | null>(null);
   const catchUpToToday = async (): Promise<boolean> => {
     if (!staleBoardToday) return true;
     try {
@@ -553,6 +557,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             `[AppStoreProvider] Auto rollover skipped: device thinks it's ${targetDay}, server says ${serverTodayIso}.`,
           );
           rejectedRolloverDayRef.current = targetDay;
+          setRolloverSettledDay(targetDay);
           board.dismissRollover();
           return;
         }
@@ -562,6 +567,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           // manager (StaleDayNotice). Remembered for this device day so it
           // isn't asked again on every 30s tick.
           rejectedRolloverDayRef.current = targetDay;
+          setRolloverSettledDay(targetDay);
           setStaleBoardToday(decision.today);
           return;
         }
@@ -582,6 +588,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       })
       .catch((err) => {
         console.error("[AppStoreProvider] Auto rollover failed:", err);
+        setRolloverSettledDay(targetDay);
       })
       .finally(() => {
         rollingOverRef.current = false;
@@ -619,6 +626,16 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setOfflineSimulated,
     staleBoardToday,
     catchUpToToday,
+    dayRolloverPending: autoRolloverPending({
+      boardDateKnown: board.boardDateKnown,
+      canAutoRollover:
+        session.status === "authed" &&
+        (session.adminType === "primary" || session.adminType === "co") &&
+        !!session.token,
+      deviceTodayIso: toISODate(toHouseholdClock(clock.nowTs)),
+      boardDayIso: toISODate(board.simDate),
+      settledForDay: rolloverSettledDay,
+    }),
   };
 
   const commentActivity = useCommentActivity({

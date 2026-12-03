@@ -235,6 +235,7 @@
     "todayPayrollDue": "Sahod na babayaran",
     "todayMembersPaid_one": "{paid} sa {count} miyembro ang bayad",
     "todayMembersPaid_other": "{paid} sa {count} na miyembro ang bayad",
-    "todayRegularCutoff": "Karaniwang cutoff"
+    "todayRegularCutoff": "Karaniwang cutoff",
+    "offlinePageUnavailable": "Naka-offline ka. Magbubukas ang page na ito pagbalik ng internet."
   }
 }
