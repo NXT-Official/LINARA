@@ -238,9 +238,13 @@ function ChangePlanModal({
     q.ok &&
     q.amount > 0;
   const [startingTrial, setStartingTrial] = useState(false);
-  // Late or in a trial, a payment's period isn't from today (billing_next_period).
+  // Late (or moved to Free while late) or in a trial, a payment's period
+  // isn't from today (billing_next_period).
   const owesOrTrial =
-    sub.status === "past_due" || sub.status === "restricted" || sub.status === "trialing";
+    sub.status === "past_due" ||
+    sub.status === "restricted" ||
+    sub.status === "trialing" ||
+    (sub.planId === "free" && !!sub.lapsedPeriodEnd);
   const period = nextPeriod(sub, cycle);
   const lowerThanNow = (id: string) => {
     if (!running || id === sub.planId) return false;

@@ -840,6 +840,30 @@ describe("free trials, live", () => {
     expect(dialog().getByText(/Nov 25, 2026 to Dec 25, 2026/)).toBeTruthy();
     expect(dialog().queryByText(/Dec 1, 2026 to/)).toBeNull();
   });
+
+  it("moved to Free while late: shows the period from the missed renewal date, not from today", async () => {
+    // fix-billing-loopholes.sql: the database charges this period, so the dialog says so.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.parse("2026-11-08T00:00:00.000Z"));
+    await goLive(
+      billing({
+        subscription: { ...billing().subscription, lapsedPeriodEnd: "2026-10-25T02:00:00.000Z" },
+      }),
+    );
+    render(<MyPlanPage />);
+    openOn(/Pro/);
+    expect(dialog().getByText(/Oct 25, 2026 to Nov 25, 2026/)).toBeTruthy();
+    expect(dialog().queryByText(/Nov 8, 2026 to/)).toBeNull();
+  });
+
+  it("on Free with no missed date: just the price, from when it's paid", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.parse("2026-11-08T00:00:00.000Z"));
+    await goLive(billing({ subscription: { ...billing().subscription, lapsedPeriodEnd: null } }));
+    render(<MyPlanPage />);
+    openOn(/Pro/);
+    expect(dialog().queryByText(/, for .* to /)).toBeNull();
+  });
 });
 
 describe("payments closed (production until Xendit is set up)", () => {
