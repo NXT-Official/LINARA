@@ -157,12 +157,12 @@ describe("SavePhotoButton", () => {
     expect(clicks).toEqual([]);
   });
 
-  it("says a task photo was removed after 30 days", async () => {
+  it("says a task photo was removed after 7 days", async () => {
     sign.mockResolvedValue({ [TASK_PATH]: null });
     show({ photoUrl: onScreen(TASK_PATH), kind: "task" });
     press();
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "This photo was removed after 30 days.",
+      "This photo was removed after 7 days.",
     );
   });
 

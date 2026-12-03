@@ -13,6 +13,7 @@ import {
 } from "@/lib/evidence-photo";
 import { LIMITS, R } from "@/lib/input-rules";
 import { input, list, optional, text } from "@/lib/input-validation";
+import { jpegBytes } from "@/lib/jpeg-bytes.server";
 import { safeMessage } from "@/lib/server-errors.server";
 import { guardLegacyLong } from "@/lib/legacy-long.server";
 
@@ -393,21 +394,6 @@ export const signEvidenceDownloadsFn = createServerFn({ method: "POST" })
     }
     return result;
   });
-
-/** A shrunk receipt is about 150 to 300 KB; anything near this isn't one. */
-const MAX_RECEIPT_BYTES = 3 * 1024 * 1024;
-
-function jpegBytes(base64: string): Uint8Array {
-  const bytes = Buffer.from(base64, "base64");
-  if (bytes.length === 0 || bytes.length > MAX_RECEIPT_BYTES) {
-    throw new Error(currentT()("groceries.errPhotoTooLarge"));
-  }
-  // Every JPEG starts FF D8 FF; shrinkPhoto only ever sends JPEG.
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
-    throw new Error(currentT()("groceries.errNotPhoto"));
-  }
-  return bytes;
-}
 
 /**
  * A receipt the manager took herself (KNOWN_GAPS.md O29). The browser

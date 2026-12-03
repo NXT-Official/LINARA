@@ -67,8 +67,12 @@ const db = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/supabase", () => {
-  const rowFor = (table: string): Record<string, unknown> | null => {
+  const rowFor = (table: string, single = false): Record<string, unknown> | null => {
     if (table === "user_profiles") return db.profile ? { id: db.user?.id, ...db.profile } : null;
+    // addTaskPhotoFn reads the one task it adds to (under row security): the
+    // shown household's own. Lists of tickets stay empty, as before.
+    if (table === "tickets" && single)
+      return { id: "50000000-0000-4000-8000-000000000001", household_id: db.profile?.household_id };
     if (table === "households") {
       return {
         id: db.profile?.household_id,
@@ -93,7 +97,7 @@ vi.mock("@/lib/supabase", () => {
         return single ? { data: rows[0] ?? null, error: null } : { data: rows, error: null };
       }
       db.selects.push({ table, filters: state.filters });
-      const row = rowFor(table);
+      const row = rowFor(table, single);
       if (single)
         return { data: row, error: row ? null : { message: "no rows", code: "PGRST116" } };
       return { data: row ? [row] : [], error: null, count: 0 };
@@ -209,6 +213,7 @@ import * as stations from "@/features/people/stations.actions";
 import * as plan from "@/features/plan/plan.actions";
 import * as sharing from "@/features/sharing/sharing.actions";
 import * as tasks from "@/features/tasks/task.actions";
+import * as taskPhotos from "@/features/tasks/task-photos.actions";
 import * as teams from "@/features/teams/teams.actions";
 import * as utos from "@/features/utos/utos.actions";
 
@@ -230,6 +235,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
   plan,
   sharing,
   tasks,
+  taskPhotos,
   teams,
   utos,
 };
@@ -394,6 +400,8 @@ const WRITES = [
   "setBoardDateFn",
   "addTicketCommentFn",
   "deleteTicketCommentFn",
+  "addTaskPhotoFn",
+  "deleteTaskPhotoFn",
   // pantry
   "insertPantryItemFn",
   "updatePantryItemQtyFn",
@@ -531,6 +539,7 @@ const READS = [
   "getBoardClosedFn",
   "getServerNowFn",
   "listTicketCommentsFn",
+  "listTaskPhotosFn",
   "listCommentActivityFn",
   "listTeamsAndLabelsFn",
   "listUtosFn",
@@ -831,6 +840,7 @@ describe("an edit or delete by id that changes no row is an error, not a success
     "updatePlaceFn",
     "deleteGroceryRunFn",
     "setSharedTeamFn",
+    "deleteTaskPhotoFn",
   ];
 
   it.each(BY_ID)("%s: 0 rows -> rejected", async (name) => {

@@ -95,6 +95,15 @@ describe("signEvidenceDownloadsFn", () => {
     expect(db.signCalls).toEqual([[`${H1}/receipts/1.jpg`, `${H1}/tickets/t-2.jpg`]]);
   });
 
+  it("signs a task photo added by the new task photo upload (<household>/tickets/<id>-<ms>-<random>.jpg), never its thumbnail", async () => {
+    const photo = `${H1}/tickets/50000000-0000-4000-8000-000000000001-1764763200000-a1b2c3d4e5f6.jpg`;
+    const thumb = photo.replace(/\.jpg$/, ".thumb.jpg");
+    const out = await call([photo, thumb]);
+    expect(out[photo]).toContain("token=");
+    expect(out[thumb]).toBeNull();
+    expect(db.signCalls).toEqual([[photo]]);
+  });
+
   it("a photo the retention job deleted comes back null, the others still sign", async () => {
     db.missing.add(`${H1}/receipts/old.jpg`);
     const out = await call([`${H1}/receipts/old.jpg`, `${H1}/receipts/new.jpg`]);

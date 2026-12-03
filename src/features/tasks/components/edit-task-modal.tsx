@@ -1,6 +1,6 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { Ban, Camera, CheckCircle2, RotateCcw, X } from "lucide-react";
-import { useState } from "react";
+import { Ban, CheckCircle2, RotateCcw, X } from "lucide-react";
+import { useContext, useState } from "react";
 
 import { Modal, ModalBody } from "@/components/shared/modal";
 import { AlertStrip } from "@/components/shared/alert-strip";
@@ -12,8 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { HelperPicker } from "@/features/teams/components/helper-picker";
 import { TripFields } from "@/features/sharing/components/trip-fields";
 import type { PlaceRef } from "@/features/sharing/sharing.types";
-import { SavePhotoButton } from "@/components/shared/save-photo-button";
-import { TASK_PHOTO_DAYS } from "@/lib/evidence-photo";
+import { AppStoreContext } from "@/features/dashboard/app-store-context";
 import type { Helper } from "@/features/people/people.types";
 import type { HelperSchedule } from "@/features/shifts/shift.types";
 import { isMinuteInShift } from "@/features/shifts/shift.utils";
@@ -39,6 +38,7 @@ import type { Recurrence, Task } from "../task.types";
 import { encodeRecurrence, recurrenceLabel, taskFormErrors } from "../task.utils";
 import { DurationField } from "./duration-field";
 import { FIELD_CLASS, RepeatPicker } from "./task-form-parts";
+import { TaskPhotos } from "./task-photos";
 import { TaskUpdates } from "./task-updates";
 import { useIntlLocale, useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
@@ -57,8 +57,6 @@ export type TaskEdit = {
   /** A routine's pattern. Only sent when it changed. */
   recurrence?: Exclude<Recurrence, "none">;
 };
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Edit a task's what, when and who. A task can be left Unassigned and given
@@ -111,6 +109,11 @@ export function EditTaskModal({
 }) {
   const t = useT();
   const intl = useIntlLocale();
+  // Photos are added online only; the account's role decides whose she may delete.
+  const stores = useContext(AppStoreContext);
+  const online = stores?.isOnline ?? true;
+  const canDeleteAnyPhoto =
+    stores?.session.adminType === "primary" || stores?.session.adminType === "co";
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [confirmingStop, setConfirmingStop] = useState(false);
   const repeats = recurrenceLabel(task.recurrence);
@@ -208,8 +211,8 @@ export function EditTaskModal({
       </div>
       <ModalBody>
         {task.status === "done" && (
-          // What finishing it left behind: when, by whom, and her photo (client
-          // feedback 2026-10-02: a task finished with a photo showed neither).
+          // What finishing it left behind: when and by whom. Her photo is in the
+          // task's photos below, with every other photo on the task.
           <div className="mt-3 rounded-field bg-sage-tint px-3 py-2.5 text-body text-foreground">
             <p className="flex items-center gap-1.5 font-semibold">
               <CheckCircle2 className="size-4 shrink-0 text-header-green" />
@@ -227,47 +230,6 @@ export function EditTaskModal({
                   })}`
                 : ""}
             </p>
-            {task.photo ? (
-              <>
-                <a
-                  href={task.photo}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-2 block overflow-hidden rounded-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
-                  aria-label={currentT()("tasks.openPhoto")}
-                >
-                  <img
-                    src={task.photo}
-                    alt={t("tasks.photoFromFinishingThisTask")}
-                    className="max-h-64 w-full object-cover"
-                  />
-                </a>
-                {/* Photos are deleted after a while (KNOWN_GAPS.md O28); what
-                  the task was, who did it and when stay. A palengke run's
-                  photo is its receipt, kept as long as receipts are. */}
-                <p className="mt-1.5 flex items-center justify-between gap-2 text-small text-muted-ink">
-                  <span>
-                    {task.photo.includes("/receipts/")
-                      ? t("tasks.photosKept2Months")
-                      : t("tasks.photosKeptDays", { days: TASK_PHOTO_DAYS })}
-                  </span>
-                  <SavePhotoButton
-                    photoUrl={task.photo}
-                    kind="task"
-                    when={task.finishedAt}
-                    label={task.title}
-                    className="shrink-0"
-                  />
-                </p>
-              </>
-            ) : (
-              <p className="mt-1 flex items-center gap-1.5 text-small text-muted-ink">
-                <Camera className="size-3.5 shrink-0" />
-                {task.finishedAt && Date.now() - task.finishedAt > TASK_PHOTO_DAYS * DAY_MS
-                  ? t("tasks.noPhotoNow", { days: TASK_PHOTO_DAYS })
-                  : t("tasks.noPhotoWithThis")}
-              </p>
-            )}
           </div>
         )}
         {cancelled && (
@@ -462,6 +424,19 @@ export function EditTaskModal({
                 className="resize-none"
               />
             </Field>
+          </div>
+        )}
+        {token && (
+          <div className="mt-5 border-t border-neutral-tint pt-4">
+            <TaskPhotos
+              key={task.id}
+              token={token}
+              ticketId={task.id}
+              title={task.title}
+              online={online}
+              myUserId={myUserId}
+              canDeleteAny={canDeleteAnyPhoto}
+            />
           </div>
         )}
         {token && (

@@ -42,6 +42,7 @@
     "howLongItSKept": "数据保留期限",
     "quickUtos": "临时差事（Quick Utos）",
     "employmentRecords": "雇佣记录",
+    "taskAndReceiptPhotosAreDeleted": "添加到任务的照片将在 7 天后删除，收据照片将在 2 个月后删除。",
     "everythingElseIsKeptUntil": "其余所有数据将保留至账户或家庭被删除为止。",
     "deletingYourAccount": "删除您的账户",
     "youCanAskForYour": "您可以随时申请删除您的账户：",

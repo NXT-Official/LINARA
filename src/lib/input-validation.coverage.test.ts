@@ -100,6 +100,7 @@ import * as stations from "@/features/people/stations.actions";
 import * as plan from "@/features/plan/plan.actions";
 import * as sharing from "@/features/sharing/sharing.actions";
 import * as tasks from "@/features/tasks/task.actions";
+import * as taskPhotos from "@/features/tasks/task-photos.actions";
 import * as teams from "@/features/teams/teams.actions";
 import * as utos from "@/features/utos/utos.actions";
 
@@ -124,6 +125,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
   plan,
   sharing,
   tasks,
+  taskPhotos,
   teams,
   utos,
 };
