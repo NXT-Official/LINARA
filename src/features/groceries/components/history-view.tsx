@@ -2,7 +2,6 @@ import { dateLocale } from "@/lib/i18n/date-locale";
 import { ChevronLeft, ChevronRight, ReceiptText, Search } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { Col, PageColumns } from "@/components/shared/desktop-layout";
 import {
   Bar,
   SkeletonLabel,
@@ -11,6 +10,8 @@ import {
 } from "@/components/shared/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RECEIPT_PHOTO_DAYS } from "@/lib/evidence-photo";
+import { EmptyState } from "@/components/shared/empty-state";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { matchesQuery } from "@/components/shared/list-filter.utils";
 import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
@@ -68,6 +69,8 @@ function NavSquare({
 }
 
 const LABEL = "text-small font-semibold uppercase tracking-wide text-muted-ink";
+// A history section heading: the small label on the phone, a real heading on desktop.
+const SECTION_HEADING = `${LABEL} lg:text-[1.25rem] lg:font-bold lg:normal-case lg:leading-[1.2] lg:tracking-[-0.02em] lg:text-foreground`;
 
 /**
  * Where the export section will stand: its rule, its heading and closing line
@@ -78,7 +81,7 @@ function HistoryExportSkeleton() {
   const t = useT();
   return (
     <div aria-hidden className="flex flex-col gap-2 border-t border-neutral-tint pt-3 lg:gap-3">
-      <h3 className="px-1 text-small font-semibold uppercase tracking-wide text-muted-ink">
+      <h3 className="px-1 text-small font-semibold uppercase tracking-wide text-muted-ink lg:text-[1.25rem] lg:font-bold lg:normal-case lg:leading-[1.2] lg:tracking-[-0.02em] lg:text-foreground">
         {t("groceries.exportHeading")}
       </h3>
       <Skeleton className="h-11 w-full rounded-button" />
@@ -100,6 +103,7 @@ function HistoryExportSkeleton() {
  */
 export function HistoryView({ onBack }: { onBack?: () => void }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const { teams, activeHelpers } = useAppStores();
   const [month, setMonth] = useState(() => monthBounds(new Date()).start);
   const [query, setQuery] = useState("");
@@ -120,21 +124,32 @@ export function HistoryView({ onBack }: { onBack?: () => void }) {
   // This month keeps the section for adding a receipt bought outside a run.
   const showOutside = outside.length > 0 || showReceipts;
 
-  return (
-    <div className="space-y-3">
-      <PageColumns className="gap-3 lg:gap-6">
-        <Col span={5} sticky className="gap-3 lg:gap-4">
-          <div className="flex items-center gap-3">
-            {onBack && (
-              <NavSquare onClick={onBack} label={t("groceries.back")}>
-                <ChevronLeft />
-              </NavSquare>
-            )}
-            <h2 className="min-w-0 break-words text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
-              {t("groceries.groceryHistory")}
-            </h2>
-          </div>
+  const exportBlock =
+    state === "ready" ? (
+      <HistoryExport history={history} month={month} label={label} />
+    ) : state === "loading" ? (
+      <HistoryExportSkeleton />
+    ) : null;
 
+  return (
+    <div className="space-y-3 lg:space-y-6">
+      {/* One column. Phone: title, month, search, "Keep a copy", then the lists (the drawn
+          order). Desktop: the title row on top, then a centred 44rem column with the month and
+          search, the sections 32px apart, and "Keep a copy" last. One column scales with a long
+          month where two cramped ones did not. */}
+      <div className="flex items-center gap-3">
+        {onBack && (
+          <NavSquare onClick={onBack} label={t("groceries.back")}>
+            <ChevronLeft />
+          </NavSquare>
+        )}
+        <h2 className="min-w-0 break-words text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
+          {t("groceries.groceryHistory")}
+        </h2>
+      </div>
+
+      <div className="mx-auto w-full space-y-3 lg:max-w-[44rem] lg:space-y-8">
+        <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <NavSquare onClick={() => shift(-1)} label={t("groceries.previousMonth")}>
               <ChevronLeft />
@@ -180,14 +195,9 @@ export function HistoryView({ onBack }: { onBack?: () => void }) {
               />
             </div>
           )}
-
-          {state === "ready" ? (
-            <HistoryExport history={history} month={month} label={label} />
-          ) : state === "loading" ? (
-            <HistoryExportSkeleton />
-          ) : null}
-        </Col>
-        <Col span={7} className="gap-3">
+        </div>
+        {!desktop && exportBlock}
+        <div className="space-y-3 lg:space-y-8">
           {state === "loading" ? (
             <SkeletonRegion className="flex flex-col gap-3">
               <div>
@@ -210,10 +220,18 @@ export function HistoryView({ onBack }: { onBack?: () => void }) {
                 ),
               })}
             </p>
+          ) : runs.length === 0 && !showOutside && desktop && !query.trim() ? (
+            <EmptyState
+              icon={<ReceiptText />}
+              heading={t("groceries.historyEmptyHeading")}
+              body={
+                <span className="block text-balance">
+                  {t("groceries.noRunsClosedIn", { label })}
+                </span>
+              }
+            />
           ) : runs.length === 0 && !showOutside ? (
-            // lg: the same dashed card the other empty lists use, at the top of this column
-            // (one element, so the phone keeps its plain centred line).
-            <p className="py-4 text-center text-body text-muted-ink lg:rounded-card lg:border lg:border-dashed lg:border-neutral-tint lg:bg-card lg:px-4 lg:py-6 lg:font-semibold lg:text-foreground">
+            <p className="py-4 text-center text-body text-muted-ink">
               {query.trim()
                 ? t("groceries.nothingMatches")
                 : t("groceries.noRunsClosedIn", { label })}
@@ -222,7 +240,9 @@ export function HistoryView({ onBack }: { onBack?: () => void }) {
             <>
               {runs.length > 0 && (
                 <section aria-label={t("groceries.marketRunsLabel")}>
-                  <h3 className={`mb-1.5 px-1 ${LABEL}`}>{t("groceries.marketRunsLabel")}</h3>
+                  <h3 className={`mb-1.5 px-1 ${SECTION_HEADING}`}>
+                    {t("groceries.marketRunsLabel")}
+                  </h3>
                   <div className={ROW_CARD}>
                     {runs.map((r) => {
                       const spent = spentOn(r.items);
@@ -289,7 +309,7 @@ export function HistoryView({ onBack }: { onBack?: () => void }) {
               {showOutside && (
                 <section>
                   <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
-                    <h3 className={`min-w-0 break-words ${LABEL}`}>
+                    <h3 className={`min-w-0 break-words ${SECTION_HEADING}`}>
                       {richText(t("groceries.boughtOutsideARun"), {
                         value: outside.length > 0 && <> · {fmtPeso(outsideSpent)}</>,
                       })}
@@ -335,8 +355,9 @@ export function HistoryView({ onBack }: { onBack?: () => void }) {
               )}
             </>
           )}
-        </Col>
-      </PageColumns>
+        </div>
+        {desktop && exportBlock}
+      </div>
 
       {open && (
         <RunModal

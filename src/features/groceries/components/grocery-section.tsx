@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import { Col, PageColumns } from "@/components/shared/desktop-layout";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterPills } from "@/components/shared/filter-pills";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/lib/i18n/locale-context";
 
 import { useGrocery } from "../grocery-context";
-import type { GroceryView } from "../grocery.utils";
+import { nextDue, type GroceryView } from "../grocery.utils";
 import { useActionsSlot } from "./use-actions-slot";
 import { BudgetBar } from "./budget-bar";
 import { HistoryView } from "./history-view";
@@ -42,6 +43,7 @@ export function GrocerySection({
 }) {
   const t = useT();
   const ctx = useGrocery();
+  const desktop = useIsDesktop();
   // Desktop: the open part's main actions sit under the budget, in the left column.
   const { slot: actionsSlot, element: actionsElement } = useActionsSlot();
   // "new", a run's id, or nothing open.
@@ -62,6 +64,23 @@ export function GrocerySection({
     setOpenRun(id);
   };
 
+  // Desktop, the open part has nothing to list: one column (budget, pills, then a
+  // full-width card), not controls on the left with an empty card pushed right.
+  // Mirrors what each list decides to show as its empty card.
+  const now = new Date();
+  const listEmpty =
+    desktop &&
+    ((view === "needed" && ctx.needed.length === 0) ||
+      (view === "runs" &&
+        ctx.runs.length === 0 &&
+        !ctx.templates.some((tpl) => {
+          const d = nextDue(tpl, now);
+          return !!d && d.daysAway <= 2;
+        })) ||
+      (view === "repeats" && ctx.templates.length === 0));
+  const side = listEmpty ? 12 : 5;
+  const main = listEmpty ? 12 : 7;
+
   const run = openRun && openRun !== "new" ? ctx.runs.find((r) => r.id === openRun) : undefined;
   const pills: { key: Exclude<GroceryView, "history">; label: string; count?: number }[] = [
     { key: "needed", label: t("groceries.tabNeeded"), count: ctx.toBuyCount },
@@ -72,7 +91,7 @@ export function GrocerySection({
   return (
     <div className="space-y-3">
       {fresh ? (
-        <div className="lg:mx-auto lg:w-full lg:max-w-[40rem]">
+        <div>
           <EmptyState
             icon={<ShoppingCart />}
             heading={t("groceries.nothingToBuyYet")}
@@ -89,7 +108,7 @@ export function GrocerySection({
           <HistoryView onBack={() => onViewChange("needed")} />
         ) : (
           <PageColumns className="gap-3 lg:gap-6">
-            <Col span={5} sticky className="gap-3 lg:gap-4">
+            <Col span={side} sticky={!listEmpty} className="gap-3 lg:gap-4">
               <MonthBudget onHistory={() => onViewChange("history")} />
               <FilterPills
                 label={t("groceries.pillsLabel")}
@@ -101,7 +120,7 @@ export function GrocerySection({
               />
               {actionsElement}
             </Col>
-            <Col span={7} className="gap-3">
+            <Col span={main} className="gap-3">
               {view === "needed" && (
                 <NeededList onPlanRun={() => setOpenRun("new")} actionsSlot={actionsSlot} />
               )}
@@ -120,11 +139,15 @@ export function GrocerySection({
         )
       ) : (
         <PageColumns className="gap-3 lg:gap-6">
-          <Col span={5} sticky className="gap-3 lg:gap-4">
+          <Col
+            span={desktop && ctx.needed.length === 0 ? 12 : 5}
+            sticky={!(desktop && ctx.needed.length === 0)}
+            className="gap-3 lg:gap-4"
+          >
             <LegacyBudget />
             {actionsElement}
           </Col>
-          <Col span={7} className="gap-3">
+          <Col span={desktop && ctx.needed.length === 0 ? 12 : 7} className="gap-3">
             <NeededList actionsSlot={actionsSlot} />
           </Col>
         </PageColumns>

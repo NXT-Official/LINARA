@@ -79,6 +79,8 @@
     "hideReplaced": "Ocultar páginas reemplazadas",
     "showReplaced_one": "Mostrar {count} página reemplazada",
     "showReplaced_other": "Mostrar {count} páginas reemplazadas",
+    "showAllPayments": "Mostrar los {count} pagos",
+    "showLatestPayments": "Mostrar solo los últimos 3",
     "previewNotLive": "Vista previa: la facturación aún no está activa, así que nada aquí genera cargos.",
     "testModeNote": "Modo de prueba: los pagos pasan por la página de prueba de Xendit, por lo que no se realiza ningún cargo real.",
     "coversEveryHousehold": "Tu plan cubre todos los hogares de los que eres propietario.",

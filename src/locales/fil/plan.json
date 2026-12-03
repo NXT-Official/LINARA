@@ -79,6 +79,8 @@
     "hideReplaced": "Itago ang mga pinalitang pahina",
     "showReplaced_one": "Ipakita ang {count} pinalitang pahina",
     "showReplaced_other": "Ipakita ang {count} na pinalitang pahina",
+    "showAllPayments": "Ipakita ang lahat ng {count} bayad",
+    "showLatestPayments": "Ipakita lang ang pinakabagong 3",
     "previewNotLive": "Preview lamang ito: hindi pa live ang billing, kaya walang sisingilin sa iyo rito.",
     "testModeNote": "Test mode: dumadaan ang mga bayad sa test page ng Xendit, kaya walang totoong sisingilin.",
     "coversEveryHousehold": "Sakop ng iyong plan ang bawat sambahayan na pag-aari mo.",

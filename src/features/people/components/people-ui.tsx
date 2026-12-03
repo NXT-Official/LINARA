@@ -135,6 +135,7 @@ export function SectionHeading({
   action,
   className,
   small,
+  reserveSub,
 }: {
   /** The smaller 13.5px title ("Unused invite codes"); default is the 15.5px section title. */
   small?: boolean;
@@ -142,7 +143,14 @@ export function SectionHeading({
   sub?: ReactNode;
   action?: ReactNode;
   className?: string;
+  /**
+   * Desktop only: keep two lines of room for the description, so two columns of sections
+   * start their first card at the same height whether the text wraps to one line or two.
+   */
+  reserveSub?: boolean;
 }) {
+  // Desktop type rule (marketing feedback 2026-12-03): the heading is 20px bold and the
+  // description 13px, so a heading is never the size of, or smaller than, its text.
   return (
     <div
       className={cn("flex items-start justify-between gap-3 px-1 pb-[3px] pt-[6.5px]", className)}
@@ -151,12 +159,21 @@ export function SectionHeading({
         <h2
           className={cn(
             small ? "text-[13.5px]" : "text-[15.5px]",
-            "font-bold leading-[1.1] tracking-[-0.02em] text-foreground [overflow-wrap:anywhere]",
+            "font-bold leading-[1.1] tracking-[-0.02em] text-foreground [overflow-wrap:anywhere] lg:text-[1.25rem] lg:leading-[1.2]",
           )}
         >
           {title}
         </h2>
-        {sub ? <p className="mt-[3px] text-[11.5px] leading-[1.55] text-muted-ink">{sub}</p> : null}
+        {sub ? (
+          <p
+            className={cn(
+              "mt-[3px] text-[11.5px] leading-[1.55] text-muted-ink lg:text-[0.8125rem]",
+              reserveSub && "lg:min-h-[3.1em]",
+            )}
+          >
+            {sub}
+          </p>
+        ) : null}
       </div>
       {action ? <div className="mt-1.5 shrink-0">{action}</div> : null}
     </div>

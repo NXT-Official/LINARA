@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { AlertStrip } from "@/components/shared/alert-strip";
 import { Field } from "@/components/shared/field";
 import { Modal } from "@/components/shared/modal";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,7 @@ import {
   requestAccountDeletionFn,
   type AccountDeletionRequest,
 } from "../people.actions";
-import { SectionTitle, SheetHeader } from "./people-ui";
+import { SectionHeading, SectionTitle, SheetHeader } from "./people-ui";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -51,6 +52,7 @@ export function AccountSection({
   confirmName: string;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const [request, setRequest] = useState<AccountDeletionRequest | null>(null);
   const [asking, setAsking] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -81,10 +83,11 @@ export function AccountSection({
     }
   };
 
-  return (
+  const card = (
     <Card>
-      <SectionTitle title={t("people.yourAccount")} />
-      <p className="mt-1 text-body text-muted-ink">
+      {/* Desktop: the title is a heading above the card, like Managers. */}
+      {!desktop && <SectionTitle title={t("people.yourAccount")} />}
+      <p className={desktop ? "text-body text-muted-ink" : "mt-1 text-body text-muted-ink"}>
         {richText(t("people.howLinaraHandlesYourHousehold"), {
           el1: (
             <Link
@@ -170,6 +173,14 @@ export function AccountSection({
         />
       )}
     </Card>
+  );
+
+  if (!desktop) return card;
+  return (
+    <div className="flex flex-col gap-2">
+      <SectionHeading title={t("people.yourAccount")} />
+      {card}
+    </div>
   );
 }
 

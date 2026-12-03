@@ -4,8 +4,10 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Field } from "@/components/shared/field";
+import { EmptyState } from "@/components/shared/empty-state";
 import { LearnMore } from "@/components/shared/help-tip";
 import { Modal } from "@/components/shared/modal";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
@@ -34,6 +36,7 @@ export function RepeatsList({
   actionsSlot?: HTMLElement | null;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const ctx = useGrocery();
   const { teams } = useAppStores();
   const [editing, setEditing] = useState<GroceryTemplate | "new" | null>(null);
@@ -66,9 +69,17 @@ export function RepeatsList({
         })}
       />
       {ctx.templates.length === 0 ? (
-        <p className="py-4 text-center text-body text-muted-ink">
-          {t("groceries.noRepeatsYetMakeOne")}
-        </p>
+        desktop ? (
+          <EmptyState
+            icon={<Repeat />}
+            heading={t("groceries.repeatsEmptyHeading")}
+            body={<span className="block text-balance">{t("groceries.noRepeatsYetMakeOne")}</span>}
+          />
+        ) : (
+          <p className="py-4 text-center text-body text-muted-ink">
+            {t("groceries.noRepeatsYetMakeOne")}
+          </p>
+        )
       ) : (
         <div className={ROW_CARD}>
           {ctx.templates.map((item) => {

@@ -43,10 +43,10 @@ export function PlanSummary() {
       className="group flex min-h-14 items-center justify-between gap-3 rounded-card bg-card px-3 py-3 shadow-soft transition-colors duration-150 ease-out hover:bg-grey-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green"
     >
       <span className="min-w-0">
-        <span className="block text-card-title font-semibold text-foreground">
+        <span className="block text-card-title font-semibold text-foreground lg:text-[1.0625rem] lg:font-bold lg:leading-[1.2]">
           {richText(t("plan.yourPlan2"), { name: name })}
         </span>
-        <span className="block text-small text-muted-ink">
+        <span className="block text-small text-muted-ink lg:text-[0.8125rem]">
           {note ?? t("plan.pricesLimitsIncluded")}
         </span>
       </span>

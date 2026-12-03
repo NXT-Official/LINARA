@@ -79,6 +79,8 @@
     "hideReplaced": "Hide replaced pages",
     "showReplaced_one": "Show {count} replaced page",
     "showReplaced_other": "Show {count} replaced pages",
+    "showAllPayments": "Show all {count} payments",
+    "showLatestPayments": "Show the latest 3 only",
     "previewNotLive": "A preview: billing isn't live yet, so nothing here charges you.",
     "testModeNote": "Test mode: payments go through Xendit's test page, so nothing real is charged.",
     "coversEveryHousehold": "Your plan covers every household you own.",

@@ -47,7 +47,10 @@ export function PeopleSection({
   onRenewInvite,
   aside,
   footer,
+  sideEnd,
 }: {
+  /** The plan card and your account: after everything on a phone, in the right column on desktop. */
+  sideEnd?: ReactNode;
   /** Shown above the members on the phone and in the side column on desktop (the managers). */
   aside?: ReactNode;
   /** Shown under the members and codes (past members). */
@@ -253,6 +256,17 @@ export function PeopleSection({
         {footer && (
           <div className="min-w-0 lg:col-span-7 lg:col-start-1 lg:row-start-4 lg:mt-4 lg:empty:hidden">
             {footer}
+          </div>
+        )}
+
+        {/* Last in the DOM, so a phone reads it after everything else; on desktop it takes
+            the right column under the managers and unused codes. */}
+        {sideEnd && (
+          <div
+            data-testid="people-side-end"
+            className="flex min-w-0 flex-col gap-2 lg:col-span-5 lg:col-start-8 lg:row-start-3 lg:mt-4 lg:gap-4"
+          >
+            {sideEnd}
           </div>
         )}
       </div>

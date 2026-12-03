@@ -11,6 +11,8 @@ import { richText } from "@/lib/i18n/rich-text";
 import { inMobileApp } from "@/lib/mobile-app";
 import { cn } from "@/lib/utils";
 
+import { AuthPreview } from "./auth-preview";
+
 /** Shared focus ring: 2px header green, 2px offset. */
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2";
@@ -332,7 +334,7 @@ export function AuthFrame({
                 "text-[1.5rem] font-bold leading-[1.1] tracking-[-0.02em] text-foreground",
                 icon && "mt-3.5",
                 split
-                  ? "lg:z-10 lg:col-start-1 lg:row-start-3 lg:mx-12 lg:mt-14 lg:text-[2.75rem] lg:leading-[1.05] lg:text-white"
+                  ? "lg:z-10 lg:col-start-1 lg:row-start-3 lg:mx-12 lg:mt-14 lg:text-[clamp(3rem,4.2vw,4.25rem)] lg:leading-[1.02] lg:text-white"
                   : "lg:col-start-2 lg:text-[2rem]",
               )}
             >
@@ -363,6 +365,16 @@ export function AuthFrame({
               >
                 {hint}
               </p>
+            )}
+            {/* Desktop brand panel, middle row: the one supporting sentence, then
+                (tall windows only) a picture of the Today page. Above the circles. */}
+            {split && (
+              <div className="hidden lg:relative lg:z-10 lg:col-start-1 lg:row-start-5 lg:mx-12 lg:mt-6 lg:flex lg:flex-col lg:justify-start lg:gap-8">
+                <p className="max-w-[26rem] text-[1rem] leading-[1.5] text-white/80">
+                  {t("people.authSupport")}
+                </p>
+                <AuthPreview />
+              </div>
             )}
             {/* The form side. One structure: a plain block on the phone, the
                 right-hand panel at lg (centred when it fits, scrolling when not). */}

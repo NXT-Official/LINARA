@@ -1,10 +1,12 @@
-import { CalendarPlus, ChevronRight, Loader2 } from "lucide-react";
+import { CalendarPlus, CalendarDays, ChevronRight, Loader2, Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { Col, PageColumns } from "@/components/shared/desktop-layout";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Fab, FAB_CLEARANCE } from "@/components/shared/fab";
 import { HelpTip } from "@/components/shared/help-tip";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -50,6 +52,7 @@ export function AppointmentsSection({
   token: string | null;
 }) {
   const t = useT();
+  const isDesktop = useIsDesktop();
   const listText = useListText();
   const {
     appointments: all,
@@ -135,9 +138,14 @@ export function AppointmentsSection({
           : 1,
     );
 
+  // Nothing to list, on desktop: one column like Shifts (heading, then a full-width
+  // card), not a title on the left with the empty card pushed to the right. The phone
+  // keeps its small card.
+  const emptyOnDesktop = isDesktop && upcoming.length === 0;
+
   return (
     <PageColumns className={`gap-3 pt-3 ${FAB_CLEARANCE} lg:gap-6 lg:pt-0`}>
-      <Col span={5} className="gap-3 lg:gap-4">
+      <Col span={emptyOnDesktop ? 12 : 5} className="gap-3 lg:gap-4">
         <h2 className="flex min-w-0 items-center gap-2 px-1 text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
           <span className="min-w-0 truncate">{t("appointments.eventsHeading")}</span>
           <HelpTip
@@ -177,12 +185,28 @@ export function AppointmentsSection({
           </Card>
         )}
       </Col>
-      <Col span={7} className="gap-3 lg:gap-3">
-        <p className="px-1 text-small font-bold uppercase leading-snug tracking-wider text-faint">
-          {t("appointments.eventsUpcoming")}
-        </p>
+      <Col span={emptyOnDesktop ? 12 : 7} className="gap-3 lg:gap-3">
+        {!emptyOnDesktop && (
+          <p className="px-1 text-small font-bold uppercase leading-snug tracking-wider text-faint">
+            {t("appointments.eventsUpcoming")}
+          </p>
+        )}
 
-        {upcoming.length === 0 ? (
+        {emptyOnDesktop ? (
+          <EmptyState
+            icon={<CalendarDays />}
+            heading={richText(t("appointments.eventsEmptyHeading"), {
+              word: <span className="text-accent-word">{t("appointments.eventsEmptyWord")}</span>,
+            })}
+            body={<span className="block text-balance">{t("appointments.eventsEmptyBody")}</span>}
+            action={
+              <Button onClick={() => setOpen(true)}>
+                <Plus />
+                {t("appointments.eventsAddNew")}
+              </Button>
+            }
+          />
+        ) : upcoming.length === 0 ? (
           <Card>
             <p className="py-3 text-center text-body text-muted-ink">
               {t("appointments.noUpcomingAppointmentsAddOne")}
@@ -250,7 +274,7 @@ export function AppointmentsSection({
         )}
       </Col>
 
-      <Fab onClick={() => setOpen(true)}>{t("appointments.eventsAddNew")}</Fab>
+      {!emptyOnDesktop && <Fab onClick={() => setOpen(true)}>{t("appointments.eventsAddNew")}</Fab>}
 
       {open && (
         <NewAppointmentModal

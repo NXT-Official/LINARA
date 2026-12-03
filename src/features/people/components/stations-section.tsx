@@ -77,7 +77,7 @@ export function StationsSection({ canEdit }: { canEdit: boolean }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <SectionHeading title={t("people.stations")} sub={t("people.stationsIntro")} />
+      <SectionHeading title={t("people.stations")} sub={t("people.stationsIntro")} reserveSub />
 
       <Card className="px-0 py-0">
         <ul className="divide-y divide-neutral-tint">

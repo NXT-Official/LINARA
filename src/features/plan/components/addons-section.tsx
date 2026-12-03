@@ -327,10 +327,15 @@ export function AddonsSection({
     <section id="addons" className={card} aria-labelledby="addons-heading">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="addons-heading" className="text-card-title font-semibold text-foreground">
+          <h2
+            id="addons-heading"
+            className="text-card-title font-semibold text-foreground lg:text-[1.25rem] lg:leading-[1.2] lg:font-bold"
+          >
             {t("plan.addOns")}
           </h2>
-          <p className="text-small text-muted-ink">{t("plan.extraRoomOnTopOf")}</p>
+          <p className="text-small text-muted-ink lg:text-[0.8125rem]">
+            {t("plan.extraRoomOnTopOf")}
+          </p>
         </div>
         {canBuy ? (
           <button

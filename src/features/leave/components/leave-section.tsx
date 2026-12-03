@@ -1,12 +1,13 @@
 import { dateLocale } from "@/lib/i18n/date-locale";
 import { currentT } from "@/lib/i18n/current-t";
 import { CalendarDays, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ListRow } from "@/components/shared/list-row";
 import { StatusChip, type ChipStatus } from "@/components/shared/status-chip";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fmtHoursMinutes } from "@/features/ledger/ledger.utils";
@@ -79,7 +80,14 @@ export function LeaveSection({
   onRecord,
   onCancel,
   invitedCount = 0,
+  sideEnd,
 }: {
+  /**
+   * What follows the tab on the page (the plan card, your account). One copy, in DOM
+   * order after the list, so a phone reads it last; on desktop it takes the right
+   * column under Leave rules.
+   */
+  sideEnd?: ReactNode;
   /** Current helpers. */
   helpers: Helper[];
   leave: LeaveRequest[];
@@ -95,6 +103,7 @@ export function LeaveSection({
   invitedCount?: number;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const [balances, setBalances] = useState<Record<string, LeaveBalance>>({});
   const [recordingFor, setRecordingFor] = useState<Helper | null>(null);
   // null until loaded, and stays null before add-leave-policy.sql is applied.
@@ -136,26 +145,36 @@ export function LeaveSection({
   if (helpers.length === 0) {
     const waiting = invitedCount > 0;
     return (
-      <div className="flex flex-col gap-2 lg:max-w-[40rem]">
-        <EmptyState
-          icon={<CalendarDays />}
-          tone={waiting ? "apricot" : "sage"}
-          heading={richText(
-            waiting ? t("leave.emptyPendingHeading") : t("leave.emptyNoneHeading"),
-            {
-              word: (
-                <span className="text-accent-word">
-                  {waiting ? t("leave.emptyPendingWord") : t("leave.emptyNoneWord")}
-                </span>
-              ),
-            },
-          )}
-          body={
-            waiting
-              ? t("leave.emptyPendingBody", { count: invitedCount })
-              : t("leave.emptyNoneBody")
-          }
-        />
+      <div className="flex flex-col gap-2 lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-6 lg:gap-y-4">
+        <div className="min-w-0 lg:col-span-7">
+          <EmptyState
+            icon={<CalendarDays />}
+            tone={waiting ? "apricot" : "sage"}
+            heading={richText(
+              waiting ? t("leave.emptyPendingHeading") : t("leave.emptyNoneHeading"),
+              {
+                word: (
+                  <span className="text-accent-word">
+                    {waiting ? t("leave.emptyPendingWord") : t("leave.emptyNoneWord")}
+                  </span>
+                ),
+              },
+            )}
+            body={
+              waiting
+                ? t("leave.emptyPendingBody", { count: invitedCount })
+                : t("leave.emptyNoneBody")
+            }
+          />
+        </div>
+        {sideEnd && (
+          <div
+            data-testid="leave-side-end"
+            className="flex min-w-0 flex-col gap-2 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:gap-4"
+          >
+            {sideEnd}
+          </div>
+        )}
       </div>
     );
   }
@@ -177,13 +196,26 @@ export function LeaveSection({
         }
       />
 
+      {/* Desktop: "Leave rules" is a heading above its card, like "Leave" on the left, and
+          both heading rows share grid row 1, so the two columns' first cards start together. */}
+      {policy && desktop && (
+        <SectionHeading
+          className="lg:col-span-5 lg:col-start-8 lg:row-start-1"
+          title={t("leave.leaveRules")}
+        />
+      )}
       {policy && (
-        <Card className="lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
-          <LeaveRules policy={policy} canChange={canManage} onChange={changePolicy} />
+        <Card className="lg:col-span-5 lg:col-start-8 lg:row-start-2">
+          <LeaveRules
+            policy={policy}
+            canChange={canManage}
+            onChange={changePolicy}
+            showTitle={!desktop}
+          />
         </Card>
       )}
 
-      <div className="flex min-w-0 flex-col gap-2 lg:col-span-7 lg:col-start-1 lg:row-start-2 lg:gap-4">
+      <div className="flex min-w-0 flex-col gap-2 lg:col-span-7 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:gap-4">
         {helpers.map((h) => {
           const b = balances[h.id];
           const hers = leave.filter((l) => l.helperId === h.id);
@@ -291,6 +323,15 @@ export function LeaveSection({
           );
         })}
       </div>
+
+      {sideEnd && (
+        <div
+          data-testid="leave-side-end"
+          className={`flex min-w-0 flex-col gap-2 lg:col-span-5 lg:col-start-8 lg:gap-4 ${policy ? "lg:row-start-3" : "lg:row-start-2"}`}
+        >
+          {sideEnd}
+        </div>
+      )}
 
       {recordingFor && (
         <RecordLeaveModal

@@ -150,3 +150,34 @@ describe("PantrySection with items (hm-42)", () => {
     expect(screen.getAllByRole("button", { name: /^Edit (?!how much)/ })).toHaveLength(30);
   });
 });
+
+describe("PantrySection desktop column", () => {
+  it("search, filter and every shelf share one centred 44rem column, search first", () => {
+    show([
+      item({ id: "a", name: "Rice", category: "Rice & grains" }),
+      item({ id: "b", name: "Soap", category: "Cleaning" }),
+    ]);
+    const search = screen.getByLabelText("Search pantry");
+    const filter = screen.getByRole("button", { name: "Filter the pantry" });
+    const column = search.closest("[class*='lg:max-w-[44rem]']") as HTMLElement;
+    expect(column).toBeTruthy();
+    expect(column.className).toContain("mx-auto");
+    expect(column.className).toContain("w-full");
+    expect(column.contains(filter)).toBe(true);
+    const shelves = screen.getAllByRole("region");
+    expect(shelves.length).toBeGreaterThan(1);
+    for (const shelf of shelves) {
+      expect(column.contains(shelf)).toBe(true);
+      // Search comes before the list in DOM order, which is the keyboard order.
+      expect(search.compareDocumentPosition(shelf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    // The filter button follows the search box in the same row.
+    expect(search.parentElement!.parentElement).toBe(filter.parentElement);
+  });
+
+  it("the empty pantry card is not pinned to a narrow column", () => {
+    show([]);
+    const card = screen.getByRole("heading", { name: "Nothing in the pantry yet" }).parentElement!;
+    expect(card.parentElement!.className).not.toContain("max-w");
+  });
+});

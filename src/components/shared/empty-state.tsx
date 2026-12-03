@@ -56,11 +56,11 @@ export function EmptyState({
       >
         {icon}
       </span>
-      <Heading className="mt-3 max-w-full text-[0.9375rem] font-bold leading-[1.2] tracking-[-0.02em] text-foreground [overflow-wrap:anywhere]">
+      <Heading className="mt-3 max-w-full text-[0.9375rem] font-bold leading-[1.2] tracking-[-0.02em] text-foreground lg:text-[1.0625rem] [overflow-wrap:anywhere]">
         {heading}
       </Heading>
       {body ? (
-        <div className="mt-1 max-w-full text-body text-muted-ink [overflow-wrap:anywhere] [&_b]:font-bold [&_strong]:font-bold">
+        <div className="mt-1 max-w-full text-body text-muted-ink lg:text-[0.8125rem] [overflow-wrap:anywhere] [&_b]:font-bold [&_strong]:font-bold">
           {body}
         </div>
       ) : null}

@@ -15,10 +15,13 @@ export function LeaveRules({
   policy,
   canChange,
   onChange,
+  showTitle = true,
 }: {
   policy: LeavePolicy;
   canChange: boolean;
   onChange: (next: LeavePolicy) => Promise<void>;
+  /** Desktop draws "Leave rules" as a heading above the card, so the card leaves it out. */
+  showTitle?: boolean;
 }) {
   const t = useT();
   const [saving, setSaving] = useState(false);
@@ -48,8 +51,12 @@ export function LeaveRules({
 
   return (
     <div>
-      <div className="text-card-title font-bold text-foreground">{t("leave.leaveRules")}</div>
-      <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-2.5 text-body text-foreground">
+      {showTitle && (
+        <div className="text-card-title font-bold text-foreground">{t("leave.leaveRules")}</div>
+      )}
+      <label
+        className={`${showTitle ? "mt-2 " : ""}flex min-h-11 cursor-pointer items-start gap-2.5 text-body text-foreground`}
+      >
         <input
           type="checkbox"
           checked={policy.silWaitsFirstYear}

@@ -45,7 +45,8 @@ const LOOKBACK_DAYS = 35;
 
 /**
  * Routines, grouped by how they repeat (Daily, then Weekly): a card per group,
- * a row per routine with its member, a floating "Add new". A routine whose
+ * a row per routine with its member, a floating "Add new". Empty, it is one
+ * column on desktop (heading, then a full-width card), like Shifts. A routine whose
  * member has left, or nobody's, spawns Unassigned and says so.
  */
 export function RoutinesView({
@@ -259,7 +260,7 @@ export function RoutinesView({
     <PageColumns
       className={`gap-3 pt-2.5 ${routines.length > 0 ? FAB_CLEARANCE : ""} lg:gap-6 lg:pt-0`}
     >
-      <Col span={5} className="gap-3 lg:gap-4">
+      <Col span={routines.length === 0 ? 12 : 5} className="gap-3 lg:gap-4">
         <h2 className="flex min-w-0 items-center gap-2 px-1 text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
           <span className="min-w-0 truncate">{t("tasks.routines")}</span>
           <HelpTip
@@ -271,7 +272,7 @@ export function RoutinesView({
           />
         </h2>
       </Col>
-      <Col span={7} className="gap-3 lg:gap-3">
+      <Col span={routines.length === 0 ? 12 : 7} className="gap-3 lg:gap-3">
         {list}
       </Col>
       {routines.length > 0 && <Fab onClick={() => setOpen(true)}>{t("tasks.routineAddNew")}</Fab>}

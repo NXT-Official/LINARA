@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Helper } from "@/features/people/people.types";
 import { UNKNOWN_HELPER } from "@/features/people/people.utils";
+import { mockMatchMedia } from "@/test/match-media";
 import type { Task } from "@/features/tasks/task.types";
 
 import type { AppointmentStore } from "../hooks/use-appointments";
@@ -12,7 +13,11 @@ import { AppointmentsSection } from "./appointments-section";
 
 vi.mock("../appointment.actions", () => ({ parseSchedulerFn: vi.fn() }));
 
-afterEach(cleanup);
+const originalMatchMedia = window.matchMedia;
+afterEach(() => {
+  cleanup();
+  window.matchMedia = originalMatchMedia;
+});
 
 const rosa: Helper = { ...UNKNOWN_HELPER, id: "h1", name: "Rosa", short: "Rosa", initials: "R" };
 const appt = (over: Partial<Appointment>): Appointment => ({
@@ -156,5 +161,33 @@ describe("AppointmentsSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(screen.getByRole("button", { name: /Flight to Cebu/ }));
     expect(screen.queryByLabelText("Location")).toBeNull();
+  });
+});
+
+describe("AppointmentsSection empty layout on desktop", () => {
+  const colOf = (el: Element) => el.closest("[class*='lg:col-span']") as HTMLElement;
+
+  it("no events: one column, heading then a full-width EmptyState card with one Add new", () => {
+    mockMatchMedia(true);
+    setup([]);
+    const title = screen.getByRole("heading", { name: "Fixed events" });
+    const card = screen.getByRole("heading", { name: "No upcoming events yet" }).parentElement!;
+    expect(title.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(colOf(title).className).toContain("lg:col-span-12");
+    expect(colOf(card).className).toContain("lg:col-span-12");
+    expect(card.className).toContain("border-dashed");
+    expect(screen.getAllByRole("button", { name: "Add new" })).toHaveLength(1);
+    expect(screen.queryByText(/No upcoming appointments/)).toBeNull();
+    expect(screen.queryByText("Upcoming")).toBeNull();
+  });
+
+  it("with events on desktop it keeps the two columns and the Upcoming label", () => {
+    mockMatchMedia(true);
+    setup([appt({})]);
+    expect(colOf(screen.getByRole("heading", { name: "Fixed events" })).className).toContain(
+      "lg:col-span-5",
+    );
+    expect(screen.getByText("Upcoming")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "No upcoming events yet" })).toBeNull();
   });
 });

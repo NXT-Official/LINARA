@@ -1,4 +1,4 @@
-import { Check, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, Loader2, Pencil, Plus, Tag, Trash2, Users, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { SectionHeading } from "@/features/people/components/people-ui";
 import { PlanGate } from "@/features/plan/components/plan-gate";
+import { cn } from "@/lib/utils";
 
 import { LABEL_TONES, labelToneSwatch } from "../teams.constants";
 import type { Label, LabelTone, Team } from "../teams.types";
@@ -66,13 +67,20 @@ export function TeamsLabelsSection({ canEdit }: { canEdit: boolean }) {
         title={t("teams.teamsAndLabels")}
         sub={t("teams.teamsAndLabelsHelp")}
         className="pt-4 lg:pt-[6.5px]"
+        reserveSub
       />
-      <Card>
-        {empty && <p className="mt-2 text-body text-muted-ink">{t("teams.noTeamsOrLabelsYet")}</p>}
+      {/* Desktop: the same card as Stations and Places (no padding, rows 56px tall with
+          12px sides), so the three list cards read alike. Empty keeps the 16px padding. */}
+      <Card className={cn(!empty && "lg:p-0")}>
+        {empty && (
+          <p className="mt-2 text-body text-muted-ink lg:mt-0">{t("teams.noTeamsOrLabelsYet")}</p>
+        )}
 
         {teams.teams.length > 0 && (
-          <div className="mt-2">
-            <h3 className="text-small font-semibold text-muted-ink">{t("teams.teams")}</h3>
+          <div className="mt-2 lg:mt-0">
+            <h3 className="text-small font-semibold text-muted-ink lg:px-3 lg:pt-3">
+              {t("teams.teams")}
+            </h3>
             <ul className="divide-y divide-neutral-tint">
               {teams.teams.map((t) => (
                 <TeamRow
@@ -90,8 +98,10 @@ export function TeamsLabelsSection({ canEdit }: { canEdit: boolean }) {
         )}
 
         {teams.labels.length > 0 && (
-          <div className="mt-2">
-            <h3 className="text-small font-semibold text-muted-ink">{t("teams.labels")}</h3>
+          <div className="mt-2 lg:mt-0">
+            <h3 className="text-small font-semibold text-muted-ink lg:px-3 lg:pt-3">
+              {t("teams.labels")}
+            </h3>
             <ul className="divide-y divide-neutral-tint">
               {teams.labels.map((l) => (
                 <LabelRow
@@ -110,7 +120,7 @@ export function TeamsLabelsSection({ canEdit }: { canEdit: boolean }) {
 
         {canEdit &&
           (adding ? (
-            <div className="mt-3 flex items-center gap-2">
+            <div className={cn("mt-3 flex items-center gap-2", !empty && "lg:m-0 lg:p-3")}>
               <Input
                 autoFocus
                 value={draft}
@@ -146,7 +156,12 @@ export function TeamsLabelsSection({ canEdit }: { canEdit: boolean }) {
               </Button>
             </div>
           ) : (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div
+              className={cn(
+                "mt-3 flex flex-wrap items-center justify-start gap-2 lg:flex-nowrap",
+                !empty && "lg:m-0 lg:border-t lg:border-neutral-tint lg:p-3",
+              )}
+            >
               <Button
                 type="button"
                 variant="outline"
@@ -177,6 +192,12 @@ export function TeamsLabelsSection({ canEdit }: { canEdit: boolean }) {
 const iconBtn =
   "grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted-ink transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-grey-chip hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100";
 
+/** A display row. Desktop: 56px tall with 12px sides and a 36px leading icon, as in Stations and Places. */
+const ROW =
+  "flex min-h-11 flex-wrap items-center gap-x-2 py-1 lg:min-h-14 lg:gap-x-3 lg:px-3 lg:py-2";
+const LEAD =
+  "hidden size-9 shrink-0 place-items-center rounded-field bg-grey-chip text-muted-ink lg:grid [&>svg]:size-4";
+
 const textBtn =
   "inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-button px-2 text-body font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
@@ -202,7 +223,7 @@ function TeamRow({
 
   if (editing) {
     return (
-      <li className="flex items-center gap-2 py-1.5">
+      <li className="flex items-center gap-2 py-1.5 lg:px-3">
         <Input
           autoFocus
           value={name}
@@ -238,8 +259,11 @@ function TeamRow({
   }
 
   return (
-    <li className="flex min-h-11 flex-wrap items-center gap-x-2 py-1">
-      <span className="min-w-0 flex-1 truncate text-item font-semibold text-foreground">
+    <li className={ROW}>
+      <span aria-hidden className={LEAD}>
+        <Users />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-item font-semibold text-foreground lg:text-card-title lg:font-bold">
         {team.name}
       </span>
       <span className="shrink-0 text-small text-muted-ink tabular-nums">
@@ -316,7 +340,7 @@ function LabelRow({
 
   if (editing) {
     return (
-      <li className="space-y-1 py-1.5">
+      <li className="space-y-1 py-1.5 lg:px-3">
         <div className="flex items-center gap-2">
           <Input
             autoFocus
@@ -379,7 +403,10 @@ function LabelRow({
   }
 
   return (
-    <li className="flex min-h-11 flex-wrap items-center gap-x-2 py-1">
+    <li className={ROW}>
+      <span aria-hidden className={LEAD}>
+        <Tag />
+      </span>
       <span className="flex min-w-0 flex-1">
         <LabelChip label={label} />
       </span>

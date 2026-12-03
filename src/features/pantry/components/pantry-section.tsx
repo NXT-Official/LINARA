@@ -2,7 +2,6 @@ import { ListFilter, Package, Plus, Search, X } from "lucide-react";
 import { MotionList } from "@/components/shared/motion-list";
 import { useState } from "react";
 
-import { Col, PageColumns } from "@/components/shared/desktop-layout";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FabSpacer, Fab } from "@/components/shared/fab";
 import { matchesQuery } from "@/components/shared/list-filter.utils";
@@ -86,7 +85,7 @@ export function PantrySection({
   if (items.length === 0) {
     return (
       <>
-        <div className="lg:mx-auto lg:w-full lg:max-w-[40rem]">
+        <div>
           <EmptyState
             icon={<Package />}
             heading={richText(t("pantry.emptyHeading"), {
@@ -105,13 +104,13 @@ export function PantrySection({
     );
   }
 
-  // Phone: one stack, 12px apart, in the drawn order. Desktop: the strip, search
-  // and filter in a left column, the shelves in the right (two shelves side by
-  // side from 1280px so a row never runs wider than its name and stepper need).
+  // One stack, 12px apart, in the drawn order (strip, search and filter, shelves).
+  // Desktop: the same stack in a centred 44rem column, so search comes first in
+  // the page and the keyboard order, and the shelves sit right under it.
   return (
     <div className="space-y-3">
-      <PageColumns className="gap-3 lg:gap-6">
-        <Col span={4} sticky className="gap-3 lg:gap-3">
+      <div className="mx-auto w-full space-y-3 lg:max-w-[44rem]">
+        <div className="space-y-3">
           {lowCount > 0 && (
             <div
               role="status"
@@ -199,22 +198,14 @@ export function PantrySection({
               </PopoverContent>
             </Popover>
           </div>
-        </Col>
-        <Col span={8} className="gap-3 lg:gap-0">
+        </div>
+        <div className="space-y-3">
           {grouped.length === 0 && (
             <p className="py-4 text-center text-body text-muted-ink">
               {t("pantry.nothingMatches")}
             </p>
           )}
-          <div
-            className={
-              // Shelves flow into two columns from xl; one shelf alone would leave the second
-              // column empty, so it takes the width up to the readable limit instead.
-              grouped.length > 1
-                ? "space-y-3 xl:columns-2 xl:gap-4 xl:space-y-0 [&>section]:break-inside-avoid xl:[&>section]:mb-4"
-                : "space-y-3 xl:max-w-[40rem]"
-            }
-          >
+          <div className="space-y-3">
             {grouped.map((g) => (
               <section key={g.cat} aria-label={CATEGORY_LABEL[g.cat]}>
                 <div className="mb-1.5 flex items-baseline justify-between gap-2 px-1">
@@ -239,8 +230,8 @@ export function PantrySection({
               </section>
             ))}
           </div>
-        </Col>
-      </PageColumns>
+        </div>
+      </div>
       <FabSpacer />
 
       <Fab onClick={() => setAdding(true)}>{t("pantry.addItem")}</Fab>

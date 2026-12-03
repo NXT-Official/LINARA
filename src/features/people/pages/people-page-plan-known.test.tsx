@@ -20,7 +20,10 @@ vi.mock("@/components/shared/screen-header", () => ({
   ScreenHeaderTitle: () => null,
   ScreenHeaderTabs: () => null,
 }));
-vi.mock("@/features/leave/components/leave-section", () => ({ LeaveSection: () => null }));
+// The tab now receives the plan card and account as `sideEnd` and places them itself.
+vi.mock("@/features/leave/components/leave-section", () => ({
+  LeaveSection: ({ sideEnd }: { sideEnd?: ReactNode }) => <>{sideEnd}</>,
+}));
 vi.mock("@/features/sharing/components/places-section", () => ({
   PlacesSection: () => <p>Places stub</p>,
 }));
@@ -33,7 +36,12 @@ vi.mock("@/features/people/components/past-staff-section", () => ({
   PastStaffSection: () => null,
 }));
 vi.mock("@/features/people/components/people-section", () => ({
-  PeopleSection: () => <p>People stub</p>,
+  PeopleSection: ({ sideEnd }: { sideEnd?: ReactNode }) => (
+    <>
+      <p>People stub</p>
+      {sideEnd}
+    </>
+  ),
 }));
 vi.mock("@/features/people/components/stations-section", () => ({
   StationsSection: () => <p>Stations stub</p>,

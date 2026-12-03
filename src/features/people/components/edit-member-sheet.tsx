@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { AlertStrip } from "@/components/shared/alert-strip";
 import { Avatar } from "@/components/shared/avatar";
 import { BottomSheet } from "@/components/shared/bottom-sheet";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LabelChips } from "@/features/teams/components/label-chip";
@@ -24,6 +25,7 @@ import type { Label } from "@/features/teams/teams.types";
 import { useIntlLocale, useListText, useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 import { PAY_HR_ENABLED } from "@/lib/pay-hr";
+import { cn } from "@/lib/utils";
 
 import { REGIONAL_MINIMUM_WAGE } from "../people.constants";
 import type { Employment, Invite, Station } from "../people.types";
@@ -123,6 +125,7 @@ export function EditMemberSheet({
   onRenewInvite?: () => Promise<unknown>;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const listText = useListText();
   const intl = useIntlLocale();
   const displayName = inv.claimedName || inv.name;
@@ -203,6 +206,72 @@ export function EditMemberSheet({
   const facts =
     [inv.shift, t("people.restLabel", { day: inv.restDay })].join(" · ") +
     t("people.wageLabel", { amount: (inv.wagePHP || 0).toLocaleString() });
+
+  // Cancel invite (pending) or Remove from household (claimed). On a phone it sits under the
+  // station field, centred; on desktop it is the dialog's last row, bottom right. Rendered
+  // once, in one place, so the tree never holds two copies.
+  const destructive = (
+    <>
+      {!isActive && canInvite && !confirmingCancel && (
+        <div className={desktop ? "flex justify-end" : "mt-2 flex justify-center"}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-11 font-bold text-rose-ink hover:bg-rose-chip"
+            onClick={() => setConfirmingCancel(true)}
+          >
+            <UserMinus /> {t("people.cancelInvite")}
+          </Button>
+        </div>
+      )}
+      {!isActive && canInvite && confirmingCancel && (
+        <div
+          role="alert"
+          aria-label={t("people.cancelInviteConfirmLabel")}
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-2 rounded-field bg-rose-chip px-3 py-2 text-body text-rose-ink",
+            !desktop && "mt-3",
+          )}
+        >
+          <span className="min-w-0 break-words">
+            {t("people.cancelInviteConfirm", { name: displayName })}
+          </span>
+          <span className="flex shrink-0 items-center gap-1">
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              className="min-h-11"
+              onClick={then(onCancelInvite)}
+            >
+              {t("people.cancelInvite")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="min-h-11"
+              onClick={() => setConfirmingCancel(false)}
+            >
+              {t("people.keep")}
+            </Button>
+          </span>
+        </div>
+      )}
+      {isActive && canInvite && (
+        <div className={desktop ? "flex justify-end" : "mt-2 flex justify-center"}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-11 font-bold text-rose-ink hover:bg-rose-chip"
+            onClick={then(onEnd)}
+          >
+            <UserMinus /> {t("people.removeFromHousehold")}
+          </Button>
+        </div>
+      )}
+    </>
+  );
 
   return (
     <BottomSheet
@@ -306,61 +375,7 @@ export function EditMemberSheet({
         />
       )}
 
-      {!isActive && canInvite && !confirmingCancel && (
-        <div className="mt-2 flex justify-center">
-          <Button
-            type="button"
-            variant="ghost"
-            className="min-h-11 font-bold text-rose-ink hover:bg-rose-chip"
-            onClick={() => setConfirmingCancel(true)}
-          >
-            <UserMinus /> {t("people.cancelInvite")}
-          </Button>
-        </div>
-      )}
-      {!isActive && canInvite && confirmingCancel && (
-        <div
-          role="alert"
-          aria-label={t("people.cancelInviteConfirmLabel")}
-          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-field bg-rose-chip px-3 py-2 text-body text-rose-ink"
-        >
-          <span className="min-w-0 break-words">
-            {t("people.cancelInviteConfirm", { name: displayName })}
-          </span>
-          <span className="flex shrink-0 items-center gap-1">
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              className="min-h-11"
-              onClick={then(onCancelInvite)}
-            >
-              {t("people.cancelInvite")}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="min-h-11"
-              onClick={() => setConfirmingCancel(false)}
-            >
-              {t("people.keep")}
-            </Button>
-          </span>
-        </div>
-      )}
-      {isActive && canInvite && (
-        <div className="mt-2 flex justify-center">
-          <Button
-            type="button"
-            variant="ghost"
-            className="min-h-11 font-bold text-rose-ink hover:bg-rose-chip"
-            onClick={then(onEnd)}
-          >
-            <UserMinus /> {t("people.removeFromHousehold")}
-          </Button>
-        </div>
-      )}
+      {!desktop && destructive}
 
       <div className="mt-5 flex items-center gap-3" role="separator">
         <span className="text-small font-bold uppercase tracking-wide text-muted-ink">
@@ -486,6 +501,15 @@ export function EditMemberSheet({
           </RenewCodeButton>
         )}
       </div>
+
+      {desktop && canInvite && (
+        <div
+          data-testid="edit-member-footer"
+          className="mt-4 flex flex-col gap-2 border-t border-neutral-tint pt-4"
+        >
+          {destructive}
+        </div>
+      )}
     </BottomSheet>
   );
 }

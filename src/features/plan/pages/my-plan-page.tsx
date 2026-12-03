@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { PageColumns } from "@/components/shared/desktop-layout";
 import { Modal } from "@/components/shared/modal";
 import { HelpTip } from "@/components/shared/help-tip";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { SkeletonListCard, SkeletonRegion } from "@/components/shared/skeletons";
 import { StatusChip } from "@/components/shared/status-chip";
 import { buttonVariants } from "@/components/ui/button";
@@ -698,6 +699,8 @@ function PaymentRow({ p }: { p: PlanPayment }) {
   );
 }
 
+const RECENT_PAYMENTS = 3;
+
 /**
  * Payments that went somewhere first. Pages replaced by a newer one changed
  * nothing and charged nothing, so they wait behind "Show N replaced".
@@ -705,11 +708,19 @@ function PaymentRow({ p }: { p: PlanPayment }) {
 function PaymentHistory({ payments, live }: { payments: PlanPayment[]; live: boolean }) {
   const t = useT();
   const [showReplaced, setShowReplaced] = useState(false);
-  const shown = payments.filter((p) => p.status !== "cancelled");
+  const desktop = useIsDesktop();
+  const [showAll, setShowAll] = useState(false);
+  const all = payments.filter((p) => p.status !== "cancelled");
   const replaced = payments.filter((p) => p.status === "cancelled");
+  // Desktop: the 3 newest (the list is newest first), the rest behind a toggle.
+  const folded = desktop && all.length > RECENT_PAYMENTS;
+  const shown = folded && !showAll ? all.slice(0, RECENT_PAYMENTS) : all;
   return (
     <section className={card} aria-labelledby="payments-heading">
-      <h2 id="payments-heading" className="mb-3 text-card-title font-semibold text-foreground">
+      <h2
+        id="payments-heading"
+        className="mb-3 text-card-title font-semibold text-foreground lg:text-[1.25rem] lg:leading-[1.2] lg:font-bold"
+      >
         {t("plan.payments")}
       </h2>
       {payments.length === 0 ? (
@@ -724,6 +735,18 @@ function PaymentHistory({ payments, live }: { payments: PlanPayment[]; live: boo
                 <PaymentRow key={p.id} p={p} />
               ))}
             </ul>
+          ) : null}
+          {folded ? (
+            <button
+              type="button"
+              aria-expanded={showAll}
+              onClick={() => setShowAll((v) => !v)}
+              className="mt-2 inline-flex min-h-11 items-center rounded-button px-1 text-item text-primary transition-colors duration-150 ease-out hover:bg-grey-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green motion-reduce:transition-none"
+            >
+              {showAll
+                ? t("plan.showLatestPayments")
+                : t("plan.showAllPayments", { count: all.length })}
+            </button>
           ) : null}
           {replaced.length ? (
             <>
@@ -962,6 +985,10 @@ function LoadedPlanPage({
         : t("plan.belongsToPrimary");
   // Notes about money or who pays stay in view; the plain description folds into the "?".
   const introVisible = !live || (testMode && paymentsOpen) || !owner;
+  // Desktop: the test-mode sentence moves into the "?" beside the plan name; the
+  // "Test mode" chip stays in view. Notes about who pays and the preview stay.
+  const desktop = useIsDesktop();
+  const tuckIntro = desktop && live && testMode && paymentsOpen;
 
   return (
     <>
@@ -981,11 +1008,11 @@ function LoadedPlanPage({
               <div className="flex items-center gap-2">
                 <h2
                   id="plan-heading"
-                  className="min-w-0 break-words text-card-title font-semibold text-foreground lg:text-date-line lg:font-bold"
+                  className="min-w-0 break-words text-card-title font-semibold text-foreground lg:text-[1.25rem] lg:leading-[1.2] lg:font-bold"
                 >
                   {plan?.name ?? t("plan.unknownPlan")}
                 </h2>
-                {introVisible ? null : (
+                {introVisible && !tuckIntro ? null : (
                   <HelpTip
                     title={t("plan.yourPlan")}
                     body={intro}
@@ -1001,7 +1028,9 @@ function LoadedPlanPage({
           {plan?.description ? (
             <p className="mt-1 text-body break-words text-muted-ink">{plan.description}</p>
           ) : null}
-          {introVisible ? <p className="mt-1 text-body text-muted-ink">{intro}</p> : null}
+          {introVisible && !tuckIntro ? (
+            <p className="mt-1 text-body text-muted-ink">{intro}</p>
+          ) : null}
           {canBuy && amount.ok ? (
             <p className="mt-2 text-item text-foreground tabular-nums lg:text-date-line lg:font-bold">
               {priceText(amount.amount, sub.cycle, t)}
@@ -1121,7 +1150,10 @@ function LoadedPlanPage({
           aria-labelledby="usage-heading"
         >
           <div className="flex items-center gap-2">
-            <h2 id="usage-heading" className="text-card-title font-semibold text-foreground">
+            <h2
+              id="usage-heading"
+              className="text-card-title font-semibold text-foreground lg:text-[1.25rem] lg:leading-[1.2] lg:font-bold"
+            >
               {t("plan.whatYouReUsing")}
             </h2>
             <HelpTip
@@ -1239,10 +1271,13 @@ function IncludedSection({ sub, className }: { sub: MySubscription; className: s
   const onPlan = FEATURES.filter((f) => hasFeature(sub, f.key)).length;
   return (
     <section className={className} aria-labelledby="features-heading">
-      <h2 id="features-heading" className="text-card-title font-semibold text-foreground">
+      <h2
+        id="features-heading"
+        className="text-card-title font-semibold text-foreground lg:text-[1.25rem] lg:leading-[1.2] lg:font-bold"
+      >
         {t("plan.included")}
       </h2>
-      <p className="mt-0.5 text-small text-muted-ink">
+      <p className="mt-0.5 text-small text-muted-ink lg:text-[0.8125rem]">
         {t("plan.featuresOnPlan", { onPlan, total: FEATURES.length })}
       </p>
       {open && (

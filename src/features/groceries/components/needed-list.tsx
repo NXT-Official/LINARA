@@ -2,8 +2,10 @@ import { ChevronDown, Plus, ShoppingCart } from "lucide-react";
 import { MotionList } from "@/components/shared/motion-list";
 import { useId, useRef, useState } from "react";
 
+import { EmptyState } from "@/components/shared/empty-state";
 import { ListFilter } from "@/components/shared/list-filter";
 import { FILTER_FROM, matchesQuery } from "@/components/shared/list-filter.utils";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
@@ -36,6 +38,7 @@ export function NeededList({
   actionsSlot?: HTMLElement | null;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const ctx = useGrocery();
   const { pantry, session, staffProfiles } = useAppStores();
   const [query, setQuery] = useState("");
@@ -105,6 +108,17 @@ export function NeededList({
     setUnit("pcs");
   };
 
+  const filterBar = showFilter && (
+    <ListFilter
+      query={query}
+      onQuery={setQuery}
+      chips={chips}
+      active={filter}
+      onChip={setFilter}
+      label={t("groceries.searchGroceryList")}
+    />
+  );
+
   const startShopping = onPlanRun && ctx.toBuyCount > 0 ? onPlanRun : undefined;
 
   const buttons = (
@@ -139,6 +153,8 @@ export function NeededList({
 
   return (
     <div className="space-y-3 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-0">
+      {/* Desktop: the find field leads the view (and the keyboard order); the phone keeps it under the add row. */}
+      {desktop && filterBar}
       <form
         noValidate
         onSubmit={(e) => {
@@ -203,18 +219,22 @@ export function NeededList({
         </p>
       )}
 
-      {showFilter && (
-        <ListFilter
-          query={query}
-          onQuery={setQuery}
-          chips={chips}
-          active={filter}
-          onChip={setFilter}
-          label={t("groceries.searchGroceryList")}
+      {!desktop && filterBar}
+
+      {toBuy.length === 0 && bought.length === 0 && desktop && !filtering && (
+        <EmptyState
+          icon={<ShoppingCart />}
+          heading={t("groceries.nothingToBuyYet")}
+          body={
+            <span className="block text-balance">
+              {pantry.items.length === 0
+                ? t("groceries.setUpThePantryAbove")
+                : t("groceries.nothingIsRunningLowAdd")}
+            </span>
+          }
         />
       )}
-
-      {toBuy.length === 0 && bought.length === 0 && (
+      {toBuy.length === 0 && bought.length === 0 && !(desktop && !filtering) && (
         <div className="py-4 text-center text-body text-muted-ink">
           {filtering
             ? t("groceries.nothingMatches")

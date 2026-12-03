@@ -14,6 +14,8 @@ import {
 import { Col, PageColumns } from "@/components/shared/desktop-layout";
 import { useEntrance } from "@/lib/motion/use-entrance";
 import { EmptyState } from "@/components/shared/empty-state";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
+import { cn } from "@/lib/utils";
 import { DayListSkeleton, SummaryLineBar, TodaySkeleton } from "./today-skeleton";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import { ScreenHeaderAction, ScreenHeaderDay } from "@/components/shared/screen-header";
@@ -200,6 +202,7 @@ export function ManagerPassTab({
   onViewChange,
 }: ManagerPassTabProps) {
   const t = useT();
+  const desktop = useIsDesktop();
   // The URL wins when it says which view to show; otherwise fall back to what
   // this device chose last time; otherwise Overview.
   const [stored, setStored] = useState<PassMode | null>(null);
@@ -285,6 +288,10 @@ export function ManagerPassTab({
   // Tasks exist but nobody has accepted yet: the tasks lead (as drawn) and the
   // invite prompt follows them, smaller. The full empty state is for no tasks at all.
   const hasTasks = active.length > 0 || upcoming.length > 0;
+  // Desktop, nothing to show for the day: the empty card is one full-width row at the
+  // top (not a card squeezed into the right column under a view switcher with nothing
+  // to switch). The phone keeps it under the summary, where it was drawn.
+  const emptyOnDesktop = desktop && !dayLoading && noMembers && !hasTasks;
   const inviteNudge = (
     <Card className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
@@ -422,6 +429,7 @@ export function ManagerPassTab({
       ) : (
         /* Blocks sit 10px apart, as drawn (hm-09). Desktop: the day's summary and quick actions on the left, the day itself on the right. */
         <PageColumns className="gap-2.5 lg:gap-6">
+          {emptyOnDesktop && <Col span={12}>{emptyMembers}</Col>}
           <Col span={5} sticky className="gap-2.5 lg:gap-4">
             {/* Summary: over the green band, so a little more lifted than other cards. */}
             <Card
@@ -608,7 +616,7 @@ export function ManagerPassTab({
 
           <Col
             span={7}
-            className="gap-2.5 lg:gap-4 lg:pt-[3.25rem]"
+            className={cn("gap-2.5 lg:gap-4", !emptyOnDesktop && "lg:pt-[3.25rem]")}
             data-fade={entrance.play}
             style={
               {
@@ -617,19 +625,21 @@ export function ManagerPassTab({
             }
           >
             {/* The day: Overview (a card per member), People (compact list) or Tasks (by status) */}
-            <Segmented
-              label={t("dashboard.passLayout")}
-              options={[
-                { key: "line", label: t("dashboard.todayViewOverview") },
-                { key: "roll", label: t("dashboard.todayViewPeople") },
-                { key: "board", label: t("dashboard.todayViewTasks") },
-              ]}
-              value={passMode}
-              onChange={updatePassMode}
-              size="lg"
-              className="mt-[9px] lg:mt-0"
-              panelId={viewPanelId}
-            />
+            {!emptyOnDesktop && (
+              <Segmented
+                label={t("dashboard.passLayout")}
+                options={[
+                  { key: "line", label: t("dashboard.todayViewOverview") },
+                  { key: "roll", label: t("dashboard.todayViewPeople") },
+                  { key: "board", label: t("dashboard.todayViewTasks") },
+                ]}
+                value={passMode}
+                onChange={updatePassMode}
+                size="lg"
+                className="mt-[9px] lg:mt-0"
+                panelId={viewPanelId}
+              />
+            )}
             {/* The chosen view: it cross-fades when Overview / People / Tasks changes. */}
             <div id={viewPanelId} className="flex min-w-0 flex-col gap-2.5 lg:gap-4">
               <StaffScopeBar api={staff} shown={shownHelpers.length} total={activeHelpers.length} />
@@ -637,7 +647,7 @@ export function ManagerPassTab({
               {dayLoading && (
                 <DayListSkeleton lanes={Math.max(1, Math.min(shownHelpers.length, 4))} />
               )}
-              {!dayLoading && noMembers && !hasTasks && emptyMembers}
+              {!dayLoading && noMembers && !hasTasks && !desktop && emptyMembers}
               {dayLoading ? null : passMode === "board" ? (
                 (!noMembers || active.length > 0 || upcoming.length > 0) && (
                   <TheBoardStatusLists

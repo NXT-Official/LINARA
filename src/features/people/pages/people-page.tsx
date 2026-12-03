@@ -85,6 +85,24 @@ export function PeoplePage({
   const current = invites.invites.filter((i) => i.status !== "ended");
   const past = invites.invites.filter((i) => i.status === "ended");
 
+  // The plan card and your account. Members and Leave hand them to the tab, which puts them
+  // in its right column on desktop (one copy; a phone still reads them last). Stations and
+  // teams keeps them in a row under the tab.
+  const planAndAccount = (
+    <>
+      <div>
+        <PlanSummary />
+      </div>
+      <div>
+        <AccountSection
+          token={session.token}
+          activeHelperCount={employedHelpers.length}
+          confirmName={session.currentAdmin?.name ?? ""}
+        />
+      </div>
+    </>
+  );
+
   return (
     <div className="flex flex-col gap-2 lg:gap-4">
       <ScreenHeaderTitle
@@ -130,6 +148,7 @@ export function PeoplePage({
                     onWithdrawOffApp={payslips.withdrawOffApp}
                   />
                 }
+                sideEnd={planAndAccount}
                 invites={current}
                 canInvite={canInvite}
                 onInvite={async (data) => {
@@ -167,20 +186,23 @@ export function PeoplePage({
 
         {shown === "stations" && panelReady && (
           <PageColumns>
-            {/* Phone order is stations, places, teams, shared members: the same order reads as two columns. */}
-            <Col span={7}>
+            {/* Two equal columns, 32px between sections. The phone reads stations, places,
+                teams and labels, shared members, and that DOM order is kept. On desktop the
+                left column is Stations; the right is Teams and labels, then Places, then
+                shared members (flex `order` puts Teams above Places). */}
+            <Col span={6} className="lg:gap-8">
               <StationsSection canEdit={canInvite} />
-              <div className="empty:hidden">
+            </Col>
+            <Col span={6} className="hidden has-[>div:not(:empty)]:flex lg:gap-8">
+              <div className="empty:hidden lg:order-2">
                 <PlacesSection canEdit={canInvite} />
               </div>
-            </Col>
-            <Col span={5} className="hidden has-[>div:not(:empty)]:flex">
               {teams.available && (
-                <div>
+                <div className="lg:order-1">
                   <TeamsLabelsSection canEdit={canInvite} />
                 </div>
               )}
-              <div className="empty:hidden">
+              <div className="empty:hidden lg:order-3">
                 <SharedStaffSection canEdit={canInvite} />
               </div>
             </Col>
@@ -190,6 +212,7 @@ export function PeoplePage({
         {shown === "leave" && panelReady && (
           <div>
             <LeaveSection
+              sideEnd={planAndAccount}
               helpers={employedHelpers}
               leave={timeOff.leave}
               token={session.token}
@@ -215,14 +238,14 @@ export function PeoplePage({
         )}
       </div>
 
-      {panelReady && (
+      {panelReady && shown === "stations" && (
         <PageColumns>
-          <Col span={7}>
+          <Col span={6}>
             <div>
               <PlanSummary />
             </div>
           </Col>
-          <Col span={5}>
+          <Col span={6}>
             <div>
               <AccountSection
                 token={session.token}

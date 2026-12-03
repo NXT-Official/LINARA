@@ -26,6 +26,8 @@ vi.mock("../task.actions", () => ({
 vi.mock("sonner", () => ({ toast: { error: toastError, success: vi.fn() } }));
 // The updates thread talks to the database too.
 vi.mock("./task-updates", () => ({ TaskUpdates: () => null }));
+// The photos talk to the database too; not what is tested here.
+vi.mock("./task-photos", () => ({ TaskPhotos: () => null }));
 
 afterEach(cleanup);
 
@@ -602,5 +604,30 @@ describe("RoutinesView, editing a routine", () => {
     fireEvent.click(screen.getByRole("button", { name: `Edit routine ${title}` }));
     const dialog = await screen.findByRole("dialog");
     expect((within(dialog).getByLabelText("Title") as HTMLInputElement).value).toBe(title);
+  });
+});
+
+describe("RoutinesView empty layout on desktop", () => {
+  const colOf = (el: Element) => el.closest("[class*='lg:col-span']") as HTMLElement;
+
+  it("empty: heading then a full-width card, both spanning all 12 columns", () => {
+    view([]);
+    const title = screen.getByRole("heading", { name: "Routines" });
+    const card = screen.getByRole("heading", { name: "No routine tasks yet" }).parentElement!;
+    // Heading comes first in the page order, the card right after it.
+    expect(title.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const el of [title, card]) {
+      expect(colOf(el).className).toContain("lg:col-span-12");
+      expect(colOf(el).className).not.toMatch(/lg:col-span-(5|7)(?![0-9])/);
+    }
+    expect(colOf(title)).not.toBe(colOf(card));
+  });
+
+  it("with routines it keeps the two-column split", () => {
+    view([routine()]);
+    expect(colOf(screen.getByRole("heading", { name: "Routines" })).className).toContain(
+      "lg:col-span-5",
+    );
+    expect(colOf(screen.getByText("Water the plants")).className).toContain("lg:col-span-7");
   });
 });

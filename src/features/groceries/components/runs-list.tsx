@@ -1,8 +1,10 @@
-import { CalendarClock, Loader2, Plus } from "lucide-react";
+import { CalendarClock, Loader2, Plus, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 
+import { EmptyState } from "@/components/shared/empty-state";
 import { LearnMore } from "@/components/shared/help-tip";
 import { StatusChip } from "@/components/shared/status-chip";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { shortNameOf } from "@/features/people/people.utils";
@@ -43,6 +45,7 @@ export function RunsList({
   actionsSlot?: HTMLElement | null;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const ctx = useGrocery();
   const { teams } = useAppStores();
   const [team, setTeam] = useState("all");
@@ -136,7 +139,13 @@ export function RunsList({
         </ul>
       )}
 
-      {runs.length === 0 ? (
+      {runs.length === 0 && ctx.runs.length === 0 && desktop ? (
+        <EmptyState
+          icon={<ShoppingCart />}
+          heading={t("groceries.runsEmptyHeading")}
+          body={<span className="block text-balance">{t("groceries.noRunsOpenMakeOne")}</span>}
+        />
+      ) : runs.length === 0 ? (
         <p className="py-4 text-center text-body text-muted-ink">
           {ctx.runs.length === 0
             ? t("groceries.noRunsOpenMakeOne")

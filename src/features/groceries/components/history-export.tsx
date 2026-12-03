@@ -187,7 +187,7 @@ export function HistoryExport({
       aria-label={t("groceries.exportHeading")}
       className="flex flex-col gap-2 border-t border-neutral-tint pt-3 lg:gap-3"
     >
-      <h3 className="px-1 text-small font-semibold uppercase tracking-wide text-muted-ink">
+      <h3 className="px-1 text-small font-semibold uppercase tracking-wide text-muted-ink lg:text-[1.25rem] lg:font-bold lg:normal-case lg:leading-[1.2] lg:tracking-[-0.02em] lg:text-foreground">
         {t("groceries.exportHeading")}
       </h3>
 

@@ -79,6 +79,8 @@
     "hideReplaced": "隐藏已替换的付款单",
     "showReplaced_one": "显示 {count} 张已替换的付款单",
     "showReplaced_other": "显示 {count} 张已替换的付款单",
+    "showAllPayments": "显示全部 {count} 笔付款",
+    "showLatestPayments": "只显示最近 3 笔",
     "previewNotLive": "预览模式：计费功能尚未正式上线，此处操作不会向您收费。",
     "testModeNote": "测试模式：付款将通过 Xendit 测试页面进行，不会产生真实扣款。",
     "coversEveryHousehold": "您的套餐涵盖您名下的所有家庭。",

@@ -79,6 +79,8 @@
     "hideReplaced": "差し替えられたページを隠す",
     "showReplaced_one": "差し替えられたページ {count} 件を表示",
     "showReplaced_other": "差し替えられたページ {count} 件を表示",
+    "showAllPayments": "{count} 件の支払いをすべて表示",
+    "showLatestPayments": "最新の3件のみ表示",
     "previewNotLive": "プレビュー表示：課金機能はまだ本番稼働していないため、請求は発生しません。",
     "testModeNote": "テストモード：支払いは Xendit のテストページを経由するため、実際の請求は発生しません。",
     "coversEveryHousehold": "プランはあなたが所有するすべての家庭に適用されます。",
