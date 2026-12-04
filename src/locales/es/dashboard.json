@@ -110,6 +110,8 @@
     "shiftEditingAndReachingA": "{div}La edición de turnos y el contacto con los miembros fuera de horario quedan a cargo de los administradores en casa. Aún puedes ver la semana y agregar citas.",
     "reopenToday": "Reabrir hoy",
     "onShift": "en turno",
+    "whosWorking": "Quién está trabajando",
+    "membersWorkingCount": "{on} de {total} miembros",
     "theLine": "La Línea",
     "rollCall": "Pase de lista",
     "theBoard": "El Tablero",

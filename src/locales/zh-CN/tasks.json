@@ -311,6 +311,8 @@
     "laneRestDay": "休息日",
     "laneOnLeave": "休假中",
     "laneMore": "还有 {count} 项",
+    "laneNowLabel": "现在：",
+    "laneNextLabel": "接下来：",
     "laneLess": "收起",
     "laneToAssign": "{count} 项待分配",
     "rollInProgress": "进行中：",

@@ -311,6 +311,8 @@
     "laneRestDay": "Día de descanso",
     "laneOnLeave": "De permiso",
     "laneMore": "+{count} más",
+    "laneNowLabel": "Ahora:",
+    "laneNextLabel": "Siguiente:",
     "laneLess": "Ver menos",
     "laneToAssign": "{count} por asignar",
     "rollInProgress": "En curso:",

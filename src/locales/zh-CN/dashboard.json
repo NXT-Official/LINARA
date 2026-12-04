@@ -110,6 +110,8 @@
     "shiftEditingAndReachingA": "{div}修改班次和在下班时间联系成员由在家管理员负责。你仍可查看本周安排并添加日程预约。",
     "reopenToday": "重新开启今天",
     "onShift": "上班中",
+    "whosWorking": "谁在工作",
+    "membersWorkingCount": "{on}/{total} 位成员",
     "theLine": "人员列",
     "rollCall": "考勤点名",
     "theBoard": "任务板",

@@ -3,12 +3,14 @@ import { useMemo, useState } from "react";
 import { Avatar } from "@/components/shared/avatar";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { StatusChip } from "@/components/shared/status-chip";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import type { Helper } from "@/features/people/people.types";
 import { BusyElsewhereNote } from "@/features/sharing/components/busy-elsewhere-note";
 import { useT } from "@/lib/i18n/locale-context";
 import { toHouseholdClock, toISODate } from "@/lib/time";
 
 import { laneSummary } from "../lane.utils";
+import { memberDoing } from "../member-doing";
 import { taskDayIso } from "../planner.utils";
 import type { Task } from "../task.types";
 import { byStart, taskWhen } from "../task.utils";
@@ -72,11 +74,17 @@ export function HelperLane({
   nowTs: number;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const [open, setOpen] = useState(false);
   const summary = useMemo(() => laneSummary(tasks, nowTs), [tasks, nowTs]);
   const { sorted, overdueIds: overdueSet } = summary;
   const later = useMemo(() => [...laterTasks].sort(byStart), [laterTasks]);
   const toAssign = sorted.filter((x) => x.status !== "done").length + later.length;
+  // Desktop only: one line on what she is on now, or what she does next.
+  const doing = useMemo(
+    () => (desktop && !unassigned ? memberDoing(tasks, helper.id) : null),
+    [desktop, unassigned, tasks, helper.id],
+  );
   const cardClass = bare ? "" : "rounded-card border border-neutral-tint bg-card p-[14px]";
 
   const name = (
@@ -148,6 +156,37 @@ export function HelperLane({
           </div>
         )}
       </div>
+
+      {doing && (doing.now || doing.next) && (
+        <div className="mt-2 min-w-0 text-[12.5px] leading-[17px]">
+          {doing.now ? (
+            <>
+              <p className="truncate text-foreground">
+                <span className="font-bold">{t("tasks.laneNowLabel")}</span> {doing.now.title}
+              </p>
+              {doing.next && (
+                <p className="truncate text-[11px] text-muted-ink">
+                  {t("tasks.laneNextLabel")} {doing.next.title}
+                  {doing.next.time.trim() ? `, ${taskWhen(doing.next, nowTs)}` : ""}
+                </p>
+              )}
+            </>
+          ) : (
+            doing.next && (
+              <>
+                <p className="truncate text-foreground">
+                  <span className="font-bold">{t("tasks.laneNextLabel")}</span> {doing.next.title}
+                </p>
+                {doing.next.time.trim() && (
+                  <p className="truncate text-[11px] text-muted-ink">
+                    {taskWhen(doing.next, nowTs)}
+                  </p>
+                )}
+              </>
+            )
+          )}
+        </div>
+      )}
 
       {sorted.length === 0 && later.length === 0 ? (
         <p className="mt-2 text-[11px] text-muted-ink">{t("tasks.noTasksToday")}</p>

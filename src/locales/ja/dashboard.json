@@ -110,6 +110,8 @@
     "shiftEditingAndReachingA": "{div}シフトの編集と勤務時間外のメンバーへの連絡は、在宅の管理者が行います。今週の予定の確認や予定の追加は引き続き行えます。",
     "reopenToday": "今日を再び開く",
     "onShift": "勤務中",
+    "whosWorking": "勤務中のメンバー",
+    "membersWorkingCount": "{on}/{total} 人",
     "theLine": "ライン表示",
     "rollCall": "一覧表示",
     "theBoard": "ボード表示",

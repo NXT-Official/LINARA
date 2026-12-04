@@ -592,6 +592,27 @@ export function ManagerPassTab({
     />
   );
 
+  // Desktop Overview: a heading row, who is working on the left, the switch on the right.
+  // The phone and the other views keep the bare switch.
+  const viewHeader =
+    desktop && !emptyOnDesktop && passMode === "line" ? (
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-baseline gap-2.5">
+          <h2 className="truncate text-[1.25rem] font-bold leading-[1.2] text-foreground">
+            {t("dashboard.whosWorking")}
+          </h2>
+          {onShift && (
+            <span className="shrink-0 text-[0.8125rem] tabular-nums text-muted-ink">
+              {t("dashboard.membersWorkingCount", { on: onShift.on, total: onShift.total })}
+            </span>
+          )}
+        </div>
+        <div className="w-[22rem] max-w-[60%] shrink-0">{viewSwitch}</div>
+      </div>
+    ) : (
+      viewSwitch
+    );
+
   const viewPanel = (
     <div id={viewPanelId} className="flex min-w-0 flex-col gap-2.5 lg:gap-4">
       <StaffScopeBar api={staff} shown={shownHelpers.length} total={activeHelpers.length} />
@@ -731,7 +752,7 @@ export function ManagerPassTab({
                   } as CSSProperties
                 }
               >
-                {viewSwitch}
+                {viewHeader}
                 {viewPanel}
                 {dayTail}
               </div>

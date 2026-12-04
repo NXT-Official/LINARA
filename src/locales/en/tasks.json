@@ -311,6 +311,8 @@
     "laneRestDay": "Rest day",
     "laneOnLeave": "On leave",
     "laneMore": "+{count} more",
+    "laneNowLabel": "Now:",
+    "laneNextLabel": "Next:",
     "laneLess": "Show less",
     "laneToAssign": "{count} to assign",
     "rollInProgress": "In progress:",

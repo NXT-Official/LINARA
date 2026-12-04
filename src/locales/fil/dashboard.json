@@ -110,6 +110,8 @@
     "shiftEditingAndReachingA": "{div}Ang pag-edit ng shift at pag-contact sa miyembro nang off-hours ay hawak ng mga on-site manager. Puwede mo pa ring tingnan ang linggo at magdagdag ng mga appointment.",
     "reopenToday": "Buksan ulit ang araw na ito",
     "onShift": "nasa shift",
+    "whosWorking": "Sino ang nagtatrabaho",
+    "membersWorkingCount": "{on} sa {total} na miyembro",
     "theLine": "Ang Line",
     "rollCall": "Roll call",
     "theBoard": "Ang Board",

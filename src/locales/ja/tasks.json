@@ -311,6 +311,8 @@
     "laneRestDay": "休息日",
     "laneOnLeave": "休暇中",
     "laneMore": "ほか {count} 件",
+    "laneNowLabel": "今：",
+    "laneNextLabel": "次：",
     "laneLess": "閉じる",
     "laneToAssign": "未割り当て {count} 件",
     "rollInProgress": "進行中：",

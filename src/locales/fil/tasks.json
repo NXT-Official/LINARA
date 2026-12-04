@@ -311,6 +311,8 @@
     "laneRestDay": "Araw ng pahinga",
     "laneOnLeave": "Naka-leave",
     "laneMore": "+{count} pa",
+    "laneNowLabel": "Ngayon:",
+    "laneNextLabel": "Susunod:",
     "laneLess": "Magpakita ng mas kaunti",
     "laneToAssign": "{count} na itatalaga",
     "rollInProgress": "Ginagawa:",

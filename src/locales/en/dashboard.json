@@ -110,6 +110,8 @@
     "shiftEditingAndReachingA": "{div}Shift editing and reaching a member off-hours stay with the on-site managers. You can still look at the week and add appointments.",
     "reopenToday": "Reopen today",
     "onShift": "on shift",
+    "whosWorking": "Who's working",
+    "membersWorkingCount": "{on} of {total} members",
     "theLine": "The Line",
     "rollCall": "Roll call",
     "theBoard": "The Board",
