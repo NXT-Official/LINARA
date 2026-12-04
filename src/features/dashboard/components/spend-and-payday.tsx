@@ -52,7 +52,10 @@ export function SpendAndPayday({ helper }: { helper?: Helper | null } = {}) {
   if (!showSpend && !showPay) return null;
   // Today draws them as two small cards side by side (hm-09); Money keeps the full cards.
   return (
-    <div className={`mt-3 grid gap-2.5 ${showSpend && showPay ? "grid-cols-2" : "grid-cols-1"}`}>
+    // Desktop: this sits in the 320px right column under Quick request, so the two cards stack there.
+    <div
+      className={`mt-3 grid gap-2.5 lg:mt-0 lg:grid-cols-1 lg:gap-4 ${showSpend && showPay ? "grid-cols-2" : "grid-cols-1"}`}
+    >
       {showSpend && <SpendCard compact />}
       {showPay && <PaydayCard helper={helper} compact />}
     </div>

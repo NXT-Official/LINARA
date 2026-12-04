@@ -59,7 +59,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
   return (
     <ScreenHeaderProvider fallback={fallback}>
-      <div className="min-h-screen bg-background">
+      {/* Desktop: the fixed 240px side menu (TopBar renders it) takes the left; header and well share the rest. */}
+      <div className="min-h-screen bg-background lg:pl-60">
         <TopBar />
         <Well>{children}</Well>
       </div>

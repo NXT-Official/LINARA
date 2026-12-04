@@ -264,33 +264,40 @@ describe("TopBar slot", () => {
   });
 });
 
-describe("TopBar page links (desktop row 1)", () => {
+describe("TopBar page links (desktop side menu)", () => {
   const nav = () => screen.getByRole("navigation", { name: "Primary" });
   const links = () => within(nav()).getAllByRole("link");
 
-  it("lists the five pages in order, in a labelled navigation, to the right routes", async () => {
+  // Money is hidden for now (lib/money-section.ts): four pages, and no way in to Money.
+  it("lists the four pages in order, in a labelled navigation, to the right routes", async () => {
     await renderAt("/manager/pass");
-    expect(links().map((l) => l.textContent)).toEqual([
-      "Today",
-      "Schedule",
-      "Pantry",
-      "Money",
-      "People",
-    ]);
+    expect(links().map((l) => l.textContent)).toEqual(["Today", "Schedule", "Pantry", "People"]);
     expect(links().map((l) => l.getAttribute("href"))).toEqual([
       "/manager/pass",
       "/manager/schedule",
       "/manager/pantry",
-      "/manager/money",
       "/manager/people",
     ]);
   });
+
+  it.each(["/manager/pass", "/manager/people", "/manager/money", "/manager/plan"])(
+    "has no link to Money anywhere in the header or side menu at %s",
+    async (path) => {
+      await renderAt(path);
+      // The links live in the side menu, outside the banner: scan the whole bar.
+      const hrefs = Array.from(document.body.querySelectorAll("a[href]")).map((a) =>
+        a.getAttribute("href"),
+      );
+      expect(hrefs).toContain("/manager/pass");
+      expect(hrefs.filter((h) => h?.includes("money"))).toEqual([]);
+      expect(within(nav()).queryByRole("link", { name: "Money" })).toBeNull();
+    },
+  );
 
   it.each([
     ["/manager/pass", "Today"],
     ["/manager/schedule", "Schedule"],
     ["/manager/pantry", "Pantry"],
-    ["/manager/money", "Money"],
     ["/manager/people", "People"],
     ["/manager/people/detail", "People"],
   ])("marks exactly one link as the current page at %s", async (path, name) => {
@@ -299,17 +306,20 @@ describe("TopBar page links (desktop row 1)", () => {
     expect(current.map((l) => l.textContent)).toEqual([name]);
   });
 
-  it("marks none on a page that is not one of the five (Plans)", async () => {
-    await renderAt("/manager/plan");
-    expect(links().filter((l) => l.hasAttribute("aria-current"))).toHaveLength(0);
-  });
+  it.each(["/manager/plan", "/manager/money"])(
+    "marks none on a page that is not in the bar (%s)",
+    async (path) => {
+      await renderAt(path);
+      expect(links().filter((l) => l.hasAttribute("aria-current"))).toHaveLength(0);
+    },
+  );
 
   it("moves the mark when the page changes", async () => {
     await renderAt("/manager/pass");
-    fireEvent.click(within(nav()).getByRole("link", { name: "Money" }));
-    await screen.findByRole("heading", { level: 1, name: "Money" });
+    fireEvent.click(within(nav()).getByRole("link", { name: "People" }));
+    await screen.findByRole("heading", { level: 1, name: "People" });
     const current = links().filter((l) => l.getAttribute("aria-current") === "page");
-    expect(current.map((l) => l.textContent)).toEqual(["Money"]);
+    expect(current.map((l) => l.textContent)).toEqual(["People"]);
   });
 
   it("has no page links before the session is signed in", async () => {
@@ -318,20 +328,20 @@ describe("TopBar page links (desktop row 1)", () => {
     expect(screen.queryByRole("navigation", { name: "Primary" })).toBeNull();
   });
 
-  it("tabs through logo, household, the five links, then the simulate switch and account", async () => {
+  it("tabs through logo, the four links, the plan link, household, then the simulate switch and account", async () => {
     vi.stubEnv("DEV", true);
     await renderAt("/manager/pass");
-    const tabbable = Array.from(
-      screen.getByRole("banner").querySelectorAll<HTMLElement>("a[href], button"),
-    ).map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim());
+    const tabbable = Array.from(document.body.querySelectorAll<HTMLElement>("a[href], button")).map(
+      (el) => el.getAttribute("aria-label") ?? el.textContent?.trim(),
+    );
     expect(tabbable).toEqual([
       "Linara",
-      "Household: My Household. Switch household",
       "Today",
       "Schedule",
       "Pantry",
-      "Money",
       "People",
+      "See plans",
+      "Household: My Household. Switch household",
       "Simulate offline",
       "Account",
       "About Today",
