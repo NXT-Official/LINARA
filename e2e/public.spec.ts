@@ -40,7 +40,10 @@ test.describe("signed out", () => {
     test(`${path} answers a signed-out request with a 307 to /login`, async ({ request }) => {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status()).toBe(307);
-      expect(response.headers().location).toBe("/login");
+      // Since 2026-12-03 sign-in returns her to the page she asked for; Today is the default.
+      expect(response.headers().location).toBe(
+        path === "/manager/pass" ? "/login" : `/login?next=${encodeURIComponent(path)}`,
+      );
     });
   }
 
