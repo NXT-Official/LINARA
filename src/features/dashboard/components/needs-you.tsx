@@ -28,6 +28,7 @@ import type { Payslip } from "@/features/pay/pay.types";
 import type { Helper, Invite } from "@/features/people/people.types";
 import { findHelper, initialsOf } from "@/features/people/people.utils";
 import type { Task } from "@/features/tasks/task.types";
+import { memberMoneyLink } from "@/lib/money-section";
 import { householdTimeZone, parseISODate } from "@/lib/time";
 import { taskWhen } from "@/features/tasks/task.utils";
 import { useIntlLocale, useT } from "@/lib/i18n/locale-context";
@@ -312,7 +313,7 @@ export function NeedsYou({
                   <Link
                     {...(left
                       ? { to: "/manager/people" as const }
-                      : { to: "/manager/money" as const, search: { helper: payslip.helperId } })}
+                      : memberMoneyLink(payslip.helperId))}
                     className={MAIN_BTN}
                   >
                     {t("dashboard.reviewThePayment")}
@@ -380,9 +381,7 @@ export function NeedsYou({
                     {/* Opens Money on HER, at her unpaid periods: GCash or Maya,
                         or record it as paid outside Linara (KNOWN_GAPS O35). */}
                     <Link
-                      {...(left
-                        ? { to: "/manager/people" as const }
-                        : { to: "/manager/money" as const, search: { helper: inv.id } })}
+                      {...(left ? { to: "/manager/people" as const } : memberMoneyLink(inv.id))}
                       className={MAIN_BTN}
                     >
                       <Smartphone className="h-3.5 w-3.5" /> {t("dashboard.payByGcashOrMaya")}

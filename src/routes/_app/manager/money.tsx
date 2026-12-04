@@ -1,8 +1,9 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { RouteError } from "@/components/shared/route-error";
 import { ManagerMoneyPage } from "@/features/dashboard/pages/manager-money-page";
+import { MONEY_SECTION_ENABLED } from "@/lib/money-section";
 
 type MoneySearch = {
   /**
@@ -17,6 +18,10 @@ export const Route = createFileRoute("/_app/manager/money")({
   validateSearch: (search: Record<string, unknown>): MoneySearch => ({
     helper: typeof search.helper === "string" && search.helper ? search.helper : undefined,
   }),
+  // Hidden for now (lib/money-section.ts): an old link or bookmark lands on Today.
+  beforeLoad: () => {
+    if (!MONEY_SECTION_ENABLED) throw redirect({ to: "/manager/pass", replace: true });
+  },
   head: () => ({ meta: [{ title: currentT()("pages.titleMoney") }] }),
   component: ManagerMoneyRoute,
   errorComponent: RouteError,

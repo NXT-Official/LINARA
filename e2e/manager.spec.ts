@@ -4,6 +4,7 @@ import {
   expectNoSidewaysScroll,
   HAS_MANAGER,
   MANAGER_ROUTES,
+  MONEY_SECTION_ENABLED,
   serverFnName,
   settle,
   watchErrors,
@@ -93,7 +94,25 @@ test.describe("manager", () => {
     await expect(boxes.first()).toBeVisible();
   });
 
+  // The Money section is hidden for now (src/lib/money-section.ts).
+  test("Money is not offered, and its old address lands on Today", async ({ page }) => {
+    test.skip(MONEY_SECTION_ENABLED, "The Money section is on.");
+    await page.goto("/manager/pass");
+    await settle(page);
+    await expect(page.locator('a[href*="/manager/money"]')).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Money", exact: true })).toHaveCount(0);
+
+    await page.goto("/manager/money?helper=anyone");
+    await expect(page).toHaveURL(/\/manager\/pass\/?$/);
+    await settle(page);
+    await expect(page.locator('a[href*="/manager/money"]')).toHaveCount(0);
+    // Back must not bounce her into Money again.
+    await page.goBack();
+    await expect(page).not.toHaveURL(/\/manager\/money/);
+  });
+
   test("paying shows where to send it, and Cancel records nothing", async ({ page }) => {
+    test.skip(!MONEY_SECTION_ENABLED, "The Money section is hidden for now.");
     // Linara moves no money (KNOWN_GAPS O35): no payout through Xendit, and
     // nothing recorded until "I've sent it".
     const calls: string[] = [];

@@ -3,9 +3,10 @@ import { Box, Calendar, NotepadText, Users, Wallet } from "lucide-react";
 import { currentT } from "@/lib/i18n/current-t";
 import type { MessageKey } from "@/lib/i18n/instance";
 import type { BottomNavItem } from "@/components/shared/bottom-nav";
+import { MONEY_SECTION_ENABLED } from "@/lib/money-section";
 
 /** Fixed order. Labels are read when shown, so they follow a language change. */
-export const MANAGER_NAV: BottomNavItem[] = [
+const ALL_NAV: BottomNavItem[] = [
   {
     to: "/manager/pass",
     get label() {
@@ -42,6 +43,13 @@ export const MANAGER_NAV: BottomNavItem[] = [
     Icon: Users,
   },
 ];
+
+/** The bar's pages: all five, or four without Money while that section is hidden. A new list each call. */
+export function managerNav(moneyEnabled: boolean): BottomNavItem[] {
+  return ALL_NAV.filter((item) => moneyEnabled || item.to !== "/manager/money");
+}
+
+export const MANAGER_NAV: BottomNavItem[] = managerNav(MONEY_SECTION_ENABLED);
 
 /**
  * `shape`: what the page's own header pieces will be (screen-header.tsx), so

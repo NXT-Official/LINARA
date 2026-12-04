@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { MONEY_SECTION_ENABLED } from "./helpers";
+
 // Every manager screen, in the two languages that share no letters with English,
 // must show no English UI text. Plan names and descriptions come from the
 // database (marketing's words), so they are allowed.
@@ -7,7 +9,7 @@ const ROUTES = [
   "/manager/pass",
   "/manager/schedule",
   "/manager/pantry",
-  "/manager/money",
+  ...(MONEY_SECTION_ENABLED ? ["/manager/money"] : []),
   "/manager/people",
   "/manager/plan",
 ];

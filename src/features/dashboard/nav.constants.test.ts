@@ -1,16 +1,41 @@
 import { describe, expect, it } from "vitest";
 
-import { MANAGER_NAV, SCREEN_INFO, screenInfoFor } from "./nav.constants";
+import { MONEY_SECTION_ENABLED } from "@/lib/money-section";
 
-describe("MANAGER_NAV", () => {
-  it("is Today, Schedule, Pantry, Money, People, in that order, with Today on /manager/pass", () => {
-    expect(MANAGER_NAV.map((i) => [i.to, i.label])).toEqual([
+import { MANAGER_NAV, SCREEN_INFO, managerNav, screenInfoFor } from "./nav.constants";
+
+describe("managerNav", () => {
+  it("is Today, Schedule, Pantry, Money, People, in that order, when Money is on", () => {
+    expect(managerNav(true).map((i) => [i.to, i.label])).toEqual([
       ["/manager/pass", "Today"],
       ["/manager/schedule", "Schedule"],
       ["/manager/pantry", "Pantry"],
       ["/manager/money", "Money"],
       ["/manager/people", "People"],
     ]);
+  });
+
+  it("drops only Money, and keeps the order, when Money is off", () => {
+    expect(managerNav(false).map((i) => [i.to, i.label])).toEqual([
+      ["/manager/pass", "Today"],
+      ["/manager/schedule", "Schedule"],
+      ["/manager/pantry", "Pantry"],
+      ["/manager/people", "People"],
+    ]);
+  });
+
+  it("returns a fresh list each time, so a caller cannot change the next one", () => {
+    managerNav(true).pop();
+    expect(managerNav(true)).toHaveLength(5);
+  });
+});
+
+describe("MANAGER_NAV", () => {
+  // The client asked for the Money section to be hidden (2026-12-03). The page is kept.
+  it("follows the Money switch, which is off", () => {
+    expect(MONEY_SECTION_ENABLED).toBe(false);
+    expect(MANAGER_NAV.map((i) => i.to)).toEqual(managerNav(false).map((i) => i.to));
+    expect(MANAGER_NAV.some((i) => i.to === "/manager/money")).toBe(false);
   });
 });
 
