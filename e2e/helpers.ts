@@ -1,5 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 
+import { MONEY_SECTION_ENABLED } from "../src/lib/money-section";
+
+export { MONEY_SECTION_ENABLED };
+
 export const MANAGER_EMAIL = process.env.E2E_MANAGER_EMAIL ?? "";
 export const MANAGER_PASSWORD = process.env.E2E_MANAGER_PASSWORD ?? "";
 export const HAS_MANAGER = Boolean(MANAGER_EMAIL && MANAGER_PASSWORD);
@@ -8,12 +12,12 @@ export const STAFF_EMAIL = process.env.E2E_STAFF_EMAIL ?? "";
 export const STAFF_PASSWORD = process.env.E2E_STAFF_PASSWORD ?? "";
 export const HAS_STAFF = Boolean(STAFF_EMAIL && STAFF_PASSWORD);
 
-/** Every manager page; the crawl visits each. */
+/** Every manager page; the crawl visits each. Money only while that section is on. */
 export const MANAGER_ROUTES = [
   "/manager/pass",
   "/manager/schedule",
   "/manager/pantry",
-  "/manager/money",
+  ...(MONEY_SECTION_ENABLED ? ["/manager/money"] : []),
   "/manager/people",
 ];
 

@@ -1,24 +1,26 @@
 import { describe, expect, it } from "vitest";
 
-import { SECURITY_HEADERS, withSecurityHeaders } from "./security-headers";
+import {
+  contentSecurityPolicy,
+  cspDirectives,
+  securityHeaders,
+  withSecurityHeaders,
+} from "./security-headers";
+
+const SUPABASE = "https://abcd1234.supabase.co";
+const prod = { nonce: "NONCE123", supabaseUrl: SUPABASE, dev: false } as const;
 
 describe("withSecurityHeaders", () => {
   it("adds the headers and keeps the response as it was", async () => {
     const res = withSecurityHeaders(
       new Response("<p>hi</p>", { status: 201, headers: { "content-type": "text/html" } }),
+      prod,
     );
     expect(res.status).toBe(201);
-    expect(res.headers.get("content-type")).toBe("text/html");
     expect(await res.text()).toBe("<p>hi</p>");
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    for (const [name, value] of Object.entries(securityHeaders(prod))) {
       expect(res.headers.get(name)).toBe(value);
     }
-  });
-
-  it("forbids framing by any other site", () => {
-    const res = withSecurityHeaders(new Response(null));
-    expect(res.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
-    expect(res.headers.get("x-frame-options")).toBe("DENY");
   });
 
   it("leaves a header the response already set", () => {
@@ -34,5 +36,75 @@ describe("withSecurityHeaders", () => {
     );
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("/login");
+  });
+});
+
+describe("the policy", () => {
+  const csp = contentSecurityPolicy(prod);
+  const d = cspDirectives(prod);
+
+  it("has the required directives", () => {
+    expect(d["default-src"]).toEqual(["'self'"]);
+    expect(d["frame-ancestors"]).toEqual(["'none'"]);
+    expect(d["base-uri"]).toEqual(["'self'"]);
+    expect(d["form-action"]).toEqual(["'self'"]);
+    expect(d["object-src"]).toEqual(["'none'"]);
+    expect(csp).toContain("upgrade-insecure-requests");
+  });
+
+  it("allows scripts from itself and this response's nonce only, never inline or eval", () => {
+    expect(d["script-src"]).toEqual(["'self'", "'nonce-NONCE123'"]);
+    expect(csp).not.toMatch(/script-src[^;]*unsafe/);
+  });
+
+  it("names the Supabase host from the environment, https and wss", () => {
+    expect(d["connect-src"]).toEqual(
+      expect.arrayContaining(["'self'", SUPABASE, "wss://abcd1234.supabase.co"]),
+    );
+    expect(d["img-src"]).toEqual(expect.arrayContaining(["'self'", "data:", "blob:", SUPABASE]));
+  });
+
+  it("allows Google Fonts and nothing else third-party", () => {
+    expect(d["style-src"]).toContain("https://fonts.googleapis.com");
+    expect(d["font-src"]).toContain("https://fonts.gstatic.com");
+    expect(csp).not.toMatch(/xendit/i);
+  });
+
+  it("parses: every directive is `name sources`, separated by semicolons", () => {
+    for (const part of csp.split("; ")) expect(part).toMatch(/^[a-z-]+( .+)?$/);
+  });
+
+  it("another host in the environment gives another policy", () => {
+    const other = cspDirectives({ ...prod, supabaseUrl: "https://zzzz.supabase.co" });
+    expect(other["connect-src"]).toContain("wss://zzzz.supabase.co");
+    expect(other["connect-src"]).not.toContain(SUPABASE);
+  });
+
+  it("development allows the Vite sockets and no https upgrade; production does not allow them", () => {
+    const dev = cspDirectives({ ...prod, dev: true });
+    expect(dev["connect-src"]).toContain("ws://localhost:*");
+    expect(dev).not.toHaveProperty("upgrade-insecure-requests");
+    expect(d["connect-src"]).not.toContain("ws://localhost:*");
+  });
+
+  it("report-only mode reports the strict script-src and enforces one that lets the page run", () => {
+    const h = securityHeaders({ ...prod, scriptMode: "report-only" });
+    const enforced = h["Content-Security-Policy"].split("; ");
+    // Replaces (not removes) script-src: without it scripts fall back to
+    // default-src 'self', which blocks the framework's inline scripts.
+    expect(enforced).toContain("script-src 'self' 'unsafe-inline'");
+    // No nonce in it: a nonce makes the browser ignore 'unsafe-inline'.
+    expect(h["Content-Security-Policy"]).not.toContain("nonce-");
+    expect(h["Content-Security-Policy"]).toContain("frame-ancestors 'none'");
+    expect(h["Content-Security-Policy-Report-Only"]).toBe("script-src 'self' 'nonce-NONCE123'");
+  });
+
+  it("sends the other headers", () => {
+    const h = securityHeaders(prod);
+    expect(h["Permissions-Policy"]).toContain("camera=()");
+    expect(h["Permissions-Policy"]).not.toContain("clipboard");
+    expect(h["Cross-Origin-Opener-Policy"]).toBe("same-origin");
+    expect(h["Cross-Origin-Resource-Policy"]).toBe("same-origin");
+    expect(h["X-Frame-Options"]).toBe("DENY");
   });
 });

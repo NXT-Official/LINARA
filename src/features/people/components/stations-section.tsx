@@ -1,31 +1,45 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { Check, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { Check, ChevronRight, Info, Loader2, Plus, X } from "lucide-react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 
-import { stationTone } from "../people.constants";
 import type { StationRow } from "../stations.actions";
+import { SectionHeading } from "./people-ui";
+import { stationDot } from "./people-ui.utils";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
+const ROW_FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green";
+
 /**
- * The household's stations, on People: add, rename, remove (KNOWN_GAPS O37,
- * add-household-stations.sql). Renaming one renames it on everyone who has
- * it. A station anyone is on can't be removed until they're given another
- * (Station on their card). Read-only for a remote admin, and until the SQL is
- * applied, when it shows the five.
+ * The household's stations, on People (hm-36): one card with a row per
+ * station and "+ New station" last. Tapping a row opens it to rename or
+ * remove (KNOWN_GAPS O37, add-household-stations.sql). Renaming one renames
+ * it on everyone who has it. A station anyone is on can't be removed until
+ * they're given another (Station in Edit member). Read-only for a remote
+ * admin, and until the SQL is applied, when it shows the five.
  */
 export function StationsSection({ canEdit }: { canEdit: boolean }) {
   const t = useT();
-  const { stations } = useAppStores();
+  const { stations, invites } = useAppStores();
   const editable = canEdit && stations.available;
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+
+  // A ref, not `busy`: two taps in one frame both see the old state.
+  const inFlight = useRef(false);
 
   const run = async (fn: () => Promise<unknown>) => {
+    if (inFlight.current) return false;
+    inFlight.current = true;
     setBusy(true);
     try {
       await fn();
@@ -34,102 +48,141 @@ export function StationsSection({ canEdit }: { canEdit: boolean }) {
       toast.error(err instanceof Error ? err.message : t("common.couldntSaveThat"));
       return false;
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };
 
+  const taken = (name: string, exceptId?: string) => {
+    const key = normaliseName(name);
+    return stations.stations.some((x) => x.id !== exceptId && normaliseName(x.name) === key);
+  };
+
   const add = async () => {
     if (!draft.trim()) return;
+    if (taken(draft)) {
+      setAddError(currentT()("people.errStationExists"));
+      return;
+    }
+    setAddError(null);
     if (await run(() => stations.create(draft))) {
       setDraft("");
       setAdding(false);
     }
   };
 
+  // Members who have been invited and haven't accepted yet, per station.
+  const pendingOn = (name: string) =>
+    invites.invites.filter((i) => i.status === "pending" && i.station === name).length;
+
   return (
-    <section className="rounded-3xl bg-card p-5 shadow-soft ring-1 ring-border/20 sm:p-6">
-      <div className="mb-4">
-        <h2 className="font-display text-xl text-foreground">{t("people.stations")}</h2>
-        <p className="text-xs text-muted-foreground">{t("people.whatEachPersonDoesTheir")}</p>
-      </div>
+    <div className="flex flex-col gap-2">
+      <SectionHeading title={t("people.stations")} sub={t("people.stationsIntro")} reserveSub />
 
-      <ul className="divide-y divide-border/70">
-        {stations.stations.map((s) => (
-          <StationItem
-            key={s.id}
-            station={s}
-            canEdit={editable}
-            busy={busy}
-            onlyOne={stations.stations.length === 1}
-            onRename={(name) => run(() => stations.rename(s.id, name))}
-            onDelete={() => run(() => stations.remove(s.id))}
-          />
-        ))}
-      </ul>
-
-      {editable &&
-        (adding ? (
-          <div className="mt-3 flex items-center gap-2">
-            <input
-              autoFocus
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void add();
-                if (e.key === "Escape") setAdding(false);
-              }}
-              maxLength={30}
-              placeholder={t("people.eGGardener")}
-              aria-label={t("people.newStationSName")}
-              className="min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+      <Card className="px-0 py-0">
+        <ul className="divide-y divide-neutral-tint">
+          {stations.stations.map((s) => (
+            <StationItem
+              key={s.id}
+              station={s}
+              pending={pendingOn(s.name)}
+              canEdit={editable}
+              busy={busy}
+              onlyOne={stations.stations.length === 1}
+              isTaken={(name) => taken(name, s.id)}
+              onRename={(name) => run(() => stations.rename(s.id, name))}
+              onDelete={() => run(() => stations.remove(s.id))}
             />
-            <button
-              type="button"
-              onClick={add}
-              disabled={!draft.trim() || busy}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground shadow-soft disabled:opacity-50"
-            >
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t("people.add")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAdding(false)}
-              className="shrink-0 rounded-lg px-2 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
-            >
-              {t("people.cancel")}
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setDraft("");
-              setAdding(true);
-            }}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-card px-3 py-2 text-xs font-semibold text-primary shadow-soft hover:bg-primary/5"
-          >
-            <Plus className="h-3.5 w-3.5" /> {t("people.newStation")}
-          </button>
-        ))}
-    </section>
+          ))}
+          {editable && (
+            <li>
+              {adding ? (
+                <form
+                  noValidate
+                  className="px-3 py-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void add();
+                  }}
+                >
+                  <div className="flex items-center gap-2">
+                    <Input
+                      autoFocus
+                      value={draft}
+                      onChange={(e) => {
+                        setDraft(e.target.value);
+                        setAddError(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setAdding(false);
+                      }}
+                      maxLength={30}
+                      placeholder={t("people.eGGardener")}
+                      aria-label={t("people.newStationSName")}
+                      aria-invalid={!!addError}
+                      className="min-w-0 flex-1"
+                    />
+                    <Button type="submit" disabled={!draft.trim() || busy}>
+                      {busy ? (
+                        <Loader2 className="animate-spin motion-reduce:animate-none" />
+                      ) : (
+                        t("people.add")
+                      )}
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setAdding(false)}>
+                      {t("people.cancel")}
+                    </Button>
+                  </div>
+                  {addError && (
+                    <p role="alert" className="mt-1 text-small font-semibold text-rose-ink">
+                      {addError}
+                    </p>
+                  )}
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraft("");
+                    setAdding(true);
+                  }}
+                  className={`flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-b-card px-3 text-left text-item font-bold text-header-green transition-colors duration-200 hover:bg-background motion-reduce:transition-none ${ROW_FOCUS}`}
+                >
+                  <span aria-hidden className="grid size-9 place-items-center">
+                    <Plus className="size-4" />
+                  </span>
+                  {t("people.newStation")}
+                </button>
+              )}
+            </li>
+          )}
+        </ul>
+      </Card>
+
+      <p className="flex items-start gap-2 px-1 text-body text-muted-ink">
+        <Info aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+        <span>{t("people.stationsNote")}</span>
+      </p>
+    </div>
   );
 }
 
-const iconBtn =
-  "grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground disabled:opacity-50";
-
 function StationItem({
   station,
+  pending,
   canEdit,
   busy,
   onlyOne,
+  isTaken,
   onRename,
   onDelete,
 }: {
   station: StationRow;
+  pending: number;
   canEdit: boolean;
   busy: boolean;
   onlyOne: boolean;
+  isTaken: (name: string) => boolean;
   onRename: (name: string) => Promise<boolean>;
   onDelete: () => Promise<boolean>;
 }) {
@@ -137,122 +190,186 @@ function StationItem({
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(station.name);
   const [confirming, setConfirming] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
   const count = station.inUse;
+  const hex = stationDot(station.name);
 
   if (editing) {
+    // Why it can't go, said rather than a dead button.
+    const blocked =
+      count > 0
+        ? currentT()(count === 1 ? "people.stationOnePerson" : "people.stationPeople", { count })
+        : onlyOne
+          ? currentT()("people.stationNeedOne")
+          : null;
+
     return (
-      <li className="flex items-center gap-2 py-2.5">
-        <input
-          autoFocus
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={30}
-          aria-label={`Rename ${station.name}`}
-          className="min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-        />
-        <button
-          type="button"
-          aria-label={t("people.saveName")}
-          disabled={busy || !name.trim()}
-          onClick={async () => {
+      <li className="space-y-2 px-3 py-2">
+        <form
+          noValidate
+          className="flex items-center gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (busy || !name.trim()) return;
+            if (isTaken(name)) {
+              setNameError(currentT()("people.errStationExists"));
+              return;
+            }
+            setNameError(null);
             if (await onRename(name)) setEditing(false);
           }}
-          className={iconBtn}
         >
-          <Check className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          aria-label={t("people.cancel")}
-          onClick={() => {
-            setName(station.name);
-            setEditing(false);
-          }}
-          className={iconBtn}
-        >
-          <X className="h-4 w-4" />
-        </button>
+          <Input
+            autoFocus
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setNameError(null);
+            }}
+            maxLength={30}
+            aria-label={t("people.renameStation", { name: station.name })}
+            aria-invalid={!!nameError}
+            className="min-w-0 flex-1"
+          />
+          <Button
+            type="submit"
+            variant="ghost"
+            size="icon"
+            aria-label={t("people.saveName")}
+            disabled={busy || !name.trim()}
+          >
+            <Check />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t("people.cancel")}
+            onClick={() => {
+              setName(station.name);
+              setNameError(null);
+              setConfirming(false);
+              setEditing(false);
+            }}
+          >
+            <X />
+          </Button>
+        </form>
+        {nameError && (
+          <p role="alert" className="text-small font-semibold text-rose-ink">
+            {nameError}
+          </p>
+        )}
+        {confirming ? (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {blocked ? (
+              <>
+                <span className="text-body text-muted-ink">{blocked}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  onClick={() => setConfirming(false)}
+                >
+                  {t("people.ok")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <span className="text-body text-muted-ink">
+                  {richText(t("people.remove2"), { name: station.name })}
+                </span>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  className="min-h-11"
+                  disabled={busy}
+                  onClick={onDelete}
+                >
+                  {t("people.remove")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  onClick={() => setConfirming(false)}
+                >
+                  {t("people.keep")}
+                </Button>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="min-h-11 text-rose-ink hover:bg-rose-chip"
+              aria-label={t("people.removeStation", { name: station.name })}
+              disabled={busy}
+              onClick={() => setConfirming(true)}
+            >
+              {t("people.remove")}
+            </Button>
+          </div>
+        )}
       </li>
     );
   }
 
-  // Why it can't go, said rather than a dead button.
-  const blocked =
-    count > 0
-      ? currentT()(count === 1 ? "people.stationOnePerson" : "people.stationPeople", { count })
-      : onlyOne
-        ? currentT()("people.stationNeedOne")
-        : null;
-
-  return (
-    <li className="flex flex-wrap items-center gap-2 py-2.5">
+  const body = (
+    <>
       <span
-        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${stationTone(station.name)}`}
+        aria-hidden
+        className="grid size-9 shrink-0 place-items-center rounded-field"
+        style={{ backgroundColor: hex.soft }}
       >
-        {station.name}
+        <span className="size-3 rounded-full" style={{ backgroundColor: hex.solid }} />
       </span>
-      <span className="min-w-0 flex-1 text-xs text-muted-foreground tabular-nums">
-        {t("people.peopleCount", { count })}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="block truncate text-card-title font-bold text-foreground">
+          {station.name}
+        </span>
+        <span className="flex flex-wrap items-center gap-x-2 text-body tabular-nums text-muted-ink">
+          {count === 0 ? (
+            t("people.assignAMember")
+          ) : (
+            <>
+              {t("people.memberCount", { count })}
+              {pending > 0 && (
+                <span className="font-bold text-accent-word">{t("people.pendingWord")}</span>
+              )}
+            </>
+          )}
+        </span>
       </span>
-      {canEdit &&
-        (confirming ? (
-          <span className="flex basis-full items-center justify-end gap-2 sm:basis-auto">
-            {blocked ? (
-              <>
-                <span className="text-xs text-muted-foreground">{blocked}</span>
-                <button
-                  type="button"
-                  onClick={() => setConfirming(false)}
-                  className="text-xs font-semibold text-primary"
-                >
-                  OK
-                </button>
-              </>
-            ) : (
-              <>
-                <span className="text-xs text-muted-foreground">
-                  {richText(t("people.remove2"), { name: station.name })}
-                </span>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={onDelete}
-                  className="rounded-lg bg-destructive px-2.5 py-1 text-xs font-semibold text-destructive-foreground disabled:opacity-50"
-                >
-                  {t("people.remove")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirming(false)}
-                  className="text-xs font-semibold text-muted-foreground"
-                >
-                  {t("people.keep")}
-                </button>
-              </>
-            )}
-          </span>
-        ) : (
-          <>
-            <button
-              type="button"
-              aria-label={`Rename ${station.name}`}
-              disabled={busy}
-              onClick={() => setEditing(true)}
-              className={iconBtn}
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              aria-label={`Remove ${station.name}`}
-              disabled={busy}
-              onClick={() => setConfirming(true)}
-              className={iconBtn}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          </>
-        ))}
+    </>
+  );
+
+  if (!canEdit) {
+    return <li className="flex min-h-14 items-center gap-3 px-3 py-2">{body}</li>;
+  }
+  return (
+    <li>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          setName(station.name);
+          setEditing(true);
+        }}
+        className={`flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition-colors duration-200 hover:bg-background active:bg-grey-chip motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60 ${ROW_FOCUS}`}
+      >
+        {body}
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-ink" />
+      </button>
     </li>
   );
 }
+
+/** Names clash whatever the case or spacing, as the database's index does. */
+const normaliseName = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();

@@ -341,8 +341,9 @@ function addMonths(iso: string | number, months: number): Date {
 /**
  * The period a plan payment pays for, as billing_next_period works it out
  * (add-billing-renewal-and-trials.sql): late, from the old renewal date (by
- * whole cycles, until it covers today); in a trial, a cycle past the trial's
- * end; otherwise from now. One-time has no end.
+ * whole cycles, until it covers today), also on Free after moving there while
+ * late (lapsedPeriodEnd, fix-billing-loopholes.sql); in a trial, a cycle past
+ * the trial's end; otherwise from now. One-time has no end.
  */
 export function nextPeriod(
   sub: MySubscription,
@@ -356,12 +357,18 @@ export function nextPeriod(
   if (sub.status === "trialing" && end > now) {
     return { start: today, end: addMonths(end, months).toISOString() };
   }
-  if ((sub.status === "past_due" || sub.status === "restricted") && !Number.isNaN(end)) {
+  const missed =
+    (sub.status === "past_due" || sub.status === "restricted") && !Number.isNaN(end)
+      ? end
+      : sub.planId === "free" && sub.lapsedPeriodEnd
+        ? Date.parse(sub.lapsedPeriodEnd)
+        : NaN;
+  if (!Number.isNaN(missed)) {
     let k = 0;
-    while (addMonths(end, months * (k + 1)).getTime() <= now) k++;
+    while (addMonths(missed, months * (k + 1)).getTime() <= now) k++;
     return {
-      start: addMonths(end, months * k).toISOString(),
-      end: addMonths(end, months * (k + 1)).toISOString(),
+      start: addMonths(missed, months * k).toISOString(),
+      end: addMonths(missed, months * (k + 1)).toISOString(),
     };
   }
   return { start: today, end: addMonths(now, months).toISOString() };

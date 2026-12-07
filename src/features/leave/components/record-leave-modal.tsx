@@ -3,6 +3,8 @@ import { useState } from "react";
 
 import { Field } from "@/components/shared/field";
 import { Modal } from "@/components/shared/modal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { RecordLeaveInput } from "@/features/shifts/hooks/use-time-off";
 
 import { useOpenTaskCounts } from "../hooks/use-open-task-counts";
@@ -12,8 +14,8 @@ import type { LeaveKind, LeaveReason } from "../leave.types";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
-const inputCls =
-  "w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary";
+const selectCls =
+  "h-11 w-full rounded-field border-[1.5px] border-neutral-tint bg-white px-3 text-item text-foreground focus-visible:border-header-green focus-visible:outline-none";
 
 /**
  * A manager records leave for her, usually after the fact ("she called in
@@ -78,19 +80,15 @@ export function RecordLeaveModal({
 
   return (
     <Modal onClose={onClose}>
-      <div className="flex items-center justify-between">
-        <h3 className="font-display text-xl text-foreground">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-card-title font-semibold text-foreground">
           {richText(t("leave.recordLeaveFor"), { helperName: helperName })}
         </h3>
-        <button
-          onClick={onClose}
-          aria-label={t("leave.close")}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label={t("leave.close")}>
+          <X />
+        </Button>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-1 text-body text-muted-ink">
         {richText(t("leave.approvedStraightAwayIsAsked"), { helperName: helperName })}
       </p>
       <div className="mt-4 space-y-3">
@@ -98,7 +96,7 @@ export function RecordLeaveModal({
           <select
             value={kind}
             onChange={(e) => setKind(e.target.value as LeaveKind)}
-            className={inputCls}
+            className={selectCls}
           >
             {kind === "" && (
               <option value="" disabled>
@@ -112,7 +110,7 @@ export function RecordLeaveModal({
               </option>
             ))}
           </select>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-small text-muted-ink">
             {kind === ""
               ? t("leave.pickKindSil", { reason: silUnavailable })
               : kind === "sil" && silHintText
@@ -124,7 +122,7 @@ export function RecordLeaveModal({
           <select
             value={reason}
             onChange={(e) => setReason(e.target.value as LeaveReason)}
-            className={inputCls}
+            className={selectCls}
           >
             {(Object.keys(LEAVE_REASON_LABEL) as LeaveReason[]).map((r) => (
               <option key={r} value={r}>
@@ -135,43 +133,40 @@ export function RecordLeaveModal({
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("leave.firstDay")}>
-            <input
+            <Input
               type="date"
               value={startDate}
               onChange={(e) => {
                 setStartDate(e.target.value);
                 if (endDate < e.target.value) setEndDate(e.target.value);
               }}
-              className={inputCls}
             />
           </Field>
           <Field label={t("leave.lastDay")}>
-            <input
+            <Input
               type="date"
               value={endDate}
               min={startDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className={inputCls}
             />
           </Field>
         </div>
         <Field label={t("leave.noteOptional")}>
-          <input
+          <Input
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={t("leave.eGFeverCalledIn")}
-            className={inputCls}
           />
         </Field>
         {valid && taskCount > 0 && (
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-background/60 p-3 ring-1 ring-border/20">
+          <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-button bg-background p-3">
             <input
               type="checkbox"
               checked={!keepTasks}
               onChange={(e) => setKeepTasks(!e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-primary"
+              className="mt-0.5 h-4 w-4 accent-header-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
             />
-            <span className="text-xs text-muted-foreground">
+            <span className="text-body text-muted-ink">
               <span className="font-semibold text-foreground">
                 {t("leave.unfinishedOnDays", { count: taskCount, name: helperName })}
               </span>{" "}
@@ -181,19 +176,12 @@ export function RecordLeaveModal({
         )}
       </div>
       <div className="mt-5 flex items-center justify-end gap-2">
-        <button
-          onClick={onClose}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
-        >
+        <Button variant="outline" onClick={onClose}>
           {t("leave.cancel")}
-        </button>
-        <button
-          onClick={() => void submit()}
-          disabled={!valid || saving}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep disabled:opacity-50"
-        >
+        </Button>
+        <Button onClick={() => void submit()} disabled={!valid || saving}>
           {saving ? t("leave.saving") : t("leave.recordLeave")}
-        </button>
+        </Button>
       </div>
     </Modal>
   );

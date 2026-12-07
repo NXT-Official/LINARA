@@ -1,7 +1,11 @@
-import { CheckSquare, Plus, Users } from "lucide-react";
+import { CheckSquare, Plus, UserPlus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { EmptyState } from "@/components/shared/empty-state";
+import { LearnMore } from "@/components/shared/help-tip";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import type { PayPeriodStore } from "@/features/pay/hooks/use-pay-periods";
 import { formatCutoffDay } from "@/features/pay/pay.utils";
@@ -11,18 +15,23 @@ import { BulkStaffBar } from "@/features/teams/components/bulk-staff-bar";
 import { EditTeamLabelsModal } from "@/features/teams/components/edit-team-labels-modal";
 import { StaffScopeBar } from "@/features/teams/components/staff-scope-bar";
 import { useStaffScope } from "@/features/teams/hooks/use-staff-scope";
-import { LARGE_STAFF } from "@/features/teams/teams.constants";
 
+import { UNASSIGNED_HEX } from "../people.constants";
 import type { Helper, Invite, PantryRole } from "../people.types";
+import { groupByStation } from "../people-tabs";
 import { findHelper } from "../people.utils";
 import { EditWageModal } from "./edit-wage-modal";
 import { EndEmploymentModal } from "./end-employment-modal";
 import { HelperRow } from "./helper-row";
 import { InviteCodeScreen } from "./invite-code-screen";
 import { InviteHelperModal } from "./invite-helper-modal";
+import { HEADING_BUTTON, InviteCodeRow, RenewCodeButton, SectionHeading } from "./people-ui";
+import { inviteExpiry, inviteExpiryText, stationDot } from "./people-ui.utils";
+import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
+import { richText } from "@/lib/i18n/rich-text";
 
-/** The household's helpers and pending invites, from the database. Managers: ManagersSection. */
+/** The household's members and pending invites, from the database. Managers: ManagersSection. */
 export function PeopleSection({
   invites,
   canInvite,
@@ -35,7 +44,17 @@ export function PeopleSection({
   activeHelpers,
   token,
   onEndEmployment,
+  onRenewInvite,
+  aside,
+  footer,
+  sideEnd,
 }: {
+  /** The plan card and your account: after everything on a phone, in the right column on desktop. */
+  sideEnd?: ReactNode;
+  /** Shown above the members on the phone and in the side column on desktop (the managers). */
+  aside?: ReactNode;
+  /** Shown under the members and codes (past members). */
+  footer?: ReactNode;
   /** Pending and current helpers; people who have left are in PastStaffSection. */
   invites: Invite[];
   canInvite: boolean;
@@ -55,6 +74,9 @@ export function PeopleSection({
   activeHelpers: Helper[];
   token: string | null;
   onEndEmployment: (id: string, lastDay: string, reassignTo: string | null) => Promise<void>;
+  /** A new code for an invite that ran out. Left out for a role that cannot renew, and
+   * once the database is known to have no renew function. */
+  onRenewInvite?: (id: string) => Promise<unknown>;
 }) {
   const t = useT();
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -68,23 +90,18 @@ export function PeopleSection({
   const { teams, sharing, stations } = useAppStores();
   const staff = useStaffScope();
 
-  // Search, team and labels narrow the list; pending invites stay on top,
-  // and the rest group by team when the household has teams. A large staff
-  // gets one-line rows that open for the details.
+  // Search, team and labels narrow the list. Members group by station (hm-47),
+  // in the order the household keeps its stations; people on no station go last.
   const current = invites;
   const shown = staff.apply(current.map((i) => ({ ...i, name: i.claimedName || i.name })));
-  const pending = shown.filter((i) => i.status !== "active");
-  const active = shown.filter((i) => i.status === "active");
-  const groups = staff.group(active);
-  const compact = current.length > LARGE_STAFF;
+  const groups = groupByStation(shown, stations.names);
 
   const row = (inv: Invite) => (
     <HelperRow
       key={inv.id}
       inv={inv}
       canInvite={canInvite}
-      compact={compact}
-      teamName={groups || !inv.teamId ? null : (teams.teamById.get(inv.teamId)?.name ?? null)}
+      teamName={inv.teamId ? (teams.teamById.get(inv.teamId)?.name ?? null) : null}
       labels={teams.labelsOf(inv.id)}
       alsoAt={sharing
         .householdsOf(inv.id)
@@ -107,93 +124,152 @@ export function PeopleSection({
       onSetStation={
         stations.available ? (station) => stations.setHelperStation(inv.id, station) : undefined
       }
+      onAddStation={stations.available ? (name) => stations.create(name) : undefined}
+      onSetEmployment={(employment) => stations.setHelperEmployment(inv.id, employment)}
+      onRenewInvite={canInvite && onRenewInvite ? () => onRenewInvite(inv.id) : undefined}
     />
   );
 
+  const inviteButton = (
+    <Button
+      type="button"
+      className={HEADING_BUTTON}
+      onClick={() => setInviteOpen(true)}
+      disabled={!kasambahayCheck.ok}
+    >
+      <Plus /> {t("people.inviteAHelper")}
+    </Button>
+  );
+
   return (
-    <div className="space-y-6 pb-4">
-      <section className="rounded-3xl ring-1 ring-border/20 bg-card p-5 shadow-soft sm:p-6">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="font-display text-xl text-foreground">{t("people.helpers")}</h2>
-            <p className="text-xs text-muted-foreground">
-              {teams.teams.length > 0
-                ? t("people.yourHouseholdStaffByTeam")
-                : t("people.yourHouseholdTeamByStation")}
+    <>
+      {/* Phone: one stack (managers, members, codes, past members). lg: members in the wide
+          column, managers and unused codes stacked in the side column beside them. The
+          rows have no gap of their own (an empty row would still add one): the blocks that
+          exist carry their 16px margin, so what follows the grid sits one normal gap below
+          the taller column. */}
+      <div className="flex flex-col gap-2 lg:grid lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-6 lg:gap-y-0">
+        {aside && (
+          <div className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-1">{aside}</div>
+        )}
+        <div className="flex min-w-0 flex-col gap-2 lg:col-span-7 lg:col-start-1 lg:row-span-3 lg:row-start-1">
+          <SectionHeading
+            title={t("people.helpers")}
+            sub={t("people.membersSub")}
+            action={canInvite ? inviteButton : null}
+            className="pt-[11px] lg:pt-[6.5px]"
+          />
+          {canInvite && <LimitNotice check={kasambahayCheck} />}
+
+          {staff.show && (
+            <StaffScopeBar
+              api={staff}
+              shown={shown.length}
+              total={current.length}
+              grouping={false}
+            />
+          )}
+
+          {current.length === 0 && (
+            <EmptyState
+              icon={<UserPlus />}
+              heading={richText(t("people.noMembersHeading"), {
+                word: <span className="text-accent-word">{t("people.noMembersWord")}</span>,
+              })}
+              body={
+                canInvite
+                  ? richText(t("people.noMembersBody"), {
+                      button: <strong>{t("people.inviteAHelper")}</strong>,
+                      code: <strong>{t("people.noMembersCode")}</strong>,
+                      account: <strong>{t("people.noMembersAccount")}</strong>,
+                    })
+                  : undefined
+              }
+              action={canInvite ? inviteButton : undefined}
+            />
+          )}
+
+          {shown.length === 0 && current.length > 0 && (
+            <p className="py-3 text-center text-body text-muted-ink">
+              {t("people.nobodyMatchesTryAnotherName")}
             </p>
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-pine-deep">
-            <Users className="h-3 w-3" /> {invites.length}
-          </span>
+          )}
+
+          {groups.map((g, index) => (
+            <section key={g.station || "none"} className="flex flex-col gap-1.5">
+              <div
+                className={`flex items-center justify-between gap-2 px-1 ${index === 0 ? "pt-0" : "pt-[7px]"}`}
+              >
+                <h3 className="flex min-w-0 items-center gap-1.5 text-[12px] font-bold text-muted-ink">
+                  <span
+                    aria-hidden
+                    className="size-2 shrink-0 rounded-full"
+                    style={{
+                      backgroundColor: (g.station ? stationDot(g.station) : UNASSIGNED_HEX).solid,
+                    }}
+                  />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    {g.station || t("people.unassigned")}
+                  </span>
+                </h3>
+                {/* Not drawn: kept reachable as a quiet action on the first station's line. */}
+                {index === 0 &&
+                  canInvite &&
+                  teams.available &&
+                  current.length > 1 &&
+                  !selecting && (
+                    <button
+                      type="button"
+                      onClick={() => setSelecting(true)}
+                      className="-my-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-button px-2 text-[11.5px] font-bold text-header-green transition-opacity duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:opacity-75 active:opacity-60 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+                    >
+                      <CheckSquare aria-hidden className="size-3.5" /> {t("people.chooseSeveral")}
+                    </button>
+                  )}
+              </div>
+              <Card className="flex flex-col px-[14.5px] py-0">{g.items.map(row)}</Card>
+            </section>
+          ))}
+
+          {selecting && (
+            <div className="mt-1">
+              <BulkStaffBar
+                selectedIds={selected}
+                shownIds={shown.map((i) => i.id)}
+                onSelectAll={setSelected}
+                onDone={() => {
+                  setSelecting(false);
+                  setSelected([]);
+                }}
+              />
+            </div>
+          )}
         </div>
 
-        {canInvite && (
-          <button
-            onClick={() => setInviteOpen(true)}
-            disabled={!kasambahayCheck.ok}
-            className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Plus className="h-3.5 w-3.5" /> {t("people.inviteAHelper")}
-          </button>
-        )}
-        {canInvite && <LimitNotice check={kasambahayCheck} className="mb-4" />}
+        <UnusedInviteCodes
+          invites={current}
+          canInvite={canInvite}
+          onRenewInvite={onRenewInvite}
+          className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-2 lg:mt-4"
+        />
 
-        {canInvite && teams.available && current.length > 1 && !selecting && (
-          <button
-            onClick={() => setSelecting(true)}
-            className="mb-4 ml-2 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-card px-4 py-2 text-xs font-semibold text-primary shadow-soft transition hover:bg-primary/5"
-          >
-            <CheckSquare className="h-3.5 w-3.5" /> {t("people.chooseSeveral")}
-          </button>
-        )}
-
-        {staff.show && (
-          <div className="mb-4">
-            <StaffScopeBar api={staff} shown={shown.length} total={current.length} />
+        {footer && (
+          <div className="min-w-0 lg:col-span-7 lg:col-start-1 lg:row-start-4 lg:mt-4 lg:empty:hidden">
+            {footer}
           </div>
         )}
 
-        {shown.length === 0 && current.length > 0 && (
-          <p className="py-4 text-center text-sm text-muted-foreground">
-            {t("people.nobodyMatchesTryAnotherName")}
-          </p>
-        )}
-
-        {pending.length > 0 && (
-          <RosterGroup title={t("people.waitingToJoin")} count={pending.length} grouped={!!groups}>
-            {pending.map(row)}
-          </RosterGroup>
-        )}
-        {groups
-          ? groups.map((g) => (
-              <RosterGroup key={g.key} title={g.title} count={g.items.length} grouped>
-                {g.items.map(row)}
-              </RosterGroup>
-            ))
-          : active.length > 0 && (
-              <RosterGroup title="" count={active.length} grouped={false}>
-                {active.map(row)}
-              </RosterGroup>
-            )}
-
-        {selecting && (
-          <div className="mt-4">
-            <BulkStaffBar
-              selectedIds={selected}
-              shownIds={shown.map((i) => i.id)}
-              onSelectAll={setSelected}
-              onDone={() => {
-                setSelecting(false);
-                setSelected([]);
-              }}
-            />
+        {/* Last in the DOM, so a phone reads it after everything else; on desktop it takes
+            the right column under the managers and unused codes. */}
+        {sideEnd && (
+          <div
+            data-testid="people-side-end"
+            className="flex min-w-0 flex-col gap-2 lg:col-span-5 lg:col-start-8 lg:row-start-3 lg:mt-4 lg:gap-4"
+          >
+            {sideEnd}
           </div>
         )}
-
-        <p className="mt-4 text-xs italic text-muted-foreground">
-          {t("people.youReEnteringTheHousehold2")}
-        </p>
-      </section>
+      </div>
 
       {inviteOpen && (
         <InviteHelperModal
@@ -251,32 +327,66 @@ export function PeopleSection({
           }}
         />
       )}
-    </div>
+    </>
   );
 }
 
-/** A titled block of roster rows: one team, or the invites still waiting. */
-function RosterGroup({
-  title,
-  count,
-  grouped,
-  children,
+/**
+ * Invite codes not used yet, with their expiry and Renew / Copy. Its own block so
+ * it can sit in the side column on desktop; on the phone it follows the members.
+ * Renders nothing when no invite has a code.
+ */
+function UnusedInviteCodes({
+  invites,
+  canInvite,
+  onRenewInvite,
+  className,
 }: {
-  title: string;
-  count: number;
-  /** Other groups sit beside it, so it carries a heading. */
-  grouped: boolean;
-  children: ReactNode;
+  className?: string;
+  /** Pending and current helpers (the same list PeopleSection gets). */
+  invites: Invite[];
+  canInvite: boolean;
+  onRenewInvite?: (id: string) => Promise<unknown>;
 }) {
+  const t = useT();
+  const withCode = invites.filter((i) => i.status === "pending" && i.code);
+  if (withCode.length === 0) return null;
   return (
-    <div className="mb-4 last:mb-0">
-      {grouped && title && (
-        <h3 className="mb-2 flex items-baseline gap-2 border-b border-border/60 pb-1.5 text-sm font-semibold text-foreground">
-          {title}
-          <span className="text-xs font-semibold text-muted-foreground tabular-nums">{count}</span>
-        </h3>
-      )}
-      <div className="divide-y divide-border/70">{children}</div>
+    <div className={cn("flex flex-col gap-2", className)}>
+      <SectionHeading title={t("people.unusedInviteCodes")} className="pt-3 lg:pt-[6.5px]" small />
+      <Card className="divide-y divide-neutral-tint px-[14.5px] py-0">
+        {withCode.map((inv) => {
+          const who = inv.claimedName || inv.name;
+          const expiry = inviteExpiry(inv.expiresAt);
+          const lapsed = expiry?.kind === "expired";
+          return (
+            <div key={inv.id} className="py-[13px]">
+              <InviteCodeRow
+                title={inv.station ? `${who} ${inv.station}` : who}
+                code={inv.code}
+                copyName={who}
+                expires={
+                  expiry ? (
+                    <span className={lapsed ? "font-semibold text-rose-ink" : undefined}>
+                      {inviteExpiryText(expiry, t)}
+                    </span>
+                  ) : undefined
+                }
+                action={
+                  lapsed && canInvite && onRenewInvite ? (
+                    <RenewCodeButton name={who} onRenew={() => onRenewInvite(inv.id)} />
+                  ) : undefined
+                }
+              />
+            </div>
+          );
+        })}
+      </Card>
+      <LearnMore
+        linkLabel={t("people.learnMore")}
+        body={t("people.inviteLearnMore")}
+        className="self-start"
+      />
     </div>
   );
 }

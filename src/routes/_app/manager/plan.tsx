@@ -9,7 +9,7 @@ import { ADDONS, CATALOG } from "@/features/plan/plan.sample";
 type PlanSearch = {
   /** An add-on to start buying, from a limit message ("Add one"). */
   addon?: string;
-  /** A plan to upgrade to, from a locked feature ("Upgrade to Normal"). */
+  /** A plan to upgrade to, from a locked feature ("Upgrade to Pro"). */
   upgrade?: string;
   /** Back from Xendit's page with this payment (billing-checkout). */
   payment?: string;

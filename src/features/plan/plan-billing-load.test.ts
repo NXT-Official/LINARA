@@ -30,10 +30,11 @@ const myBilling: Reply = {
   },
   error: null,
 };
-const notPrimary: Reply = {
+/** The database's refusal, in the wording it has today and the one it may get. */
+const notPrimaryReply = (word: string): Reply => ({
   data: null,
-  error: { code: "P0001", message: "Only a household's primary manager manages its plan." },
-};
+  error: { code: "P0001", message: `Only a household's ${word} manager manages its plan.` },
+});
 const householdPlan: Reply = {
   data: { subscription: free, limits: { households: 1, kasambahay: 1, co_managers: 0 } },
   error: null,
@@ -107,16 +108,29 @@ describe("which plan a manager sees, for the household they're in", () => {
     expect(!res.missing && res.billing.subscription.planId).toBe("free");
   });
 
-  it("the owner's for someone who owns no household at all", async () => {
-    const res = await loadMyBilling(
-      client({
-        my_billing: notPrimary,
-        my_household_plan: householdPlan,
-        billing_catalog: { data: catalog, error: null },
-      }),
-    );
-    expect(!res.missing && res.billing.owner).toBe(false);
-    expect(!res.missing && res.billing.subscription.planId).toBe("free");
+  it.each(["primary", "main"])(
+    "the owner's for someone who owns no household at all (database says %s manager)",
+    async (word) => {
+      const res = await loadMyBilling(
+        client({
+          my_billing: notPrimaryReply(word),
+          my_household_plan: householdPlan,
+          billing_catalog: { data: catalog, error: null },
+        }),
+      );
+      expect(!res.missing && res.billing.owner).toBe(false);
+      expect(!res.missing && res.billing.subscription.planId).toBe("free");
+    },
+  );
+
+  it("still fails loudly on any other refusal from my_billing", async () => {
+    await expect(
+      loadMyBilling(
+        client({
+          my_billing: { data: null, error: { code: "P0001", message: "Something else broke." } },
+        }),
+      ),
+    ).rejects.toThrow(/Something else broke/);
   });
 
   it("fails loudly when it can't tell which household they're in, never guessing it's theirs", async () => {

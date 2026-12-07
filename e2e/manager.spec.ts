@@ -4,6 +4,7 @@ import {
   expectNoSidewaysScroll,
   HAS_MANAGER,
   MANAGER_ROUTES,
+  MONEY_SECTION_ENABLED,
   serverFnName,
   settle,
   watchErrors,
@@ -50,7 +51,7 @@ test.describe("manager", () => {
     await page.goto("/manager/pass");
     await page.getByRole("button", { name: "New task" }).first().click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: /Add to board|Send/ }).click();
+    await dialog.getByRole("button", { name: /Add to Today|Send/ }).click();
     await expect(
       dialog.getByRole("alert").filter({ hasText: "Give the task a name." }),
     ).toBeVisible();
@@ -73,12 +74,13 @@ test.describe("manager", () => {
     await expect(page).toHaveURL(/\/manager\/pass/);
   });
 
-  // QA LMM-A5: on a phone Log out is a bare icon beside the household switcher.
+  // QA LMM-A5: logging out signs the app out too, so it asks first. It lives in the account sheet.
   test("logging out asks first, and Cancel stays signed in", async ({ page }) => {
     await page.goto("/manager/pass");
+    await page.getByRole("button", { name: "Account" }).click();
     await page.getByRole("button", { name: "Log out" }).click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("heading", { name: "Log out?" })).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Log out" })).toBeVisible();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/\/manager\/pass/);
@@ -92,7 +94,25 @@ test.describe("manager", () => {
     await expect(boxes.first()).toBeVisible();
   });
 
+  // The Money section is hidden for now (src/lib/money-section.ts).
+  test("Money is not offered, and its old address lands on Today", async ({ page }) => {
+    test.skip(MONEY_SECTION_ENABLED, "The Money section is on.");
+    await page.goto("/manager/pass");
+    await settle(page);
+    await expect(page.locator('a[href*="/manager/money"]')).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Money", exact: true })).toHaveCount(0);
+
+    await page.goto("/manager/money?helper=anyone");
+    await expect(page).toHaveURL(/\/manager\/pass\/?$/);
+    await settle(page);
+    await expect(page.locator('a[href*="/manager/money"]')).toHaveCount(0);
+    // Back must not bounce her into Money again.
+    await page.goBack();
+    await expect(page).not.toHaveURL(/\/manager\/money/);
+  });
+
   test("paying shows where to send it, and Cancel records nothing", async ({ page }) => {
+    test.skip(!MONEY_SECTION_ENABLED, "The Money section is hidden for now.");
     // Linara moves no money (KNOWN_GAPS O35): no payout through Xendit, and
     // nothing recorded until "I've sent it".
     const calls: string[] = [];
@@ -129,8 +149,9 @@ test.describe("manager", () => {
     const menu = page.getByRole("button", { name: /^Household: / });
     await expect(menu).toBeVisible();
     await menu.click();
-    await expect(page.getByRole("menuitem", { name: /New household/ })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: /Join with a code/ })).toBeVisible();
+    const sheet = page.getByRole("dialog", { name: "Your households" });
+    await expect(sheet.getByRole("button", { name: "Create a new household" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Join with a code" })).toBeVisible();
     await page.keyboard.press("Escape");
   });
 
@@ -142,7 +163,7 @@ test.describe("manager", () => {
     await page.getByRole("button", { name: /Invite a manager/ }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("radio", { name: /Co-manager/ })).toBeChecked();
-    await expect(dialog.getByRole("radio", { name: /Remote admin/ })).toBeVisible();
+    await expect(dialog.getByRole("radio", { name: /Remote manager/ })).toBeVisible();
     // Closing without "Make a code" makes nothing.
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();

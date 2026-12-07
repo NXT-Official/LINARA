@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Modal } from "@/components/shared/modal";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 import {
   addonChange,
@@ -20,11 +22,9 @@ import { AddonPaymentStep, PaymentDone } from "./payment-step";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
-const card = "rounded-3xl bg-card p-5 shadow-soft sm:p-7";
-const primaryBtn =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-soft transition-colors duration-150 ease-out hover:bg-pine-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:translate-y-0";
-const secondaryBtn =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-card px-4 text-sm font-semibold text-primary transition-colors duration-150 ease-out hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+const card = "rounded-card bg-card p-3 shadow-soft";
+const primaryBtn = cn(buttonVariants({ variant: "default" }), "whitespace-normal text-center");
+const secondaryBtn = cn(buttonVariants({ variant: "outline" }), "whitespace-normal text-center");
 
 const owned = (sub: MySubscription, id: string) =>
   sub.addons.filter((l) => l.addonId === id).reduce((n, l) => n + l.quantity, 0);
@@ -48,11 +48,11 @@ function Stepper({
         aria-label={t("plan.fewer", { label })}
         disabled={value <= 0}
         onClick={() => onChange(value - 1)}
-        className="grid size-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-40"
+        className="grid size-11 place-items-center rounded-full text-muted-ink transition-colors hover:bg-grey-chip disabled:opacity-40"
       >
         <Minus className="size-4" />
       </button>
-      <span className="w-6 text-center text-sm font-semibold tabular-nums" aria-live="polite">
+      <span className="w-6 text-center text-item tabular-nums" aria-live="polite">
         {value}
       </span>
       <button
@@ -60,7 +60,7 @@ function Stepper({
         aria-label={t("plan.more", { label })}
         disabled={value >= max}
         onClick={() => onChange(value + 1)}
-        className="grid size-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-40"
+        className="grid size-11 place-items-center rounded-full text-muted-ink transition-colors hover:bg-grey-chip disabled:opacity-40"
       >
         <Plus className="size-4" />
       </button>
@@ -112,7 +112,7 @@ function AddonsModal({
   if (step === "pay") {
     return (
       <Modal onClose={close}>
-        <h3 className="font-display text-xl text-foreground">{t("plan.payForAddOns")}</h3>
+        <h3 className="text-card-title font-semibold text-foreground">{t("plan.payForAddOns")}</h3>
         <div className="mt-4">
           <AddonPaymentStep
             sub={sub}
@@ -139,16 +139,16 @@ function AddonsModal({
   return (
     <Modal onClose={onClose}>
       <div className="flex items-start justify-between gap-3">
-        <h3 className="font-display text-xl text-foreground">{t("plan.buyAddOns")}</h3>
+        <h3 className="text-card-title font-semibold text-foreground">{t("plan.buyAddOns")}</h3>
         <button
           onClick={onClose}
           aria-label={t("plan.close")}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
+          className="rounded-full p-1.5 text-muted-ink hover:bg-grey-chip"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-1 text-body text-muted-ink">
         {t("plan.addedChargedNow")}
         {live ? t("plan.payOnXendit") : t("plan.paymentsSample")}
       </p>
@@ -157,9 +157,9 @@ function AddonsModal({
           const have = owned(sub, a.id);
           return (
             <li key={a.id} className="flex items-center justify-between gap-3 py-2">
-              <span className="min-w-0 text-sm text-foreground">
+              <span className="min-w-0 text-body text-foreground">
                 {a.name}
-                <span className="block text-xs text-muted-foreground">
+                <span className="block text-small text-muted-ink">
                   {t("plan.addsEach", {
                     what: limitText(a.limitKey, a.step, t),
                     price: formatCentavos(a.monthlyPrice),
@@ -167,7 +167,7 @@ function AddonsModal({
                   })}
                 </span>
                 {have > 0 ? (
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="block text-small text-muted-ink">
                     {richText(t("plan.youHave"), { have: have })}
                   </span>
                 ) : null}
@@ -182,7 +182,7 @@ function AddonsModal({
           );
         })}
       </ul>
-      <p className="mt-3 text-xs text-muted-foreground">
+      <p className="mt-3 text-small text-muted-ink">
         {t("plan.afterThisAllows", {
           households: limitText("households", after.households, t),
           kasambahay: limitText("kasambahay", after.kasambahay, t),
@@ -191,7 +191,7 @@ function AddonsModal({
       {/* The price gets its own line so the buttons never squeeze into wrapped text. */}
       <div className="mt-5 flex flex-col gap-3">
         <p
-          className={`text-sm font-semibold ${canPay ? "text-foreground" : "text-muted-foreground"}`}
+          className={`text-item ${canPay ? "text-foreground" : "text-muted-ink"}`}
           aria-live="polite"
         >
           {summary}
@@ -242,10 +242,10 @@ function RemoveAddonModal({
 
   return (
     <Modal onClose={close}>
-      <h3 className="font-display text-xl text-foreground">
+      <h3 className="text-card-title font-semibold text-foreground">
         {richText(t("plan.remove1"), { value: addon.name.toLowerCase() })}
       </h3>
-      <p className="mt-2 text-sm text-muted-foreground">
+      <p className="mt-2 text-body text-muted-ink">
         {richText(t("plan.yourPlanWillAllowIf"), {
           value: limitText(addon.limitKey, after[addon.limitKey], t),
         })}
@@ -253,7 +253,7 @@ function RemoveAddonModal({
       {error ? (
         <p
           role="alert"
-          className="mt-3 rounded-xl bg-status-late-soft px-3 py-2 text-sm text-status-late-ink"
+          className="mt-3 rounded-button bg-rose-chip px-3 py-2 text-body text-rose-ink"
         >
           {error}
         </p>
@@ -327,10 +327,15 @@ export function AddonsSection({
     <section id="addons" className={card} aria-labelledby="addons-heading">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="addons-heading" className="font-display text-xl text-foreground">
+          <h2
+            id="addons-heading"
+            className="text-card-title font-semibold text-foreground lg:text-[1.25rem] lg:leading-[1.2] lg:font-bold"
+          >
             {t("plan.addOns")}
           </h2>
-          <p className="text-xs text-muted-foreground">{t("plan.extraRoomOnTopOf")}</p>
+          <p className="text-small text-muted-ink lg:text-[0.8125rem]">
+            {t("plan.extraRoomOnTopOf")}
+          </p>
         </div>
         {canBuy ? (
           <button
@@ -352,8 +357,8 @@ export function AddonsSection({
               className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
             >
               <span className="min-w-0">
-                <span className="block text-sm font-semibold text-foreground">{a.name}</span>
-                <span className="block text-xs text-muted-foreground">
+                <span className="block text-item text-foreground">{a.name}</span>
+                <span className="block text-small text-muted-ink">
                   {t("plan.adds", { what: limitText(a.limitKey, a.step, t) })}
                   {inApp || closed
                     ? ""
@@ -361,7 +366,7 @@ export function AddonsSection({
                 </span>
               </span>
               <span className="flex shrink-0 items-center gap-1">
-                <span className="text-sm tabular-nums text-foreground">
+                <span className="text-body tabular-nums text-foreground">
                   {n === 0 ? t("plan.none") : limitText(a.limitKey, n, t)}
                 </span>
                 {n > 0 && !inApp && !blocked ? (
@@ -370,7 +375,7 @@ export function AddonsSection({
                     aria-label={t("plan.addonsRemoveOne", { name: a.name })}
                     disabled={waiting}
                     onClick={() => setRemoving(a.id)}
-                    className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-sm font-medium text-muted-foreground transition-colors duration-150 ease-out hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:translate-y-0"
+                    className="inline-flex min-h-11 items-center rounded-button px-2.5 text-item text-muted-ink transition-colors duration-150 ease-out hover:bg-grey-chip hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:translate-y-0"
                   >
                     {t("plan.remove2")}
                   </button>
@@ -381,11 +386,9 @@ export function AddonsSection({
         })}
       </ul>
       {blocked && !inApp && !closed ? (
-        <p className="mt-3 text-sm text-muted-foreground">{blocked}</p>
+        <p className="mt-3 text-body text-muted-ink">{blocked}</p>
       ) : null}
-      {inApp ? (
-        <p className="mt-3 text-sm text-muted-foreground">{t("plan.addOnsCanTBe")}</p>
-      ) : null}
+      {inApp ? <p className="mt-3 text-body text-muted-ink">{t("plan.addOnsCanTBe")}</p> : null}
       {open ? <AddonsModal sub={sub} preset={open.preset} onClose={() => setOpen(null)} /> : null}
       {removing ? (
         <RemoveAddonModal sub={sub} addonId={removing} onClose={() => setRemoving(null)} />

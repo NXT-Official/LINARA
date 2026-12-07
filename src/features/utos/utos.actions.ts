@@ -2,7 +2,10 @@ import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
+import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 import { pushToHelper } from "@/features/notifications/push";
+import { R } from "@/lib/input-rules";
+import { input, oneOf, optional } from "@/lib/input-validation";
 
 export interface QuickUtosRow {
   id: string;
@@ -23,7 +26,12 @@ export interface QuickUtosRow {
  * this app only ever tracks the current device's helper.
  */
 export const listUtosFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string }) => data)
+  .validator(
+    input<{ token: string; helperId: string }>({
+      token: R.token,
+      helperId: R.id,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token, helperId } = data;
 
@@ -44,7 +52,7 @@ export const listUtosFn = createServerFn({ method: "POST" })
 /** Sends a quick utos to a helper. */
 export const insertUtoFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       helperId: string;
       senderName: string;
@@ -52,15 +60,27 @@ export const insertUtoFn = createServerFn({ method: "POST" })
       afterHours?: boolean;
       emergency?: boolean;
       waiting?: boolean;
-    }) => data,
+    }>({
+      token: R.token,
+      helperId: R.id,
+      senderName: R.personName,
+      content: R.quickRequest,
+      afterHours: R.optionalBool,
+      emergency: R.optionalBool,
+      waiting: R.optionalBool,
+    }),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, helperId, senderName, content, afterHours, emergency, waiting } = data;
 
     const authedClient = createAuthedClient(token);
+    const scope = await requireShownHousehold(authedClient, context);
     const { data: row, error } = await authedClient
       .from("quick_utos")
       .insert({
+        // Named, not left to the column default (the account's household
+        // at insert time, which a switch elsewhere can change).
+        household_id: scope.householdId,
         recipient_id: helperId,
         sender_name: senderName,
         content,
@@ -91,19 +111,28 @@ export const insertUtoFn = createServerFn({ method: "POST" })
 
 /** Acknowledges a quick utos (helper taps "Seen" / "Done"). */
 export const ackUtoFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; utoId: string; state: "seen" | "done" }) => data)
-  .handler(async ({ data }) => {
+  .validator(
+    input<{ token: string; utoId: string; state: "seen" | "done" }>({
+      token: R.token,
+      utoId: R.id,
+      state: oneOf(["seen", "done"] as const),
+    }),
+  )
+  .handler(async ({ data, context }) => {
     const { token, utoId, state } = data;
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient
+    await requireShownHousehold(authedClient, context);
+    const { data: changed, error } = await authedClient
       .from("quick_utos")
       .update({ ack_state: state })
-      .eq("id", utoId);
+      .eq("id", utoId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { utoId };
   });
@@ -116,13 +145,26 @@ export const ackUtoFn = createServerFn({ method: "POST" })
  * delete, not a soft-clear, matching that intent.
  */
 export const clearAllUtosForHelpersFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperIds: string[] }) => data)
-  .handler(async ({ data }) => {
+  .validator(
+    input<{ token: string; helperIds: string[] }>({
+      token: R.token,
+      helperIds: R.helperIds,
+    }),
+  )
+  .handler(async ({ data, context }) => {
     const { token, helperIds } = data;
     if (helperIds.length === 0) return { helperIds };
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient.from("quick_utos").delete().in("recipient_id", helperIds);
+    const scope = await requireShownHousehold(authedClient, context);
+    // Only the shown household's: a member shared between houses gets quick
+    // requests from each. Rows from before quick_utos.household_id existed
+    // (null) are cleared as before.
+    const { error } = await authedClient
+      .from("quick_utos")
+      .delete()
+      .or(`household_id.eq.${scope.householdId},household_id.is.null`)
+      .in("recipient_id", helperIds);
 
     if (error) {
       throw new Error(error.message);
@@ -138,7 +180,12 @@ export const clearAllUtosForHelpersFn = createServerFn({ method: "POST" })
  * from listUtosFn/useUtos.
  */
 export const listUtosForHelpersFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperIds: string[] }) => data)
+  .validator(
+    input<{ token: string; helperIds: string[] }>({
+      token: R.token,
+      helperIds: R.helperIds,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token, helperIds } = data;
     if (helperIds.length === 0) return [];
@@ -169,13 +216,20 @@ export interface ParsedUtos {
  */
 export const routeUtosFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       prompt: string;
       helperId: string;
       helperStatus: "on_shift" | "available" | "off";
       senderType?: "manager" | "helper";
-    }) => data,
+    }>({
+      token: R.token,
+      prompt: R.quickRequestPrompt,
+      // The send gate sends "" when no one is picked yet (use-send-gate.ts).
+      helperId: R.idOrEmpty,
+      helperStatus: oneOf(["on_shift", "available", "off"] as const),
+      senderType: optional(oneOf(["manager", "helper"] as const)),
+    }),
   )
   .handler(async ({ data }) => {
     const { token, prompt, helperId, helperStatus, senderType = "manager" } = data;

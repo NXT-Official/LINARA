@@ -1,4 +1,4 @@
-import { Languages } from "lucide-react";
+import { ChevronDown, Languages } from "lucide-react";
 
 import { useLocale, useT } from "@/lib/i18n/locale-context";
 import { LOCALES, parseLocale } from "@/lib/i18n/locales";
@@ -13,18 +13,26 @@ import { LOCALES, parseLocale } from "@/lib/i18n/locales";
  * select is laid invisibly over it, so the chosen name ("Filipino",
  * "简体中文") never widens the bar, and the open list keeps full names.
  */
-export function LanguageMenu({ className = "" }: { className?: string }) {
+export function LanguageMenu({
+  className = "",
+  chevron = false,
+}: {
+  className?: string;
+  /** A "v" after the tag, inside the chip, so the focus ring wraps it. */
+  chevron?: boolean;
+}) {
   const t = useT();
   const { locale, setLocale } = useLocale();
   const current = LOCALES.find((l) => l.code === locale) ?? LOCALES[0];
   return (
     <label
-      className={`relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-muted-foreground transition-colors duration-150 ease-out focus-within:ring-2 focus-within:ring-ring hover:bg-secondary/60 hover:text-foreground active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0 ${className}`}
+      className={`relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-button px-2 text-body font-semibold text-muted-ink transition-[color,background-color,transform] duration-small ease-spring focus-within:ring-2 focus-within:ring-header-green focus-within:ring-offset-2 hover:bg-grey-chip hover:text-foreground active:bg-neutral-tint motion-reduce:transition-none ${className}`}
     >
       <Languages className="h-4 w-4 shrink-0" aria-hidden />
       <span data-testid="language-tag" aria-hidden className="w-[2ch] text-center tabular-nums">
         {current.short}
       </span>
+      {chevron && <ChevronDown className="-ml-0.5 h-4 w-4 shrink-0 text-muted-ink" aria-hidden />}
       <select
         value={locale}
         aria-label={`${t("common.language.label")}: ${current.label}`}

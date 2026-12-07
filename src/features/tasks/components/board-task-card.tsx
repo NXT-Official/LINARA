@@ -1,17 +1,23 @@
 import { Camera, HelpCircle, Link2 } from "lucide-react";
 import { useState } from "react";
 
+import { Avatar } from "@/components/shared/avatar";
+import { StatusChip } from "@/components/shared/status-chip";
 import { PalengkeChip } from "@/features/groceries/components/palengke-chip";
-import { stationHex, UNASSIGNED_HEX } from "@/features/people/people.constants";
 import type { Helper } from "@/features/people/people.types";
 import { findHelper } from "@/features/people/people.utils";
 
 import type { Task } from "../task.types";
 import { TripChip } from "@/features/sharing/components/trip-chip";
 import { CommentBadge } from "./comment-badge";
+import { TaskMark } from "./today-task-rows";
 import { RecurrenceBadge } from "./recurrence-badge";
 import { RescheduleNotice } from "./reschedule-notice";
 import { useT } from "@/lib/i18n/locale-context";
+
+const HIT = "relative before:absolute before:inset-x-0 before:-inset-y-3 before:content-['']";
+const FOC =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2";
 
 export function BoardTaskCard({
   task,
@@ -19,6 +25,7 @@ export function BoardTaskCard({
   late,
   isDoing,
   helpers,
+  bare = false,
   onOpen,
 }: {
   task: Task;
@@ -27,6 +34,8 @@ export function BoardTaskCard({
   late: boolean;
   isDoing: boolean;
   helpers: Helper[];
+  /** Draw without its own card, border or shadow, for a card that already holds it. */
+  bare?: boolean;
   /** Opens the task (edit, assign, updates). Managers on site only. */
   onOpen?: () => void;
 }) {
@@ -34,66 +43,57 @@ export function BoardTaskCard({
   const [showNote, setShowNote] = useState(false);
   const [showPhoto, setShowPhoto] = useState(false);
   const helper = findHelper(task.helperId, helpers);
-  const color = task.helperId ? stationHex(task.station) : UNASSIGNED_HEX;
   const isDone = task.status === "done";
-  // "Thu 7:30 PM" -> "Thu" over "7:30 PM", so the narrow column never splits the time.
-  const day = when.endsWith(task.time)
-    ? when.slice(0, -task.time.length).replace(/,?\s*$/, "")
-    : "";
+  const held = task.status === "blocked";
   return (
-    <article className="overflow-hidden rounded-2xl ring-1 ring-border/20 bg-card shadow-soft">
-      <div className="flex items-start gap-2.5 p-3">
-        <span className="w-16 shrink-0 pt-0.5 text-xs font-semibold leading-tight tabular-nums text-muted-foreground">
-          {day && <span className="block">{day}</span>}
-          {day ? task.time : when}
+    <article
+      className={
+        bare
+          ? "relative"
+          : "relative overflow-hidden rounded-card border border-neutral-tint bg-card"
+      }
+    >
+      <div className={`flex items-start gap-3 ${bare ? "py-2.5" : "px-4 py-3"}`}>
+        <span className="mt-0.5 flex min-h-5 shrink-0 items-center">
+          <TaskMark status={task.status} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <h4
-              className={`text-sm font-semibold ${isDone ? "text-muted-foreground line-through" : "text-foreground"}`}
-            >
-              {onOpen ? (
-                <button
-                  type="button"
-                  onClick={onOpen}
-                  className="text-left underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
-                >
-                  {task.title}
-                </button>
-              ) : (
-                task.title
-              )}
-            </h4>
-            <TripChip from={task.from} to={task.to} />
-            {isDoing && (
-              <span className="rounded-full bg-accent/20 px-1.5 py-0.5 text-xs font-bold text-accent-foreground">
-                {t("tasks.doing")}
-              </span>
+          <h4
+            className={`break-words text-[13.5px] font-bold ${isDone ? "text-faint line-through" : "text-foreground"}`}
+          >
+            {onOpen ? (
+              <button
+                type="button"
+                onClick={onOpen}
+                className={`text-left underline-offset-4 before:absolute before:inset-0 before:content-[''] hover:underline ${FOC} rounded-field`}
+              >
+                {task.title}
+              </button>
+            ) : (
+              task.title
             )}
-            {late && (
-              <span className="rounded-full bg-status-late-soft px-1.5 py-0.5 text-xs font-bold text-status-late-ink">
-                {t("tasks.late")}
-              </span>
-            )}
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <span
-              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold"
-              style={{ backgroundColor: color.soft, color: "var(--pine-deep)" }}
-            >
-              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color.solid }} />
-              {task.helperId ? `${task.station} · ${helper.short}` : t("tasks.unassigned")}
+          </h4>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="min-w-0 truncate text-small tabular-nums text-muted-ink">
+              {when}
+              {task.helperId ? `  ${helper.short}` : ""}
             </span>
+            <TripChip from={task.from} to={task.to} />
+            {isDoing && <StatusChip status="onit">{t("tasks.doing")}</StatusChip>}
+            {held && <StatusChip status="onhold">{t("tasks.onHold")}</StatusChip>}
+            {late && !held && <StatusChip status="onhold">{t("tasks.late")}</StatusChip>}
             <RecurrenceBadge recurrence={task.recurrence} />
             {task.appointmentTitle && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-secondary/70 px-2 py-0.5 text-xs font-medium text-pine-deep">
+              <span className="inline-flex items-center gap-1 rounded-full bg-grey-chip px-2 py-0.5 text-small font-medium text-header-green">
                 <Link2 className="h-2.5 w-2.5" /> {task.appointmentTitle}
               </span>
             )}
             {task.note && (
               <button
+                type="button"
                 onClick={() => setShowNote((s) => !s)}
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2 py-0.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                aria-expanded={showNote}
+                className={`${HIT} inline-flex items-center gap-1 rounded-field border border-neutral-tint bg-background px-2 py-0.5 text-small font-semibold text-muted-ink hover:text-foreground active:scale-95 motion-reduce:active:scale-100 ${FOC}`}
               >
                 <HelpCircle className="h-2.5 w-2.5" />{" "}
                 {showNote ? t("tasks.hideNote") : t("tasks.note")}
@@ -101,8 +101,10 @@ export function BoardTaskCard({
             )}
             {isDone && task.photo && (
               <button
+                type="button"
                 onClick={() => setShowPhoto((s) => !s)}
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2 py-0.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                aria-expanded={showPhoto}
+                className={`${HIT} inline-flex items-center gap-1 rounded-field border border-neutral-tint bg-background px-2 py-0.5 text-small font-semibold text-muted-ink hover:text-foreground active:scale-95 motion-reduce:active:scale-100 ${FOC}`}
               >
                 <Camera className="h-2.5 w-2.5" />{" "}
                 {showPhoto ? t("tasks.hidePhoto") : t("tasks.photo")}
@@ -113,12 +115,12 @@ export function BoardTaskCard({
           </div>
           <RescheduleNotice task={task} />
           {showNote && task.note && (
-            <p className="mt-2 rounded-xl bg-secondary/70 px-2.5 py-1.5 text-xs italic text-pine-deep">
+            <p className="mt-2 rounded-button bg-grey-chip px-2.5 py-1.5 text-small italic text-header-green">
               "{task.note}"
             </p>
           )}
           {showPhoto && task.photo && (
-            <div className="mt-2 overflow-hidden rounded-xl">
+            <div className="mt-2 overflow-hidden rounded-button">
               <img
                 src={task.photoThumb ?? task.photo}
                 alt=""
@@ -128,6 +130,15 @@ export function BoardTaskCard({
             </div>
           )}
         </div>
+        {task.helperId ? (
+          <span className="shrink-0 self-center [&>div]:text-[11px]">
+            <Avatar size="sm" initials={helper.initials} colorKey={task.helperId} />
+          </span>
+        ) : (
+          <span className="shrink-0 rounded-full border border-dashed border-ring-track px-2.5 py-1 text-chip font-bold text-muted-ink">
+            {t("tasks.unassigned")}
+          </span>
+        )}
       </div>
     </article>
   );

@@ -1,15 +1,19 @@
-import { weekdayName } from "@/lib/time";
 import { currentT } from "@/lib/i18n/current-t";
 import { BookOpen, BookmarkPlus, Check, Loader2, X } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 
-import { Modal } from "@/components/shared/modal";
+import { Modal, ModalBody } from "@/components/shared/modal";
 import { Field } from "@/components/shared/field";
+import { HelpTip } from "@/components/shared/help-tip";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { HelperPicker } from "@/features/teams/components/helper-picker";
 import type { Helper } from "@/features/people/people.types";
 import { AI_ENABLED } from "@/lib/ai";
 import { WEEKDAYS, type Weekday } from "@/lib/time";
+import { RepeatPicker } from "./task-form-parts";
 import { generateSopFn, insertHouseSopFn, type HouseStandardSOP } from "../task.actions";
 
 import type { Recurrence, Routine } from "../task.types";
@@ -27,6 +31,7 @@ export function NewRoutineModal({
   onAdd: (r: Omit<Routine, "id" | "station">) => void;
 }) {
   const t = useT();
+  const noteId = useId();
   const [title, setTitle] = useState("");
   const [helperId, setHelperId] = useState(activeHelpers[0]?.id ?? "");
   const [time, setTime] = useState("08:00");
@@ -130,185 +135,160 @@ export function NewRoutineModal({
   };
 
   return (
-    <Modal onClose={onClose}>
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="font-display text-xl text-foreground">{t("tasks.newRoutine")}</h3>
-          <p className="mt-1 text-xs text-muted-foreground">{t("tasks.setItOnceItLl")}</p>
-        </div>
-        <button
-          onClick={onClose}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-      <div className="mt-4 space-y-3">
-        <Field label={t("tasks.title")}>
-          <input
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              setGeneratedSop(null);
-              setSavedSopId(null);
-            }}
-            placeholder={t("tasks.eGWaterThePlants")}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+    <Modal onClose={onClose} scroll="body">
+      <div className="flex items-start justify-between gap-2 lg:items-center">
+        <div className="flex min-w-0 items-center gap-2">
+          <h3 className="text-card-title font-semibold text-foreground">{t("tasks.newRoutine")}</h3>
+          <HelpTip
+            title={t("tasks.newRoutine")}
+            body={t("tasks.setItOnceItLl")}
+            label={t("tasks.aboutSection", { title: t("tasks.newRoutine") })}
           />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("tasks.assignTo")}>
-            <HelperPicker
-              helpers={activeHelpers}
-              value={helperId}
-              onChange={setHelperId}
-              ariaLabel={currentT()("tasks.assignTo")}
-              emptyLabel={currentT()("tasks.noActiveHelpers")}
-            />
-          </Field>
-          <Field label={t("tasks.time")}>
-            <input
-              type="time"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-            />
-          </Field>
         </div>
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-muted-foreground">
-              {t("tasks.houseStandardNoteOptional")}
-            </label>
-            {AI_ENABLED && (
-              <button
-                type="button"
-                disabled={!title.trim() || isGenerating}
-                onClick={handleAIGenerate}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary transition hover:text-pine-deep disabled:opacity-45"
-              >
-                {isGenerating ? (
-                  <>
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                    {t("tasks.generating")}
-                  </>
-                ) : (
-                  <>
-                    <BookOpen className="h-3.5 w-3.5" />
-                    {t("tasks.generateSopWithAi")}
-                  </>
-                )}
-              </button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          aria-label={t("tasks.close")}
+          className="-mr-2 -mt-2 shrink-0 lg:-mb-2"
+        >
+          <X />
+        </Button>
+      </div>
+      <ModalBody>
+        <div className="mt-4 space-y-3">
+          <Field label={t("tasks.title")}>
+            <Input
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                setGeneratedSop(null);
+                setSavedSopId(null);
+              }}
+              placeholder={t("tasks.eGWaterThePlants")}
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t("tasks.assignTo")}>
+              <HelperPicker
+                helpers={activeHelpers}
+                value={helperId}
+                onChange={setHelperId}
+                ariaLabel={currentT()("tasks.assignTo")}
+                emptyLabel={currentT()("tasks.noActiveHelpers")}
+              />
+            </Field>
+            <Field label={t("tasks.time")}>
+              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            </Field>
+          </div>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label htmlFor={noteId} className="text-small font-semibold text-foreground">
+                {t("tasks.houseStandardNoteOptional")}
+              </label>
+              {AI_ENABLED && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={!title.trim() || isGenerating}
+                  onClick={handleAIGenerate}
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 className="animate-spin motion-reduce:animate-none" />
+                      {t("tasks.generating")}
+                    </>
+                  ) : (
+                    <>
+                      <BookOpen />
+                      {t("tasks.generateSopWithAi")}
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+            <Textarea
+              id={noteId}
+              value={note}
+              onChange={(e) => {
+                setNote(e.target.value);
+                setGeneratedSop(null);
+                setSavedSopId(null);
+              }}
+              rows={5}
+              placeholder={t("tasks.eGDeepWaterThe")}
+              className="resize-none"
+            />
+            {generatedSop && (
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-field bg-sage-tint px-3 py-2">
+                <p className="min-w-0 text-small text-muted-ink">
+                  {savedSopId
+                    ? t("tasks.savedToLibrary")
+                    : token
+                      ? t("tasks.stepsReady")
+                      : t("tasks.signInToSave")}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!token || isSavingSop || !!savedSopId}
+                  onClick={handleSaveToLibrary}
+                  className="shrink-0"
+                >
+                  {isSavingSop ? (
+                    <>
+                      <Loader2 className="animate-spin motion-reduce:animate-none" />
+                      {t("tasks.saving")}
+                    </>
+                  ) : savedSopId ? (
+                    <>
+                      <Check />
+                      {t("tasks.saved")}
+                    </>
+                  ) : (
+                    <>
+                      <BookmarkPlus />
+                      {t("tasks.saveToLibrary")}
+                    </>
+                  )}
+                </Button>
+              </div>
             )}
           </div>
-          <textarea
-            value={note}
-            onChange={(e) => {
-              setNote(e.target.value);
-              setGeneratedSop(null);
-              setSavedSopId(null);
-            }}
-            rows={5}
-            placeholder={t("tasks.eGDeepWaterThe")}
-            className="w-full resize-none rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-          />
-          {generatedSop && (
-            <div className="flex items-center justify-between rounded-xl border border-dashed border-border bg-secondary/40 px-3 py-2">
-              <p className="text-xs text-muted-foreground">
-                {savedSopId
-                  ? t("tasks.savedToLibrary")
-                  : token
-                    ? t("tasks.stepsReady")
-                    : t("tasks.signInToSave")}
-              </p>
-              <button
-                type="button"
-                disabled={!token || isSavingSop || !!savedSopId}
-                onClick={handleSaveToLibrary}
-                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-primary transition hover:text-pine-deep disabled:opacity-45"
-              >
-                {isSavingSop ? (
-                  <>
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                    {t("tasks.saving")}
-                  </>
-                ) : savedSopId ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" />
-                    {t("tasks.saved")}
-                  </>
-                ) : (
-                  <>
-                    <BookmarkPlus className="h-3.5 w-3.5" />
-                    {t("tasks.saveToLibrary")}
-                  </>
-                )}
-              </button>
-            </div>
-          )}
-        </div>
-        <Field label={t("tasks.repeat")}>
-          <div className="inline-flex w-full rounded-xl border border-input bg-background p-1">
-            {(
-              [
+          <Field label={t("tasks.repeat")}>
+            <RepeatPicker
+              options={[
                 { key: "daily", label: t("tasks.repeatDaily") },
                 { key: "weekdays", label: t("tasks.repeatWeekdays") },
-              ] as const
-            ).map((opt) => {
-              const active = repeatKind === opt.key;
-              return (
-                <button
-                  type="button"
-                  key={opt.key}
-                  onClick={() => setRepeatKind(opt.key)}
-                  className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition ${
-                    active
-                      ? "bg-primary text-primary-foreground shadow-soft"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-          {repeatKind === "weekdays" && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {WEEKDAYS.map((d) => {
-                const active = days.includes(d);
-                return (
-                  <button
-                    type="button"
-                    key={d}
-                    onClick={() => toggleDay(d)}
-                    className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-                      active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {weekdayName(d)}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </Field>
-      </div>
+              ]}
+              value={repeatKind}
+              onChange={setRepeatKind}
+              weekdaysKey="weekdays"
+              days={days}
+              onToggleDay={toggleDay}
+            />
+          </Field>
+        </div>
+        {activeHelpers.length === 0 && (
+          <p
+            role="note"
+            className="mt-4 rounded-field bg-apricot-tint px-3 py-2 text-body text-apricot-deep"
+          >
+            {t("tasks.routineNeedsMember")}
+          </p>
+        )}
+      </ModalBody>
       <div className="mt-5 flex items-center justify-end gap-2">
-        <button
-          onClick={onClose}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
-        >
+        <Button type="button" variant="outline" onClick={onClose}>
           {t("tasks.cancel")}
-        </button>
-        <button
-          onClick={submit}
-          disabled={!canSubmit}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep disabled:opacity-50"
-        >
+        </Button>
+        <Button type="button" onClick={submit} disabled={!canSubmit}>
           {t("tasks.saveRoutine")}
-        </button>
+        </Button>
       </div>
     </Modal>
   );

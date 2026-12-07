@@ -42,21 +42,21 @@ export function lanePill(s: LaneSummary): LanePill {
   if (n > 0) {
     return {
       text: `${n} ${n === 1 ? "needs" : "need"} you`,
-      cls: "bg-status-late-soft text-status-late-ink",
+      cls: "bg-rose-chip text-rose-ink",
     };
   }
   if (s.inProg) {
     return {
       text: currentT()("tasks.nowTitle", { title: s.inProg.title }),
-      cls: "bg-terracotta-soft text-accent-foreground",
+      cls: "bg-apricot-tint text-apricot-deep",
     };
   }
   if (s.total === 0)
-    return { text: currentT()("tasks.nothingToday"), cls: "bg-secondary text-muted-foreground" };
+    return { text: currentT()("tasks.nothingToday"), cls: "bg-grey-chip text-muted-ink" };
   if (s.done === s.total) {
-    return { text: currentT()("tasks.allDone"), cls: "bg-status-done-soft text-status-done-ink" };
+    return { text: currentT()("tasks.allDone"), cls: "bg-sage-tint text-header-green" };
   }
-  return { text: currentT()("tasks.onTrack"), cls: "bg-status-done-soft text-status-done-ink" };
+  return { text: currentT()("tasks.onTrack"), cls: "bg-sage-tint text-header-green" };
 }
 
 /** Lanes that need a decision first, then whoever is mid-task; otherwise as given. */

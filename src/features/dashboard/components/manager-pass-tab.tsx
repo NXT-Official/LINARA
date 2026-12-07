@@ -1,18 +1,28 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { CalendarDays, ChevronRight, Moon, Plus, Sun, UserPlus } from "lucide-react";
 import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Columns3,
-  Moon,
-  Plus,
-  Rows3,
-  Users,
-} from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
+import { Col, PageColumns } from "@/components/shared/desktop-layout";
+import { useEntrance } from "@/lib/motion/use-entrance";
+import { EmptyState } from "@/components/shared/empty-state";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
+import { cn } from "@/lib/utils";
+import { DayListSkeleton, SummaryLineBar, TodaySkeleton } from "./today-skeleton";
+import { ProgressRing } from "@/components/shared/progress-ring";
+import { ScreenHeaderAction, ScreenHeaderDay } from "@/components/shared/screen-header";
 import { Segmented } from "@/components/shared/segmented";
+import { StatusChip } from "@/components/shared/status-chip";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import type { RosaStatus } from "@/features/availability/availability.types";
 import { RosaStatusChip } from "@/features/availability/components/rosa-status-chip";
 import type { LeaveRequest } from "@/features/leave/leave.types";
@@ -20,11 +30,11 @@ import type { ValeRequest } from "@/features/ledger/ledger.types";
 import type { Payslip } from "@/features/pay/pay.types";
 import type { Helper, Invite } from "@/features/people/people.types";
 import { UNASSIGNED_HELPER } from "@/features/people/people.utils";
-import { HelperLane } from "@/features/tasks/components/helper-lane";
+import { BareTeamGroup } from "@/features/tasks/components/bare-team-group";
+import { HelperLane, type MemberDay } from "@/features/tasks/components/helper-lane";
 import { RollCall } from "@/features/tasks/components/roll-call";
 import { attentionRank, laneSummary, type LaneSummary } from "@/features/tasks/lane.utils";
 import { StaffScopeBar } from "@/features/teams/components/staff-scope-bar";
-import { TeamGroup } from "@/features/teams/components/team-group";
 import { useStaffScope } from "@/features/teams/hooks/use-staff-scope";
 import { useTeamView } from "@/features/teams/hooks/use-team-view";
 import { LARGE_STAFF } from "@/features/teams/teams.constants";
@@ -32,17 +42,24 @@ import { MySuggestions } from "@/features/tasks/components/my-suggestions";
 import { SuggestionsInbox } from "@/features/tasks/components/suggestions-inbox";
 import { TheBoardStatusLists } from "@/features/tasks/components/the-board-status-lists";
 import type { Task } from "@/features/tasks/task.types";
-import { useMounted } from "@/hooks/use-mounted";
-import { PAY_HR_ENABLED } from "@/lib/pay-hr";
+import { taskWhen } from "@/features/tasks/task.utils";
+import { dateLocale } from "@/lib/i18n/date-locale";
 import { formatSimDate } from "@/lib/time";
 
 import { NeedsYou } from "./needs-you";
+import { firstNeed, needsYouTotal, type NeedText } from "./needs-you.logic";
 import { RemoteGlance } from "./remote-glance";
 import { SpendAndPayday } from "./spend-and-payday";
+import { richText } from "@/lib/i18n/rich-text";
 import { useT } from "@/lib/i18n/locale-context";
 
+/** The three drawn views keep the URL values of the layouts they came from: Overview, People, Tasks. */
 export type PassMode = "line" | "board" | "roll";
-const PASS_MODE_KEY = "linara.passMode";
+// The device's last choice. Earlier builds also stored "flat" here: that choice is ignored now.
+const PASS_MODE_KEY = "linara.passLayout";
+
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2";
 
 export type ManagerPassTabProps = {
   /** Today's tasks, including ones carried over from earlier days. */
@@ -68,6 +85,8 @@ export type ManagerPassTabProps = {
   ) => void;
   helpers: Helper[];
   activeHelpers: Helper[];
+  /** Each member's shift hours and whether they are off on the shown day. */
+  memberDays?: Record<string, MemberDay>;
   /** The day shown: today, or one picked with the arrows. */
   shownDate: Date;
   isToday: boolean;
@@ -95,17 +114,47 @@ export type ManagerPassTabProps = {
   onApproveSuggestion: (id: string) => void;
   onDismissSuggestion: (id: string) => void;
   onNewTask: () => void;
-  /** Quick Utos: a small ask, right now. Today's business, so it lives here. */
+  /**
+   * Quick request card, with the New task button already inside it. Absent when
+   * there is nobody to send to: the New task button then stands alone.
+   */
   quickUtos?: ReactNode;
+  /** Notices that sit below the main content (over-limit banner, stale-day notice). */
+  belowMain?: ReactNode;
   /** Layout from the URL (`?view=`), or undefined to use this device's last choice. */
   view: PassMode | undefined;
   onViewChange: (mode: PassMode) => void;
 };
 
+/** The full-width outlined "+ New task" button (hm-09). */
+export function NewTaskButton({ onClick }: { onClick: () => void }) {
+  const t = useT();
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className="min-h-11 w-full text-[13.5px] font-bold [&_svg]:size-[18px]"
+      onClick={onClick}
+    >
+      <Plus aria-hidden strokeWidth={1.5} /> {t("dashboard.newTask")}
+    </Button>
+  );
+}
+
+/** "Mon, Oct 26": the drawn date line. English is drawn month first, so it gets en-US order. */
+function shortDate(d: Date): string {
+  const tag = dateLocale();
+  return d.toLocaleDateString(tag === "en-PH" ? "en-US" : tag, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+
 /**
- * The Pass: today at a glance, whatever needs a decision, and the day itself —
- * either as per-helper lanes (The Line) or grouped by status (The Board). The
- * chosen layout sticks per device.
+ * Today: the summary (progress, what needs you), quick requests, then the day
+ * itself as Overview (a card per member), People (one compact list) or Tasks
+ * (by status). The chosen view sticks per device.
  */
 export function ManagerPassTab({
   active,
@@ -124,6 +173,7 @@ export function ManagerPassTab({
   onDecideLeave,
   helpers,
   activeHelpers,
+  memberDays,
   shownDate,
   isToday,
   dayLoading,
@@ -147,12 +197,14 @@ export function ManagerPassTab({
   onDismissSuggestion,
   onNewTask,
   quickUtos,
+  belowMain,
   view,
   onViewChange,
 }: ManagerPassTabProps) {
   const t = useT();
-  // The URL wins when it says which layout to show; otherwise fall back to what
-  // this device chose last time.
+  const desktop = useIsDesktop();
+  // The URL wins when it says which view to show; otherwise fall back to what
+  // this device chose last time; otherwise Overview.
   const [stored, setStored] = useState<PassMode | null>(null);
   useEffect(() => {
     try {
@@ -162,12 +214,11 @@ export function ManagerPassTab({
       // ignore
     }
   }, []);
-  // A large staff opens on Roll call (a line each) rather than a lane each.
-  const passMode = view ?? stored ?? (activeHelpers.length > LARGE_STAFF ? "roll" : "line");
+  const passMode: PassMode = view ?? stored ?? "line";
   const navigate = useNavigate();
-  const mounted = useMounted();
   const openPlan = (day: string) => void navigate({ to: "/manager/schedule", search: { day } });
   const updatePassMode = (m: PassMode) => {
+    setStored(m);
     try {
       window.localStorage.setItem(PASS_MODE_KEY, m);
     } catch {
@@ -178,13 +229,14 @@ export function ManagerPassTab({
 
   const counts = useMemo(
     () => ({
-      done: active.filter((t) => t.status === "done").length,
-      inProg: active.filter((t) => t.status === "in_progress").length,
-      todo: active.filter((t) => t.status === "todo" || t.status === "blocked").length,
+      done: active.filter((x) => x.status === "done").length,
+      inProg: active.filter((x) => x.status === "in_progress").length,
+      todo: active.filter((x) => x.status === "todo").length,
+      hold: active.filter((x) => x.status === "blocked").length,
     }),
     [active],
   );
-  // Who the Line, Roll call and Board show: everyone, or the team, labels or
+  // Who Overview, People and Tasks show: everyone, or the team, labels or
   // name the manager narrowed to (useStaffScope). Tasks nobody has yet show
   // only while nothing is narrowed: they belong to no team.
   const staff = useStaffScope();
@@ -192,11 +244,11 @@ export function ManagerPassTab({
   const filtering = staff.scoped || staff.scope.query.trim() !== "";
   const shownHelpers = staff.apply(activeHelpers);
   const shownIds = new Set(shownHelpers.map((h) => h.id));
-  const inScope = (t: Task) => !filtering || (t.helperId !== null && shownIds.has(t.helperId));
+  const inScope = (x: Task) => !filtering || (x.helperId !== null && shownIds.has(x.helperId));
   const scopedActive = active.filter(inScope);
   const scopedUpcoming = upcoming.filter(inScope);
-  const todayOf = (id: string) => scopedActive.filter((t) => t.helperId === id);
-  const laterOf = (id: string) => scopedUpcoming.filter((t) => t.helperId === id);
+  const todayOf = (id: string) => scopedActive.filter((x) => x.helperId === id);
+  const laterOf = (id: string) => scopedUpcoming.filter((x) => x.helperId === id);
   const summaries = new Map<string, LaneSummary>(
     shownHelpers.map((h) => [h.id, laneSummary(todayOf(h.id), nowTs)]),
   );
@@ -211,6 +263,60 @@ export function ManagerPassTab({
   const teamNameOf = (h: Helper) =>
     groups || !h.teamId ? null : (teams.teamById.get(h.teamId)?.name ?? null);
 
+  const noMembers = activeHelpers.length === 0;
+  const unassignedTasks = active.filter((x) => x.helperId === null);
+  const unassignedLater = upcoming.filter((x) => x.helperId === null);
+  const emptyMembers = (
+    // A new household's one next step, not an empty list.
+    <EmptyState
+      icon={<UserPlus />}
+      heading={richText(t("dashboard.todayNoMembers"), {
+        word: <span className="text-accent-word">{t("dashboard.todayMembersWord")}</span>,
+      })}
+      body={t("dashboard.todayInviteFirst")}
+      action={
+        isRemote ? undefined : (
+          <Button asChild>
+            <Link to="/manager/people">
+              <Plus aria-hidden /> {t("dashboard.inviteAHelper")}
+            </Link>
+          </Button>
+        )
+      }
+    />
+  );
+  // Tasks exist but nobody has accepted yet: the tasks lead (as drawn) and the
+  // invite prompt follows them, smaller. The full empty state is for no tasks at all.
+  const hasTasks = active.length > 0 || upcoming.length > 0;
+  // Desktop, nothing to show for the day: the empty card is one full-width row at the
+  // top (not a card squeezed into the right column under a view switcher with nothing
+  // to switch). The phone keeps it under the summary, where it was drawn.
+  const emptyOnDesktop = desktop && !dayLoading && noMembers && !hasTasks;
+  const inviteNudge = (
+    <Card className="flex items-center gap-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-item font-semibold text-foreground">
+          {richText(t("dashboard.todayNoMembers"), {
+            word: <span className="text-accent-word">{t("dashboard.todayMembersWord")}</span>,
+          })}
+        </p>
+        <p className="text-small text-muted-ink">{t("dashboard.todayInviteFirst")}</p>
+      </div>
+      {!isRemote && (
+        <Button asChild variant="outline" size="sm" className="shrink-0">
+          <Link to="/manager/people">
+            <Plus aria-hidden /> {t("dashboard.inviteAHelper")}
+          </Link>
+        </Button>
+      )}
+    </Card>
+  );
+  const noMatch = (
+    <p className="py-3 text-center text-body text-muted-ink">
+      {t("dashboard.nobodyMatchesTryAnotherName")}
+    </p>
+  );
+
   const people = (list: Helper[]) =>
     passMode === "roll" ? (
       <RollCall
@@ -219,11 +325,12 @@ export function ManagerPassTab({
         upcomingFor={laterOf}
         teamNameOf={teamNameOf}
         nowTs={nowTs}
+        days={memberDays}
         onOpenTask={isRemote ? undefined : onEditTask}
         onOpenPlan={openPlan}
       />
     ) : (
-      <div className="space-y-3">
+      <div className="space-y-2">
         {list.map((h) => (
           <HelperLane
             key={h.id}
@@ -231,6 +338,7 @@ export function ManagerPassTab({
             tasks={todayOf(h.id)}
             upcoming={laterOf(h.id)}
             nowTs={nowTs}
+            day={memberDays?.[h.id]}
             onOpenTask={isRemote ? undefined : onEditTask}
             onOpenPlan={openPlan}
           />
@@ -241,7 +349,7 @@ export function ManagerPassTab({
   // Only say something the counts above don't already say. Anything waiting
   // on a decision is Needs You's job, directly below.
   const dayNote = dayLoading
-    ? currentT()("dashboard.dayLoading")
+    ? null
     : !isToday
       ? active.length === 0
         ? currentT()("dashboard.dayNothingPlanned")
@@ -253,140 +361,327 @@ export function ManagerPassTab({
           : counts.done === active.length
             ? currentT()("dashboard.dayBoardAllDone")
             : null;
-  const dayBtn =
-    "grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground transition hover:bg-secondary hover:text-foreground";
+  // The alert row says the first thing that needs the manager (same order as
+  // the Needs you list); tapping it opens the whole list.
+  const needsData = {
+    blocked,
+    pastDue,
+    pendingVales,
+    helpers,
+    flaggedInvites,
+    owedPay,
+    disputedPayments,
+    notices,
+    pendingLeave,
+  };
+  const waiting = needsYouTotal(needsData);
+  const need = firstNeed(
+    needsData,
+    (task) => taskWhen(task, nowTs),
+    (n) => `₱${n.toLocaleString()}`,
+  );
+  const needText = (x: NeedText | undefined) =>
+    !x ? null : "text" in x ? x.text : t(x.key, x.values);
+  const [showNeeds, setShowNeeds] = useState(false);
+  const needsId = useId();
+  const viewPanelId = useId();
+  const total = active.length;
+  // On load and on each day change the summary card rises into the band and
+  // the day under it fades in (phone: a small slide the way the arrow points).
+  const dayKey = shownDate.toDateString();
+  // Once per visit and per day, when the day's content is on screen (never on
+  // a skeleton, never again when a re-read lands): rises when it was ready on
+  // its first frame; fades in place when a skeleton stood there first.
+  const entrance = useEntrance(dayLoading ? null : dayKey);
+  const riseAttr = entrance.mode === "rise" ? entrance.play : undefined;
+  const fadeAttr = entrance.mode === "fade" ? entrance.play : undefined;
+  const dayDir = useRef(0);
+  const shiftDay = (days: -1 | 1) => {
+    dayDir.current = days;
+    onShiftDay(days);
+  };
 
-  return (
-    <>
-      <div className="flex items-center justify-end gap-3">
-        {/* Named, not icons alone: three pictograms didn't say what they
-            switched between (UX review 2026-10-07). */}
-        <Segmented
-          label={t("dashboard.passLayout")}
-          options={[
-            { key: "line", label: currentT()("dashboard.viewLine"), Icon: Users },
-            { key: "roll", label: currentT()("dashboard.viewRoll"), Icon: Rows3 },
-            { key: "board", label: currentT()("dashboard.viewBoard"), Icon: Columns3 },
-          ]}
-          value={passMode}
-          onChange={updatePassMode}
-        />
+  const summaryCard = (
+    <Card
+      className="px-[18px] py-[18px] shadow-raised"
+      data-rise={riseAttr}
+      data-fade={fadeAttr}
+      style={{ "--motion-shift": "0px" } as CSSProperties}
+    >
+      {!isToday && (
+        <div className="mb-2 flex justify-end">
+          <Button variant="outline" size="sm" onClick={onToday}>
+            {t("dashboard.backToToday")}
+          </Button>
+        </div>
+      )}
+      <div className="flex items-center gap-2.5 min-[360px]:gap-[17px]">
+        <ProgressRing
+          value={counts.done}
+          max={total}
+          label={t("dashboard.todayTasksProgress")}
+          size={58}
+          labelClassName="text-[13.5px]"
+        >
+          {dayLoading ? <SummaryLineBar className="w-7" /> : `${counts.done}/${total}`}
+        </ProgressRing>
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-[14.5px] font-bold leading-[1.25] text-foreground">
+            {dayLoading ? (
+              <SummaryLineBar className="w-40" label={t("common.loadingScreen")} />
+            ) : total === 0 ? (
+              t("dashboard.todayNoTasks")
+            ) : (
+              t("dashboard.todayTasksDone", { done: counts.done, total, count: total })
+            )}
+          </p>
+          <ul className="mt-1 text-[11.5px] leading-[19px] text-muted-ink">
+            <li className="flex items-center gap-2">
+              <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-apricot" />
+              {dayLoading ? (
+                <SummaryLineBar className="w-20" />
+              ) : (
+                t("dashboard.todayInProgress", { count: counts.inProg })
+              )}
+            </li>
+            <li className="flex items-center gap-2">
+              <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-ring-track" />
+              {dayLoading ? (
+                <SummaryLineBar className="w-16" />
+              ) : (
+                t("dashboard.todayToDo", { count: counts.todo })
+              )}
+            </li>
+            {counts.hold > 0 && (
+              <li className="flex items-center gap-2">
+                <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-rose-ink" />
+                {t("dashboard.todayOnHoldCount", { count: counts.hold })}
+              </li>
+            )}
+          </ul>
+        </div>
+        {isToday && canEndDay && (
+          <Button
+            variant="outline"
+            // Drawn 35px tall; the pseudo-element grows the hit area to 44px.
+            className="relative h-[35px] min-h-0 shrink-0 gap-1.5 px-3 text-[11.75px] font-bold before:absolute before:inset-x-0 before:-inset-y-[5px] before:content-[''] [&_svg]:size-3.5"
+            onClick={boardClosed ? onReopenDay : onEndDay}
+          >
+            {boardClosed ? <Sun aria-hidden /> : <Moon aria-hidden />}
+            {boardClosed ? t("dashboard.reopenToday") : t("dashboard.todayEndDay")}
+          </Button>
+        )}
       </div>
-
-      {/* Status line */}
-      <section className="rounded-3xl bg-card p-5 shadow-soft sm:p-7">
-        {/* Wraps on a phone: the date keeps its own line, and the day's
-            actions go under it instead of printing over it. */}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div className="flex min-w-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={() => onShiftDay(-1)}
-              aria-label={t("dashboard.previousDay")}
-              className={dayBtn}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            {/* The date, once. It used to appear three times: a "The Pass ·
-                Today" eyebrow, a date pill, and the weekday again below. */}
-            {/* "October 7" stays on one line: on a phone the day was wrapping
-                onto a line of its own. */}
-            <h2 className="min-w-0 text-balance font-display text-xl leading-tight text-foreground sm:text-2xl">
-              {formatSimDate(shownDate).replace(/ (\d+)$/, "\u00a0$1")}
-            </h2>
-            <button
-              type="button"
-              onClick={() => onShiftDay(1)}
-              aria-label={t("dashboard.nextDay")}
-              className={dayBtn}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {!isToday && (
-              <button
-                type="button"
-                onClick={onToday}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-primary/30 bg-card px-3 text-xs font-semibold text-primary shadow-soft transition hover:bg-primary/5"
-              >
-                {t("dashboard.backToToday")}
-              </button>
-            )}
-            {isToday && boardClosed && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                <Moon className="h-3 w-3" /> {t("dashboard.dayEnded")}
-              </span>
-            )}
-            {isToday && canEndDay && (
-              <button
-                type="button"
-                onClick={boardClosed ? onReopenDay : onEndDay}
-                className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold text-muted-foreground transition hover:bg-secondary hover:text-foreground"
-              >
-                {boardClosed ? t("dashboard.reopenToday") : t("dashboard.endTheDay2")}
-              </button>
-            )}
-          </div>
+      {((isToday && boardClosed) || onShift || activeHelpers.length > 0) && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {isToday && boardClosed && (
+            <StatusChip status="done" size="lg">
+              {t("dashboard.dayEnded")}
+            </StatusChip>
+          )}
+          {onShift ? (
+            // The count depends on the clock. The page is never drawn on the server
+            // (the session gate renders it client-only), so it shows at once: a
+            // "…" first would change the chip's width a frame later.
+            <span suppressHydrationWarning>
+              <StatusChip status="done" size="lg">
+                <span className="tabular-nums">{`${onShift.on} of ${onShift.total}`}</span>
+                &nbsp;{t("dashboard.onShift")}
+              </StatusChip>
+            </span>
+          ) : activeHelpers.length > 0 ? (
+            <RosaStatusChip status={rosaStatus} helperName={helperName} />
+          ) : null}
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <span className="inline-flex items-center gap-1.5 text-sm">
-            <span className="h-2 w-2 rounded-full bg-status-done" />
-            <span className="font-semibold text-foreground tabular-nums">{counts.done}</span>
-            <span className="text-muted-foreground">{t("dashboard.done")}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-sm">
-            <span className="h-2 w-2 rounded-full bg-accent" />
-            <span className="font-semibold text-foreground tabular-nums">{counts.inProg}</span>
-            <span className="text-muted-foreground">{t("dashboard.doing")}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-sm">
-            <span className="h-2 w-2 rounded-full bg-muted-foreground/50" />
-            <span className="font-semibold text-foreground tabular-nums">{counts.todo}</span>
-            <span className="text-muted-foreground">{t("dashboard.toDo")}</span>
-          </span>
-          <span className="ml-auto">
-            {onShift ? (
-              // The count depends on the clock: shown once mounted, like the
-              // single-helper chip, so the server's render doesn't disagree.
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full bg-status-done-soft px-2.5 py-1 text-xs font-semibold text-status-done-ink"
-                suppressHydrationWarning
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-status-done" />
-                <span className="tabular-nums">
-                  {mounted ? `${onShift.on} of ${onShift.total}` : "—"}
-                </span>{" "}
-                {t("dashboard.onShift")}
-              </span>
-            ) : activeHelpers.length > 0 ? (
-              <RosaStatusChip status={rosaStatus} helperName={helperName} />
-            ) : null}
-          </span>
+      )}
+      {dayNote && <p className="mt-2 text-[11px] text-muted-ink">{dayNote}</p>}
+      {need && (
+        <div role="status" className="mt-[15px]">
+          <button
+            type="button"
+            aria-expanded={showNeeds}
+            aria-controls={needsId}
+            onClick={() => setShowNeeds((v) => !v)}
+            className={`flex min-h-11 w-full items-center gap-3.5 rounded-[13px] bg-apricot-tint py-[13px] pl-3.5 pr-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] press-row motion-reduce:transition-none ${FOCUS}`}
+          >
+            <span
+              aria-hidden="true"
+              className="flex size-5 shrink-0 items-center justify-center rounded-full bg-apricot text-chip font-bold text-white"
+            >
+              {"!"}
+            </span>
+            <span className="min-w-0 flex-1 break-words text-[12.5px] leading-[17.5px] text-foreground">
+              {need.lead ? (
+                <span className="block">
+                  <span className="font-bold text-apricot-deep">
+                    {t("dashboard.todayNeedsYou", { name: need.lead })}
+                  </span>{" "}
+                  {needText(need.reason)}
+                </span>
+              ) : (
+                <span className="block">{t(need.key, need.values)}</span>
+              )}
+              {/* The second, muted line: the detail, and how many more wait. */}
+              {(need.lead || waiting > 1) && (
+                <span className="block text-[11.5px] text-muted-ink">
+                  {need.lead ? needText(need.detail) : null}
+                  {need.lead && needText(need.detail) && waiting > 1 ? " · " : null}
+                  {waiting > 1 && (
+                    <span className="font-semibold tabular-nums text-apricot-deep">
+                      {t("dashboard.todayMoreWaiting", { count: waiting - 1 })}
+                    </span>
+                  )}
+                </span>
+              )}
+            </span>
+            <ChevronRight
+              aria-hidden
+              className={`size-4 shrink-0 text-muted-ink transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${showNeeds ? "rotate-90" : ""}`}
+            />
+            <span className="sr-only">
+              {showNeeds ? t("dashboard.todayHideDetails") : t("dashboard.todaySeeDetails")}
+            </span>
+          </button>
         </div>
-        {dayNote && <p className="mt-2 text-sm text-muted-foreground">{dayNote}</p>}
-      </section>
+      )}
+    </Card>
+  );
 
-      {/* Needs you */}
-      <NeedsYou
-        blocked={blocked}
-        pastDue={pastDue}
-        nowTs={nowTs}
-        onEditTask={isRemote ? undefined : onEditTask}
-        onCancelTask={isRemote ? undefined : onCancelTask}
-        pendingVales={pendingVales}
-        helpers={helpers}
-        onReschedule={onReschedule}
-        onDecideVale={onDecideVale}
-        flaggedInvites={flaggedInvites}
-        onResolveFlag={onResolveFlag}
-        owedPay={owedPay}
-        disputedPayments={disputedPayments}
-        notices={notices}
-        pendingLeave={pendingLeave}
-        leaveTaskCounts={leaveTaskCounts}
-        onDecideLeave={onDecideLeave}
-      />
+  const needsList = showNeeds && (
+    <NeedsYou
+      id={needsId}
+      blocked={blocked}
+      pastDue={pastDue}
+      nowTs={nowTs}
+      onEditTask={isRemote ? undefined : onEditTask}
+      onCancelTask={isRemote ? undefined : onCancelTask}
+      pendingVales={pendingVales}
+      helpers={helpers}
+      onReschedule={onReschedule}
+      onDecideVale={onDecideVale}
+      flaggedInvites={flaggedInvites}
+      onResolveFlag={onResolveFlag}
+      owedPay={owedPay}
+      disputedPayments={disputedPayments}
+      notices={notices}
+      pendingLeave={pendingLeave}
+      leaveTaskCounts={leaveTaskCounts}
+      onDecideLeave={onDecideLeave}
+    />
+  );
+
+  const quickBlock = quickUtos ?? (
+    <Card className="px-[18px] py-[18px]">
+      <NewTaskButton onClick={onNewTask} />
+    </Card>
+  );
+
+  const viewSwitch = !emptyOnDesktop && (
+    <Segmented
+      label={t("dashboard.passLayout")}
+      options={[
+        { key: "line", label: t("dashboard.todayViewOverview") },
+        { key: "roll", label: t("dashboard.todayViewPeople") },
+        { key: "board", label: t("dashboard.todayViewTasks") },
+      ]}
+      value={passMode}
+      onChange={updatePassMode}
+      size="lg"
+      className="mt-[9px] lg:mt-0"
+      panelId={viewPanelId}
+    />
+  );
+
+  // Desktop Overview: a heading row, who is working on the left, the switch on the right.
+  // The phone and the other views keep the bare switch.
+  const viewHeader =
+    desktop && !emptyOnDesktop && passMode === "line" ? (
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-baseline gap-2.5">
+          <h2 className="truncate text-[1.25rem] font-bold leading-[1.2] text-foreground">
+            {t("dashboard.whosWorking")}
+          </h2>
+          {onShift && (
+            <span className="shrink-0 text-[0.8125rem] tabular-nums text-muted-ink">
+              {t("dashboard.membersWorkingCount", { on: onShift.on, total: onShift.total })}
+            </span>
+          )}
+        </div>
+        <div className="w-[22rem] max-w-[60%] shrink-0">{viewSwitch}</div>
+      </div>
+    ) : (
+      viewSwitch
+    );
+
+  const viewPanel = (
+    <div id={viewPanelId} className="flex min-w-0 flex-col gap-2.5 lg:gap-4">
+      <StaffScopeBar api={staff} shown={shownHelpers.length} total={activeHelpers.length} />
+      {/* Still reading the day: a quiet placeholder, never "no tasks" or "invite a member". */}
+      {dayLoading && <DayListSkeleton lanes={Math.max(1, Math.min(shownHelpers.length, 4))} />}
+      {!dayLoading && noMembers && !hasTasks && !desktop && emptyMembers}
+      {dayLoading ? null : passMode === "board" ? (
+        (!noMembers || active.length > 0 || upcoming.length > 0) && (
+          <TheBoardStatusLists
+            tasks={scopedActive}
+            upcoming={scopedUpcoming}
+            helpers={helpers}
+            nowTs={nowTs}
+            onOpenTask={isRemote ? undefined : onEditTask}
+            onOpenPlan={openPlan}
+          />
+        )
+      ) : (
+        <>
+          {/* Tasks nobody has yet: managers only, until one is assigned (tap a task). */}
+          {!filtering && (unassignedTasks.length > 0 || unassignedLater.length > 0) && (
+            <HelperLane
+              unassigned
+              helper={UNASSIGNED_HELPER}
+              tasks={unassignedTasks}
+              upcoming={unassignedLater}
+              nowTs={nowTs}
+              onOpenTask={isRemote ? undefined : onEditTask}
+              onOpenPlan={openPlan}
+            />
+          )}
+          {noMembers
+            ? null
+            : shownHelpers.length === 0
+              ? noMatch
+              : groups
+                ? groups.map((g) => {
+                    const sums = g.items.map((h) => summaries.get(h.id)!);
+                    const done = sums.reduce((n, x) => n + x.done, 0);
+                    const groupTotal = sums.reduce((n, x) => n + x.total, 0);
+                    const attention = sums.reduce((n, x) => n + x.overdueIds.size, 0);
+                    return (
+                      <BareTeamGroup
+                        key={g.key}
+                        title={g.title}
+                        count={g.items.length}
+                        summary={
+                          groupTotal === 0
+                            ? t("dashboard.nothingToday")
+                            : t("dashboard.doneOfTotal", { done, total: groupTotal })
+                        }
+                        attention={attention}
+                        defaultOpen={groups.length === 1 || !large}
+                      >
+                        {people(g.items)}
+                      </BareTeamGroup>
+                    );
+                  })
+                : people(ordered)}
+        </>
+      )}
+
+      {!dayLoading && noMembers && hasTasks && inviteNudge}
+    </div>
+  );
+
+  const dayTail = (
+    <>
+      {belowMain}
 
       {/* Remote-admin OFW glance */}
       {isRemote && <RemoteGlance active={active} helperName={helperName} adminName={authorName} />}
@@ -408,124 +703,100 @@ export function ManagerPassTab({
           adminName={authorName}
         />
       )}
+    </>
+  );
 
-      {/* The Pass — Line or Board */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-3 px-1">
-          <div>
-            <h2 className="font-display text-xl text-foreground">
-              {passMode === "line"
-                ? t("dashboard.theLine")
-                : passMode === "roll"
-                  ? t("dashboard.rollCall")
-                  : t("dashboard.theBoard")}
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              {passMode === "line"
-                ? t("dashboard.tapALaneToSee")
-                : passMode === "roll"
-                  ? t("dashboard.aLineEachTapSomeone")
-                  : t("dashboard.byStatusInTimeOrder")}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {/* The Pass is today; planning the week or month happens on Schedule. */}
-            <Link
-              to="/manager/schedule"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-primary shadow-soft transition hover:bg-secondary/60"
-            >
-              <CalendarDays className="h-3.5 w-3.5" /> {t("dashboard.planAhead")}
-            </Link>
-            <button
-              onClick={onNewTask}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-soft transition hover:bg-pine-deep"
-            >
-              <Plus className="h-3.5 w-3.5" /> {t("dashboard.newTask")}
-            </button>
-          </div>
-        </div>
-        <StaffScopeBar api={staff} shown={shownHelpers.length} total={activeHelpers.length} />
-        {passMode !== "board" ? (
-          <div className="space-y-3">
-            {/* Tasks nobody has yet: managers only, until one is assigned (tap a task). */}
-            {!filtering &&
-              (active.some((t) => t.helperId === null) ||
-                upcoming.some((t) => t.helperId === null)) && (
-                <HelperLane
-                  unassigned
-                  helper={UNASSIGNED_HELPER}
-                  tasks={active.filter((t) => t.helperId === null)}
-                  upcoming={upcoming.filter((t) => t.helperId === null)}
-                  nowTs={nowTs}
-                  onOpenTask={isRemote ? undefined : onEditTask}
-                  onOpenPlan={openPlan}
-                />
-              )}
-            {activeHelpers.length === 0 ? (
-              // A new household's one next step, not an empty lane.
-              <div className="rounded-2xl border border-dashed border-border p-6 text-center">
-                <p className="text-sm font-semibold text-foreground">
-                  {t("dashboard.noHelpersYet")}
-                </p>
-                <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">
-                  {t("dashboard.inviteYourFirstHelperTheir")}
-                </p>
-                {isRemote ? null : (
-                  <Link
-                    to="/manager/people"
-                    className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-soft transition-colors duration-150 ease-out hover:bg-pine-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0"
-                  >
-                    {t("dashboard.inviteAHelper")}
-                  </Link>
-                )}
+  const spendBlock = <SpendAndPayday />;
+
+  return (
+    <>
+      <ScreenHeaderDay
+        label={isToday ? t("dashboard.screenToday") : formatSimDate(shownDate)}
+        date={shortDate(shownDate)}
+        // Today's date is real today until the board's stored day has been read.
+        loading={isToday && dayLoading}
+        onPrev={() => shiftDay(-1)}
+        onNext={() => shiftDay(1)}
+        prevLabel={t("dashboard.previousDay")}
+        nextLabel={t("dashboard.nextDay")}
+        action={
+          <ScreenHeaderAction
+            icon={<CalendarDays />}
+            onClick={() => void navigate({ to: "/manager/schedule" })}
+          >
+            {t("dashboard.planAhead")}
+          </ScreenHeaderAction>
+        }
+      />
+
+      {/* Nothing of today read yet (a cold load): the whole day as a skeleton of the same
+          blocks, replaced in one step, so nothing real moves when it arrives. */}
+      {dayLoading && isToday ? (
+        <TodaySkeleton canEndDay={canEndDay} />
+      ) : /* Blocks sit 10px apart, as drawn (hm-09). Desktop: the day's summary and quick actions on the left, the day itself on the right. */
+      desktop ? (
+        /* Desktop: the day and its summary on the left (as wide as there is room), quick
+             request and the month's spend in a 320px column on the right. */
+        <>
+          {emptyOnDesktop && emptyMembers}
+          <PageColumns className="lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
+            <Col span={1}>
+              {summaryCard}
+              {needsList}
+              <div
+                className="flex min-w-0 flex-col gap-4"
+                data-fade={entrance.play}
+                style={
+                  {
+                    "--motion-shift": entrance.mode === "fade" ? "0px" : `${dayDir.current * 16}px`,
+                  } as CSSProperties
+                }
+              >
+                {viewHeader}
+                {viewPanel}
+                {dayTail}
               </div>
-            ) : shownHelpers.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
-                {t("dashboard.nobodyMatchesTryAnotherName")}
-              </div>
-            ) : groups ? (
-              groups.map((g) => {
-                const sums = g.items.map((h) => summaries.get(h.id)!);
-                const done = sums.reduce((n, x) => n + x.done, 0);
-                const total = sums.reduce((n, x) => n + x.total, 0);
-                const attention = sums.reduce((n, x) => n + x.overdueIds.size, 0);
-                return (
-                  <TeamGroup
-                    key={g.key}
-                    title={g.title}
-                    count={g.items.length}
-                    summary={
-                      total === 0
-                        ? t("dashboard.nothingToday")
-                        : t("dashboard.doneOfTotal", { done, total })
-                    }
-                    attention={attention}
-                    defaultOpen={groups.length === 1 || !large}
-                  >
-                    {people(g.items)}
-                  </TeamGroup>
-                );
-              })
-            ) : (
-              people(ordered)
-            )}
-          </div>
-        ) : (
-          <TheBoardStatusLists
-            tasks={scopedActive}
-            upcoming={scopedUpcoming}
-            helpers={helpers}
-            nowTs={nowTs}
-            onOpenTask={isRemote ? undefined : onEditTask}
-            onOpenPlan={openPlan}
-          />
-        )}
-      </section>
+            </Col>
+            <Col span={1} sticky>
+              {quickBlock}
+              {spendBlock}
+            </Col>
+          </PageColumns>
+        </>
+      ) : (
+        <PageColumns className="gap-2.5 lg:gap-6">
+          {emptyOnDesktop && <Col span={12}>{emptyMembers}</Col>}
+          <Col span={5} sticky className="gap-2.5 lg:gap-4">
+            {/* Summary: over the green band, so a little more lifted than other cards. */}
+            {summaryCard}
 
-      {quickUtos}
+            {/* Needs you: the full list behind the alert row */}
+            {needsList}
 
-      {/* Compact spend / payday dials */}
-      {PAY_HR_ENABLED && <SpendAndPayday />}
+            {/* Quick request, with New task inside it. With nobody to send to, New task stands alone. */}
+            {quickBlock}
+          </Col>
+
+          <Col
+            span={7}
+            className={cn("gap-2.5 lg:gap-4", !emptyOnDesktop && "lg:pt-[3.25rem]")}
+            data-fade={entrance.play}
+            style={
+              {
+                "--motion-shift": entrance.mode === "fade" ? "0px" : `${dayDir.current * 16}px`,
+              } as CSSProperties
+            }
+          >
+            {/* The day: Overview (a card per member), People (compact list) or Tasks (by status) */}
+            {viewSwitch}
+            {/* The chosen view: it cross-fades when Overview / People / Tasks changes. */}
+            {viewPanel}
+            {dayTail}
+            {/* Palengke (plan rule of Pantry) and Payroll due (pay and HR switch): each hides itself */}
+            {spendBlock}
+          </Col>
+        </PageColumns>
+      )}
     </>
   );
 }

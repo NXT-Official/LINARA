@@ -116,6 +116,7 @@ export function PrivacyPolicy() {
             strong: <strong>{t("legal.employmentRecords")}</strong>,
           })}
         </li>
+        <li>{t("legal.taskAndReceiptPhotosAreDeleted")}</li>
         <li>{t("legal.everythingElseIsKeptUntil")}</li>
       </ul>
 

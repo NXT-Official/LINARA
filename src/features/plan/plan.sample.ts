@@ -124,7 +124,7 @@ export const CATALOG: CatalogPlan[] = [
   },
   {
     id: "normal",
-    name: "Normal",
+    name: "Pro",
     description: "All the essentials for a household and its staff.",
     prices: { monthly: 19_900, annual: 199_000, one_time: null },
     trialDays: 14,
@@ -136,7 +136,7 @@ export const CATALOG: CatalogPlan[] = [
   {
     id: "premium",
     name: "Premium",
-    description: "Everything in Normal, plus the advanced features.",
+    description: "Everything in Pro, plus the advanced features.",
     prices: { monthly: 39_900, annual: 399_000, one_time: null },
     trialDays: 14,
     features: on(FEATURES.map((f) => f.key)),

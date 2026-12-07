@@ -11,12 +11,9 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
 
   return (
-    <section
-      role="alert"
-      className="rounded-3xl ring-1 ring-border/20 bg-card p-6 text-center shadow-soft sm:p-8"
-    >
-      <h1 className="font-display text-xl text-foreground">{t("common.thisPageDidnTLoad")}</h1>
-      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+    <section role="alert" className="rounded-card bg-card p-4 text-center shadow-soft">
+      <h1 className="text-card-title text-foreground">{t("common.thisPageDidnTLoad")}</h1>
+      <p className="mx-auto mt-1 max-w-md text-body text-muted-ink">
         {t("common.somethingWentWrongHereThe")}
       </p>
       <button
@@ -24,7 +21,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
           router.invalidate();
           reset();
         }}
-        className="mt-5 inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
+        className="mt-4 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-button bg-header-green px-5 text-item font-semibold text-white transition-[background-color,transform] duration-small ease-spring hover:bg-header-green-deep motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
       >
         {t("common.tryAgain")}
       </button>

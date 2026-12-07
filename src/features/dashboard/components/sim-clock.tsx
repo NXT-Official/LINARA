@@ -47,10 +47,10 @@ export function SimClock({
     <div className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold shadow-soft transition sm:text-xs ${
+        className={`inline-flex shrink-0 items-center gap-1.5 min-h-11 rounded-button border px-2.5 py-1 text-small font-semibold shadow-soft transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 ${
           isSim
-            ? "border-accent/50 bg-terracotta-soft/70 text-accent-foreground"
-            : "border-border bg-card text-muted-foreground"
+            ? "border-apricot bg-apricot-tint text-apricot-deep"
+            : "border-neutral-tint bg-card text-muted-ink"
         }`}
         title={t("dashboard.simulateTheClockForDemo")}
       >
@@ -58,11 +58,11 @@ export function SimClock({
         <span className="whitespace-nowrap tabular-nums" suppressHydrationWarning>
           {mounted ? formatClock(nowTs) : "—"}
         </span>
-        {isSim && <span className="rounded-full bg-accent/20 px-1.5 py-0.5 text-xs">SIM</span>}
+        {isSim && <span className="rounded-full bg-apricot/30 px-1.5 py-0.5 text-chip">SIM</span>}
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-40 mt-2 w-56 rounded-2xl border border-border bg-card p-2 shadow-lift">
-          <div className="px-2 pb-1.5 pt-1 text-xs font-semibold text-muted-foreground">
+        <div className="absolute right-0 top-full z-40 mt-2 w-56 rounded-card border border-neutral-tint bg-card p-2 shadow-lift">
+          <div className="px-2 pb-1.5 pt-1 text-small font-semibold text-muted-ink">
             {t("dashboard.simulateTime")}
           </div>
           {[
@@ -93,10 +93,10 @@ export function SimClock({
             <button
               key={opt.label}
               onClick={opt.action}
-              className="flex w-full flex-col items-start rounded-xl px-2.5 py-2 text-left text-xs transition hover:bg-secondary/60"
+              className="flex w-full flex-col items-start min-h-11 rounded-field px-2.5 py-2 text-left transition-colors duration-200 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green motion-reduce:transition-none"
             >
-              <span className="font-semibold text-foreground">{opt.label}</span>
-              <span className="text-xs text-muted-foreground">{opt.desc}</span>
+              <span className="text-item text-foreground">{opt.label}</span>
+              <span className="text-small text-muted-ink">{opt.desc}</span>
             </button>
           ))}
         </div>

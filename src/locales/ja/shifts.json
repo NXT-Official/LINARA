@@ -1,8 +1,8 @@
 {
   "shifts": {
     "shifts": "シフト",
-    "oneShiftWindowAndRest": "スタッフごとに1つのシフト時間と休日を設定します。行をタップして編集してください。",
-    "noActiveHelpersYet": "稼働中のスタッフはまだいません。",
+    "oneShiftWindowAndRest": "メンバーごとに1つのシフト時間と休日を設定します。行をタップして編集してください。",
+    "noActiveHelpersYet": "稼働中のメンバーはまだいません。",
     "shiftStart": "シフト開始",
     "shiftEnd": "シフト終了",
     "restDay": "休日",
@@ -11,7 +11,8 @@
     "cancel": "キャンセル",
     "saving": "保存中...",
     "rest": "{station} · {value} · 休日：{value2}",
-    "helpers": "{el1} スタッフ {length} 名",
+    "helpers_one": "メンバー {count} 名",
+    "helpers_other": "メンバー {count} 名",
     "close": "閉じる",
     "edit": "編集",
     "noOneCovers": "{day}は担当者がいません",
@@ -32,6 +33,20 @@
     "leaveRecorded": "休暇を記録しました。本人に確認が求められます。",
     "errRecordLeave": "その休暇を記録できませんでした。",
     "leaveCancelled": "休暇をキャンセルしました。",
-    "errCancelLeave": "その休暇をキャンセルできませんでした。"
+    "errCancelLeave": "その休暇をキャンセルできませんでした。",
+    "aboutShifts": "シフトについて",
+    "shiftsTip": "各メンバーの勤務時間と休日です。メンバーをタップすると編集できます。",
+    "legendWorking": "勤務日",
+    "legendRest": "休日",
+    "editorTitle": "シフト",
+    "workHours": "勤務時間",
+    "starts": "開始",
+    "ends": "終了",
+    "noMembersHeading": "{word}はまだいません",
+    "noMembersWord": "メンバー",
+    "noMembersBody": "{word}からメンバーを招待すると、シフトを設定できます。",
+    "noMembersBodyWord": "メンバー",
+    "goToPeople": "メンバーへ移動",
+    "rowSummary": "シフトを編集：{name}、{hours}、休日は{day}"
   }
 }

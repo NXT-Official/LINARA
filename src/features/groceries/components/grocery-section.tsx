@@ -1,7 +1,18 @@
-import { currentT } from "@/lib/i18n/current-t";
+import { ShoppingCart } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { Col, PageColumns } from "@/components/shared/desktop-layout";
+import { EmptyState } from "@/components/shared/empty-state";
+import { FilterPills } from "@/components/shared/filter-pills";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { useT } from "@/lib/i18n/locale-context";
+
 import { useGrocery } from "../grocery-context";
+import { nextDue, type GroceryView } from "../grocery.utils";
+import { useActionsSlot } from "./use-actions-slot";
 import { BudgetBar } from "./budget-bar";
 import { HistoryView } from "./history-view";
 import { MonthBudget } from "./month-budget";
@@ -9,37 +20,32 @@ import { NeededList } from "./needed-list";
 import { RepeatsList } from "./repeats-list";
 import { RunModal } from "./run-modal";
 import { RunsList } from "./runs-list";
-import { useT } from "@/lib/i18n/locale-context";
-import { richText } from "@/lib/i18n/rich-text";
-
-type Tab = "needed" | "runs" | "repeats" | "history";
-const TAB_KEY = "linara.groceryTab";
-
-const readTab = (): Tab => {
-  try {
-    const v = window.localStorage.getItem(TAB_KEY);
-    return v === "runs" || v === "repeats" || v === "history" ? v : "needed";
-  } catch {
-    return "needed";
-  }
-};
 
 /**
- * The palengke, for a household of any size (supabase/add-grocery-runs.sql,
- * KNOWN_GAPS.md O40):
+ * The Grocery list tab, for a household of any size (supabase/add-grocery-runs.sql,
+ * KNOWN_GAPS.md O40). This month's spend against the budget sits on top
+ * (hm-26) with a History button; under it the pills pick the part:
  *
- *   Needed   -- the pool: what's low, "Ubos na", anything added by hand.
- *   Runs     -- open shopping runs made from it: who goes, cash, approval.
- *   Repeats  -- runs made every week.
- *   History  -- closed runs a month at a time, with what they cost.
+ *   Needed          -- the pool: what's low, "Ubos na", anything added by hand.
+ *   Market runs     -- open shopping runs made from it: who goes, cash, approval.
+ *   Repeating items -- runs made every week.
+ *   History         -- closed runs a month at a time (opened from the card, hm-30).
  *
- * This month's spend against the budgets sits on top. Before the SQL is
- * applied it is the single list it always was.
+ * Which part is open is the page's search param (`view`), so links and Back
+ * work. Before the SQL is applied it is the single list it always was.
  */
-export function GrocerySection() {
+export function GrocerySection({
+  view,
+  onViewChange,
+}: {
+  view: GroceryView;
+  onViewChange: (view: GroceryView) => void;
+}) {
   const t = useT();
   const ctx = useGrocery();
-  const [tab, setTab] = useState<Tab>("needed");
+  const desktop = useIsDesktop();
+  // Desktop: the open part's main actions sit under the budget, in the left column.
+  const { slot: actionsSlot, element: actionsElement } = useActionsSlot();
   // "new", a run's id, or nothing open.
   const [openRun, setOpenRun] = useState<string | null>(null);
   // A new household has nothing here yet: one line and one action, not four
@@ -52,120 +58,104 @@ export function GrocerySection() {
     ctx.runs.length === 0 &&
     ctx.templates.length === 0 &&
     ctx.spent === 0;
-  useEffect(() => setTab(readTab()), []);
-  const choose = (t: Tab) => {
-    setTab(t);
-    try {
-      window.localStorage.setItem(TAB_KEY, t);
-    } catch {
-      // Private window: it just won't be remembered.
-    }
-  };
-
-  const pending = ctx.runs.filter((r) => r.status === "pending").length;
-  const run = openRun && openRun !== "new" ? ctx.runs.find((r) => r.id === openRun) : undefined;
+  // A run opened from History or from a started repeat shows in Market runs.
   const openStarted = (id: string) => {
-    choose("runs");
+    onViewChange("runs");
     setOpenRun(id);
   };
 
-  const tabs: { key: Tab; label: string; count?: number }[] = [
-    { key: "needed", label: currentT()("groceries.tabNeeded"), count: ctx.toBuyCount },
-    { key: "runs", label: currentT()("groceries.tabRuns"), count: ctx.runs.length },
-    { key: "repeats", label: currentT()("groceries.tabRepeats") },
-    { key: "history", label: currentT()("groceries.tabHistory") },
+  // Desktop, the open part has nothing to list: one column (budget, pills, then a
+  // full-width card), not controls on the left with an empty card pushed right.
+  // Mirrors what each list decides to show as its empty card.
+  const now = new Date();
+  const listEmpty =
+    desktop &&
+    ((view === "needed" && ctx.needed.length === 0) ||
+      (view === "runs" &&
+        ctx.runs.length === 0 &&
+        !ctx.templates.some((tpl) => {
+          const d = nextDue(tpl, now);
+          return !!d && d.daysAway <= 2;
+        })) ||
+      (view === "repeats" && ctx.templates.length === 0));
+  const side = listEmpty ? 12 : 5;
+  const main = listEmpty ? 12 : 7;
+
+  const run = openRun && openRun !== "new" ? ctx.runs.find((r) => r.id === openRun) : undefined;
+  const pills: { key: Exclude<GroceryView, "history">; label: string; count?: number }[] = [
+    { key: "needed", label: t("groceries.tabNeeded"), count: ctx.toBuyCount },
+    { key: "runs", label: t("groceries.tabRuns") },
+    { key: "repeats", label: t("groceries.tabRepeats") },
   ];
 
   return (
-    <section className="rounded-3xl ring-1 ring-border/20 bg-card p-5 shadow-soft sm:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-display text-xl text-foreground">{t("groceries.groceryList")}</h2>
-          {/* With runs, the tabs say what's here and Needed carries the count. */}
-          {!ctx.runsAvailable && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t("groceries.autoSuggestedFromPantryLows")}
-            </p>
-          )}
-        </div>
-        {!ctx.runsAvailable && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-pine-deep">
-            {richText(t("groceries.toBuy"), { toBuyCount: ctx.toBuyCount })}
-          </span>
-        )}
-      </div>
-
+    <div className="space-y-3">
       {fresh ? (
-        <div className="mt-2">
-          <p className="text-sm text-muted-foreground">{t("groceries.whatRunsLowInThe")}</p>
-          <button
-            type="button"
-            onClick={() => setStartedByHand(true)}
-            className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-primary/30 bg-card px-4 text-sm font-semibold text-primary transition-colors duration-150 ease-out hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0"
-          >
-            {t("groceries.addAnItem")}
-          </button>
+        <div>
+          <EmptyState
+            icon={<ShoppingCart />}
+            heading={t("groceries.nothingToBuyYet")}
+            body={t("groceries.whatRunsLowInThe")}
+            action={
+              <Button type="button" onClick={() => setStartedByHand(true)}>
+                {t("groceries.addAnItem")}
+              </Button>
+            }
+          />
         </div>
       ) : ctx.runsAvailable ? (
-        <>
-          <div className="mt-3">
-            <MonthBudget />
-          </div>
-          <div
-            className="mt-4 flex gap-1 overflow-x-auto rounded-2xl border border-border bg-background/60 p-1"
-            role="tablist"
-            aria-label={t("groceries.groceries")}
-          >
-            {tabs.map(({ key, label, count }) => {
-              const active = tab === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => choose(key)}
-                  className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                    active
-                      ? "bg-card text-foreground shadow-soft"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {label}
-                  {count !== undefined && count > 0 && (
-                    <span className="tabular-nums text-muted-foreground">{count}</span>
-                  )}
-                  {key === "runs" && pending > 0 && (
-                    <>
-                      <span className="h-2 w-2 rounded-full bg-terracotta" aria-hidden />
-                      <span className="sr-only">
-                        {richText(t("groceries.waitingForApproval"), { pending: pending })}
-                      </span>
-                    </>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <div className="mt-4" role="tabpanel">
-            {tab === "needed" && <NeededList onPlanRun={() => setOpenRun("new")} />}
-            {tab === "runs" && <RunsList onOpen={setOpenRun} onNew={() => setOpenRun("new")} />}
-            {tab === "repeats" && <RepeatsList onStarted={openStarted} />}
-            {tab === "history" && <HistoryView />}
-          </div>
-        </>
+        view === "history" ? (
+          <HistoryView onBack={() => onViewChange("needed")} />
+        ) : (
+          <PageColumns className="gap-3 lg:gap-6">
+            <Col span={side} sticky={!listEmpty} className="gap-3 lg:gap-4">
+              <MonthBudget onHistory={() => onViewChange("history")} />
+              <FilterPills
+                label={t("groceries.pillsLabel")}
+                pills={pills}
+                value={view}
+                onChange={onViewChange}
+                countTone="apricot"
+                className="lg:flex-wrap lg:overflow-visible"
+              />
+              {actionsElement}
+            </Col>
+            <Col span={main} className="gap-3">
+              {view === "needed" && (
+                <NeededList onPlanRun={() => setOpenRun("new")} actionsSlot={actionsSlot} />
+              )}
+              {view === "runs" && (
+                <RunsList
+                  onOpen={setOpenRun}
+                  onNew={() => setOpenRun("new")}
+                  actionsSlot={actionsSlot}
+                />
+              )}
+              {view === "repeats" && (
+                <RepeatsList onStarted={openStarted} actionsSlot={actionsSlot} />
+              )}
+            </Col>
+          </PageColumns>
+        )
       ) : (
-        <>
-          <LegacyBudget />
-          <div className="mt-4">
-            <NeededList />
-          </div>
-        </>
+        <PageColumns className="gap-3 lg:gap-6">
+          <Col
+            span={desktop && ctx.needed.length === 0 ? 12 : 5}
+            sticky={!(desktop && ctx.needed.length === 0)}
+            className="gap-3 lg:gap-4"
+          >
+            <LegacyBudget />
+            {actionsElement}
+          </Col>
+          <Col span={desktop && ctx.needed.length === 0 ? 12 : 7} className="gap-3">
+            <NeededList actionsSlot={actionsSlot} />
+          </Col>
+        </PageColumns>
       )}
 
       {openRun === "new" && <RunModal onClose={() => setOpenRun(null)} />}
       {run && <RunModal key={run.id} run={run} onClose={() => setOpenRun(null)} />}
-    </section>
+    </div>
   );
 }
 
@@ -179,14 +169,14 @@ function LegacyBudget() {
     setDraft(String(budget));
   }, [budget]);
   return (
-    <div className="mt-4 rounded-2xl bg-background/60 p-3">
+    <Card>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <div className="text-xs font-semibold text-muted-foreground">
+        <div className="text-small font-semibold text-muted-ink">
           {t("groceries.pettyCashBudget")}
         </div>
-        <label className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+        <label className="inline-flex items-center gap-1.5 text-small text-muted-ink">
           {t("groceries.text")}
-          <input
+          <Input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={() => {
@@ -195,11 +185,12 @@ function LegacyBudget() {
               else setDraft(String(ctx.budget));
             }}
             inputMode="numeric"
-            className="w-20 rounded-lg border border-input bg-card px-2 py-1 text-right text-sm tabular-nums outline-none focus:border-primary"
+            aria-label={t("groceries.pettyCashBudget")}
+            className="w-28 px-2 text-right tabular-nums"
           />
         </label>
       </div>
-      <BudgetBar spent={ctx.spent} budget={ctx.budget} compact />
-    </div>
+      <BudgetBar spent={ctx.spent} budget={ctx.budget} label={t("groceries.pettyCashBudget")} />
+    </Card>
   );
 }

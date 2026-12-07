@@ -10,6 +10,7 @@ import {
   STAFF_PASSWORD,
   settle,
   watchErrors,
+  MONEY_SECTION_ENABLED,
 } from "../helpers";
 
 /**
@@ -120,6 +121,7 @@ test.afterAll(async () => {
 });
 
 test("the manager pays her saved GCash, and it's recorded for her to confirm", async ({ page }) => {
+  test.skip(!MONEY_SECTION_ENABLED, "The Money section is hidden for now.");
   const watch = watchErrors(page);
   const staff = await staffSession();
   const helper = (

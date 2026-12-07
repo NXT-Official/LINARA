@@ -5,7 +5,7 @@
     "daysAServiceYear": "araw sa bawat taon ng serbisyo",
     "5IsTheLawS": "(5 ang minimum sa batas)",
     "leave": "Leave",
-    "whatEachHelperHasLeft": "Kung ilang araw pa ang natitira sa bawat helper, at mga kamakailang leave. Humihingi sila mula sa app nila; ikaw ang magpapasya sa Pass.",
+    "whatEachHelperHasLeft": "Kung ilang araw pa ang natitira sa bawat miyembro, at mga kamakailang leave. Humihingi sila mula sa app nila; ikaw ang magpapasya sa Ngayon.",
     "cancel": "Kanselahin",
     "close": "Isara",
     "kind": "Uri",
@@ -76,6 +76,14 @@
     "statusCancelled": "Kinansela",
     "payDays365": "Bawat araw sa kalendaryo (pinakamaliit na bawas)",
     "payDays313": "Anim na araw kada linggo",
-    "payDays261": "Limang araw kada linggo"
+    "payDays261": "Limang araw kada linggo",
+    "aboutLeave": "Tungkol sa Leave",
+    "emptyNoneHeading": "Wala pang {word}",
+    "emptyNoneWord": "miyembro",
+    "emptyNoneBody": "Mag-imbita ng miyembro sa tab na Mga miyembro. Lalabas dito ang leave balance niya at ang mga patakaran sa leave kapag sumali na siya.",
+    "emptyPendingHeading": "Naghihintay na sumali ang {word}",
+    "emptyPendingWord": "mga miyembro",
+    "emptyPendingBody_one": "{count} inimbitahang miyembro ay hindi pa sumasali. Lalabas dito ang leave balance niya at ang mga patakaran sa leave kapag tinanggap na niya.",
+    "emptyPendingBody_other": "{count} inimbitahang miyembro ay hindi pa sumasali. Lalabas dito ang leave balance nila at ang mga patakaran sa leave kapag tinanggap na nila."
   }
 }

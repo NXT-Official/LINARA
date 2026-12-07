@@ -9,7 +9,7 @@ import {
 } from "@/features/dashboard/pages/manager-schedule-page";
 
 type ScheduleSearch = {
-  /** Which part of Schedule is open. Shareable, so it lives in the URL. */
+  /** Which part of Schedule is open: plan, events, shifts or routines. Shareable, so it lives in the URL. */
   tab?: ScheduleTab;
   /** YYYY-MM-DD the planner opens on (from the Pass's "Coming up"). */
   day?: string;
@@ -17,7 +17,12 @@ type ScheduleSearch = {
 
 export const Route = createFileRoute("/_app/manager/schedule")({
   validateSearch: (search: Record<string, unknown>): ScheduleSearch => ({
-    tab: SCHEDULE_TABS.some((t) => t.key === search.tab) ? (search.tab as ScheduleTab) : undefined,
+    // "appointments" is what old links say for Events.
+    tab: SCHEDULE_TABS.some((t) => t.key === search.tab)
+      ? (search.tab as ScheduleTab)
+      : search.tab === "appointments"
+        ? "events"
+        : undefined,
     day:
       typeof search.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.day)
         ? search.day
@@ -36,9 +41,9 @@ function ManagerScheduleRoute() {
     <ManagerSchedulePage
       tab={tab ?? "plan"}
       day={day}
-      onTabChange={(next) =>
-        navigate({ search: { tab: next === "plan" ? undefined : next }, replace: true })
-      }
+      onGoToPeople={() => navigate({ to: "/manager/people" })}
+      // A new history entry each way, so the browser's Back returns to the previous tab.
+      onTabChange={(next) => navigate({ search: { tab: next === "plan" ? undefined : next } })}
     />
   );
 }

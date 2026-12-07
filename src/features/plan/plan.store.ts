@@ -87,6 +87,21 @@ type PlanState = {
   trialAvailable: boolean;
   /** Paying, trials and buying add-ons are open. False: the plan can be seen, not bought. */
   paymentsOpen: boolean;
+  /**
+   * Which plan this is has been settled: the live one, the sample preview
+   * (billing not set up, or the read failed), a saved sample, or the plan
+   * remembered from the last visit. False from the moment a signed-in
+   * account's plan starts loading until the first answer: nothing that
+   * depends on the plan may show a name, a lock or a prompt then, and
+   * `subscription` is a placeholder, never the sample's Premium.
+   */
+  known: boolean;
+  /**
+   * `subscription` is the last live plan this account had, shown until the
+   * real answer lands. Not live: nothing is paid, started or bought on it, and
+   * the sample's own changes refuse.
+   */
+  remembered: boolean;
 };
 
 /**
@@ -107,9 +122,30 @@ const SAMPLE_STATE: PlanState = {
   owner: true,
   trialAvailable: false,
   paymentsOpen: true,
+  known: true,
+  remembered: false,
+};
+/** While a signed-in account's plan is loading: no plan is shown, nothing is open. */
+const UNKNOWN_STATE: PlanState = {
+  ...SAMPLE_STATE,
+  subscription: {
+    planId: "free",
+    planVersion: 1,
+    cycle: "monthly",
+    addons: [],
+    status: "active",
+    cancelAtPeriodEnd: false,
+    periodStart: null,
+    periodEnd: null,
+  },
+  owner: false,
+  paymentsOpen: false,
+  known: false,
 };
 const MAX_SAVED_PAYMENTS = 200;
 const storageKey = (accountId: string) => `linara_plan_preview:${accountId}`;
+/** The last live plan of an account (the subscription only), apart from the sample preview's key. */
+const lastKey = (accountId: string) => `linara_plan_last:${accountId}`;
 
 let state: PlanState = SAMPLE_STATE;
 /** Whose plan is loaded; null before sign-in (nothing is saved then). */
@@ -121,7 +157,7 @@ function emit() {
 }
 
 function save() {
-  if (!accountId || state.live) return;
+  if (!accountId || state.live || state.remembered || !state.known) return;
   try {
     window.localStorage.setItem(storageKey(accountId), JSON.stringify(state));
   } catch {
@@ -246,12 +282,73 @@ function readSaved(id: string): PlanState | null {
   return { ...SAMPLE_STATE, subscription, selection, payments };
 }
 
+function readLast(id: string): MySubscription | null {
+  try {
+    const raw = window.localStorage.getItem(lastKey(id));
+    return raw ? readSubscription(JSON.parse(raw)) : null;
+  } catch {
+    // Blocked storage or bad JSON: nothing remembered.
+    return null;
+  }
+}
+
+function writeLast(id: string, subscription: MySubscription) {
+  try {
+    window.localStorage.setItem(lastKey(id), JSON.stringify(subscription));
+  } catch {
+    // Storage full or blocked: the next load just waits for the real answer.
+  }
+}
+
+function clearLast(id: string) {
+  try {
+    window.localStorage.removeItem(lastKey(id));
+  } catch {
+    // Blocked storage: nothing was saved there either.
+  }
+}
+
+/** The sample preview (saved or fresh) is the plan: billing isn't set up, or the read failed. */
+function settleSample(id: string) {
+  accountId = id;
+  paying = false;
+  setCatalog(null);
+  state = readSaved(id) || SAMPLE_STATE;
+  emit();
+}
+
+/**
+ * A signed-in account's plan starts loading: its remembered plan if there is a
+ * valid one, else nothing is known. Already live, or already settled for this
+ * account (a renewed token, a refresh), nothing goes back to unknown.
+ */
+function beginLoad(id: string) {
+  if (accountId === id && (state.live || state.known)) return;
+  accountId = id;
+  paying = false;
+  setCatalog(null);
+  const last = readLast(id);
+  state = last
+    ? {
+        ...SAMPLE_STATE,
+        subscription: last,
+        owner: false,
+        paymentsOpen: false,
+        known: true,
+        remembered: true,
+      }
+    : UNKNOWN_STATE;
+  emit();
+}
+
 /**
  * Loads the signed-in manager's plan (ManagerShell calls it as the session
  * resolves). Another account gets its own; signed out shows the sample.
  */
 export function loadPlanFor(id: string | null) {
-  if (id === accountId && !state.live) return;
+  if (id === accountId && !state.live && state.known && !state.remembered) return;
+  // Signing out forgets the plan remembered for that account.
+  if (id === null && accountId) clearLast(accountId);
   accountId = id;
   paying = false;
   setCatalog(null);
@@ -278,7 +375,10 @@ function applyLive(billing: MyBilling) {
     owner: billing.owner,
     trialAvailable: billing.trialAvailable,
     paymentsOpen: billing.paymentsOpen,
+    known: true,
+    remembered: false,
   };
+  if (accountId) writeLast(accountId, billing.subscription);
   emit();
 }
 
@@ -297,19 +397,23 @@ export async function connectPlan(
     loadPlanFor(id);
     return false;
   }
+  beginLoad(id);
   let res: Awaited<ReturnType<Awaited<ReturnType<typeof actions>>["getMyBillingFn"]>>;
   try {
     res = await (await actions()).getMyBillingFn({ data: { token: sessionToken } });
   } catch (err) {
     // A co-manager or remote admin has no plan of their own to manage here,
-    // and a network blip keeps what's showing; the database enforces either way.
+    // and a network blip keeps what's showing (the remembered plan); with
+    // nothing to show it falls back to the sample, as it always has: the
+    // database enforces the limits either way.
     console.warn("[plan] Couldn't load the plan:", err);
-    if (seq === loadSeq && accountId !== id) loadPlanFor(id);
+    if (seq === loadSeq && !state.known) settleSample(id);
     return false;
   }
   if (seq !== loadSeq) return state.live;
   if (res.missing) {
-    loadPlanFor(id);
+    clearLast(id);
+    settleSample(id);
     return false;
   }
   accountId = id;
@@ -325,6 +429,8 @@ export async function refreshPlan(): Promise<boolean> {
 }
 
 const notSample = () => tt()("plan.billingLive");
+/** Not the plain sample preview: live, a remembered plan, or not known yet. Its changes refuse. */
+const frozen = () => state.live || state.remembered || !state.known;
 
 export type CheckoutResult = { ok: true; invoiceUrl: string } | { ok: false; message: string };
 
@@ -466,7 +572,7 @@ export function isCurrentPlan(planId: string, cycle: Cycle, addons: AddonLine[])
  * can move to is planMove's call, checked by the screens and payForPlan.
  */
 export function changePlan(planId: string, cycle: Cycle, addons: AddonLine[]): ChangeResult {
-  if (state.live) return { ok: false, message: notSample() };
+  if (frozen()) return { ok: false, message: notSample() };
   const t = tt();
   const q = quote(planId, cycle, addons, t);
   if (!q.ok) return q;
@@ -500,7 +606,7 @@ export function changePlan(planId: string, cycle: Cycle, addons: AddonLine[]): C
 
 /** Sample: moves to Free now, only when no paid period runs (as billing_change_to_free). */
 export function changeToFree(): ChangeResult {
-  if (state.live) return { ok: false, message: notSample() };
+  if (frozen()) return { ok: false, message: notSample() };
   const t = tt();
   const move = planMove(state.subscription, "free", "monthly", [], Date.now(), t);
   if (!move.ok) {
@@ -516,7 +622,7 @@ export function changeToFree(): ChangeResult {
 
 /** Sample: the plan ends at its renewal date (as billing_cancel_plan). */
 export function cancelPlan(): ChangeResult {
-  if (state.live) return { ok: false, message: notSample() };
+  if (frozen()) return { ok: false, message: notSample() };
   const s = state.subscription;
   if (!periodRunning(s)) return { ok: false, message: tt()("plan.noPaidPlanToCancel") };
   if (s.cancelAtPeriodEnd) return { ok: false, message: tt()("plan.planAlreadyEnds") };
@@ -526,7 +632,7 @@ export function cancelPlan(): ChangeResult {
 
 /** Sample: keeps a cancelled plan (as billing_resume_plan). */
 export function resumePlan(): ChangeResult {
-  if (state.live) return { ok: false, message: notSample() };
+  if (frozen()) return { ok: false, message: notSample() };
   const s = state.subscription;
   if (!periodRunning(s) || !s.cancelAtPeriodEnd) {
     return { ok: false, message: tt()("plan.planNotEnding") };
@@ -553,7 +659,7 @@ export async function payForPlan(
   addons: AddonLine[],
   method: PaymentMethod,
 ): Promise<PayResult> {
-  if (state.live) return { ok: false, message: notSample() };
+  if (frozen()) return { ok: false, message: notSample() };
   const t = tt();
   if (paying) return { ok: false, message: t("plan.paymentGoing") };
   if (!PAYMENT_METHODS.includes(method)) return { ok: false, message: t("plan.chooseHow") };
@@ -613,7 +719,7 @@ export async function payForPlan(
  * test card declines; a second tap while one is going through is refused.
  */
 export async function payForAddons(lines: AddonLine[], method: PaymentMethod): Promise<PayResult> {
-  if (state.live) return { ok: false, message: notSample() };
+  if (frozen()) return { ok: false, message: notSample() };
   const t = tt();
   if (paying) return { ok: false, message: t("plan.paymentGoing") };
   if (!PAYMENT_METHODS.includes(method)) return { ok: false, message: t("plan.chooseHow") };
@@ -657,7 +763,7 @@ export async function payForAddons(lines: AddonLine[], method: PaymentMethod): P
 
 /** Removes add-ons (nothing to pay, nothing refunded). Refuses a change that costs more. */
 export function removeAddons(lines: AddonLine[]): ChangeResult {
-  if (state.live) return { ok: false, message: notSample() };
+  if (frozen()) return { ok: false, message: notSample() };
   const t = tt();
   const change = addonChange(state.subscription, lines, t);
   if (!change.ok) return change;
@@ -671,7 +777,7 @@ export function removeAddons(lines: AddonLine[]): ChangeResult {
 
 /** Preview only: see the screens as a household on another status would. */
 export function previewStatus(status: SubStatus) {
-  if (state.live) return;
+  if (frozen()) return;
   set({ ...state, subscription: { ...state.subscription, status }, selection: null });
 }
 
@@ -680,14 +786,14 @@ export function saveSelection(
   available: { households: string[]; kasambahay: string[] },
   t?: Translate,
 ): SelectionCheck {
-  if (state.live) return { ok: false, message: notSample() };
+  if (frozen()) return { ok: false, message: notSample() };
   const check = checkSelection(state.subscription, selection, available, t);
   if (check.ok) set({ ...state, selection });
   return check;
 }
 
 export function resetPlan() {
-  if (state.live) return;
+  if (frozen()) return;
   paying = false;
   if (accountId) {
     try {

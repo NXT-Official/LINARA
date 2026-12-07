@@ -1,18 +1,42 @@
+import { AlertCircle, CheckCircle2, Info, TriangleAlert } from "lucide-react";
 import { Toaster as Sonner } from "sonner";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
+/**
+ * Presko Haven toasts: the dark bubble of the help tooltips (foreground fill,
+ * white words, 12px radius). Success and error are told apart by their icon
+ * (a tick, an exclamation) and by the message itself, never by colour alone.
+ */
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       className="toaster group"
+      icons={{
+        success: <CheckCircle2 className="h-4 w-4" aria-hidden />,
+        error: <AlertCircle className="h-4 w-4" aria-hidden />,
+        warning: <TriangleAlert className="h-4 w-4" aria-hidden />,
+        info: <Info className="h-4 w-4" aria-hidden />,
+      }}
+      style={
+        {
+          "--normal-bg": "var(--foreground)",
+          "--normal-text": "#ffffff",
+          "--normal-border": "var(--foreground)",
+          "--border-radius": "12px",
+        } as React.CSSProperties
+      }
       toastOptions={{
         classNames: {
           toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
-          description: "group-[.toast]:text-muted-foreground",
-          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-          cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
+            "group toast group-[.toaster]:rounded-[12px] group-[.toaster]:border-0 group-[.toaster]:bg-foreground group-[.toaster]:px-3 group-[.toaster]:py-2.5 group-[.toaster]:text-body group-[.toaster]:text-white group-[.toaster]:shadow-lift",
+          title: "group-[.toast]:font-semibold",
+          description: "group-[.toast]:text-small group-[.toast]:text-white/75",
+          icon: "group-[.toast]:text-apricot",
+          actionButton:
+            "group-[.toast]:min-h-9 group-[.toast]:rounded-button group-[.toast]:bg-apricot group-[.toast]:text-apricot-ink",
+          cancelButton:
+            "group-[.toast]:min-h-9 group-[.toast]:rounded-button group-[.toast]:bg-white/10 group-[.toast]:text-white",
         },
       }}
       {...props}

@@ -1,239 +1,300 @@
-import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
 
-import { useMounted } from "@/hooks/use-mounted";
-import { formatTimeOfDay } from "@/lib/time";
+import { LearnMore } from "@/components/shared/help-tip";
+import { LEARN_MORE_TIGHT } from "@/features/pay/learn-more-tight";
+import { Segmented } from "@/components/shared/segmented";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { formatTimeOfDay, toHouseholdClock } from "@/lib/time";
+import { useIntlLocale, useT } from "@/lib/i18n/locale-context";
+import { richText } from "@/lib/i18n/rich-text";
+import { cn } from "@/lib/utils";
 
 import type { LedgerEntry, LedgerResolution } from "../ledger.types";
 import { fmtHoursMinutes, ledgerEntryMinutes, reasonLabel } from "../ledger.utils";
-import { useT } from "@/lib/i18n/locale-context";
 
-export function AfterHoursLedger({
-  entries,
-  ledgerDefault,
-  isExplicitDefault = false,
-  onSetDefault,
-  onUpdateEntry,
-  audience,
-  helperName,
+const FOCUS =
+  "outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2";
+
+const RESOLUTIONS = ["rest", "premium"] as const;
+
+/** A quiet 28 px arrow inside a 44 px hit area (the planner's arrows, without the border). */
+function MonthArrow({
+  label,
+  disabled,
+  onClick,
+  icon,
 }: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn("group grid size-11 place-items-center rounded-button", FOCUS)}
+    >
+      <span className="grid size-7 place-items-center rounded-button text-foreground transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:bg-grey-chip group-active:scale-95 group-disabled:text-faint group-disabled:group-hover:bg-transparent group-disabled:group-active:scale-100 motion-reduce:transition-none motion-reduce:group-active:scale-100">
+        {icon}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * "Off-shift work - November" (hm-46, hm-45): this month's after-hours entries
+ * as date, title, time and the rest each one adds. A row opens to the actions
+ * an entry has: adjust its minutes and how it is repaid.
+ */
+export function OffShiftWork({
+  entries,
+  onUpdateEntry,
+  now = new Date(),
+  nav,
+  past = false,
+  showYear = false,
+}: {
+  /** This month's entries, newest first (monthSummary). */
   entries: LedgerEntry[];
-  /**
-   * The SELECTED helper's effective default (Session E / E2) -- not a house
-   * setting. Comes from helper_profiles.effective_resolution, which Postgres
-   * derives from the explicit default or, failing that, employment.
-   */
-  ledgerDefault: LedgerResolution;
-  /** True when a manager set it explicitly, false when it is following
-   *  employment. Both are legitimate states and the UI says which. */
-  isExplicitDefault?: boolean;
-  /** `null` clears the override, returning the helper to their employment type. */
-  onSetDefault?: (r: LedgerResolution | null) => void | Promise<unknown>;
   onUpdateEntry: (
     id: string,
     patch: Partial<Pick<LedgerEntry, "adjustMinutes" | "resolution">>,
   ) => void;
-  audience: "manager" | "helper";
-  helperName?: string;
+  /** A date whose local fields read the month shown (the household's clock). */
+  now?: Date;
+  /** Previous and next month controls; left out, the title stands alone. */
+  nav?: {
+    canPrev: boolean;
+    canNext: boolean;
+    onPrev: () => void;
+    onNext: () => void;
+  };
+  /** The month shown is not this one: its empty text speaks of that month. */
+  past?: boolean;
+  /** The month shown is not in this year: the title carries the year. */
+  showYear?: boolean;
 }) {
   const t = useT();
-  const mounted = useMounted();
-  const [open, setOpen] = useState(false);
-  const [savingDefault, setSavingDefault] = useState(false);
-
-  // Filter to current month (based on doneTs).
-  const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-  const monthEntries = useMemo(
-    () => entries.filter((e) => e.doneTs >= monthStart).sort((a, b) => b.doneTs - a.doneTs),
-    [entries, monthStart],
-  );
-
-  const totalMin = monthEntries.reduce((s, e) => s + ledgerEntryMinutes(e), 0);
-  const premiumMin = monthEntries
-    .filter((e) => e.resolution === "premium")
-    .reduce((s, e) => s + ledgerEntryMinutes(e), 0);
-  const restMin = totalMin - premiumMin;
-
-  const heading =
-    audience === "manager"
-      ? helperName
-        ? t("ledger.restOwedMonthName", { name: helperName })
-        : t("ledger.restOwedMonth")
-      : t("ledger.restOwedYours");
-
-  if (!mounted) {
-    return (
-      <section
-        className="rounded-3xl ring-1 ring-border/20 bg-card p-5 shadow-soft"
-        suppressHydrationWarning
-      >
-        <div className="text-xs font-semibold text-muted-foreground">{heading}</div>
-        <div className="mt-1 font-display text-2xl text-foreground">—</div>
-      </section>
-    );
-  }
+  const locale = useIntlLocale();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const month = new Intl.DateTimeFormat(
+    locale,
+    showYear ? { month: "long", year: "numeric" } : { month: "long" },
+  ).format(now);
+  const monthShort = new Intl.DateTimeFormat(locale, { month: "short" });
+  const title = t("ledger.offShiftTitle", { month });
 
   return (
-    <section className="rounded-3xl ring-1 ring-border/20 bg-card p-5 shadow-soft">
-      {/* Stacks on a phone: side by side, the toggle squeezed the explanation
-          into a one-word-per-line column. */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-        <div className="min-w-0">
-          <div className="text-xs font-semibold text-muted-foreground">{heading}</div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="font-display text-2xl text-foreground">
-              {fmtHoursMinutes(restMin)}
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {t("ledger.timeOffInLieu")}
-              {premiumMin > 0 &&
-                t("ledger.atRestDayPremium", { time: fmtHoursMinutes(premiumMin) })}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">{t("ledger.theSameNumbersShowOn")}</p>
-        </div>
-        {audience === "manager" && onSetDefault && (
-          <div className="shrink-0 sm:text-right">
-            <div className="text-xs font-semibold text-muted-foreground">
-              {helperName
-                ? t("ledger.helpersDefault", { name: helperName })
-                : t("ledger.defaultLabel")}
-            </div>
-            <div className="mt-1 inline-flex rounded-xl border border-border bg-background p-0.5">
-              {/* eslint-disable-next-line i18next/no-literal-string -- values, not words */}
-              {(["rest", "premium"] as const).map((k) => (
-                <button
-                  key={k}
-                  onClick={async () => {
-                    // Tapping the selected option clears the override rather
-                    // than being a no-op -- that is the only way back to
-                    // "follow employment" without a third button.
-                    setSavingDefault(true);
-                    try {
-                      await onSetDefault(ledgerDefault === k && isExplicitDefault ? null : k);
-                    } finally {
-                      setSavingDefault(false);
-                    }
-                  }}
-                  aria-pressed={ledgerDefault === k}
-                  disabled={savingDefault}
-                  className={`min-h-11 rounded-lg px-3 text-xs font-semibold transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 motion-reduce:transition-none ${
-                    ledgerDefault === k
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {k === "rest" ? t("ledger.bankedRest") : t("ledger.restDayPremium")}
-                </button>
-              ))}
-            </div>
-            {/* Which of the two states this is matters. Unset means nobody has
-                chosen -- it is NOT derived from live-in/live-out, deliberately
-                (supabase/fix-resolution-default-to-rest.sql): while rest-day
-                premium is not paid in cash both tags are taken as time off, so
-                a helper should only carry the premium tag because a manager
-                decided it. Tapping the selected option clears it back to here. */}
-            <p className="mt-1 text-xs text-muted-foreground">
-              {isExplicitDefault ? t("ledger.setForHelper") : t("ledger.notSetDefaults")}
-            </p>
+    <section aria-labelledby="off-shift-title">
+      <div className="flex items-center justify-between gap-2">
+        <h3
+          id="off-shift-title"
+          aria-live="polite"
+          className="min-w-0 text-[13.5px] font-bold text-foreground [overflow-wrap:anywhere]"
+        >
+          {title}
+        </h3>
+        {nav && (
+          <div className="-my-2 -mr-2 flex shrink-0 items-center">
+            <MonthArrow
+              label={t("tasks.previousMonth")}
+              disabled={!nav.canPrev}
+              onClick={nav.onPrev}
+              icon={<ChevronLeft className="size-4" aria-hidden />}
+            />
+            <MonthArrow
+              label={t("tasks.nextMonth")}
+              disabled={!nav.canNext}
+              onClick={nav.onNext}
+              icon={<ChevronRight className="size-4" aria-hidden />}
+            />
           </div>
         )}
       </div>
-
-      {monthEntries.length === 0 ? (
-        <p className="mt-4 text-xs text-muted-foreground">
-          {t("ledger.noAfterHoursYet")}{" "}
-          {audience === "helper" ? t("ledger.restWell") : t("ledger.nothingToReconcile")}
-        </p>
-      ) : (
+      {entries.length === 0 ? (
         <>
-          <button
-            onClick={() => setOpen((o) => !o)}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground shadow-soft transition hover:border-primary/40"
-          >
-            {open
-              ? t("ledger.hideEntries")
-              : t("ledger.showEntries", { count: monthEntries.length })}
-          </button>
-          {open && (
-            <ul className="mt-3 divide-y divide-border/70">
-              {monthEntries.map((e) => {
-                const meta = reasonLabel(e.reason);
-                const mins = ledgerEntryMinutes(e);
-                return (
-                  <li key={e.id} className="py-3 first:pt-0 last:pb-0">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-foreground">
-                          {e.title}
-                        </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                          <span>
-                            {formatTimeOfDay(e.startTs)} → {formatTimeOfDay(e.doneTs)}
-                          </span>
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-semibold ${meta.cls}`}
-                          >
-                            {meta.label}
-                          </span>
-                          {e.kind === "utos" && (
-                            <span className="rounded-full bg-secondary px-1.5 py-0.5 text-xs font-semibold text-pine-deep">
-                              {t("ledger.utos")}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <div className="font-display text-base text-foreground tabular-nums">
-                          {fmtHoursMinutes(mins)}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {e.resolution === "premium"
-                            ? t("ledger.restDayPremiumLower")
-                            : t("ledger.bankedRestLower")}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                        {t("ledger.adjust")}
-                        <input
-                          type="number"
-                          value={e.adjustMinutes}
-                          onChange={(ev) =>
-                            onUpdateEntry(e.id, { adjustMinutes: Number(ev.target.value) || 0 })
-                          }
-                          className="w-16 rounded-lg border border-border bg-card px-2 py-1 text-right text-xs font-semibold text-foreground focus:border-primary/50 focus:outline-none"
-                        />
-                        <span>{t("ledger.min")}</span>
-                      </label>
-                      <div className="inline-flex rounded-xl border border-border bg-card p-0.5">
-                        {/* eslint-disable-next-line i18next/no-literal-string -- values, not words */}
-                        {(["rest", "premium"] as const).map((k) => (
-                          <button
-                            key={k}
-                            onClick={() => onUpdateEntry(e.id, { resolution: k })}
-                            aria-pressed={e.resolution === k}
-                            className={`rounded-lg px-2.5 py-0.5 text-xs font-semibold ${
-                              e.resolution === k
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:text-foreground"
-                            }`}
-                          >
-                            {k === "rest" ? t("ledger.bankedRest") : t("ledger.restDayPremium")}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <LearnMore
+            linkLabel={t("ledger.learnMore")}
+            body={t("ledger.offShiftHelp")}
+            className={LEARN_MORE_TIGHT}
+            compact
+          />
+          <p className="mt-1 text-[12.5px] text-muted-ink">
+            {past ? t("ledger.noOffShiftPast", { month }) : t("ledger.noOffShift")}
+          </p>
         </>
+      ) : (
+        <ul className="mt-1">
+          {entries.map((e) => {
+            const meta = reasonLabel(e.reason);
+            const mins = ledgerEntryMinutes(e);
+            const open = openId === e.id;
+            const c = toHouseholdClock(e.doneTs);
+            const day = new Date(c.getFullYear(), c.getMonth(), c.getDate());
+            const panelId = `off-shift-${e.id}`;
+            return (
+              <li key={e.id}>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={panelId}
+                  onClick={() => setOpenId(open ? null : e.id)}
+                  className={cn(
+                    "flex min-h-11 w-full items-center gap-3 py-2.5 text-left",
+                    "transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] press-row motion-reduce:transition-none",
+                    FOCUS,
+                  )}
+                >
+                  <span className="flex w-[42px] shrink-0 flex-col items-center leading-tight">
+                    <span className="text-chip font-semibold uppercase text-muted-ink">
+                      {monthShort.format(day)}
+                    </span>
+                    <span className="text-[13.5px] font-bold tabular-nums text-foreground">
+                      {day.getDate()}
+                    </span>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[12.5px] font-normal text-foreground [overflow-wrap:anywhere]">
+                      {e.title}
+                    </span>
+                    <span className="block text-[11.5px] tabular-nums text-muted-ink">
+                      {e.reason === "rest_day" && `${meta.label} `}
+                      {formatTimeOfDay(e.startTs)} – {formatTimeOfDay(e.doneTs)}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-item font-bold tabular-nums text-foreground">
+                    +{fmtHoursMinutes(mins)}
+                  </span>
+                </button>
+                {open && (
+                  <div id={panelId} className="flex flex-wrap items-center gap-2 pb-3">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-1 text-chip font-semibold ${meta.cls}`}
+                    >
+                      {meta.label}
+                    </span>
+                    {e.kind === "utos" && (
+                      <span className="inline-flex items-center rounded-full bg-grey-chip px-2.5 py-1 text-chip font-semibold text-muted-ink">
+                        {t("ledger.utos")}
+                      </span>
+                    )}
+                    <label className="inline-flex items-center gap-1.5 text-small text-muted-ink">
+                      {t("ledger.adjust")}
+                      <Input
+                        type="number"
+                        value={e.adjustMinutes}
+                        onChange={(ev) =>
+                          onUpdateEntry(e.id, { adjustMinutes: Number(ev.target.value) || 0 })
+                        }
+                        className="w-20 text-right tabular-nums"
+                      />
+                      <span>{t("ledger.min")}</span>
+                    </label>
+                    <Segmented
+                      label={t("ledger.defaultLead")}
+                      equal={false}
+                      options={RESOLUTIONS.map((k) => ({
+                        key: k,
+                        label: k === "rest" ? t("ledger.bankedRest") : t("ledger.restDayPremium"),
+                      }))}
+                      value={e.resolution}
+                      onChange={(k) => onUpdateEntry(e.id, { resolution: k })}
+                    />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
-
-      <p className="mt-3 text-xs text-muted-foreground">{t("ledger.workOffShiftStillCounts")}</p>
     </section>
+  );
+}
+
+/**
+ * "Lourdes's default" (hm-46): how this member's off-shift work is repaid.
+ * The setting is the member's own (helper_profiles.effective_resolution), and
+ * tapping the chosen option clears it back to "not set".
+ */
+export function RestDefaultCard({
+  helperName,
+  ledgerDefault,
+  isExplicitDefault = false,
+  onSetDefault,
+}: {
+  helperName: string;
+  /** The member's effective default; only shown as chosen once a manager set it. */
+  ledgerDefault: LedgerResolution;
+  /** True when a manager set it explicitly, false when it is following employment. */
+  isExplicitDefault?: boolean;
+  /** `null` clears the override, returning the member to their employment type. */
+  onSetDefault: (r: LedgerResolution | null) => void | Promise<unknown>;
+}) {
+  const t = useT();
+  const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
+
+  const choose = async (k: LedgerResolution) => {
+    // A second tap while the first is saving would send the same change twice.
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setSaving(true);
+    try {
+      // Tapping the selected option clears the override rather than being a
+      // no-op: the only way back to "follow employment" without a third button.
+      await onSetDefault(ledgerDefault === k && isExplicitDefault ? null : k);
+    } catch (err) {
+      // The caller reports a refused save; a rejection must not escape a tap handler.
+      console.error("[RestDefaultCard] Failed to save the default:", err);
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card aria-labelledby="rest-default-title" className="p-[18px]">
+      <h2
+        id="rest-default-title"
+        className="text-[11px] font-bold uppercase leading-none tracking-wide text-muted-ink [overflow-wrap:anywhere]"
+      >
+        {t("ledger.helpersDefault", { name: helperName })}
+      </h2>
+      <p className="mt-1.5 text-[12.5px] leading-[1.5] text-muted-ink">{t("ledger.defaultLead")}</p>
+      <LearnMore
+        linkLabel={t("ledger.learnMore")}
+        body={t("ledger.defaultHelp")}
+        className={LEARN_MORE_TIGHT}
+        compact
+      />
+      <div aria-busy={saving} className={cn("mt-[9px]", saving && "opacity-60")}>
+        <Segmented
+          label={t("ledger.defaultLead")}
+          options={RESOLUTIONS.map((k) => ({
+            key: k,
+            label: k === "rest" ? t("ledger.bankedRest") : t("ledger.restDayPremium"),
+          }))}
+          // Neither option reads as chosen until a manager has chosen one (hm-45).
+          value={(isExplicitDefault ? ledgerDefault : "none") as LedgerResolution}
+          onChange={(k) => void choose(k)}
+          className="p-2 [&>button]:text-[12.5px]"
+        />
+      </div>
+      {/* Which of the two states this is matters. Unset means nobody has chosen
+          -- it is NOT derived from live-in/live-out, deliberately
+          (supabase/fix-resolution-default-to-rest.sql): while rest-day premium
+          is not paid in cash both tags are taken as time off, so a member
+          should only carry the premium tag because a manager decided it. */}
+      <p className="mt-[5px] text-[11px] text-muted-ink">
+        {isExplicitDefault
+          ? t("ledger.setForHelper")
+          : richText(t("ledger.notSetLine"), { word: <strong>{t("ledger.notSetWord")}</strong> })}
+      </p>
+    </Card>
   );
 }

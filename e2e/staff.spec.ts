@@ -16,7 +16,7 @@ test("house staff signing in are sent to the app, not the dashboard", async ({ p
   await page.goto("/login");
   await page.getByLabel("Email").fill(STAFF_EMAIL);
   await page.getByLabel("Password", { exact: true }).fill(STAFF_PASSWORD);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(page.getByRole("heading", { name: "Your Linara is in the app" })).toBeVisible({
     timeout: 30_000,

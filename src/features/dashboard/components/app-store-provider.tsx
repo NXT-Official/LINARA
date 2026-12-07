@@ -26,13 +26,14 @@ import type { Task } from "@/features/tasks/task.types";
 import { useUtos } from "@/features/utos/hooks/use-utos";
 import { clearAllUtosForHelpersFn } from "@/features/utos/utos.actions";
 import { supabaseClient } from "@/lib/supabase";
-import { getQueue, removeFromQueue } from "@/lib/offline-queue";
-import { parseISODate, toISODate } from "@/lib/time";
+import { getLoadedHousehold, isHouseholdChangePending } from "@/lib/household-scope";
+import { getQueue, removeFromQueue, replayQueue } from "@/lib/offline-queue";
+import { parseISODate, toHouseholdClock, toISODate } from "@/lib/time";
 import { toast } from "sonner";
 
 import { AppStoreContext, type AppStores } from "../app-store-context";
 import { useSimClock } from "../hooks/use-sim-clock";
-import { rolloverDecision } from "./stale-day.logic";
+import { autoRolloverPending, rolloverDecision } from "./stale-day.logic";
 import { useT } from "@/lib/i18n/locale-context";
 
 // A device clock that's wildly wrong (stuck, epoch-adjacent, set years off)
@@ -386,19 +387,30 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       const items = await getQueue();
       if (items.length === 0) return;
 
-      for (const item of items) {
-        if (item.action === "update_status") {
+      // Only into the household each change was made in (replayQueue): a
+      // change from before a household switch is dropped and said so, never
+      // reported as synced.
+      const result = await replayQueue({
+        items,
+        householdId: getLoadedHousehold(),
+        stopped: isHouseholdChangePending,
+        remove: removeFromQueue,
+        replay: async (item) => {
+          if (item.action !== "update_status") return true;
           const { id, status } = item.payload as { id: string; status: Task["status"] };
           // Now that we're back online, replay as a real write -- updateStatus's
           // online branch writes to `tickets` and refetches, which naturally
           // clears the local pendingSync flag (the refetched row has no such
           // field) without needing a manual clear step.
-          boardRef.current.updateStatus(id, status, item.binaryPhoto ?? undefined);
-        }
-        await removeFromQueue(item.id);
-      }
+          return boardRef.current.updateStatus(id, status, item.binaryPhoto ?? undefined);
+        },
+      });
 
-      toast.success(t("dashboard.nakaConnectNaUlitNa"));
+      // A refusal because the account moved household already shows the
+      // reload notice; nothing else is said over it.
+      if (isHouseholdChangePending()) return;
+      if (result.elsewhere > 0) toast.error(t("common.queuedChangeDropped"));
+      if (result.replayed > 0) toast.success(t("dashboard.nakaConnectNaUlitNa"));
     } catch (err) {
       console.error("[Offline Sync] Sync failed:", err);
     }
@@ -494,6 +506,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   // Today's date when the board is more than two weeks behind: the Pass shows
   // StaleDayNotice and the manager moves it (no automatic jump that big).
   const [staleBoardToday, setStaleBoardToday] = useState<string | null>(null);
+  // The device day whose automatic rollover ended without moving the board
+  // (device clock wrong, too far behind, or the call failed): the Pass stops
+  // holding its day back for it (autoRolloverPending).
+  const [rolloverSettledDay, setRolloverSettledDay] = useState<string | null>(null);
   const catchUpToToday = async (): Promise<boolean> => {
     if (!staleBoardToday) return true;
     try {
@@ -541,6 +557,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             `[AppStoreProvider] Auto rollover skipped: device thinks it's ${targetDay}, server says ${serverTodayIso}.`,
           );
           rejectedRolloverDayRef.current = targetDay;
+          setRolloverSettledDay(targetDay);
           board.dismissRollover();
           return;
         }
@@ -550,6 +567,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           // manager (StaleDayNotice). Remembered for this device day so it
           // isn't asked again on every 30s tick.
           rejectedRolloverDayRef.current = targetDay;
+          setRolloverSettledDay(targetDay);
           setStaleBoardToday(decision.today);
           return;
         }
@@ -570,6 +588,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       })
       .catch((err) => {
         console.error("[AppStoreProvider] Auto rollover failed:", err);
+        setRolloverSettledDay(targetDay);
       })
       .finally(() => {
         rollingOverRef.current = false;
@@ -607,6 +626,16 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setOfflineSimulated,
     staleBoardToday,
     catchUpToToday,
+    dayRolloverPending: autoRolloverPending({
+      boardDateKnown: board.boardDateKnown,
+      canAutoRollover:
+        session.status === "authed" &&
+        (session.adminType === "primary" || session.adminType === "co") &&
+        !!session.token,
+      deviceTodayIso: toISODate(toHouseholdClock(clock.nowTs)),
+      boardDayIso: toISODate(board.simDate),
+      settledForDay: rolloverSettledDay,
+    }),
   };
 
   const commentActivity = useCommentActivity({

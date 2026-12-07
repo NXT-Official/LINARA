@@ -1,14 +1,18 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { AlertCircle, Loader2, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
-import { Modal } from "@/components/shared/modal";
+import { AlertStrip } from "@/components/shared/alert-strip";
 import { Field } from "@/components/shared/field";
+import { Modal } from "@/components/shared/modal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { PayPeriod } from "@/features/pay/pay.types";
 import { formatCutoffDay, formatCutoffRange } from "@/features/pay/pay.utils";
 
 import { REGIONAL_MINIMUM_WAGE } from "../people.constants";
 import { LegalContributionSplitCard } from "./legal-contribution-split-card";
+import { SheetHeader } from "./people-ui";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -63,37 +67,27 @@ export function EditWageModal({
     }
   };
 
+  const wageNum = parseInt(wage, 10);
   return (
     <Modal onClose={onClose}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="font-display text-xl text-foreground">
-            {richText(t("people.editSWage"), { name: name })}
-          </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t("people.payPeriodsThatAlreadyClosed")}
-          </p>
-        </div>
-        <button
-          onClick={onClose}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+      <SheetHeader
+        title={richText(t("people.editSWage"), { name: name })}
+        intro={t("people.payPeriodsThatAlreadyClosed")}
+        onClose={onClose}
+      />
       <div className="mt-4 space-y-3">
         <Field label={t("people.monthlyWage")}>
-          <input
+          <Input
             inputMode="numeric"
             value={wage}
             onChange={(e) => setWage(e.target.value.replace(/\D/g, ""))}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+            className="tabular-nums"
           />
         </Field>
 
         {currentPeriod && nextStart && (
           <fieldset>
-            <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">
+            <legend className="mb-1.5 text-small font-semibold text-foreground">
               {t("people.startsFrom")}
             </legend>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -118,55 +112,41 @@ export function EditWageModal({
           </fieldset>
         )}
 
-        {parseInt(wage, 10) < REGIONAL_MINIMUM_WAGE && (
-          <div className="rounded-2xl bg-status-late-soft/60 border border-status-late/30 p-3.5 text-xs text-status-late-ink flex items-start gap-2.5">
-            <AlertCircle className="h-4 w-4 shrink-0 text-status-late-ink mt-0.5" />
-            <div>
-              {richText(t("people.angSweldongAyMababaSa"), {
-                span: (
-                  <span className="font-semibold block mb-0.5">
-                    {t("people.batasKasambahayComplianceWarning")}
-                  </span>
-                ),
-                value: (parseInt(wage, 10) || 0).toLocaleString(),
-                span2: (
-                  <span className="font-semibold">₱{REGIONAL_MINIMUM_WAGE.toLocaleString()}</span>
-                ),
-              })}
-            </div>
-          </div>
+        {wageNum < REGIONAL_MINIMUM_WAGE && (
+          <AlertStrip tone="rose">
+            {richText(t("people.angSweldongAyMababaSa"), {
+              span: (
+                <span className="mb-0.5 block font-semibold">
+                  {t("people.batasKasambahayComplianceWarning")}
+                </span>
+              ),
+              value: (wageNum || 0).toLocaleString(),
+              span2: (
+                <span className="font-semibold tabular-nums">
+                  ₱{REGIONAL_MINIMUM_WAGE.toLocaleString()}
+                </span>
+              ),
+            })}
+          </AlertStrip>
         )}
 
-        <LegalContributionSplitCard wagePHP={parseInt(wage, 10) || 0} />
+        <LegalContributionSplitCard wagePHP={wageNum || 0} />
 
-        {error && (
-          <div className="flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/5 px-3 py-2.5 text-xs text-destructive">
-            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+        {error && <AlertStrip tone="rose">{error}</AlertStrip>}
       </div>
       <div className="mt-5 flex items-center justify-end gap-2">
-        <button
-          onClick={onClose}
-          disabled={submitting}
-          className="rounded-lg px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-60"
-        >
+        <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
           {t("people.cancel")}
-        </button>
-        <button
-          onClick={submit}
-          disabled={submitting}
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90 disabled:opacity-50"
-        >
+        </Button>
+        <Button type="button" onClick={submit} disabled={submitting}>
           {submitting ? (
             <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t("people.saving")}
+              <Loader2 className="animate-spin motion-reduce:animate-none" /> {t("people.saving")}
             </>
           ) : (
             t("people.saveWage")
           )}
-        </button>
+        </Button>
       </div>
     </Modal>
   );
@@ -187,9 +167,9 @@ function WhenOption({
 }) {
   return (
     <label
-      className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
-        checked ? "border-primary bg-primary/5" : "border-input bg-background"
-      } ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:border-primary/60"}`}
+      className={`flex items-start gap-2.5 rounded-field border-[1.5px] px-3 py-2.5 text-item transition-[border-color,opacity] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-header-green has-[:focus-visible]:ring-offset-2 ${
+        checked ? "border-header-green bg-sage-tint/40" : "border-neutral-tint bg-white"
+      } ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:border-header-green/60"}`}
     >
       <input
         type="radio"
@@ -197,11 +177,11 @@ function WhenOption({
         checked={checked}
         disabled={disabled}
         onChange={onSelect}
-        className="mt-0.5 accent-[var(--pine)]"
+        className="mt-0.5 accent-header-green"
       />
-      <span>
+      <span className="min-w-0">
         <span className="block font-semibold text-foreground">{title}</span>
-        <span className="block text-xs text-muted-foreground">{body}</span>
+        <span className="block text-small text-muted-ink">{body}</span>
       </span>
     </label>
   );

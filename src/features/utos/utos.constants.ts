@@ -1,7 +1,7 @@
 export const QUICK_UTOS_PRESETS = [
-  "+ rice",
-  "water, please",
-  "come to the kitchen",
-  "help carry",
-  "the door",
+  "More rice",
+  "Water, please",
+  "Come to the kitchen",
+  "Help",
+  "Get the door",
 ];

@@ -1,14 +1,17 @@
 {
   "utos": {
-    "sendASmallAskTo": "ちょっとした頼みごとを送る：",
-    "typeAQuickUtos": "ちょっとした頼みごと（Utos）を入力…",
+    "sendASmallAskTo": "クイックリクエストを送る：",
+    "typeAQuickUtos": "クイックリクエストを入力…",
     "needItTrackedTimedOr": "進捗の記録や時間指定、手順の指定が必要ですか？代わりに「新しいタスク」を使ってください。",
-    "quickUtos": "クイック Utos",
     "send": "送信",
-    "sendASmallAskTo2": "{helperName} にちょっとした頼みごとを送る",
-    "hindiNaSendAngUtos": "指示を送れませんでした。",
-    "hindiNaSaveAngPag": "指示の更新を保存できませんでした。",
+    "hindiNaSendAngUtos": "リクエストを送信できませんでした。",
+    "hindiNaSaveAngPag": "リクエストの更新を保存できませんでした。",
     "sendTo": "送信先",
-    "errSend": "クイック指示を送信できませんでした"
+    "errSend": "クイックリクエストを送信できませんでした",
+    "quickRequests": "クイックリクエスト",
+    "quickRequestsTip": "リクエストをタップすると {helperName} に送信されます。送信後は緑色になります。",
+    "learnMore": "詳しく見る",
+    "sentTo": "{name}に送りました。",
+    "notSent": "送信できませんでした。接続を確認してもう一度お試しください。"
   }
 }

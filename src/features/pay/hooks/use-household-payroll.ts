@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { getRestOwedBalancesFn } from "@/features/ledger/rest-off.actions";
+import { useCachedQuery } from "@/lib/data-cache";
 import type { Helper, PaydayInterval } from "@/features/people/people.types";
 import type { ValeRequest } from "@/features/ledger/ledger.types";
 
@@ -47,6 +48,9 @@ import { useUnpaidLeaveDue } from "./use-unpaid-leave-due";
  * disagreed with the card directly beneath it. Same class of divergence as the
  * one fixed in ../LINARA_MOBILE's `restOwedMinutes` (C42).
  */
+
+const NO_CUTOFFS: Partial<Record<PaydayInterval, HouseholdCutoff>> = {};
+const NO_REST: Record<string, number> = {};
 
 /** Where a helper stands for their current cutoff. */
 export type PayrollState =
@@ -134,11 +138,8 @@ export function useHouseholdPayroll({
    * the cutoff will deduct for it. */
   leaveVersion?: unknown;
 }): HouseholdPayroll {
-  const [cutoffs, setCutoffs] = useState<Partial<Record<PaydayInterval, HouseholdCutoff>>>({});
-  const [restOwed, setRestOwed] = useState<Record<string, number>>({});
-
   // Distinct intervals, so a household of five semi-monthly helpers costs one
-  // call rather than five. Joined into a primitive so the effect below doesn't
+  // call rather than five. Joined into a primitive so the read below doesn't
   // re-run on every render over a fresh array identity.
   const intervalKey = useMemo(
     () =>
@@ -147,39 +148,6 @@ export function useHouseholdPayroll({
         .join(","),
     [helpers],
   );
-
-  useEffect(() => {
-    if (!ready || !token || !intervalKey) {
-      setCutoffs({});
-      return;
-    }
-
-    let cancelled = false;
-    const intervals = intervalKey.split(",") as PaydayInterval[];
-
-    Promise.all(
-      intervals.map((paydayInterval) =>
-        getHouseholdCutoffFn({ data: { token, paydayInterval } })
-          .then((res) => [paydayInterval, res] as const)
-          .catch((err) => {
-            console.error(`[useHouseholdPayroll] Cutoff for ${paydayInterval} failed:`, err);
-            return null;
-          }),
-      ),
-    ).then((entries) => {
-      if (cancelled) return;
-      const next: Partial<Record<PaydayInterval, HouseholdCutoff>> = {};
-      for (const entry of entries) {
-        if (entry) next[entry[0]] = entry[1];
-      }
-      setCutoffs(next);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [ready, token, intervalKey]);
-
   const helperIdKey = useMemo(
     () =>
       helpers
@@ -189,31 +157,47 @@ export function useHouseholdPayroll({
     [helpers],
   );
 
-  useEffect(() => {
-    if (!ready || !token || !helperIdKey) {
-      setRestOwed({});
-      return;
-    }
+  // Stale-while-revalidate (lib/data-cache.ts): coming back to Money or Today
+  // shows the last cutoffs and balances at once while they are read again.
+  const cutoffsQuery = useCachedQuery<Partial<Record<PaydayInterval, HouseholdCutoff>>>(
+    ready && token && intervalKey ? `payrollCutoffs|${intervalKey}` : null,
+    async () => {
+      const intervals = intervalKey.split(",") as PaydayInterval[];
+      const entries = await Promise.all(
+        intervals.map((paydayInterval) =>
+          getHouseholdCutoffFn({ data: { token: token!, paydayInterval } })
+            .then((res) => [paydayInterval, res] as const)
+            .catch((err) => {
+              console.error(`[useHouseholdPayroll] Cutoff for ${paydayInterval} failed:`, err);
+              return null;
+            }),
+        ),
+      );
+      const next: Partial<Record<PaydayInterval, HouseholdCutoff>> = {};
+      for (const entry of entries) {
+        if (entry) next[entry[0]] = entry[1];
+      }
+      return next;
+    },
+    { deps: [token] },
+  );
+  const cutoffs = (ready && token && intervalKey && cutoffsQuery.data) || NO_CUTOFFS;
 
-    let cancelled = false;
-    const ids = helperIdKey.split(",");
-
-    // One request for everyone (KNOWN_GAPS.md O36). 0 rather than dropping a
-    // helper: an unreadable balance must not silently remove someone from a
-    // household total.
-    getRestOwedBalancesFn({ data: { token, helperIds: ids } })
-      .catch((err) => {
+  const restQuery = useCachedQuery<Record<string, number>>(
+    ready && token && helperIdKey ? `payrollRestOwed|${helperIdKey}` : null,
+    () => {
+      const ids = helperIdKey.split(",");
+      // One request for everyone (KNOWN_GAPS.md O36). 0 rather than dropping a
+      // helper: an unreadable balance must not silently remove someone from a
+      // household total.
+      return getRestOwedBalancesFn({ data: { token: token!, helperIds: ids } }).catch((err) => {
         console.error("[useHouseholdPayroll] Rest-owed balances failed:", err);
         return Object.fromEntries(ids.map((id) => [id, 0]));
-      })
-      .then((balances) => {
-        if (!cancelled) setRestOwed(balances);
       });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [ready, token, helperIdKey]);
+    },
+    { deps: [token] },
+  );
+  const restOwed = (ready && token && helperIdKey && restQuery.data) || NO_REST;
 
   // Each helper's current cutoff ends on its own date (a monthly helper's
   // isn't a semi-monthly one's).

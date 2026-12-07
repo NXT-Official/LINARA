@@ -1,6 +1,11 @@
 import { Check, Package, Pencil, Plus, Undo2, X } from "lucide-react";
 import { useState } from "react";
 
+import { ListRow } from "@/components/shared/list-row";
+import { StatusChip } from "@/components/shared/status-chip";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
 import { fmtPeso, fmtQty } from "../grocery.utils";
 import type { GroceryItem } from "../grocery.types";
 import { useT } from "@/lib/i18n/locale-context";
@@ -56,103 +61,88 @@ export function GroceryRow({
   }
 
   const canEdit = !!onEdit && !suggested && !item.bought;
-  return (
-    <div className={`flex items-center gap-1.5 py-1.5 ${tone === "light" ? "px-2" : ""}`}>
-      {/* The tap target is 40px; the circle drawn inside it stays 28px. */}
-      {onToggleBought && !suggested ? (
+  const circle = (
+    <span
+      className={`grid size-7 place-items-center rounded-full border-2 transition-colors duration-200 motion-reduce:transition-none ${
+        item.bought
+          ? "border-header-green bg-header-green text-white"
+          : suggested
+            ? "border-dashed border-ring-track bg-white text-transparent"
+            : "border-ring-track bg-white text-transparent group-hover:border-header-green"
+      }`}
+    >
+      <Check className="size-3.5" />
+    </span>
+  );
+  const leading =
+    onToggleBought && !suggested ? (
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={item.bought}
+        aria-label={t("groceries.boughtItem", { name: item.name })}
+        onClick={onToggleBought}
+        className="group -ml-2 grid size-11 shrink-0 place-items-center rounded-full transition-transform duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:active:scale-100"
+      >
+        {circle}
+      </button>
+    ) : (
+      <div aria-hidden className="-ml-2 grid size-11 shrink-0 place-items-center">
+        {circle}
+      </div>
+    );
+  const nameNode = (
+    <span className="flex min-w-0 items-center gap-1.5">
+      {canEdit ? (
         <button
           type="button"
-          role="checkbox"
-          aria-checked={item.bought}
-          aria-label={t("groceries.boughtItem", { name: item.name })}
-          onClick={onToggleBought}
-          className="group -ml-1.5 grid h-10 w-10 shrink-0 place-items-center rounded-full"
+          onClick={() => setEditing(true)}
+          className="group inline-flex min-h-11 min-w-0 items-center gap-1 rounded-field text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+          aria-label={t("groceries.editItem", { name: item.name })}
         >
-          <span
-            className={`grid h-7 w-7 place-items-center rounded-full border transition ${
-              item.bought
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-transparent group-hover:border-primary group-hover:text-primary/40"
-            }`}
-          >
-            <Check className="h-3.5 w-3.5" />
-          </span>
+          <span className="truncate group-hover:underline">{item.name}</span>
+          <Pencil
+            aria-hidden
+            className="size-3 shrink-0 text-faint opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+          />
         </button>
       ) : (
-        <div aria-hidden className="-ml-1.5 grid h-10 w-10 shrink-0 place-items-center">
-          <span
-            className={`grid h-7 w-7 place-items-center rounded-full border ${
-              item.bought
-                ? "border-primary bg-primary text-primary-foreground"
-                : suggested
-                  ? "border-dashed border-border bg-card text-transparent"
-                  : "border-border bg-card text-transparent"
-            }`}
-          >
-            <Check className="h-3.5 w-3.5" />
-          </span>
-        </div>
+        <span className="truncate">{item.name}</span>
       )}
-      <div className="min-w-0 flex-1">
-        <div
-          className={`flex items-center gap-1.5 text-sm ${item.bought ? "text-muted-foreground" : "text-foreground"}`}
-        >
-          {canEdit ? (
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className="group inline-flex min-w-0 items-center gap-1 text-left"
-              aria-label={t("groceries.editItem", { name: item.name })}
-            >
-              <span className="truncate font-medium group-hover:underline">{item.name}</span>
-              <Pencil className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" />
-            </button>
-          ) : (
-            <span className={`truncate font-medium ${item.bought ? "line-through" : ""}`}>
-              {item.name}
-            </span>
-          )}
-          {item.pantryItemId && (
-            <span
-              className="shrink-0 text-muted-foreground"
-              title={t("groceries.restocksThePantry")}
-            >
-              <Package className="h-3.5 w-3.5" aria-hidden />
-              <span className="sr-only">{t("groceries.restocksThePantry2")}</span>
-            </span>
-          )}
-        </div>
-        {suggested && !item.bought && (
-          <span className="mt-0.5 inline-block rounded-full bg-secondary px-1.5 py-0.5 text-xs font-semibold text-pine-deep">
-            {t("groceries.suggestedNotOnTheList")}
-          </span>
-        )}
-      </div>
-      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-        {fmtQty(item.qty, item.unit)}
-      </span>
-      {item.bought && onCost ? (
-        <CostInput key={item.costPHP ?? "none"} item={item} onCost={onCost} />
-      ) : (
-        item.bought &&
-        item.costPHP != null && (
-          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-            {fmtPeso(item.costPHP)}
-          </span>
-        )
+      {item.pantryItemId && (
+        <span className="shrink-0 text-muted-ink" title={t("groceries.restocksThePantry")}>
+          <Package className="size-3.5" aria-hidden />
+          <span className="sr-only">{t("groceries.restocksThePantry2")}</span>
+        </span>
       )}
-      {suggested && onAddSuggestion && (
-        <button
-          onClick={onAddSuggestion}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-primary/30 px-2 py-1 text-xs font-semibold text-primary hover:bg-primary/5"
-        >
-          <Plus className="h-3 w-3" /> {t("groceries.addToList")}
-        </button>
-      )}
+    </span>
+  );
+  const showCostInput = item.bought && !!onCost;
+  const meta = (
+    <>
+      {fmtQty(item.qty, item.unit)}
+      {!showCostInput && item.bought && item.costPHP != null && ` · ${fmtPeso(item.costPHP)}`}
+      {suggested && !item.bought && ` · ${t("groceries.suggestedNotOnTheList")}`}
+    </>
+  );
+  const trailing = (
+    <span className="flex items-center gap-1">
+      {suggested && onAddSuggestion ? (
+        <Button type="button" variant="outline" size="sm" onClick={onAddSuggestion}>
+          <Plus /> {t("groceries.addToList")}
+        </Button>
+      ) : item.bought ? (
+        <StatusChip status="done">{t("groceries.chipBought")}</StatusChip>
+      ) : !suggested ? (
+        <StatusChip status="todo">{t("groceries.chipToBuy")}</StatusChip>
+      ) : null}
       {onRemove && !item.bought && (
-        <button
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="-mr-2 shrink-0 text-muted-ink"
           onClick={onRemove}
-          className="-mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground/70 hover:bg-secondary hover:text-foreground"
           aria-label={
             suggested
               ? t("groceries.dismissItem", { name: item.name })
@@ -162,15 +152,37 @@ export function GroceryRow({
           }
           title={unlist ? t("groceries.backToNeeded") : undefined}
         >
-          {unlist ? <Undo2 className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
-        </button>
+          {unlist ? <Undo2 /> : <X />}
+        </Button>
+      )}
+    </span>
+  );
+  return (
+    <div className={tone === "light" ? "px-2" : undefined}>
+      <ListRow
+        leading={leading}
+        title={nameNode}
+        meta={meta}
+        trailing={trailing}
+        done={item.bought}
+      />
+      {showCostInput && (
+        <div className="flex justify-end pb-2">
+          <CostInput key={item.costPHP ?? "none"} item={item} onCost={onCost} />
+        </div>
       )}
     </div>
   );
 }
 
 /** What a bought line cost; saved when the field is left. Keyed by the saved cost upstream. */
-function CostInput({ item, onCost }: { item: GroceryItem; onCost: (cost: number | null) => void }) {
+export function CostInput({
+  item,
+  onCost,
+}: {
+  item: GroceryItem;
+  onCost: (cost: number | null) => void;
+}) {
   const t = useT();
   const [draft, setDraft] = useState(item.costPHP != null ? String(item.costPHP) : "");
   const commit = () => {
@@ -182,9 +194,9 @@ function CostInput({ item, onCost }: { item: GroceryItem; onCost: (cost: number 
       setDraft(item.costPHP != null ? String(item.costPHP) : "");
   };
   return (
-    <label className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+    <label className="inline-flex shrink-0 items-center gap-1.5 text-small text-muted-ink">
       {t("groceries.text")}
-      <input
+      <Input
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
@@ -194,20 +206,23 @@ function CostInput({ item, onCost }: { item: GroceryItem; onCost: (cost: number 
         inputMode="decimal"
         placeholder="—"
         aria-label={t("groceries.whatItCost", { name: item.name })}
-        className="w-20 rounded-lg border border-input bg-card px-2 py-1 text-right text-sm tabular-nums outline-none focus:border-primary"
+        className="w-28 px-2 text-right tabular-nums"
       />
     </label>
   );
 }
 
-function GroceryEditRow({
+/** The inline editor for a line. `onRemove`, when given, adds a Delete button (Needed's rows keep removing here). */
+export function GroceryEditRow({
   item,
   onSave,
   onCancel,
+  onRemove,
 }: {
   item: GroceryItem;
   onSave: (patch: Patch) => void;
   onCancel: () => void;
+  onRemove?: () => void;
 }) {
   const t = useT();
   const [name, setName] = useState(item.name);
@@ -225,39 +240,43 @@ function GroceryEditRow({
         if (e.key === "Escape") onCancel();
       }}
     >
-      <input
+      <Input
         autoFocus
         value={name}
         onChange={(e) => setName(e.target.value)}
         aria-label={t("groceries.item")}
-        className="min-w-0 flex-1 basis-40 rounded-lg border border-input bg-card px-2.5 py-1.5 text-sm outline-none focus:border-primary"
+        className="min-w-0 flex-1 basis-40"
       />
-      <input
+      <Input
         value={qty}
         onChange={(e) => setQty(e.target.value)}
         inputMode="decimal"
         aria-label={t("groceries.qty")}
-        className="w-16 rounded-lg border border-input bg-card px-2 py-1.5 text-center text-sm tabular-nums outline-none focus:border-primary"
+        className="w-16 px-2 text-center tabular-nums"
       />
-      <input
+      <Input
         value={unit}
         onChange={(e) => setUnit(e.target.value)}
         aria-label={t("groceries.unit")}
-        className="w-20 rounded-lg border border-input bg-card px-2 py-1.5 text-center text-sm outline-none focus:border-primary"
+        className="w-20 px-2 text-center"
       />
-      <button
-        onClick={save}
-        disabled={!valid}
-        className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-pine-deep disabled:opacity-50"
-      >
+      <Button type="button" onClick={save} disabled={!valid}>
         {t("groceries.save")}
-      </button>
-      <button
-        onClick={onCancel}
-        className="rounded-lg px-2 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
-      >
+      </Button>
+      <Button type="button" variant="outline" onClick={onCancel}>
         {t("groceries.cancel")}
-      </button>
+      </Button>
+      {onRemove && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="text-muted-ink hover:text-destructive"
+          onClick={onRemove}
+          aria-label={t("groceries.removeItem", { name: item.name })}
+        >
+          {t("groceries.delete")}
+        </Button>
+      )}
     </div>
   );
 }

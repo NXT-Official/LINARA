@@ -1,93 +1,105 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { Loader2, Settings2, X } from "lucide-react";
+import { ChevronRight, Loader2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { Modal } from "@/components/shared/modal";
+import { ProgressBar } from "@/components/shared/progress-bar";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { dateLocale } from "@/lib/i18n/date-locale";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 
 import { useGrocery } from "../grocery-context";
 import { fmtPeso, monthBounds } from "../grocery.utils";
-import { BudgetBar } from "./budget-bar";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
 /**
- * This month's palengke spend against the house's monthly budget, and each
- * team's against its own, from what was ticked bought this month (on a run
- * or not). The budgets are set from here.
+ * The card on top of the Grocery list tab (hm-26): "November spend - Edit
+ * budget", what was spent in Bold with the budget muted beside it, an apricot
+ * bar, and a "History" button. Over budget the amount and a "over by" line go
+ * rose, and the bar stays full. Each team's spend against its own budget sits
+ * under a divider. Spend counts what was ticked bought this month (on a run
+ * or not); the budgets are set from "Edit budget".
  */
-export function MonthBudget() {
+export function MonthBudget({ onHistory }: { onHistory?: () => void }) {
   const t = useT();
   const ctx = useGrocery();
   const { teams } = useAppStores();
   const [editing, setEditing] = useState(false);
   const label = monthBounds(new Date()).label;
+  const month = new Date().toLocaleDateString(dateLocale(), { month: "long" });
   const teamRows = teams.available
     ? teams.teams.filter(
         (t) => ctx.budgets.byTeam[t.id] !== undefined || (ctx.month.byTeam[t.id] ?? 0) > 0,
       )
     : [];
 
-  const hasBudget =
-    ctx.budgets.house !== null || teamRows.some((t) => ctx.budgets.byTeam[t.id] !== undefined);
-  const budgetsButton = (
-    <button
-      type="button"
-      onClick={() => setEditing(true)}
-      className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary hover:bg-primary/5"
-    >
-      {hasBudget ? (
-        <>
-          <Settings2 className="h-3.5 w-3.5" /> {t("groceries.budgets")}
-        </>
-      ) : (
-        t("groceries.setABudget")
-      )}
-    </button>
-  );
+  const house = ctx.budgets.house;
+  const hasBudget = house !== null || teamRows.some((t) => ctx.budgets.byTeam[t.id] !== undefined);
+  const over = house !== null && ctx.month.total > house;
 
   return (
-    <div>
-      {ctx.budgets.house !== null ? (
-        <>
-          <div className="mb-1 flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-muted-foreground">
-              {richText(t("groceries.soFar"), { label: label })}
-            </div>
-            {budgetsButton}
+    <Card>
+      <div className="flex items-center gap-1 text-body text-muted-ink">
+        <span className="min-w-0 break-words">{t("groceries.monthSpend", { month })}</span>
+        <span aria-hidden>{"-"}</span>
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="-my-3 inline-flex min-h-11 items-center rounded-field px-1 text-body font-bold text-accent-word outline-none transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:underline focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+        >
+          {hasBudget ? t("groceries.editBudget") : t("groceries.setABudget")}
+        </button>
+      </div>
+      <div className="mt-1 flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span
+              className={`text-screen-title font-bold tabular-nums ${over ? "text-status-late-ink" : "text-foreground"}`}
+            >
+              {fmtPeso(ctx.month.total)}
+            </span>
+            {house !== null && (
+              <span className="text-body tabular-nums text-muted-ink">{fmtPeso(house)}</span>
+            )}
           </div>
-          <BudgetBar spent={ctx.month.total} budget={ctx.budgets.house} compact />
-        </>
-      ) : (
-        // No house budget: one line, not a big number with nothing to measure it against.
-        <div className="flex items-center justify-between gap-2">
-          <p className="min-w-0 text-sm text-muted-foreground">
-            {ctx.month.total > 0
-              ? richText(t("groceries.boughtInSoFar"), {
-                  amount: (
-                    <span className="font-semibold tabular-nums text-foreground">
-                      {fmtPeso(ctx.month.total)}
-                    </span>
-                  ),
-                  label,
-                })
-              : t("groceries.nothingBoughtInYet", { label })}
-          </p>
-          {budgetsButton}
+          {house !== null && (
+            <div className="mt-2">
+              <ProgressBar value={ctx.month.total} max={house} label={label} tone="apricot" />
+              {over && (
+                <p className="mt-1 text-small font-semibold tabular-nums text-status-late-ink">
+                  {t("groceries.overBy", { amount: fmtPeso(ctx.month.total - house) })}
+                </p>
+              )}
+            </div>
+          )}
         </div>
-      )}
+        {onHistory && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onHistory}
+            className="min-h-11 shrink-0 font-bold"
+          >
+            {t("groceries.history")} <ChevronRight aria-hidden />
+          </Button>
+        )}
+      </div>
       {teamRows.length > 0 && (
-        <ul className="mt-3 space-y-1.5 border-t border-border/40 pt-2">
+        <ul className="mt-3 divide-y divide-neutral-tint border-t border-neutral-tint">
           {teamRows.map((t) => {
             const spent = ctx.month.byTeam[t.id] ?? 0;
             const budget = ctx.budgets.byTeam[t.id];
-            const over = budget !== undefined && spent > budget;
+            const overTeam = budget !== undefined && spent > budget;
             return (
-              <li key={t.id} className="flex items-center justify-between gap-2 text-xs">
+              <li key={t.id} className="flex items-center justify-between gap-2 py-2 text-body">
                 <span className="truncate font-semibold text-foreground">{t.name}</span>
                 <span
-                  className={`tabular-nums ${over ? "font-semibold text-status-late-ink" : "text-muted-foreground"}`}
+                  className={`tabular-nums ${overTeam ? "font-semibold text-status-late-ink" : "text-muted-ink"}`}
                 >
                   {fmtPeso(spent)}
                   {budget !== undefined && ` of ${fmtPeso(budget)}`}
@@ -98,7 +110,7 @@ export function MonthBudget() {
         </ul>
       )}
       {editing && <BudgetsModal onClose={() => setEditing(false)} />}
-    </div>
+    </Card>
   );
 }
 
@@ -150,85 +162,87 @@ function BudgetsModal({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const input =
-    "w-28 rounded-xl border border-input bg-background px-3 py-2 text-right text-sm tabular-nums outline-none focus:border-primary";
+  const input = "w-28 text-right tabular-nums";
 
   return (
     <Modal onClose={onClose}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-display text-xl text-foreground">{t("groceries.monthlyBudgets")}</h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t("groceries.whatThePalengkeMayCost")}
-          </p>
+          <h3 className="text-card-title font-semibold text-foreground">
+            {t("groceries.monthlyBudgets")}
+          </h3>
+          <p className="mt-1 text-body text-muted-ink">{t("groceries.whatThePalengkeMayCost")}</p>
         </div>
-        <button
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="-mr-2 -mt-2 shrink-0 text-muted-ink"
           onClick={onClose}
           aria-label={t("groceries.close")}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
         >
-          <X className="h-4 w-4" />
-        </button>
+          <X />
+        </Button>
       </div>
-      <div className="mt-4 divide-y divide-border/60">
-        <label className="flex items-center justify-between gap-3 py-2.5">
-          <span className="text-sm font-semibold text-foreground">
-            {t("groceries.theWholeHouse")}
-          </span>
-          <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
-            {t("groceries.text")}
-            <input
-              value={house}
-              onChange={(e) => setHouse(e.target.value)}
-              inputMode="decimal"
-              placeholder={t("groceries.none")}
-              className={input}
-            />
-          </span>
-        </label>
-        {teamList.map((team) => (
-          <label key={team.id} className="flex items-center justify-between gap-3 py-2.5">
-            <span className="min-w-0 truncate text-sm text-foreground">{team.name}</span>
-            <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!saving) void save();
+        }}
+      >
+        <div className="mt-4 divide-y divide-neutral-tint">
+          <label className="flex items-center justify-between gap-3 py-2.5">
+            <span className="text-item font-semibold text-foreground">
+              {t("groceries.theWholeHouse")}
+            </span>
+            <span className="inline-flex items-center gap-1 text-item text-muted-ink">
               {t("groceries.text")}
-              <input
-                value={byTeam[team.id] ?? ""}
-                onChange={(e) => setByTeam((prev) => ({ ...prev, [team.id]: e.target.value }))}
+              <Input
+                value={house}
+                onChange={(e) => setHouse(e.target.value)}
                 inputMode="decimal"
                 placeholder={t("groceries.none")}
-                aria-label={`${team.name} monthly budget`}
                 className={input}
               />
             </span>
           </label>
-        ))}
-      </div>
-      {teamList.length > 0 && (
-        <p className="mt-2 text-xs text-muted-foreground">{t("groceries.aTeamSSpendIs")}</p>
-      )}
-      {error && (
-        <p role="alert" className="mt-2 text-xs font-semibold text-destructive">
-          {error}
-        </p>
-      )}
-      <div className="mt-5 flex items-center justify-end gap-2 border-t border-border/40 pt-4">
-        <button
-          onClick={onClose}
-          disabled={saving}
-          className="rounded-lg px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-60"
-        >
-          {t("groceries.cancel")}
-        </button>
-        <button
-          onClick={save}
-          disabled={saving}
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90 disabled:opacity-50"
-        >
-          {richText(t("groceries.save2"), {
-            value: saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />,
-          })}
-        </button>
-      </div>
+          {teamList.map((team) => (
+            <label key={team.id} className="flex items-center justify-between gap-3 py-2.5">
+              <span className="min-w-0 truncate text-item text-foreground">{team.name}</span>
+              <span className="inline-flex items-center gap-1 text-item text-muted-ink">
+                {t("groceries.text")}
+                <Input
+                  value={byTeam[team.id] ?? ""}
+                  onChange={(e) => setByTeam((prev) => ({ ...prev, [team.id]: e.target.value }))}
+                  inputMode="decimal"
+                  placeholder={t("groceries.none")}
+                  aria-label={`${team.name} monthly budget`}
+                  className={input}
+                />
+              </span>
+            </label>
+          ))}
+        </div>
+        {teamList.length > 0 && (
+          <p className="mt-2 text-small text-muted-ink">{t("groceries.aTeamSSpendIs")}</p>
+        )}
+        {error && (
+          <p role="alert" className="mt-2 text-small font-semibold text-destructive">
+            {error}
+          </p>
+        )}
+        <div className="mt-5 flex items-center justify-end gap-2 border-t border-neutral-tint pt-4">
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+            {t("groceries.cancel")}
+          </Button>
+          <Button type="submit" disabled={saving}>
+            {richText(t("groceries.save2"), {
+              value: saving && <Loader2 className="animate-spin motion-reduce:animate-none" />,
+            })}
+          </Button>
+        </div>
+      </form>
     </Modal>
   );
 }

@@ -1,8 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { Lock } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { AlertStrip } from "@/components/shared/alert-strip";
+import { Bar, SkeletonRegion } from "@/components/shared/skeletons";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { inMobileApp } from "@/lib/mobile-app";
+import { cn } from "@/lib/utils";
 
 import {
   addonFor,
@@ -12,49 +17,116 @@ import {
   hasFeature,
   type AddCheck,
 } from "../plan.logic";
-import { FEATURES } from "../plan.sample";
+import { CATALOG, FEATURES } from "../plan.sample";
 import { usePlan } from "../plan.store";
 import type { FeatureKey } from "../plan.types";
-import { useT } from "@/lib/i18n/locale-context";
+import { useListText, useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
 /**
- * Shows its children when the plan includes the feature, a quiet lock when it
- * doesn't. The primary manager gets the upgrade in one tap: Your plan opens
- * Change plan with the cheapest plan that has it picked. Inside the Android
- * app, and for a co-manager, it only points at the plan.
+ * Shows its children when the plan includes the feature, a locked card when it
+ * doesn't (hm-31): an apricot lock holder, the feature name in Bold, what to
+ * do, and a full-width button to the plan page. The primary manager gets the
+ * upgrade in one tap: Your plan opens Change plan with the cheapest plan that
+ * has it picked. Inside the Android app, and for a co-manager, the button is
+ * the quiet "See your plan" and nothing offers an upgrade.
+ *
+ * With `bullets` (the feature's own selling points, already translated) the
+ * body is the drawn copy: "Available on the Pro and Premium plans" (the plans
+ * that have it, from the plan data), the keep-your-data line and a ticked list.
+ * Without, the body is the short "included from {plan}" line.
  */
-export function PlanGate({ feature, children }: { feature: FeatureKey; children: ReactNode }) {
+export function PlanGate({
+  feature,
+  children,
+  bullets,
+}: {
+  feature: FeatureKey;
+  children: ReactNode;
+  bullets?: string[];
+}) {
   const t = useT();
-  const { subscription, owner, paymentsOpen } = usePlan();
+  const listText = useListText();
+  const { subscription, owner, paymentsOpen, known } = usePlan();
+  // Not known yet: hold a card where either side will land, rather than flash the wrong one.
+  if (!known) {
+    return (
+      <SkeletonRegion>
+        <Card className="flex flex-col items-center px-4 py-6">
+          <Bar className="size-14 rounded-[14px]" />
+          <Bar className="mt-3 h-4 w-44 max-w-full" />
+          <Bar className="mt-2 h-3 w-56 max-w-full" />
+          <Bar className="mt-5 h-11 w-full rounded-button" />
+        </Card>
+      </SkeletonRegion>
+    );
+  }
   if (hasFeature(subscription, feature)) return <>{children}</>;
   const f = FEATURES.find((x) => x.key === feature);
   const from = cheapestPlanWith(feature);
   const canUpgrade = !!from && owner && paymentsOpen && !inMobileApp();
+  const name = f?.name ?? t("plan.thisFeature");
+  const plans = CATALOG.filter((p) => p.features[feature]).map((p) => p.name);
+  const detailed = !!bullets && bullets.length > 0;
   return (
-    <section
-      role="status"
-      className="flex items-start gap-3 rounded-3xl border border-dashed border-border bg-card/40 p-5 sm:p-7"
-    >
-      <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-foreground">
-          {t("plan.isntOnYourPlan", { name: f?.name ?? t("plan.thisFeature") })}
-        </p>
-        <p className="mt-0.5 text-sm text-muted-foreground">
+    <Card role="status" className="flex flex-col items-center px-4 py-6 text-center">
+      <span
+        aria-hidden
+        className="grid size-14 shrink-0 place-items-center rounded-[14px] bg-apricot-tint text-apricot-deep"
+      >
+        <Lock className="size-6" />
+      </span>
+      <h2 className="mt-3 max-w-full text-[0.9375rem] font-bold leading-[1.2] tracking-[-0.02em] break-words text-foreground">
+        {detailed ? name : t("plan.isntOnYourPlan", { name })}
+      </h2>
+      {detailed ? (
+        <>
+          {plans.length > 0 && (
+            <p className="mt-1 max-w-full text-body break-words text-muted-ink">
+              {richText(t("pantry.gateLine"), {
+                plans: <span className="font-bold text-accent-word">{listText(plans)}</span>,
+              })}
+            </p>
+          )}
+          <p className="mt-1 max-w-full text-body break-words text-muted-ink">
+            {t("pantry.gateNote")}
+          </p>
+          <ul className="mt-4 w-full max-w-72 space-y-2.5 text-left">
+            {bullets.map((line) => (
+              <li key={line} className="flex items-center gap-3 text-item text-foreground">
+                <span
+                  aria-hidden
+                  className="grid size-6 shrink-0 place-items-center rounded-[8px] bg-sage-tint text-header-green"
+                >
+                  <Check className="size-3.5" />
+                </span>
+                <span className="min-w-0 break-words">{line}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="mt-1 max-w-full text-body break-words text-muted-ink">
           {from
             ? t("plan.includedFromSavedStays", { plan: from.name })
             : t("plan.anythingSavedStays")}
         </p>
-        <Link
-          to="/manager/plan"
-          search={canUpgrade && from ? { upgrade: from.id } : undefined}
-          className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {canUpgrade && from ? t("plan.upgradeTo", { plan: from.name }) : t("plan.seeYourPlan")}
-        </Link>
-      </div>
-    </section>
+      )}
+      <Link
+        to="/manager/plan"
+        search={canUpgrade && from ? { upgrade: from.id } : undefined}
+        className={cn(
+          buttonVariants({ variant: canUpgrade && from ? "default" : "outline" }),
+          "mt-5 w-full whitespace-normal text-center",
+        )}
+      >
+        {canUpgrade && from
+          ? detailed
+            ? t("pantry.gateUpgrade")
+            : t("plan.upgradeTo", { plan: from.name })
+          : t("plan.seeYourPlan")}
+      </Link>
+    </Card>
   );
 }
 
@@ -65,17 +137,15 @@ export function PlanGate({ feature, children }: { feature: FeatureKey; children:
  */
 export function LimitNotice({ check, className = "" }: { check: AddCheck; className?: string }) {
   const t = useT();
-  const { subscription, paymentsOpen } = usePlan();
-  if (check.ok) return null;
+  const { subscription, paymentsOpen, known } = usePlan();
+  // No notice (and no upgrade prompt) off a plan that isn't known yet.
+  if (check.ok || !known) return null;
   const addon = check.reason === "limit" && check.limitKey ? addonFor(check.limitKey) : undefined;
   const canBuy = !!addon && paymentsOpen && !addonsBlocked(subscription) && !inMobileApp();
   const link =
-    "font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+    "font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2";
   return (
-    <p
-      role="status"
-      className={`rounded-xl px-3 py-2 text-sm ${check.reason === "restricted" ? "bg-status-late-soft text-status-late-ink" : "bg-terracotta-soft text-hearth-ink"} ${className}`}
-    >
+    <AlertStrip tone={check.reason === "restricted" ? "rose" : "apricot"} className={className}>
       {check.message}{" "}
       {canBuy && addon ? (
         <Link to="/manager/plan" search={{ addon: addon.id }} className={link}>
@@ -86,6 +156,6 @@ export function LimitNotice({ check, className = "" }: { check: AddCheck; classN
           {t("plan.seeYourPlan")}
         </Link>
       )}
-    </p>
+    </AlertStrip>
   );
 }

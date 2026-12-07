@@ -27,7 +27,7 @@ const usage = (households: number, kasambahay: number, co_managers: number): Usa
 });
 
 describe("the sample catalog mirrors the console's", () => {
-  it("has Free, Normal and Premium at the same placeholder prices and limits", () => {
+  it("has Free, Pro and Premium at the same placeholder prices and limits", () => {
     expect(CATALOG.map((p) => [p.id, p.prices.monthly, p.prices.annual])).toEqual([
       ["free", 0, null],
       ["normal", 19_900, 199_000],
@@ -106,7 +106,7 @@ describe("limits", () => {
     expect(canAdd(free, usage(1, 0, 0), "kasambahay")).toEqual({ ok: true });
     const full = canAdd(free, usage(1, 1, 0), "kasambahay");
     expect(full).toMatchObject({ ok: false, reason: "limit" });
-    expect(!full.ok && full.message).toBe("Free allows 1 kasambahay, and you have 1.");
+    expect(!full.ok && full.message).toBe("Free allows 1 member, and you have 1.");
     const none = canAdd(free, usage(1, 0, 0), "co_managers");
     expect(!none.ok && none.message).toBe("Free doesn't include co-managers.");
     expect(canAdd(SAMPLE_SUBSCRIPTION, usage(1, 40, 0), "kasambahay")).toEqual({ ok: true });
@@ -182,7 +182,7 @@ describe("choosing what stays active", () => {
       return r.ok ? "ok" : r.message;
     };
     expect(msg({ households: ["h1", "h2"], kasambahay: [] })).toMatch(/up to 1 household/);
-    expect(msg({ households: ["h1"], kasambahay: ["k1", "k2"] })).toMatch(/up to 1 kasambahay/);
+    expect(msg({ households: ["h1"], kasambahay: ["k1", "k2"] })).toMatch(/up to 1 member/);
     expect(msg({ households: [], kasambahay: [] })).toMatch(/at least one household/);
     expect(msg({ households: ["h1", "h1"], kasambahay: [] })).toMatch(/twice/);
     expect(msg({ households: ["h9"], kasambahay: [] })).toMatch(/isn't there/);

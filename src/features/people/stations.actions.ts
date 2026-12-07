@@ -2,8 +2,11 @@ import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 
 import { createAuthedClient } from "@/lib/supabase";
+import { requireShownHousehold } from "@/lib/household-scope.server";
 
-import { DEFAULT_STATIONS, type Station } from "./people.types";
+import { DEFAULT_STATIONS, type Employment, type Station } from "./people.types";
+import { R } from "@/lib/input-rules";
+import { check, input } from "@/lib/input-validation";
 
 // A household's stations (supabase/add-household-stations.sql). Everyone in
 // it reads them; primary and co-managers change them. RLS and the table's
@@ -26,28 +29,23 @@ export type StationsSnapshot = {
   stations: StationRow[];
 };
 
-async function currentHousehold(token: string) {
+/**
+ * The caller's household. A write passes its server function's `context`, so
+ * a screen showing another household than the account's is refused
+ * (household-scope.server.ts); the list passes none.
+ */
+async function currentHousehold(token: string, context?: unknown) {
   const client = createAuthedClient(token);
-  const {
-    data: { user },
-    error,
-  } = await client.auth.getUser();
-  if (error || !user) throw new Error(currentT()("common.errors.invalidToken"));
-  const { data: profile } = await client
-    .from("user_profiles")
-    .select("household_id, user_type")
-    .eq("id", user.id)
-    .single();
-  if (!profile?.household_id) throw new Error(currentT()("common.errors.profileNotFound"));
+  const scope = await requireShownHousehold(client, context);
   return {
     client,
-    householdId: profile.household_id as string,
-    canEdit: profile.user_type === "primary_manager" || profile.user_type === "co_manager",
+    householdId: scope.householdId,
+    canEdit: scope.userType === "primary_manager" || scope.userType === "co_manager",
   };
 }
 
-async function requireEditor(token: string) {
-  const ctx = await currentHousehold(token);
+async function requireEditor(token: string, context: unknown) {
+  const ctx = await currentHousehold(token, context);
   if (!ctx.canEdit) {
     throw new Error(currentT()("people.errStationManagers"));
   }
@@ -69,7 +67,11 @@ function stationError(error: { code?: string; message: string }): Error {
 
 /** The current household's stations, in list order, with how many people are on each. */
 export const listStationsFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }): Promise<StationsSnapshot> => {
     const { client, householdId } = await currentHousehold(data.token);
     const [stations, staff] = await Promise.all([
@@ -109,9 +111,14 @@ export const listStationsFn = createServerFn({ method: "POST" })
   });
 
 export const createStationFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; name: string }) => data)
-  .handler(async ({ data }) => {
-    const { client, householdId } = await requireEditor(data.token);
+  .validator(
+    input<{ token: string; name: string }>({
+      token: R.token,
+      name: R.station,
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { client, householdId } = await requireEditor(data.token, context);
     const { error } = await client
       .from("household_stations")
       .insert({ household_id: householdId, name: cleanName(data.name) });
@@ -121,9 +128,15 @@ export const createStationFn = createServerFn({ method: "POST" })
 
 /** Renames it, and with it everyone on it and the house's SOPs (a trigger does both). */
 export const renameStationFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; stationId: string; name: string }) => data)
-  .handler(async ({ data }) => {
-    const { client } = await requireEditor(data.token);
+  .validator(
+    input<{ token: string; stationId: string; name: string }>({
+      token: R.token,
+      stationId: R.id,
+      name: R.station,
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { client } = await requireEditor(data.token, context);
     const { data: rows, error } = await client
       .from("household_stations")
       .update({ name: cleanName(data.name) })
@@ -136,9 +149,14 @@ export const renameStationFn = createServerFn({ method: "POST" })
 
 /** Refused while anyone current is on it, and for a household's last one. */
 export const deleteStationFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; stationId: string }) => data)
-  .handler(async ({ data }) => {
-    const { client } = await requireEditor(data.token);
+  .validator(
+    input<{ token: string; stationId: string }>({
+      token: R.token,
+      stationId: R.id,
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { client } = await requireEditor(data.token, context);
     const { data: rows, error } = await client
       .from("household_stations")
       .delete()
@@ -151,9 +169,15 @@ export const deleteStationFn = createServerFn({ method: "POST" })
 
 /** Puts one person, or a pending invite, on another of the household's stations. */
 export const setHelperStationFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string; station: Station }) => data)
-  .handler(async ({ data }) => {
-    const { client } = await requireEditor(data.token);
+  .validator(
+    input<{ token: string; helperId: string; station: Station }>({
+      token: R.token,
+      helperId: R.id,
+      station: R.station,
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { client } = await requireEditor(data.token, context);
     const { data: rows, error } = await client
       .from("helper_profiles")
       .update({ station: data.station })
@@ -161,5 +185,48 @@ export const setHelperStationFn = createServerFn({ method: "POST" })
       .select("id");
     if (error) throw stationError(error);
     if (!rows?.length) throw new Error(currentT()("people.errChangeStation"));
+    return { ok: true };
+  });
+
+const EMPLOYMENTS: readonly Employment[] = ["live-in", "live-out"];
+
+/** Only the two stored values pass; anything else is refused before the database sees it. */
+const isEmployment = (value: unknown): value is Employment =>
+  typeof value === "string" && EMPLOYMENTS.includes(value as Employment);
+const employmentRule = check<Employment>(
+  { kind: "oneOf", allowed: EMPLOYMENTS },
+  isEmployment,
+  () => currentT()("people.errUnknownLives"),
+);
+function assertEmployment(value: unknown): Employment {
+  return employmentRule(value, "employment");
+}
+
+/**
+ * Where a member lives (helper_profiles.employment): the same editors as her
+ * station, for a current member or a pending invite alike (for an invite it is
+ * just one of the terms being edited). A member can't change her own: the
+ * database's helper_profiles_guard_own_update allows her availability only.
+ */
+export const setHelperEmploymentFn = createServerFn({ method: "POST" })
+  .validator(
+    input<{ token: string; helperId: string; employment: Employment }>({
+      token: R.token,
+      helperId: R.id,
+      employment: employmentRule,
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const employment = assertEmployment(data.employment);
+    const { client, householdId, canEdit } = await currentHousehold(data.token, context);
+    if (!canEdit) throw new Error(currentT()("people.errLivesManagers"));
+    const { data: rows, error } = await client
+      .from("helper_profiles")
+      .update({ employment })
+      .eq("id", data.helperId)
+      .eq("household_id", householdId)
+      .select("id");
+    if (error) throw new Error(error.message);
+    if (!rows?.length) throw new Error(currentT()("people.errChangeLives"));
     return { ok: true };
   });

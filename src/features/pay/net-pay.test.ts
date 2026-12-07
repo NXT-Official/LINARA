@@ -141,6 +141,21 @@ describe("the other surfaces still implement the same rule", () => {
     expect(body).not.toMatch(/rest_owed/);
   });
 
+  it("the latest initiate_payslip (fix-vale-integrity.sql, M11) keeps the same formula and no ledger", () => {
+    // fix-vale-integrity.sql re-creates initiate_payslip (vales selected once
+    // and settled by id) and is applied after add-unpaid-leave-pay.sql, so its
+    // copy is what runs. Same two guards on it.
+    const sql = readFileSync(resolve(REPO_ROOT, "supabase/fix-vale-integrity.sql"), "utf8");
+    const start = sql.indexOf("CREATE OR REPLACE FUNCTION public.initiate_payslip(");
+    expect(start).toBeGreaterThan(-1);
+    const body = sqlCodeOnly(sql.slice(start));
+    expect(body).toContain(
+      "v_net_pay := GREATEST(0, p_base_pay - p_statutory_employee_share - v_vale_total - v_leave_total);",
+    );
+    expect(body).not.toMatch(/ledger_entries/);
+    expect(body).not.toMatch(/rest_owed/);
+  });
+
   it("the Pay Dial does not monetize rest-owed minutes", () => {
     const dial = codeOnly(
       readFileSync(

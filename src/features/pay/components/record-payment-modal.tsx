@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { Field } from "@/components/shared/field";
 import { Modal } from "@/components/shared/modal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { fmtPeso } from "@/features/groceries/grocery.utils";
 import { householdNow, toISODate } from "@/lib/time";
 
@@ -77,8 +79,8 @@ export function RecordPaymentModal({
     <Modal onClose={onClose}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-display text-xl text-foreground">{t("pay.paidOutsideLinara")}</h3>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <h3 className="text-card-title text-foreground">{t("pay.paidOutsideLinara")}</h3>
+          <p className="mt-1 text-small text-muted-ink">
             {richText(t("pay.forItGoesOnBoth"), {
               periodLabel: periodLabel,
               span: <span className="font-semibold text-foreground">{fmtPeso(estimate)}</span>,
@@ -90,7 +92,7 @@ export function RecordPaymentModal({
         <button
           onClick={onClose}
           aria-label={t("pay.close")}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
+          className="-mr-2 -mt-2 grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted-ink transition-colors duration-200 hover:bg-grey-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:bg-neutral-tint motion-reduce:transition-none"
         >
           <X className="h-4 w-4" />
         </button>
@@ -98,17 +100,17 @@ export function RecordPaymentModal({
 
       <div className="mt-4 space-y-3">
         <fieldset>
-          <legend className="mb-1.5 block text-xs font-semibold text-muted-foreground">
+          <legend className="mb-1.5 block text-small font-semibold text-foreground">
             {t("pay.howItWasPaid")}
           </legend>
           <div className="flex flex-wrap gap-2">
             {METHODS.map((m) => (
               <label
                 key={m.value}
-                className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                className={`flex min-h-11 cursor-pointer items-center rounded-button border-[1.5px] px-3 py-2 text-item transition-colors duration-200 motion-reduce:transition-none focus-within:ring-2 focus-within:ring-header-green focus-within:ring-offset-2 ${
                   method === m.value
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border bg-card text-foreground hover:border-primary/50"
+                    ? "border-header-green bg-sage-tint text-header-green"
+                    : "border-neutral-tint bg-card text-foreground hover:bg-background"
                 }`}
               >
                 <input
@@ -125,51 +127,41 @@ export function RecordPaymentModal({
           </div>
         </fieldset>
         <Field label={t("pay.datePaid")}>
-          <input
+          <Input
             type="date"
             value={paidOn}
             max={today}
             onChange={(e) => e.target.value && setPaidOn(e.target.value)}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
           />
         </Field>
         <Field label={t("pay.noteOptional")}>
-          <input
+          <Input
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={200}
             placeholder={t("pay.eGHandedOverIn")}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
           />
         </Field>
         {error && (
-          <p className="flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/5 px-3 py-2.5 text-xs text-destructive">
+          <p className="flex items-start gap-2 rounded-field bg-rose-chip px-3 py-2.5 text-small text-rose-ink">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {error}
           </p>
         )}
       </div>
 
       <div className="mt-5 flex items-center justify-end gap-2">
-        <button
-          onClick={onClose}
-          disabled={submitting}
-          className="rounded-lg px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-60"
-        >
+        <Button variant="outline" onClick={onClose} disabled={submitting}>
           {t("pay.cancel")}
-        </button>
-        <button
-          onClick={submit}
-          disabled={submitting}
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90 disabled:opacity-50"
-        >
+        </Button>
+        <Button onClick={submit} disabled={submitting}>
           {submitting ? (
             <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t("pay.recording")}
+              <Loader2 className="animate-spin motion-reduce:animate-none" /> {t("pay.recording")}
             </>
           ) : (
             t("pay.recordPayment")
           )}
-        </button>
+        </Button>
       </div>
     </Modal>
   );

@@ -14,6 +14,25 @@ and returned 500, and every payout would have hung in `processing` forever while
 Xendit reported success. Nothing failed loudly; it took a real payout and a log
 read to find (**C44**).
 
+## Which project each deploy targets (current state, 2 December 2026)
+
+Since 5 November 2026 the Supabase project named **linara-staging** (ref starts
+`yipleb`) is the **live database**: the live site, the production Business
+Console and both Android builds use it. **linara dev** (`tueckh`) is the only
+rehearsal database. There is no separate staging project, so the log row of
+2026-11-04 below that calls linara-staging "future prod; no app points at it
+yet" is history, not the present.
+
+- `npm run deploy:functions` and `deploy:functions:check` hard-code the **dev**
+  ref (`tueckh…`) in `package.json`. They never touch the live project.
+- To deploy to the live project, run the same command by hand with the live
+  ref: `npx supabase functions deploy <name> --project-ref <yipleb… ref> --use-api`
+  (the 2026-11-04 log row shows the form that was used). Deploy to dev first,
+  check it, then to live.
+- Secrets and the Vault values for pg_cron are per project: setting them on one
+  project does not set them on the other.
+- SQL files are run by hand in each project's SQL editor, dev first.
+
 ## Deploying
 
 ```bash

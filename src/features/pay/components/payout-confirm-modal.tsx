@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, Loader2, X } from "lucide-react";
 import { useState } from "react";
 
 import { Modal } from "@/components/shared/modal";
+import { Button } from "@/components/ui/button";
 import { fmtPeso } from "@/features/groceries/grocery.utils";
 
 import type { PayoutChannelCode, Payslip } from "../pay.types";
@@ -72,7 +73,7 @@ export function PayoutConfirmModal({
   return (
     <Modal onClose={close}>
       <div className="flex items-start justify-between gap-3">
-        <h3 className="font-display text-xl text-foreground">
+        <h3 className="text-card-title text-foreground">
           {phase.kind === "done" || phase.kind === "failed"
             ? t("pay.payoutTo", { name: helperName })
             : t("pay.sendPayVia", { name: helperName, via })}
@@ -81,13 +82,13 @@ export function PayoutConfirmModal({
           onClick={close}
           disabled={busy}
           aria-label={t("pay.close")}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary disabled:opacity-50"
+          className="-mr-2 -mt-2 grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted-ink transition-colors duration-200 hover:bg-grey-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:bg-neutral-tint disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <dl className="mt-4 divide-y divide-border/70 text-sm">
+      <dl className="mt-4 divide-y divide-neutral-tint text-body">
         {[
           [t("pay.to"), helperName],
           [t("pay.number"), phone || t("pay.noneOnFile")],
@@ -101,22 +102,22 @@ export function PayoutConfirmModal({
           ],
         ].map(([term, value]) => (
           <div key={term} className="flex items-baseline justify-between gap-4 py-2">
-            <dt className="text-muted-foreground">{term}</dt>
-            <dd className="text-right font-semibold text-foreground">{value}</dd>
+            <dt className="text-muted-ink">{term}</dt>
+            <dd className="text-right text-item text-foreground">{value}</dd>
           </div>
         ))}
       </dl>
 
       {phase.kind === "confirm" && (
-        <p className="mt-3 text-xs text-muted-foreground">{t("pay.thisSendsRealMoneyThrough")}</p>
+        <p className="mt-3 text-small text-muted-ink">{t("pay.thisSendsRealMoneyThrough")}</p>
       )}
 
       {phase.kind === "done" && phase.status !== "needs_review" && (
         <p
           role="status"
-          className="mt-4 flex items-start gap-2 rounded-2xl bg-primary/10 px-3 py-2.5 text-sm text-foreground"
+          className="mt-4 flex items-start gap-2 rounded-field bg-sage-tint px-3 py-2.5 text-body text-foreground"
         >
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-header-green" />
           {phase.status === "succeeded"
             ? t("pay.sentConfirmed", { via })
             : t("pay.sentToXendit", { via })}
@@ -125,7 +126,7 @@ export function PayoutConfirmModal({
       {phase.kind === "done" && phase.status === "needs_review" && (
         <p
           role="alert"
-          className="mt-4 flex items-start gap-2 rounded-2xl border border-terracotta/40 bg-terracotta-soft/50 px-3 py-2.5 text-sm text-accent-foreground"
+          className="mt-4 flex items-start gap-2 rounded-field bg-apricot-tint px-3 py-2.5 text-body text-apricot-deep"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           {t("pay.xenditCouldnTConfirmIt")}
@@ -134,7 +135,7 @@ export function PayoutConfirmModal({
       {phase.kind === "failed" && (
         <p
           role="alert"
-          className="mt-4 flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
+          className="mt-4 flex items-start gap-2 rounded-field bg-rose-chip px-3 py-2.5 text-body text-rose-ink"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           {phase.message}
@@ -144,33 +145,20 @@ export function PayoutConfirmModal({
       <div className="mt-5 flex items-center justify-end gap-2">
         {phase.kind === "confirm" || phase.kind === "sending" ? (
           <>
-            <button
-              onClick={close}
-              disabled={busy}
-              className="rounded-lg px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-60"
-            >
+            <Button variant="outline" onClick={close} disabled={busy}>
               {t("pay.cancel")}
-            </button>
-            <button
-              onClick={send}
-              disabled={busy || !phone}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep disabled:opacity-60"
-            >
-              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            </Button>
+            <Button onClick={send} disabled={busy || !phone}>
+              {busy && <Loader2 className="animate-spin motion-reduce:animate-none" />}
               {busy
                 ? t("pay.sending")
                 : estimate !== undefined
                   ? t("pay.sendAmount", { amount: fmtPeso(estimate) })
                   : t("pay.sendVia", { via })}
-            </button>
+            </Button>
           </>
         ) : (
-          <button
-            onClick={onClose}
-            className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep"
-          >
-            {t("pay.done")}
-          </button>
+          <Button onClick={onClose}>{t("pay.done")}</Button>
         )}
       </div>
     </Modal>

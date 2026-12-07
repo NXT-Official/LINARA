@@ -1,36 +1,54 @@
-import { currentT } from "@/lib/i18n/current-t";
-import { Plus, ShoppingCart } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown, Plus, ShoppingCart } from "lucide-react";
+import { MotionList } from "@/components/shared/motion-list";
+import { useId, useRef, useState } from "react";
 
+import { EmptyState } from "@/components/shared/empty-state";
 import { ListFilter } from "@/components/shared/list-filter";
 import { FILTER_FROM, matchesQuery } from "@/components/shared/list-filter.utils";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { PANTRY_CATEGORIES } from "@/features/pantry/pantry.types";
-import { groupByPantryCategory, parseAmount } from "@/features/pantry/pantry.utils";
+import { groupByPantryCategory } from "@/features/pantry/pantry.utils";
+import { useT } from "@/lib/i18n/locale-context";
 
 import { useGrocery } from "../grocery-context";
-import { GroceryRow } from "./grocery-row";
-import { useT } from "@/lib/i18n/locale-context";
+import { checkGroceryQty, resolveAuthor, UNITS } from "../grocery.utils";
+import { ActionsPortal } from "./actions-slot";
+import { NeededRow } from "./needed-row";
 
 type GroceryFilter = "all" | "to_buy" | "bought";
 
 /**
- * The Needed pool: what's running low, "Ubos na" from staff, and anything
- * added by hand, grouped by the pantry shelf it restocks. Lines can still be
- * ticked bought straight from here; once runs exist, "Plan a run" takes
- * lines from here onto one. Before add-grocery-runs.sql this is the whole
- * list, as it always was.
+ * The Needed pool (hm-26): what's running low, "Ubos na" from staff, and
+ * anything added by hand. An add row on top (name, quantity, unit; Enter or
+ * the quiet add button submits), then a "To buy" card of lines to tick off,
+ * and below it what was bought today. Two buttons sit pinned above the tab
+ * bar: "Start shopping" (plans a run from what's here) and "Add new" (jumps
+ * to the add row). Before add-grocery-runs.sql this is the whole list, as it
+ * always was, with no run to start.
  */
-export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
+export function NeededList({
+  onPlanRun,
+  actionsSlot,
+}: {
+  onPlanRun?: () => void;
+  /** Desktop: where the two buttons go (the left column); the phone pins them above the bar. */
+  actionsSlot?: HTMLElement | null;
+}) {
   const t = useT();
+  const desktop = useIsDesktop();
   const ctx = useGrocery();
-  const { pantry } = useAppStores();
+  const { pantry, session, staffProfiles } = useAppStores();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<GroceryFilter>("all");
   const [name, setName] = useState("");
   const [qty, setQty] = useState("1");
   const [unit, setUnit] = useState("pcs");
   const [addError, setAddError] = useState<string | null>(null);
+  const nameField = useRef<HTMLInputElement>(null);
+  const unitListId = useId();
 
   // Below FILTER_FROM the controls are hidden, so a leftover search can't hide lines.
   const showFilter = ctx.needed.length >= FILTER_FROM;
@@ -40,95 +58,227 @@ export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
   const toBuy = activeFilter === "bought" ? [] : shown.filter((g) => !g.bought);
   const bought = activeFilter === "to_buy" ? [] : shown.filter((g) => g.bought);
   const filtering = activeQuery.trim() !== "" || activeFilter !== "all";
-  const toBuyGroups = groupByPantryCategory(toBuy, pantry.items, PANTRY_CATEGORIES);
+  // Pantry shelf order, as before, in one card.
+  const toBuyRows = groupByPantryCategory(toBuy, pantry.items, PANTRY_CATEGORIES).flatMap(
+    (g) => g.items,
+  );
   const chips: { key: GroceryFilter; label: string }[] = [
-    { key: "all", label: currentT()("groceries.chipAll") },
-    { key: "to_buy", label: currentT()("groceries.chipToBuy") },
+    { key: "all", label: t("groceries.chipAll") },
+    { key: "to_buy", label: t("groceries.chipToBuy") },
     {
       key: "bought",
       label: ctx.runsAvailable ? t("groceries.chipBoughtToday") : t("groceries.chipBought"),
     },
   ];
 
+  // Names the app already loaded: the managers, and members whose account id is known.
+  const people = [
+    ...session.admins.map((a) => ({ userId: a.id, name: a.name })),
+    ...staffProfiles.map((p) => ({
+      userId: (p as { user_id?: string | null }).user_id,
+      name: p.name,
+    })),
+  ];
+  const addedByLine = (g: { addedBy?: string }) => {
+    const who = resolveAuthor(g.addedBy, { meId: session.userId, people });
+    if (!who) return null;
+    return "you" in who
+      ? t("groceries.addedByYou")
+      : t("groceries.addedByName", { name: who.name });
+  };
+
   const submit = () => {
-    const n = parseAmount(qty);
-    if (!name.trim()) return setAddError(currentT()("groceries.typeWhatToBuy"));
-    if (n === null || n === 0) return setAddError(currentT()("groceries.qtyAboveZero"));
+    const checked = checkGroceryQty(qty);
+    if (!name.trim()) return setAddError(t("groceries.typeWhatToBuy"));
+    if (!checked.ok) {
+      return setAddError(
+        t(
+          checked.problem === "number"
+            ? "groceries.qtyNeedsNumber"
+            : checked.problem === "too-big"
+              ? "groceries.qtyTooBig"
+              : "groceries.qtyAboveZero",
+        ),
+      );
+    }
     setAddError(null);
-    ctx.addManual(name, n, unit);
+    ctx.addManual(name, checked.qty, unit.trim() || "pcs");
     setName("");
     setQty("1");
     setUnit("pcs");
   };
 
+  const filterBar = showFilter && (
+    <ListFilter
+      query={query}
+      onQuery={setQuery}
+      chips={chips}
+      active={filter}
+      onChip={setFilter}
+      label={t("groceries.searchGroceryList")}
+    />
+  );
+
+  const startShopping = onPlanRun && ctx.toBuyCount > 0 ? onPlanRun : undefined;
+
+  const buttons = (
+    <>
+      {startShopping && (
+        <Button
+          type="button"
+          onClick={startShopping}
+          className="pointer-events-auto min-w-0 flex-1 px-2 shadow-lift lg:shadow-none"
+        >
+          <ShoppingCart aria-hidden />
+          <span className="min-w-0 whitespace-normal text-center leading-tight">
+            {t("groceries.startShopping")}
+          </span>
+        </Button>
+      )}
+      <Button
+        type="button"
+        onClick={() => {
+          nameField.current?.scrollIntoView?.({ block: "center" });
+          nameField.current?.focus();
+        }}
+        className="pointer-events-auto min-w-0 flex-1 px-2 shadow-lift lg:shadow-none"
+      >
+        <Plus aria-hidden />
+        <span className="min-w-0 whitespace-normal text-center leading-tight">
+          {t("groceries.addNew")}
+        </span>
+      </Button>
+    </>
+  );
+
   return (
-    <div>
-      {onPlanRun && ctx.toBuyCount > 0 && (
-        <div className="mb-3 flex justify-end">
+    <div className="space-y-3 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-0">
+      {/* Desktop: the find field leads the view (and the keyboard order); the phone keeps it under the add row. */}
+      {desktop && filterBar}
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+        className="flex items-start gap-2"
+      >
+        <div className="relative min-w-0 flex-1">
+          <Input
+            ref={nameField}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t("groceries.namePlaceholder")}
+            aria-label={t("groceries.addItem")}
+            className="w-full rounded-button pr-11 shadow-soft"
+          />
           <button
-            type="button"
-            onClick={onPlanRun}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2.5 text-xs font-semibold text-primary-foreground shadow-soft hover:bg-pine-deep sm:w-auto sm:py-2"
+            type="submit"
+            aria-label={t("groceries.add")}
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-button text-muted-ink outline-none transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:text-header-green focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
           >
-            <ShoppingCart className="h-3.5 w-3.5" /> {t("groceries.planARun")}
+            <Plus className="size-4" aria-hidden />
           </button>
+        </div>
+        <Input
+          value={qty}
+          onChange={(e) => {
+            setQty(e.target.value);
+            setAddError(null);
+          }}
+          inputMode="decimal"
+          aria-invalid={!!addError && checkGroceryQty(qty).ok === false}
+          aria-label={t("groceries.qty")}
+          className="w-14 shrink-0 rounded-button px-1 text-center tabular-nums shadow-soft"
+        />
+        <div className="relative w-[5.25rem] shrink-0">
+          <Input
+            value={unit}
+            onChange={(e) => setUnit(e.target.value)}
+            onFocus={(e) => e.currentTarget.select()}
+            list={unitListId}
+            maxLength={20}
+            autoComplete="off"
+            aria-label={t("groceries.unit")}
+            className="w-full rounded-button pl-3 pr-7 shadow-soft [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:opacity-0"
+          />
+          <ChevronDown
+            className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-ink"
+            aria-hidden
+          />
+          <datalist id={unitListId}>
+            {UNITS.map((u) => (
+              <option key={u} value={u} />
+            ))}
+          </datalist>
+        </div>
+      </form>
+      {addError && (
+        <p role="alert" className="text-small font-semibold text-destructive">
+          {addError}
+        </p>
+      )}
+
+      {!desktop && filterBar}
+
+      {toBuy.length === 0 && bought.length === 0 && desktop && !filtering && (
+        <EmptyState
+          icon={<ShoppingCart />}
+          heading={t("groceries.nothingToBuyYet")}
+          body={
+            <span className="block text-balance">
+              {pantry.items.length === 0
+                ? t("groceries.setUpThePantryAbove")
+                : t("groceries.nothingIsRunningLowAdd")}
+            </span>
+          }
+        />
+      )}
+      {toBuy.length === 0 && bought.length === 0 && !(desktop && !filtering) && (
+        <div className="py-4 text-center text-body text-muted-ink">
+          {filtering
+            ? t("groceries.nothingMatches")
+            : pantry.items.length === 0
+              ? t("groceries.setUpThePantryAbove")
+              : t("groceries.nothingIsRunningLowAdd")}
         </div>
       )}
 
-      {showFilter && (
-        <ListFilter
-          query={query}
-          onQuery={setQuery}
-          chips={chips}
-          active={filter}
-          onChip={setFilter}
-          label={t("groceries.searchGroceryList")}
-        />
+      {toBuyRows.length > 0 && (
+        <section aria-label={t("groceries.toBuyLabel")}>
+          <div className="mb-1.5 flex items-baseline justify-between gap-2 px-1">
+            <h3 className="text-small font-semibold uppercase tracking-wide text-muted-ink">
+              {t("groceries.toBuyLabel")}
+            </h3>
+            <span className="text-small text-muted-ink">{t("groceries.tapToCheckOff")}</span>
+          </div>
+          <MotionList className="divide-y divide-neutral-tint rounded-card bg-card px-3 shadow-soft">
+            {toBuyRows.map((g) => (
+              <NeededRow
+                key={g.id}
+                item={g}
+                onRemove={() => ctx.remove(g)}
+                onEdit={(patch) => ctx.edit(g, patch)}
+                onAddSuggestion={() => void ctx.addSuggestion(g).catch(() => {})}
+                onToggleBought={() => ctx.toggleBought(g)}
+                addedBy={addedByLine(g)}
+              />
+            ))}
+          </MotionList>
+        </section>
       )}
 
-      <div className="mt-2 space-y-3">
-        {toBuy.length === 0 && bought.length === 0 && (
-          <div className="py-4 text-center text-sm text-muted-foreground">
-            {filtering
-              ? t("groceries.nothingMatches")
-              : pantry.items.length === 0
-                ? t("groceries.setUpThePantryAbove")
-                : t("groceries.nothingIsRunningLowAdd")}
-          </div>
-        )}
-        {toBuyGroups.map(({ section, items }) => (
-          <div key={section.key}>
-            {/* One heading is noise; sections only help once there are two. */}
-            {toBuyGroups.length > 1 && (
-              <div className="px-1 pt-1 text-xs font-semibold text-muted-foreground">
-                {section.label}
-              </div>
-            )}
-            <div className="divide-y divide-border/70">
-              {items.map((g) => (
-                <GroceryRow
-                  key={g.id}
-                  item={g}
-                  onRemove={() => ctx.remove(g)}
-                  onEdit={(patch) => ctx.edit(g, patch)}
-                  onAddSuggestion={() => void ctx.addSuggestion(g).catch(() => {})}
-                  onToggleBought={() => ctx.toggleBought(g)}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-
       {bought.length > 0 && (
-        <div className="mt-4">
-          <div className="mb-2 px-1 text-xs font-semibold text-muted-foreground">
+        <section
+          aria-label={ctx.runsAvailable ? t("groceries.boughtToday") : t("groceries.bought")}
+        >
+          <div className="mb-1.5 px-1 text-small font-semibold uppercase tracking-wide text-muted-ink">
             {ctx.runsAvailable ? t("groceries.boughtToday") : t("groceries.bought")} ·{" "}
             {bought.length}
           </div>
-          <div className="divide-y divide-border/70">
+          <div className="divide-y divide-neutral-tint rounded-card bg-card px-3 shadow-soft">
             {bought.map((g) => (
-              <GroceryRow
+              <NeededRow
                 key={g.id}
                 item={g}
                 onToggleBought={() => ctx.toggleBought(g)}
@@ -136,57 +286,19 @@ export function NeededList({ onPlanRun }: { onPlanRun?: () => void }) {
               />
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-border/60 pt-4">
-        <label className="min-w-0 basis-full sm:basis-auto sm:flex-1">
-          <span className="mb-1 block text-xs font-semibold text-muted-foreground">
-            {t("groceries.addItem")}
-          </span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") submit();
-            }}
-            placeholder={t("groceries.eGBangus")}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-          />
-        </label>
-        <label className="w-16">
-          <span className="mb-1 block text-xs font-semibold text-muted-foreground">
-            {t("groceries.qty")}
-          </span>
-          <input
-            value={qty}
-            onChange={(e) => setQty(e.target.value)}
-            inputMode="decimal"
-            className="w-full rounded-xl border border-input bg-background px-2 py-2 text-center text-sm tabular-nums outline-none focus:border-primary"
-          />
-        </label>
-        <label className="w-20">
-          <span className="mb-1 block text-xs font-semibold text-muted-foreground">
-            {t("groceries.unit")}
-          </span>
-          <input
-            value={unit}
-            onChange={(e) => setUnit(e.target.value)}
-            className="w-full rounded-xl border border-input bg-background px-2 py-2 text-center text-sm outline-none focus:border-primary"
-          />
-        </label>
-        <button
-          onClick={submit}
-          className="inline-flex items-center gap-1 rounded-lg bg-card px-3.5 py-2 text-xs font-semibold text-primary ring-1 ring-primary/30 hover:bg-primary/5"
-        >
-          <Plus className="h-3.5 w-3.5" /> {t("groceries.add")}
-        </button>
-        {addError && (
-          <p role="alert" className="basis-full text-xs font-semibold text-destructive">
-            {addError}
-          </p>
-        )}
-      </div>
+      <ActionsPortal
+        slot={actionsSlot}
+        fallback={
+          <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30">
+            <div className="mx-auto flex w-full max-w-[30rem] gap-2 px-3">{buttons}</div>
+          </div>
+        }
+      >
+        <div className="flex gap-2">{buttons}</div>
+      </ActionsPortal>
     </div>
   );
 }

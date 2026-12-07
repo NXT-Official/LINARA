@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { MONEY_SECTION_ENABLED } from "./helpers";
+
 // Every manager screen, in the two languages that share no letters with English,
 // must show no English UI text. Plan names and descriptions come from the
 // database (marketing's words), so they are allowed.
@@ -7,18 +9,19 @@ const ROUTES = [
   "/manager/pass",
   "/manager/schedule",
   "/manager/pantry",
-  "/manager/money",
+  ...(MONEY_SECTION_ENABLED ? ["/manager/money"] : []),
   "/manager/people",
   "/manager/plan",
 ];
 const ALLOWED = [
   /^(Linara|GCash|Maya|Xendit|PHP|QR Ph|SSS|PhilHealth|Pag-IBIG)$/i,
-  /^Everything in (Normal|Free)/,
+  /^Everything in (Pro|Normal|Free)/,
   /^RA \d+/,
   // Language names are shown in their own language on purpose.
   /^(English|Filipino)$/,
-  // Plan names and descriptions are the catalog's (marketing's words).
-  /^(Free|Normal|Premium|Extra household|Extra kasambahay)$/,
+  // Plan names and descriptions are the catalog's (marketing's words); the catalog may still carry the old
+  // names (Normal, Extra kasambahay) until marketing updates it.
+  /^(Free|Pro|Normal|Premium|Extra household|Extra member|Extra kasambahay)$/,
   // Household and people names in the dev project are data, not UI.
   /^(QA |Test )/,
 ];

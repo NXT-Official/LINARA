@@ -1,6 +1,6 @@
 {
   "appointments": {
-    "fixedEventsPrepTasksLand": "Eventos fijos. Las tareas de preparación aparecen en el tablero automáticamente.",
+    "fixedEventsPrepTasksLand": "Eventos fijos. Las tareas de preparación se añaden al Horario automáticamente.",
     "eGFlightOnFriday": "p. ej., Vuelo el viernes a las 8 a.m., hacer maletas 12 h antes",
     "noUpcomingAppointmentsAddOne": "No hay próximas citas. Agrega una para programar su preparación automáticamente.",
     "edit": "Editar",
@@ -34,6 +34,26 @@
     "failedToParseAndSchedule": "No se pudo leer ni programar. Inténtalo de nuevo.",
     "hindiNaSaveAngAppointment": "La cita no se guardó.",
     "hindiNaDeleteAngAppointment": "La cita no se eliminó.",
-    "hindiNaRescheduleAngAppointment": "La cita no se reprogramó."
+    "hindiNaRescheduleAngAppointment": "La cita no se reprogramó.",
+    "aboutAppointments": "Sobre las citas",
+    "tabEvents": "Eventos",
+    "eventsHeading": "Eventos fijos",
+    "eventsTip": "Eventos y tareas fijados para una fecha y hora, como revisiones médicas y entregas. Sus tareas de preparación aparecen automáticamente en la {word}.",
+    "eventsTipWord": "sección Hoy de tu calendario",
+    "eventsUpcoming": "Próximos",
+    "eventsAddNew": "Añadir",
+    "eventsEmptyHeading": "Aún no hay {word}",
+    "eventsEmptyWord": "eventos próximos",
+    "eventsEmptyBody": "Agrega un evento fijo, como un vuelo o una revisión, y sus tareas de preparación se programan solas.",
+    "eventsPrepSummary_one": "{count} tarea de preparación - {names}",
+    "eventsPrepSummary_other": "{count} tareas de preparación - {names}",
+    "location": "Lugar",
+    "locationPlaceholder": "p. ej., Hospital San Lucas o En casa",
+    "locationCount": "{used} de {max}",
+    "locationTooLong": "Usa 120 caracteres o menos para el lugar",
+    "eventWhenWhere": "{day} {time}: {place}",
+    "saveLocation": "Guardar lugar",
+    "eventSavedLocationNot": "El evento se guardó, pero su lugar no. ({message}) Vuelve a guardar el lugar, o cierra esto y añádelo más tarde.",
+    "changesSavedLocationNot": "Tus cambios se guardaron, pero el lugar no. ({message}) Vuelve a guardar el lugar, o cierra esto e inténtalo más tarde."
   }
 }

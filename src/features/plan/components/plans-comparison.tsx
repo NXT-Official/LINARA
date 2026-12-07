@@ -1,4 +1,5 @@
 import { currentT } from "@/lib/i18n/current-t";
+import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
 import { Check, Minus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -173,10 +174,7 @@ export function PlansComparison() {
         <p className="max-w-xl text-sm text-muted-foreground">
           {t("plan.needMoreRoom", { addons: addonNames })}
         </p>
-        <Link
-          to="/signup"
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-soft transition-colors duration-150 ease-out hover:bg-pine-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px motion-reduce:active:translate-y-0"
-        >
+        <Link to="/signup" className={buttonVariants({ variant: "default" })}>
           {t("plan.startFree")}
         </Link>
       </div>

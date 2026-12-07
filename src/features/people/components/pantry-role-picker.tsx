@@ -27,15 +27,15 @@ const OPTIONS: { role: PantryRole; label: string; hint: string }[] = [
   },
 ];
 
-/** "In charge" / "Buys from the list", for a line of text about a helper. */
+/** "In charge" / "Buys from the list", for a line of text about a member. */
 export const PANTRY_ROLE_LABEL: Record<PantryRole, string> = Object.fromEntries(
   OPTIONS.map((o) => [o.role, o.label]),
 ) as Record<PantryRole, string>;
 
 /**
- * Who keeps the pantry, per helper (client feedback, 2026-10-02: some homes
+ * Who keeps the pantry, per member (client feedback, 2026-10-02: some homes
  * have a mayordoma, others someone who just does the pabili). Any number of
- * helpers can be in charge. Read-only for anyone who can't change it.
+ * members can be in charge. Read-only for anyone who can't change it.
  */
 export function PantryRolePicker({
   name,
@@ -54,7 +54,7 @@ export function PantryRolePicker({
 
   if (!canChange) {
     return (
-      <div className="mt-1 text-xs text-muted-foreground">
+      <div className="mt-1 text-body text-muted-ink">
         {richText(t("people.pantry2"), {
           span: <span className="font-semibold text-foreground">{current.label}</span>,
         })}
@@ -75,13 +75,13 @@ export function PantryRolePicker({
   };
 
   return (
-    <div className="mt-2">
+    <div className="mt-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-foreground">{t("people.pantry")}</span>
+        <span className="text-item font-semibold text-foreground">{t("people.pantry")}</span>
         <div
           role="radiogroup"
           aria-label={t("people.pantryAccessFor", { name })}
-          className="inline-flex rounded-lg bg-secondary/70 p-0.5"
+          className="inline-flex rounded-button bg-grey-chip p-0.5"
         >
           {OPTIONS.map((o) => {
             const on = o.role === role;
@@ -93,10 +93,10 @@ export function PantryRolePicker({
                 aria-checked={on}
                 disabled={saving}
                 onClick={() => void choose(o.role)}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                className={`min-h-11 rounded-[10px] px-3 text-small font-semibold transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
                   on
-                    ? "bg-card text-foreground shadow-soft"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-white text-foreground shadow-soft"
+                    : "text-muted-ink hover:bg-white/60 hover:text-foreground"
                 }`}
               >
                 {o.label}
@@ -105,7 +105,7 @@ export function PantryRolePicker({
           })}
         </div>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">{current.hint}</p>
+      <p className="mt-2 text-small text-muted-ink">{current.hint}</p>
     </div>
   );
 }

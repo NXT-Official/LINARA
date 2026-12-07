@@ -1,6 +1,8 @@
 import { useState } from "react";
 
-import { Segmented } from "@/components/shared/segmented";
+import { Fab, FAB_CLEARANCE } from "@/components/shared/fab";
+import { ScreenHeaderTabs, ScreenHeaderTitle } from "@/components/shared/screen-header";
+import { Card } from "@/components/ui/card";
 import { AppointmentsSection } from "@/features/appointments/components/appointments-section";
 import { AvailabilityGate } from "@/features/availability/components/availability-gate";
 import { useSendGate } from "@/features/availability/hooks/use-send-gate";
@@ -12,6 +14,8 @@ import { TaskPlanner } from "@/features/tasks/components/task-planner";
 import type { Task } from "@/features/tasks/task.types";
 
 import { useAppStores } from "../app-store-context";
+import { SkeletonListCard, SkeletonRegion } from "@/components/shared/skeletons";
+import { toHouseholdClock, toISODate } from "@/lib/time";
 import { useT } from "@/lib/i18n/locale-context";
 import { currentT } from "@/lib/i18n/current-t";
 import { richText } from "@/lib/i18n/rich-text";
@@ -25,9 +29,9 @@ export const SCHEDULE_TABS = [
     },
   },
   {
-    key: "appointments",
+    key: "events",
     get label() {
-      return currentT()("dashboard.tabAppointments");
+      return currentT()("appointments.tabEvents");
     },
   },
   {
@@ -43,22 +47,27 @@ export const SCHEDULE_TABS = [
     },
   },
 ] as const;
+const PANEL_ID = "schedule-panel";
 export type ScheduleTab = (typeof SCHEDULE_TABS)[number]["key"];
 
 /**
- * Planning ahead. The planner is the page: tasks, appointments, days off and
- * routines all show on it. What sets the calendar up (appointments, shift
- * hours, routines) sits one tab over, so it doesn't stack under the plan.
+ * Planning ahead. The planner is the page: tasks, events, days off and
+ * routines all show on it. What sets the calendar up (events, shift hours,
+ * routines) sits one tab over, so it doesn't stack under the plan. The title
+ * and the four tabs live in the green header.
  */
 export function ManagerSchedulePage({
   tab,
   day,
   onTabChange,
+  onGoToPeople,
 }: {
   tab: ScheduleTab;
   /** YYYY-MM-DD the planner opens on. */
   day?: string;
   onTabChange: (tab: ScheduleTab) => void;
+  /** Opens People, for the Shifts empty state. */
+  onGoToPeople?: () => void;
 }) {
   const t = useT();
   const {
@@ -94,8 +103,9 @@ export function ManagerSchedulePage({
 
   const isRemote = adminType === "remote";
   const canEditShifts = adminType === "primary" || adminType === "co";
+  const canEditRoutines = adminType === "primary" || adminType === "co";
   const canOverride = adminType === "primary" || adminType === "co";
-  const authorName = currentAdmin?.name ?? "Manager";
+  const authorName = currentAdmin?.name ?? currentT()("common.manager");
 
   const gate = useSendGate({
     token: session.token,
@@ -113,28 +123,64 @@ export function ManagerSchedulePage({
   });
 
   return (
-    <div className="space-y-6">
-      <h1 className="sr-only">{t("dashboard.schedule")}</h1>
+    <div
+      role="tabpanel"
+      id={PANEL_ID}
+      className={`flex flex-col gap-3 ${tab === "plan" ? FAB_CLEARANCE : ""}`}
+    >
+      <ScreenHeaderTitle
+        title={t("dashboard.screenSchedule")}
+        // The "?" explains the tab that is open: each tab already has its own help text
+        // (the one its section heading carries), so the header bubble must not repeat the
+        // general Schedule line on Events, Shifts and Routines.
+        help={
+          tab === "events"
+            ? {
+                title: t("appointments.eventsHeading"),
+                body: richText(t("appointments.eventsTip"), {
+                  word: <strong>{t("appointments.eventsTipWord")}</strong>,
+                }),
+                label: t("appointments.aboutAppointments"),
+              }
+            : tab === "shifts"
+              ? {
+                  title: t("shifts.shifts"),
+                  body: t("shifts.shiftsTip"),
+                  label: t("shifts.aboutShifts"),
+                }
+              : tab === "routines"
+                ? {
+                    title: t("tasks.routines"),
+                    body: richText(t("tasks.routineTip"), {
+                      word: <strong>{t("tasks.routineTipWord")}</strong>,
+                    }),
+                    label: t("tasks.aboutSection", { title: t("tasks.routines") }),
+                  }
+                : {
+                    title: t("dashboard.screenSchedule"),
+                    body: t("dashboard.tipSchedule"),
+                    label: t("dashboard.aboutScreen", { title: t("dashboard.screenSchedule") }),
+                  }
+        }
+      />
+      <ScreenHeaderTabs
+        label={t("dashboard.scheduleSection")}
+        tabs={SCHEDULE_TABS.map((s) => ({ key: s.key, label: s.label, controls: PANEL_ID }))}
+        value={tab}
+        onChange={onTabChange}
+      />
+
       {isRemote && (
-        <div className="rounded-3xl border border-dashed border-border/70 bg-card/60 p-4 text-xs text-muted-foreground">
+        <Card className="text-small text-muted-ink">
           {richText(t("dashboard.shiftEditingAndReachingA"), {
             div: (
-              <div className="mb-0.5 text-xs font-semibold text-pine-deep">
+              <div className="mb-0.5 text-item font-semibold text-foreground">
                 {t("dashboard.remoteView")}
               </div>
             ),
           })}
-        </div>
+        </Card>
       )}
-
-      <div className="-mx-1 overflow-x-auto px-1">
-        <Segmented
-          label={t("dashboard.scheduleSection")}
-          options={SCHEDULE_TABS}
-          value={tab}
-          onChange={onTabChange}
-        />
-      </div>
 
       {tab === "plan" && (
         <TaskPlanner
@@ -150,7 +196,7 @@ export function ManagerSchedulePage({
           initialDay={day}
           onAddOn={(dayIso, helperId) => setAddingOn({ day: dayIso, helperId })}
           onOpenTask={isRemote ? undefined : setEditing}
-          onOpenAppointment={() => onTabChange("appointments")}
+          onOpenAppointment={() => onTabChange("events")}
           onMove={
             isRemote
               ? undefined
@@ -164,7 +210,12 @@ export function ManagerSchedulePage({
           }
         />
       )}
-      {tab === "appointments" && (
+      {tab === "events" && appointments.loaded === false && (
+        <SkeletonRegion>
+          <SkeletonListCard rows={2} rowHeight={64} />
+        </SkeletonRegion>
+      )}
+      {tab === "events" && appointments.loaded !== false && (
         <AppointmentsSection
           appointments={appointments}
           tasks={tasks}
@@ -175,16 +226,47 @@ export function ManagerSchedulePage({
         />
       )}
       {tab === "shifts" && (
-        <ShiftsSection schedules={schedules} helpers={activeInvites} readOnly={!canEditShifts} />
+        <ShiftsSection
+          schedules={schedules}
+          helpers={activeInvites}
+          readOnly={!canEditShifts}
+          onGoToPeople={onGoToPeople}
+        />
       )}
-      {tab === "routines" && (
+      {tab === "routines" && board.loaded === false && (
+        <SkeletonRegion>
+          <SkeletonListCard rows={3} rowHeight={56} />
+        </SkeletonRegion>
+      )}
+      {tab === "routines" && board.loaded !== false && (
         <RoutinesView
           routines={routines}
           token={session.token}
           activeHelpers={activeHelpers}
           onAdd={addRoutine}
           onRemove={removeRoutine}
+          // Editing a routine edits its series' newest task: the days after it
+          // are made from that. A remote manager (or anyone whose role is not
+          // known yet) only sees the list, as with the plan's tasks.
+          editor={
+            canEditRoutines
+              ? {
+                  scheduleFor: schedules.scheduleFor,
+                  timeOff: timeOff.list,
+                  myUserId: session.userId,
+                  onSave: editTask,
+                  onStop: stopRepeating,
+                  onRestore: restoreTask,
+                }
+              : undefined
+          }
         />
+      )}
+
+      {tab === "plan" && (
+        <Fab onClick={() => setAddingOn({ day: toISODate(toHouseholdClock(clock.nowTs)) })}>
+          {t("tasks.addTask")}
+        </Fab>
       )}
 
       {addingOn && (

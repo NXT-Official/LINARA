@@ -1,33 +1,40 @@
-import { weekdayName } from "@/lib/time";
-import { currentT } from "@/lib/i18n/current-t";
+import { useRef, useState } from "react";
 import { Plus } from "lucide-react";
 
+import { BottomSheet } from "@/components/shared/bottom-sheet";
+import { Button } from "@/components/ui/button";
 import type { Appointment } from "@/features/appointments/appointment.types";
-import { stationHex, UNASSIGNED_HEX } from "@/features/people/people.constants";
 import type { Helper } from "@/features/people/people.types";
 import type { HelperSchedule } from "@/features/shifts/shift.types";
 import { isRestDay, summarizeSchedule } from "@/features/shifts/shift.utils";
-import { describeTimeOff, timeOffOn, type TimeOff } from "@/features/shifts/time-off";
-import { toISODate, weekdayOf } from "@/lib/time";
+import type { TimeOff } from "@/features/shifts/time-off";
+import { toISODate, weekdayName, weekdayOf } from "@/lib/time";
+import { useT } from "@/lib/i18n/locale-context";
 
 import { cellKey, type RoutineGhost } from "../planner.utils";
 import type { Task } from "../task.types";
-import {
-  PlannerAppointmentRow,
-  PlannerTaskRow,
-  RoutineGhostRow,
-  type PlannerDrag,
-} from "./planner-day-column";
-import { useT } from "@/lib/i18n/locale-context";
+import { DayRows } from "./planner-day-column";
+import { dayItems } from "./planner-items";
 
 /** One row: a helper, (null) the Unassigned tray, or a team's heading. */
 export type PeopleRow = { helper: Helper | null } | { heading: string; count: number };
 
+const HATCH =
+  "bg-[repeating-linear-gradient(135deg,var(--color-neutral-tint)_0_2px,transparent_2px_6px)]";
+
+const CELL =
+  "flex min-h-14 min-w-0 items-center justify-center border-b border-l border-neutral-tint lg:min-h-16";
+const CELL_FOCUS =
+  "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green";
+
+const NO_PREP = new Map<string, string[]>();
+
 /**
- * The week by person: a row per helper, a column per day. Her shift sits in
- * the row's label and her day off shades the cell, so a task dropped where
- * she won't be is easy to spot. Dropping on another row hands the task over;
- * the Unassigned row is the tray of tasks nobody has yet.
+ * The week by member: a row per member, a column per day. A cell is the day's
+ * task count (tap to see them), a faint "+" when empty (tap to add one for that
+ * member and day) or a hatched "Off" on a rest day or leave. The member's shift
+ * sits under the name. Seven columns don't fit the narrowest phones, so the
+ * grid scrolls sideways inside its card with the member column pinned.
  */
 export function PlannerPeople({
   days,
@@ -35,16 +42,12 @@ export function PlannerPeople({
   rows,
   tasksByCell,
   ghostsByCell,
-  appointmentsByDay,
-  prepCounts,
   helpers,
   nowTs,
   scheduleFor,
   timeOff,
   offLabel,
-  drag,
   onOpenTask,
-  onOpenAppointment,
   onAdd,
 }: {
   days: Date[];
@@ -53,209 +56,251 @@ export function PlannerPeople({
   /** Keyed by cellKey(day, helperId). */
   tasksByCell: Map<string, Task[]>;
   ghostsByCell: Map<string, RoutineGhost[]>;
-  appointmentsByDay: Map<string, Appointment[]>;
-  prepCounts: Map<string, number>;
+  /** Kept for the planner's call; events belong to no member, so this grid doesn't draw them. */
+  appointmentsByDay?: Map<string, Appointment[]>;
   helpers: Helper[];
   nowTs: number;
   scheduleFor: (helperId: string) => HelperSchedule | undefined;
   timeOff: TimeOff[];
   offLabel: (task: Task) => string | null;
-  drag?: PlannerDrag;
   onOpenTask?: (task: Task) => void;
-  onOpenAppointment?: (appointment: Appointment) => void;
   /** Absent for remote admins. */
   onAdd?: (dayIso: string, helperId: string | null) => void;
 }) {
   const t = useT();
-  const isos = days.map(toISODate);
-  const hasAppointments = isos.some((iso) => (appointmentsByDay.get(iso) ?? []).length > 0);
-  const template = { gridTemplateColumns: "8.5rem repeat(7, minmax(8.5rem, 1fr))" };
+  const [openCell, setOpenCell] = useState<{ iso: string; helperId: string | null } | null>(null);
+  // A follow-up dialog opens once the sheet has closed, or its focus return steals focus.
+  const afterClose = useRef<(() => void) | null>(null);
+
+  const nameOf = (helperId: string | null) =>
+    helperId ? (helpers.find((h) => h.id === helperId)?.short ?? "") : t("tasks.unassigned");
+  const sheetDay = openCell ? days.find((d) => toISODate(d) === openCell.iso) : undefined;
+  const sheetKey = openCell ? cellKey(openCell.iso, openCell.helperId) : "";
+  const sheetItems = openCell
+    ? dayItems([], tasksByCell.get(sheetKey) ?? [], ghostsByCell.get(sheetKey) ?? [])
+    : [];
 
   return (
-    // Seven columns don't fit a phone: the grid scrolls sideways inside its
-    // card, with the names pinned on the left.
-    <div className="overflow-x-auto rounded-3xl bg-card shadow-soft ring-1 ring-border/20">
-      <div className="grid" style={template}>
-        <div className="sticky left-0 z-10 border-b border-border/60 bg-card" />
-        {days.map((day) => {
-          const iso = toISODate(day);
-          const isToday = iso === todayIso;
-          return (
-            <div
-              key={iso}
-              className="flex items-baseline gap-1.5 border-b border-l border-border/60 px-3 pt-2.5 pb-2"
-            >
-              <span
-                className={`text-xs font-semibold ${isToday ? "text-primary" : "text-muted-foreground"}`}
-              >
-                {weekdayName(weekdayOf(day))}
-              </span>
-              <span
-                className={`font-display text-lg leading-none tabular-nums ${
-                  iso < todayIso ? "text-muted-foreground" : "text-foreground"
-                }`}
-              >
-                {day.getDate()}
-              </span>
-              {isToday && (
-                <span className="ml-auto text-xs font-semibold text-primary">
-                  {t("tasks.today")}
-                </span>
-              )}
-            </div>
-          );
-        })}
-
-        {hasAppointments && (
-          <>
-            <RowLabel title={t("tasks.appointments")} />
-            {isos.map((iso) => (
-              <div key={iso} className="border-b border-l border-border/60">
-                <ul className="divide-y divide-border/60">
-                  {(appointmentsByDay.get(iso) ?? []).map((a) => (
-                    <PlannerAppointmentRow
-                      key={a.id}
-                      appointment={a}
-                      prepCount={prepCounts.get(a.id) ?? 0}
-                      onOpen={onOpenAppointment ? () => onOpenAppointment(a) : undefined}
-                    />
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </>
-        )}
-
-        {rows.map((row) => {
-          if ("heading" in row) {
+    <div>
+      <div
+        role="group"
+        aria-label={t("tasks.planMembersGrid")}
+        className="overflow-x-auto rounded-card border border-neutral-tint bg-card shadow-soft"
+      >
+        <div className="grid grid-cols-[minmax(5.75rem,7rem)_repeat(7,minmax(2.2rem,1fr))] lg:grid-cols-[13rem_repeat(7,minmax(4rem,1fr))]">
+          <div className="sticky left-0 z-10 border-b border-neutral-tint bg-card" />
+          {days.map((day) => {
+            const iso = toISODate(day);
+            const isToday = iso === todayIso;
             return (
               <div
-                key={`team:${row.heading}`}
-                className="border-b border-border/60 bg-secondary/40"
-                style={{ gridColumn: "1 / -1" }}
+                key={iso}
+                className={`flex flex-col items-center gap-1 border-b border-l border-neutral-tint px-0.5 py-2 ${
+                  isToday ? "bg-sage-tint" : ""
+                }`}
               >
-                <h3 className="sticky left-0 inline-flex items-baseline gap-2 px-3 py-1.5 text-sm font-semibold text-foreground">
-                  {row.heading}
-                  <span className="text-xs text-muted-foreground tabular-nums">{row.count}</span>
-                </h3>
+                <span
+                  className={`text-small ${isToday ? "font-semibold text-header-green" : "text-muted-ink"}`}
+                >
+                  {weekdayName(weekdayOf(day))}
+                </span>
+                <span
+                  className={`text-item font-bold tabular-nums ${
+                    isToday ? "text-header-green" : "text-foreground"
+                  }`}
+                >
+                  {day.getDate()}
+                </span>
               </div>
             );
-          }
-          const { helper } = row;
-          const helperId = helper?.id ?? null;
-          const schedule = helper ? scheduleFor(helper.id) : undefined;
-          const name = helper ? helper.short : t("tasks.unassigned");
-          const color = helper ? stationHex(helper.station) : UNASSIGNED_HEX;
-          return (
-            <div key={helperId ?? "unassigned"} className="contents">
-              <RowLabel
-                title={name}
-                dot={color.solid}
-                sub={
-                  helper
-                    ? schedule
-                      ? summarizeSchedule(schedule)
-                      : currentT()("tasks.noShiftSet")
-                    : currentT()("tasks.nobodyHasThese")
-                }
-              />
-              {days.map((day) => {
-                const iso = toISODate(day);
-                const key = cellKey(iso, helperId);
-                const isPast = iso < todayIso;
-                const off = !!schedule && isRestDay(weekdayOf(day), schedule);
-                const tasks = tasksByCell.get(key) ?? [];
-                const ghosts = ghostsByCell.get(key) ?? [];
-                const isOver = drag?.overDay === key;
-                const hers = helperId
-                  ? timeOffOn(timeOff, iso).filter((o) => o.helperId === helperId)
-                  : [];
-                return (
-                  <section
-                    key={key}
-                    aria-label={
-                      off
-                        ? t("tasks.peopleCellOffAria", {
-                            name,
-                            weekday: weekdayName(weekdayOf(day)),
-                            date: day.getDate(),
-                          })
-                        : t("tasks.peopleCellAria", {
-                            name,
-                            weekday: weekdayName(weekdayOf(day)),
-                            date: day.getDate(),
-                          })
-                    }
-                    {...(drag && !isPast ? drag.dropTarget(iso, helperId) : {})}
-                    className={`group/cell flex min-h-20 min-w-0 flex-col border-b border-l border-border/60 transition-colors ${
-                      isOver
-                        ? "bg-primary/10 ring-2 ring-inset ring-primary"
-                        : off
-                          ? "bg-secondary/40"
-                          : isPast
-                            ? "bg-secondary/15"
-                            : ""
-                    }`}
-                  >
-                    {off && (
-                      <p className="px-3 pt-2 text-xs text-muted-foreground">{t("tasks.dayOff")}</p>
-                    )}
-                    {hers.map((o) => (
-                      <p key={o.id} className="px-3 pt-2 text-xs text-muted-foreground">
-                        {describeTimeOff(o)}
-                      </p>
-                    ))}
-                    {tasks.length + ghosts.length > 0 && (
-                      <ul className="divide-y divide-border/60">
-                        {tasks.map((t) => (
-                          <PlannerTaskRow
-                            key={t.id}
-                            task={t}
-                            helpers={helpers}
-                            nowTs={nowTs}
-                            offLabel={offLabel(t)}
-                            hideWho
-                            drag={drag}
-                            onOpen={onOpenTask ? () => onOpenTask(t) : undefined}
-                          />
-                        ))}
-                        {ghosts.map((g) => (
-                          <RoutineGhostRow key={g.routine.id} ghost={g} helpers={helpers} hideWho />
-                        ))}
-                      </ul>
-                    )}
-                    {onAdd && !isPast && (
+          })}
+
+          {rows.map((row) => {
+            if ("heading" in row) {
+              return (
+                <div
+                  key={`team:${row.heading}`}
+                  className="border-b border-neutral-tint bg-grey-chip"
+                  style={{ gridColumn: "1 / -1" }}
+                >
+                  <h3 className="sticky left-0 inline-flex items-baseline gap-2 px-3 py-1.5 text-body font-semibold text-foreground">
+                    {row.heading}
+                    <span className="text-small tabular-nums text-muted-ink">{row.count}</span>
+                  </h3>
+                </div>
+              );
+            }
+            const { helper } = row;
+            const helperId = helper?.id ?? null;
+            const schedule = helper ? scheduleFor(helper.id) : undefined;
+            const name = nameOf(helperId);
+            return (
+              <div key={helperId ?? "unassigned"} className="contents">
+                <div className="sticky left-0 z-10 flex min-w-0 flex-col justify-center border-b border-neutral-tint bg-card py-2.5 pl-3 pr-0.5 lg:pl-5">
+                  <span className="truncate text-item font-bold text-foreground">{name}</span>
+                  <span className="text-small text-muted-ink">
+                    {helper
+                      ? schedule
+                        ? summarizeSchedule(schedule, true)
+                        : t("tasks.noShiftSet")
+                      : t("tasks.planNobodyYet")}
+                  </span>
+                </div>
+                {days.map((day) => {
+                  const iso = toISODate(day);
+                  const key = cellKey(iso, helperId);
+                  const isPast = iso < todayIso;
+                  const isToday = iso === todayIso;
+                  const restDay = !!schedule && isRestDay(weekdayOf(day), schedule);
+                  const onLeave =
+                    !!helperId &&
+                    timeOff.some(
+                      (o) =>
+                        o.helperId === helperId &&
+                        o.date === iso &&
+                        o.status === "approved" &&
+                        o.startMin <= 0 &&
+                        o.endMin >= 24 * 60,
+                    );
+                  const off = restDay || onLeave;
+                  const count =
+                    (tasksByCell.get(key) ?? []).length + (ghostsByCell.get(key) ?? []).length;
+                  const dayText = `${weekdayName(weekdayOf(day))} ${day.getDate()}`;
+                  if (count > 0) {
+                    return (
                       <button
+                        key={key}
+                        type="button"
+                        onClick={() => setOpenCell({ iso, helperId })}
+                        aria-label={t("tasks.planCellTasks", {
+                          name,
+                          weekday: weekdayName(weekdayOf(day)),
+                          date: day.getDate(),
+                          count,
+                        })}
+                        className={`group ${CELL} ${isToday ? "bg-sage-tint" : ""} ${off ? HATCH : ""} ${CELL_FOCUS}`}
+                      >
+                        <span className="grid size-7 place-items-center rounded-[8px] bg-sage-tint text-small font-bold tabular-nums text-header-green transition-transform duration-200 group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100">
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  }
+                  if (off) {
+                    return (
+                      <div
+                        key={key}
+                        role="img"
+                        aria-label={t("tasks.peopleCellOffAria", {
+                          name,
+                          weekday: weekdayName(weekdayOf(day)),
+                          date: day.getDate(),
+                        })}
+                        className={`${CELL} ${isToday ? "bg-sage-tint" : ""} ${HATCH} text-small font-semibold text-muted-ink`}
+                      >
+                        {t("tasks.planCellOff")}
+                      </div>
+                    );
+                  }
+                  if (onAdd && !isPast) {
+                    return (
+                      <button
+                        key={key}
                         type="button"
                         onClick={() => onAdd(iso, helperId)}
-                        aria-label={t("tasks.addTaskFor", {
-                          name,
-                          day: `${weekdayName(weekdayOf(day))} ${day.getDate()}`,
-                        })}
-                        className="mt-auto flex items-center gap-1 px-3 py-2 text-xs font-semibold text-primary opacity-60 transition hover:bg-secondary/50 hover:opacity-100 focus-visible:opacity-100 group-hover/cell:opacity-100"
+                        aria-label={t("tasks.addTaskFor", { name, day: dayText })}
+                        className={`group ${CELL} ${isToday ? "bg-sage-tint" : ""} text-ring-track hover:bg-background hover:text-header-green ${CELL_FOCUS}`}
                       >
-                        <Plus className="h-3.5 w-3.5" /> {t("tasks.add")}
+                        <Plus
+                          className="size-4 transition-transform duration-200 group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100"
+                          aria-hidden
+                        />
                       </button>
-                    )}
-                  </section>
-                );
-              })}
-            </div>
-          );
-        })}
+                    );
+                  }
+                  return (
+                    <div
+                      key={key}
+                      className={`${CELL} ${isToday ? "bg-sage-tint" : ""}`}
+                      aria-hidden
+                    />
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
       </div>
-    </div>
-  );
-}
 
-function RowLabel({ title, sub, dot }: { title: string; sub?: string; dot?: string }) {
-  return (
-    <div className="sticky left-0 z-10 border-b border-border/60 bg-card px-3 py-2.5">
-      <div className="flex min-w-0 items-center gap-1.5">
-        {dot && <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: dot }} />}
-        <span className="truncate text-sm font-semibold text-foreground">{title}</span>
+      <div className="mt-2 flex items-center gap-4 px-1 text-small text-muted-ink" aria-hidden>
+        <span className="flex items-center gap-1.5">
+          <span className="grid size-5 place-items-center rounded-[6px] bg-sage-tint text-chip font-bold text-header-green">
+            2
+          </span>
+          {t("tasks.planLegendTasks")}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className={`size-4 rounded-[5px] border border-neutral-tint bg-card ${HATCH}`} />
+          {t("tasks.dayOff")}
+        </span>
       </div>
-      {sub && <div className="mt-0.5 text-xs text-muted-foreground">{sub}</div>}
+
+      <BottomSheet
+        open={openCell !== null}
+        onOpenChange={(o) => {
+          if (!o) setOpenCell(null);
+        }}
+        title={
+          openCell && sheetDay
+            ? t("tasks.peopleCellAria", {
+                name: nameOf(openCell.helperId),
+                weekday: weekdayName(weekdayOf(sheetDay)),
+                date: sheetDay.getDate(),
+              })
+            : ""
+        }
+        closeLabel={t("tasks.close")}
+        onClosed={() => {
+          const next = afterClose.current;
+          afterClose.current = null;
+          next?.();
+        }}
+      >
+        {openCell && (
+          <div className="mt-3 overflow-hidden rounded-card border border-neutral-tint">
+            <DayRows
+              items={sheetItems}
+              prepTitles={NO_PREP}
+              helpers={helpers}
+              nowTs={nowTs}
+              offLabel={offLabel}
+              hideWho
+              onOpenTask={
+                onOpenTask
+                  ? (task) => {
+                      afterClose.current = () => onOpenTask(task);
+                      setOpenCell(null);
+                    }
+                  : undefined
+              }
+            />
+          </div>
+        )}
+        {openCell && onAdd && openCell.iso >= todayIso && (
+          <Button
+            className="mt-3 w-full"
+            variant="outline"
+            onClick={() => {
+              const target = openCell;
+              afterClose.current = () => onAdd(target.iso, target.helperId);
+              setOpenCell(null);
+            }}
+          >
+            <Plus />
+            {t("tasks.addTask")}
+          </Button>
+        )}
+      </BottomSheet>
     </div>
   );
 }

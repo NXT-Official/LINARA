@@ -16,7 +16,7 @@ test("a manager code is made, listed, and cancelled", async ({ page }) => {
   await settle(page);
   await page.getByRole("button", { name: /Invite a manager/ }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("radio", { name: /Remote admin/ }).check();
+  await dialog.getByRole("radio", { name: /Remote manager/ }).check();
   await dialog.getByRole("button", { name: "Make a code" }).click();
   await expect(dialog.getByRole("heading", { name: "Share this code" })).toBeVisible();
   const code = (await dialog.locator(".font-display.text-4xl").innerText()).trim();
@@ -28,7 +28,7 @@ test("a manager code is made, listed, and cancelled", async ({ page }) => {
     .filter({ hasText: code })
     .filter({ hasText: "Cancel code" })
     .last();
-  await expect(row).toContainText("Remote admin");
+  await expect(row).toContainText("Remote manager");
   await row.getByRole("button", { name: "Cancel code" }).click();
   await expect(page.getByText(code)).toHaveCount(0);
 

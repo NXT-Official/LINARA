@@ -1,8 +1,6 @@
 {
   "pages": {
     "404": "404",
-    "text7xlFontBoldText": "text-7xl font-bold text-foreground",
-    "pantryGroceries": "Pantry & groceries",
     "pageNotFound": "Page not found",
     "thePageYouReLooking": "The page you're looking for doesn't exist or has been moved.",
     "goHome": "Go home",
@@ -21,7 +19,7 @@
     "signIn": "Sign in",
     "titleMoney": "Money | Linara",
     "titlePantry": "Pantry | Linara",
-    "titlePass": "The Pass | Linara",
+    "titlePass": "Today | Linara",
     "titlePeople": "People | Linara",
     "titlePlan": "Your plan | Linara",
     "titleSchedule": "Schedule | Linara",
@@ -29,7 +27,7 @@
     "titlePrivacy": "Privacy policy | Linara",
     "titleTerms": "Terms of service | Linara",
     "siteTitle": "Linara · Home, made clear.",
-    "siteDescription": "Linara helps families and household helpers coordinate the day with calm, shared clarity.",
-    "siteOgDescription": "A calm, shared home management app for families and helpers."
+    "siteDescription": "Linara helps households and their members coordinate the day with calm, shared clarity.",
+    "siteOgDescription": "A calm, shared home management app for households and their members."
   }
 }

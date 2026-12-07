@@ -1,6 +1,6 @@
 {
   "appointments": {
-    "fixedEventsPrepTasksLand": "固定日程。准备任务会自动出现在任务板上。",
+    "fixedEventsPrepTasksLand": "固定日程。准备任务会自动添加到日程中。",
     "eGFlightOnFriday": "例如：周五早上 8 点的航班，提前 12 小时打包行李",
     "noUpcomingAppointmentsAddOne": "暂无即将到来的日程预约。添加一个即可自动安排准备任务。",
     "edit": "编辑",
@@ -34,6 +34,26 @@
     "failedToParseAndSchedule": "无法识别并安排。请重试。",
     "hindiNaSaveAngAppointment": "预约未保存。",
     "hindiNaDeleteAngAppointment": "预约未删除。",
-    "hindiNaRescheduleAngAppointment": "预约未改期。"
+    "hindiNaRescheduleAngAppointment": "预约未改期。",
+    "aboutAppointments": "关于日程预约",
+    "tabEvents": "活动",
+    "eventsHeading": "固定活动",
+    "eventsTip": "为特定日期和时间安排的活动和任务，例如体检和送货。它们的准备任务会自动出现在日历的{word}。",
+    "eventsTipWord": "“今天”部分",
+    "eventsUpcoming": "即将到来",
+    "eventsAddNew": "新增",
+    "eventsEmptyHeading": "还没有{word}",
+    "eventsEmptyWord": "即将到来的活动",
+    "eventsEmptyBody": "添加航班或体检等固定活动，系统会自动安排它的准备任务。",
+    "eventsPrepSummary_one": "{count} 项准备任务 - {names}",
+    "eventsPrepSummary_other": "{count} 项准备任务 - {names}",
+    "location": "地点",
+    "locationPlaceholder": "例如：圣卢克医院，或在家",
+    "locationCount": "{used} / {max}",
+    "locationTooLong": "地点不能超过 120 个字符",
+    "eventWhenWhere": "{day} {time}：{place}",
+    "saveLocation": "保存地点",
+    "eventSavedLocationNot": "活动已保存，但地点没有保存。（{message}）请重新保存地点，或关闭后稍后再添加。",
+    "changesSavedLocationNot": "您的修改已保存，但地点没有保存。（{message}）请重新保存地点，或关闭后稍后再试。"
   }
 }

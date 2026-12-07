@@ -1,11 +1,13 @@
 import { dateLocale } from "@/lib/i18n/date-locale";
 import { currentT } from "@/lib/i18n/current-t";
-import { Camera, Download, Loader2 } from "lucide-react";
+import { Camera, Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { ListRow, ListRows } from "@/components/shared/list-row";
 import { Modal } from "@/components/shared/modal";
-import { photoFilename, savePhotoUrl } from "@/lib/evidence-photo";
+import { Button } from "@/components/ui/button";
+import { SavePhotoButton } from "@/components/shared/save-photo-button";
 import { shortNameOf } from "@/features/people/people.utils";
 
 import { useGrocery } from "../grocery-context";
@@ -34,22 +36,22 @@ const when = (iso: string) =>
  * or the month's receipts outside a run in History, where `onAdded` allows
  * adding one (to no run) and refreshes the list.
  */
-export function ReceiptSlot({
-  compact,
+/**
+ * The "Add receipt" control: a hidden file picker (the camera on a phone) and
+ * the button that opens it. `variant="link"` is the Bold camera link of the
+ * History heading (hm-30); the default is the outlined button.
+ */
+export function AddReceiptButton({
   runId,
-  receipts,
   onAdded,
+  variant = "button",
 }: {
-  compact?: boolean;
   runId?: string;
-  receipts?: GroceryReceipt[];
   onAdded?: () => void;
-} = {}) {
+  variant?: "button" | "link";
+}) {
   const t = useT();
   const ctx = useGrocery();
-  const readOnly = receipts !== undefined && !onAdded;
-  const list = receipts ?? ctx.receipts.filter((r) => r.runId === runId);
-  const [preview, setPreview] = useState<{ url: string; takenAt?: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -71,7 +73,12 @@ export function ReceiptSlot({
       .finally(() => setUploading(false));
   };
 
-  const addButton = (
+  const icon = uploading ? (
+    <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+  ) : (
+    <Camera aria-hidden />
+  );
+  return (
     <>
       <input
         ref={fileInput}
@@ -85,21 +92,56 @@ export function ReceiptSlot({
           e.target.value = "";
         }}
       />
-      <button
-        type="button"
-        disabled={uploading}
-        onClick={() => fileInput.current?.click()}
-        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-primary ring-1 ring-primary/30 hover:bg-primary/5 disabled:opacity-60"
-      >
-        {uploading ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        ) : (
-          <Camera className="h-3.5 w-3.5" />
-        )}
-        {uploading ? t("groceries.adding") : t("groceries.addReceipt")}
-      </button>
+      {variant === "link" ? (
+        <button
+          type="button"
+          disabled={uploading}
+          onClick={() => fileInput.current?.click()}
+          className="-my-2 inline-flex min-h-11 items-center gap-1.5 rounded-field px-1 text-item font-bold text-header-green outline-none transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:underline focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100 [&>svg]:size-4"
+        >
+          {icon}
+          {uploading ? t("groceries.adding") : t("groceries.addReceipt")}
+        </button>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={uploading}
+          onClick={() => fileInput.current?.click()}
+          className="min-h-11"
+        >
+          {icon}
+          {uploading ? t("groceries.adding") : t("groceries.addReceipt")}
+        </Button>
+      )}
     </>
   );
+}
+
+export function ReceiptSlot({
+  compact,
+  runId,
+  receipts,
+  onAdded,
+  hideAdd,
+  nameHint,
+}: {
+  compact?: boolean;
+  runId?: string;
+  receipts?: GroceryReceipt[];
+  onAdded?: () => void;
+  /** The page puts the add control elsewhere (History's heading). */
+  hideAdd?: boolean;
+  /** The run's name, for the file name when a receipt is saved. */
+  nameHint?: string | null;
+} = {}) {
+  const t = useT();
+  const ctx = useGrocery();
+  const readOnly = receipts !== undefined && !onAdded;
+  const list = receipts ?? ctx.receipts.filter((r) => r.runId === runId);
+  const [preview, setPreview] = useState<{ url: string; takenAt?: string } | null>(null);
+  const addButton = hideAdd ? null : <AddReceiptButton runId={runId} onAdded={onAdded} />;
 
   const shots = list.map((r) => ({
     id: r.id,
@@ -115,7 +157,7 @@ export function ReceiptSlot({
   if (shots.length === 0) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
+        <p className="min-w-0 text-body text-muted-ink">
           {readOnly
             ? t("groceries.noReceiptKeptForThis")
             : runId
@@ -129,28 +171,24 @@ export function ReceiptSlot({
 
   return (
     <>
-      <ul className={`grid gap-2 ${compact ? "" : "sm:grid-cols-2"}`}>
+      <ListRows>
         {shots.slice(0, compact ? 1 : shots.length).map((s) => (
-          <li key={s.id}>
-            <button
-              type="button"
-              onClick={() => setPreview({ url: s.url, takenAt: s.takenAt })}
-              className="flex w-full items-center gap-2 rounded-2xl bg-background/60 p-2 text-left ring-1 ring-border/20"
-            >
-              <span className="shrink-0 overflow-hidden rounded-xl">
-                <img src={s.thumb} alt="" className="h-12 w-12 object-cover" />
+          <ListRow
+            key={s.id}
+            onClick={() => setPreview({ url: s.url, takenAt: s.takenAt })}
+            leading={
+              <span className="shrink-0 overflow-hidden rounded-field">
+                <img src={s.thumb} alt="" className="size-12 object-cover" />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs font-semibold text-foreground">{s.label}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {richText(t("groceries.tapToView"), { sub: s.sub })}
-                </span>
-              </span>
-            </button>
-          </li>
+            }
+            title={s.label}
+            meta={richText(t("groceries.tapToView"), { sub: s.sub })}
+          />
         ))}
-      </ul>
-      {!compact && !readOnly && <div className="mt-2 flex justify-end">{addButton}</div>}
+      </ListRows>
+      {!compact && !readOnly && addButton && (
+        <div className="mt-2 flex justify-end">{addButton}</div>
+      )}
       {preview && (
         <Modal onClose={() => setPreview(null)} bare closeOnBackdrop>
           <figure className="flex flex-col items-center gap-2">
@@ -162,17 +200,17 @@ export function ReceiptSlot({
               <img
                 src={preview.url}
                 alt={t("groceries.receipt")}
-                className="max-h-[78dvh] rounded-2xl shadow-lift"
+                className="max-h-[78dvh] rounded-card shadow-lift"
               />
             </button>
-            <figcaption className="flex items-center gap-3 rounded-full bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-lift">
+            <figcaption className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-card bg-card px-3 py-1.5 text-small text-muted-ink shadow-lift">
               <span>{t("groceries.kept2Months")}</span>
-              <a
-                href={savePhotoUrl(preview.url, photoFilename("receipt", preview.takenAt))}
-                className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
-              >
-                <Download className="h-3.5 w-3.5" /> {t("groceries.saveReceipt")}
-              </a>
+              <SavePhotoButton
+                photoUrl={preview.url}
+                kind="receipt"
+                when={preview.takenAt}
+                label={nameHint}
+              />
             </figcaption>
           </figure>
         </Modal>

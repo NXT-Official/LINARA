@@ -70,3 +70,12 @@ export const slotTime = (s: { minute: number; durationMinutes: number | null }):
   s.durationMinutes
     ? `${formatDisplayTime(s.minute)} – ${formatDisplayTime((s.minute + s.durationMinutes) % 1440)}`
     : formatDisplayTime(s.minute);
+
+export const PLACE_NAME_LIMIT = 40;
+export const PLACE_DETAIL_LIMIT = 80;
+
+/** At most `max` characters, counting an emoji as one (the database counts code points). */
+export const clip = (value: string, max: number): string => {
+  const chars = [...value];
+  return chars.length <= max ? value : chars.slice(0, max).join("");
+};

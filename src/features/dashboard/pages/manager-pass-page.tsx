@@ -13,14 +13,28 @@ import type { Task } from "@/features/tasks/task.types";
 import { isLaterThanToday, isPastDue } from "@/features/tasks/task.utils";
 import { OverLimitBanner } from "@/features/plan/components/over-limit-banner";
 import { QuickUtosLauncher } from "@/features/utos/components/quick-utos-launcher";
+import type { MemberDay } from "@/features/tasks/components/helper-lane";
+import type { HelperSchedule } from "@/features/shifts/shift.types";
+import { isRestDay } from "@/features/shifts/shift.utils";
 import { PAY_HR_ENABLED } from "@/lib/pay-hr";
-import { parseISODate, startOfDayIso, toISODate } from "@/lib/time";
+import {
+  formatDisplayTime,
+  parseHM,
+  parseISODate,
+  startOfDayIso,
+  toISODate,
+  weekdayOf,
+} from "@/lib/time";
 
 import { useAppStores } from "../app-store-context";
 import { EndDayModal } from "../components/end-day-modal";
-import { ManagerPassTab, type PassMode } from "../components/manager-pass-tab";
+import { ManagerPassTab, NewTaskButton, type PassMode } from "../components/manager-pass-tab";
 import { StaleDayNotice } from "../components/stale-day";
-import { useT } from "@/lib/i18n/locale-context";
+
+/** "7 AM": whole hours drop their minutes, as drawn. */
+const shortTime = (hm: string) => formatDisplayTime(parseHM(hm)).replace(":00", "");
+const shiftHours = (schedule: HelperSchedule | undefined) =>
+  schedule ? `${shortTime(schedule.shiftStart)} – ${shortTime(schedule.shiftEnd)}` : null;
 
 /** Today at a glance: what needs a decision, then the day itself. */
 export function ManagerPassPage({
@@ -30,7 +44,6 @@ export function ManagerPassPage({
   view: PassMode | undefined;
   onViewChange: (mode: PassMode) => void;
 }) {
-  const t = useT();
   const {
     session,
     board,
@@ -51,6 +64,7 @@ export function ManagerPassPage({
     clock,
     staleBoardToday,
     catchUpToToday,
+    dayRolloverPending,
   } = useAppStores();
   const { adminType, currentAdmin } = session;
 
@@ -84,6 +98,7 @@ export function ManagerPassPage({
     rescheduleTask,
     editTask,
     cancelTask,
+    restoreTask,
     stopRepeating,
     approveSuggestion,
     dismissSuggestion,
@@ -92,7 +107,7 @@ export function ManagerPassPage({
   const isRemote = adminType === "remote";
   const canOverride = adminType === "primary" || adminType === "co";
   const canEndDay = adminType === "primary" || adminType === "co";
-  const authorName = currentAdmin?.name ?? "Manager";
+  const authorName = currentAdmin?.name ?? currentT()("common.manager");
   const rosaStatus = availability.status;
   // One helper's chip says nothing about a staff of forty: count who's on shift.
   const onShift =
@@ -112,6 +127,7 @@ export function ManagerPassPage({
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Task | null>(null);
   const [confirmingEndDay, setConfirmingEndDay] = useState(false);
+  const [gateCancels, setGateCancels] = useState(0);
 
   // Which day the Pass shows (client feedback 2026-10-02: "I should be able
   // to move through dates from Pass view"). Today is the live board; another
@@ -132,6 +148,26 @@ export function ManagerPassPage({
     const next = toISODate(addDays(shownDate, n));
     setPickedDay(next === todayIso ? null : next);
   };
+
+  // Each member's shift and whether the shown day is their rest day or approved
+  // leave for the whole day (from the same schedules and time off Schedule uses).
+  const memberDays: Record<string, MemberDay> = {};
+  for (const h of activeHelpers) {
+    const schedule = schedules.scheduleFor(h.id);
+    const onLeave = timeOff.list.some(
+      (o) =>
+        o.helperId === h.id &&
+        o.date === shownIso &&
+        o.status === "approved" &&
+        o.startMin <= 0 &&
+        o.endMin >= 24 * 60,
+    );
+    memberDays[h.id] = {
+      hours: shiftHours(schedule),
+      off:
+        schedule && isRestDay(weekdayOf(shownDate), schedule) ? "rest" : onLeave ? "leave" : null,
+    };
+  }
 
   // The Pass is day-by-day: anything scheduled for a later day sits in
   // "Coming up" and counts toward none of today's numbers.
@@ -165,15 +201,6 @@ export function ManagerPassPage({
 
   return (
     <>
-      <h1 className="sr-only">{t("dashboard.thePass")}</h1>
-      <div className="mb-6 empty:hidden">
-        <OverLimitBanner />
-      </div>
-      {staleBoardToday && canEndDay ? (
-        <div className="mb-6">
-          <StaleDayNotice from={board.simDate} today={staleBoardToday} onMove={catchUpToToday} />
-        </div>
-      ) : null}
       <ManagerPassTab
         active={active}
         upcoming={upcoming}
@@ -195,9 +222,18 @@ export function ManagerPassPage({
         }
         helpers={helpers}
         activeHelpers={activeHelpers}
+        memberDays={memberDays}
         shownDate={shownDate}
         isToday={isToday}
-        dayLoading={!isToday && otherDay.tasks === null}
+        // Today waits for the board's first read; another day for its own fetch.
+        dayLoading={
+          isToday
+            ? // Also until the stored board date is read: before that the date is real today
+              // and then jumps to the board's day.
+              // And while a stored day behind today is being moved to today.
+              board.loaded === false || board.boardDateKnown === false || dayRolloverPending
+            : otherDay.tasks === null
+        }
         onShiftDay={shiftDay}
         onToday={() => setPickedDay(null)}
         boardClosed={boardClosed}
@@ -217,7 +253,7 @@ export function ManagerPassPage({
         onApproveSuggestion={approveSuggestion}
         onDismissSuggestion={dismissSuggestion}
         onNewTask={() => setOpen(true)}
-        // Nobody to send a small ask to yet: the Line leads to inviting a helper instead.
+        // Nobody to send a small ask to yet: Today leads to inviting a member instead.
         quickUtos={
           activeHelpers.length === 0 ? undefined : (
             <QuickUtosLauncher
@@ -228,8 +264,24 @@ export function ManagerPassPage({
               activeHelpers={activeHelpers}
               selectedHelperId={utosRecipientId}
               onSelectHelper={setUtosRecipientId}
+              gateCancelCount={gateCancels}
+              footer={<NewTaskButton onClick={() => setOpen(true)} />}
             />
           )
+        }
+        belowMain={
+          <>
+            <div className="empty:hidden">
+              <OverLimitBanner />
+            </div>
+            {staleBoardToday && canEndDay ? (
+              <StaleDayNotice
+                from={board.simDate}
+                today={staleBoardToday}
+                onMove={catchUpToToday}
+              />
+            ) : null}
+          </>
         }
         view={view}
         onViewChange={onViewChange}
@@ -262,6 +314,14 @@ export function ManagerPassPage({
             void editTask(editing.id, edit);
             setEditing(null);
           }}
+          onCancelTask={() => {
+            cancelTask(editing.id);
+            setEditing(null);
+          }}
+          onRestore={() => {
+            restoreTask(editing.id);
+            setEditing(null);
+          }}
           onStopRepeating={
             isRemote
               ? undefined
@@ -278,7 +338,11 @@ export function ManagerPassPage({
           status={gate.intent.status}
           helperName={gate.intent.helperName}
           canOverride={canOverride}
-          onCancel={gate.cancel}
+          onCancel={() => {
+            gate.cancel();
+            // Backed out: the Quick requests chip that raised it was not sent.
+            setGateCancels((n) => n + 1);
+          }}
           onChoose={gate.resolve}
         />
       )}

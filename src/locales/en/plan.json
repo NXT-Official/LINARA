@@ -12,7 +12,7 @@
     "addOnsCanTBe": "Add-ons can't be bought in the app.",
     "chooseWhatStaysActive": "Choose what stays active",
     "households": "Households",
-    "kasambahayInThisHousehold": "Kasambahay in this household",
+    "kasambahayInThisHousehold": "Members in this household",
     "save": "Save",
     "seeYourPlan": "See your plan",
     "youLlPayOnXendit": "You'll pay on Xendit's secure page: GCash, Maya, a card, QR Ph or over the counter. Then you come back here.",
@@ -24,7 +24,7 @@
     "done": "Done",
     "needsALook": "Needs a look",
     "plansForEveryHousehold": "Plans for every household",
-    "startFreeWithOneHousehold": "Start free with one household. The manager pays; kasambahay never do, and every plan keeps their rest, leave and record theirs.",
+    "startFreeWithOneHousehold": "Start free with one household. The manager pays; members never do, and every plan keeps their rest, leave and record theirs.",
     "whatEachPlanIncludes": "What each plan includes",
     "feature": "Feature",
     "included": "Included",
@@ -49,6 +49,10 @@
     "seeHowTheAppLooks": "See how the app looks on another payment status. Only this tab changes, until it's reloaded.",
     "paymentStatus": "Payment status",
     "resetPreview": "Reset preview",
+    "previewPaid": "Paid",
+    "previewTrial": "On trial",
+    "previewFailed": "Payment failed",
+    "previewGraceOver": "Grace over",
     "everyPlan": "Every plan",
     "openingXendit": "Opening Xendit…",
     "paying": "Paying…",
@@ -64,7 +68,7 @@
     "paymentsSample": " Payments here are a sample: nothing is charged.",
     "aMonthEach": "{price} a month each",
     "dropsPaid": "This drops {items} you've paid for this period. It isn't refunded.",
-    "overAfterChange": "You'd have more than this plan allows ({items}). You'll choose which stay active; for the rest, new tasks and changes pause. Nothing is deleted, and every kasambahay keeps her own record, leave and rest days.",
+    "overAfterChange": "You'd have more than this plan allows ({items}). You'll choose which stay active; for the rest, new tasks and changes pause. Nothing is deleted, and every member keeps their own record, leave and rest days.",
     "cancelPlanTitle": "Cancel {plan}?",
     "keepUntil": "You keep everything on {plan} until {date}. Then you're on Free, and you can choose any plan. Changed your mind before then? Keep it from Your plan.",
     "itEnds": "it ends",
@@ -75,17 +79,19 @@
     "hideReplaced": "Hide replaced pages",
     "showReplaced_one": "Show {count} replaced page",
     "showReplaced_other": "Show {count} replaced pages",
+    "showAllPayments": "Show all {count} payments",
+    "showLatestPayments": "Show the latest 3 only",
     "previewNotLive": "A preview: billing isn't live yet, so nothing here charges you.",
     "testModeNote": "Test mode: payments go through Xendit's test page, so nothing real is charged.",
     "coversEveryHousehold": "Your plan covers every household you own.",
-    "belongsToPrimary": "This household's plan belongs to its primary manager.",
+    "belongsToPrimary": "This household's plan belongs to its main manager.",
     "testMode": "Test mode",
     "preview": "Preview",
     "unknownPlan": "Unknown plan",
     "payAmountNow": "Pay {amount} now",
     "keepMyPlan": "Keep my plan",
-    "acrossHouseholds": "Across every household you own. A kasambahay working in two of them counts once.",
-    "countsThisHousehold": "Kasambahay counts this household for now; across all your households once billing is live.",
+    "acrossHouseholds": "Across every household you own. A member working in two of them counts once.",
+    "countsThisHousehold": "Members are counted in this household for now; across all your households once billing is live.",
     "addOnsLine": "Add-ons: {items}",
     "addonQty": "{name} × {count}",
     "featuresOnPlan": "{onPlan} of {total} features are on your plan.",
@@ -103,22 +109,23 @@
     "limit": {
       "households_one": "{count} household",
       "households_other": "{count} households",
-      "kasambahay_one": "{count} kasambahay",
-      "kasambahay_other": "{count} kasambahay",
+      "kasambahay_one": "{count} member",
+      "kasambahay_other": "{count} members",
       "co_managers_one": "{count} co-manager",
       "co_managers_other": "{count} co-managers"
     },
     "limitName": {
       "households": "households",
-      "kasambahay": "kasambahay",
+      "kasambahay": "members",
       "co_managers": "co-managers"
     },
     "limitTitle": {
       "households": "Households",
-      "kasambahay": "Kasambahay",
+      "kasambahay": "Members",
       "co_managers": "Co-managers"
     },
     "unlimitedLimit": "Unlimited {what}",
+    "noneOfLimit": "No {what}",
     "restrictedNoAdd": "Your plan's payment is overdue, so nothing new can be added until it's paid.",
     "doesntInclude": "{plan} doesn't include {what}.",
     "allowsYouHave": "{plan} allows {limit}, and you have {count}.",
@@ -136,9 +143,9 @@
     "any": "any",
     "staysActive": "Stays active",
     "paused": "Paused",
-    "allowsRest": "{plan} allows {households} and {kasambahay}. For the rest, new tasks and schedule changes pause; nothing is deleted, and you can change this any time. A kasambahay not chosen keeps her own app: her record, leave and rest days.",
-    "youveChosen_one": "You've chosen {count} household and {kasambahay} kasambahay to stay active.",
-    "youveChosen_other": "You've chosen {count} households and {kasambahay} kasambahay to stay active.",
+    "allowsRest": "{plan} allows {households} and {kasambahay}. For the rest, new tasks and schedule changes pause; nothing is deleted, and you can change this any time. A member not chosen keeps their own app: their record, leave and rest days.",
+    "youveChosen_one": "You've chosen {count} household and {kasambahay} of your members to stay active.",
+    "youveChosen_other": "You've chosen {count} households and {kasambahay} of your members to stay active.",
     "changeWhatStays": "Change what stays active",
     "chooseWhatStays": "Choose what stays active",
     "addedChargedNow": "Added ones are charged now for the period that's running, then billed with your plan.",
@@ -149,8 +156,8 @@
     "anythingSavedStays": "Anything saved before stays.",
     "upgradeTo": "Upgrade to {plan}",
     "pricesLimitsIncluded": "Prices, limits and what's included.",
-    "rightsNote": "{rights}. A kasambahay's weekly rest day and yearly leave are hers by law (RA 10361), and her record is hers to keep.",
-    "needMoreRoom": "Need a little more room on Normal or Premium? Add {addons} to your plan any time. Staff pay & HR is switched off for now while it's brought in line with the law.",
+    "rightsNote": "{rights}. A member's weekly rest day and yearly leave are theirs by law (RA 10361), and their record is theirs to keep.",
+    "needMoreRoom": "Need a little more room on Pro or Premium? Add {addons} to your plan any time. Member pay and HR is switched off for now while it's brought in line with the law.",
     "addOnRemoved": "Add-on removed.",
     "saved": "Saved.",
     "youReOn": "You're on {name}.",
@@ -160,7 +167,7 @@
     "ends": "{name} ends {day}.",
     "youReKeeping": "You're keeping {name}.",
     "savedToPlan": "Saved to your plan.",
-    "billingNotLiveStaff": "Billing isn't live yet, so nothing changed for your staff.",
+    "billingNotLiveStaff": "Billing isn't live yet, so nothing changed for your members.",
     "billingNotLiveCharged": "Billing isn't live yet, so nothing was charged.",
     "endsSoon": "{name} ends soon.",
     "nothingChangesUntilThen": "Nothing changes until then.",
@@ -170,7 +177,7 @@
     "trialPlain": "Free trial.",
     "pastDueNote": "The last payment didn't go through. Everything keeps working until {date}; pay before then to keep it that way.",
     "graceEnd": "the grace period ends",
-    "restrictedNote": "The payment is overdue, so the household is on Free until it's paid: Free's features, and only the households and kasambahay you choose stay active. For the rest, new tasks and schedule changes pause. Nothing is deleted, and every kasambahay keeps her own record, leave and rest days. Paying brings everything back.",
+    "restrictedNote": "The payment is overdue, so the household is on Free until it's paid: Free's features, and only the households and members you choose stay active. For the rest, new tasks and schedule changes pause. Nothing is deleted, and every member keeps their own record, leave and rest days. Paying brings everything back.",
     "nothingToRenew": "Nothing to renew.",
     "endsMoves": "Ends {date}, then moves to Free.",
     "renewsOnDate": "Renews {date}.",
@@ -195,14 +202,14 @@
     "bannerRestricted": "Your plan's payment is overdue, so only what you choose stays active. For the rest, new tasks and changes pause until it's paid.",
     "bannerOver": "You have more than your plan allows. Choose what stays active; for the rest, new tasks and changes pause.",
     "addonsChooseHowMany": "Choose how many to add.",
-    "addonsPrimaryOnly": "Only the household's primary manager buys add-ons.",
+    "addonsPrimaryOnly": "Only the household's main manager buys add-ons.",
     "addonsRemoveOne": "Remove one {name}",
     "errPlanNotOffered": "That plan isn't offered.",
     "errPlanNotSold": "That plan isn't sold that way.",
     "errAddonRange": "Add 0 to {max} of each add-on.",
     "errAddonNotOffered": "One of the add-ons isn't offered.",
     "errAddonsNeedPaid": "Add-ons need a paid monthly or yearly plan.",
-    "addonsPaidOnly": "Add-ons are for paid monthly or yearly plans: Normal and Premium.",
+    "addonsPaidOnly": "Add-ons are for paid monthly or yearly plans: Pro and Premium.",
     "addonsPayFirst": "Pay what's owed first, then add more.",
     "nothingChanged": "Nothing changed.",
     "alreadyHavePlan": "That's the plan you already have.",
@@ -262,16 +269,26 @@
     "forGood": "for good",
     "aMonthShort": "a month",
     "unlimited": "Unlimited",
+    "plansHeading": "Plans for every {word}",
+    "plansHeadingAccent": "home",
+    "planCurrent": "Current plan",
+    "choosePlan": "Choose {plan}",
+    "everyPlanLead": "Every plan includes:",
+    "everyPlanBody": "rest days, leave and a downloadable work record.",
+    "addsFeature": "+ {name}",
+    "aboutYourPlan": "About your plan",
+    "plansList": "Plans",
+    "aboutUsage": "About what you're using",
     "addonExtraHousehold": "Extra household",
-    "addonExtraKasambahay": "Extra kasambahay",
+    "addonExtraKasambahay": "Extra member",
     "feat": {
       "tasks": {
-        "name": "Tasks and the Board",
+        "name": "Tasks",
         "desc": "Daily tasks, routines and SOPs."
       },
       "quick_utos": {
-        "name": "Quick Utos",
-        "desc": "Short instructions sent to staff."
+        "name": "Quick requests",
+        "desc": "Short instructions sent to members."
       },
       "schedule": {
         "name": "Schedule",
@@ -284,25 +301,25 @@
       "time_off": {
         "name": "Leave and rest days",
         "desc": "Leave requests and rest-off.",
-        "every": "Her weekly rest day and yearly leave are hers by law (RA 10361)."
+        "every": "A member's weekly rest day and yearly leave are theirs by law (RA 10361)."
       },
       "after_hours": {
         "name": "After-hours ledger",
         "desc": "Extra hours worked and how they're settled.",
-        "every": "It's how her rest owed is kept and given back."
+        "every": "It's how a member's rest owed is kept and given back."
       },
       "teams_labels": {
         "name": "Teams and labels",
-        "desc": "Grouping staff in big homes."
+        "desc": "Grouping members in big homes."
       },
       "remote_admin": {
-        "name": "Remote admin",
+        "name": "Remote manager",
         "desc": "A manager abroad who follows and approves."
       },
       "work_record": {
         "name": "Work record export",
-        "desc": "A helper's record as a PDF.",
-        "every": "Her record is hers to keep."
+        "desc": "A member's record as a PDF.",
+        "every": "A member's record is theirs to keep."
       }
     }
   }

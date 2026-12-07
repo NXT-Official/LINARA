@@ -1,11 +1,18 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { Link } from "@tanstack/react-router";
-import { AlertCircle, CheckCircle2, KeyRound, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { Field } from "@/components/shared/field";
-
+import { isEmailFormat } from "@/lib/email-format";
+import {
+  AuthButton,
+  AuthField,
+  AuthFrame,
+  AuthInput,
+  AuthNotice,
+  PasswordField,
+  SwitchRow,
+} from "./auth-frame";
 import { completePasswordResetFn } from "../people.actions";
 import { requestPasswordResetFromSupabase } from "../people.auth";
 import { useT } from "@/lib/i18n/locale-context";
@@ -13,12 +20,6 @@ import { richText } from "@/lib/i18n/rich-text";
 
 type Recovery = { accessToken: string; refreshToken: string };
 type Mode = "loading" | "request" | "sent" | "set" | "done" | "expired";
-
-const inputClass =
-  "w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary disabled:opacity-60";
-
-/** Something@something.tld -- enough to catch typos; Supabase does the real check. */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Reads the recovery session Supabase appends to the emailed link as a URL
@@ -70,16 +71,26 @@ export function PasswordResetFlow() {
     }
   }, []);
 
+  // One request at a time even when Enter and a click land before a render.
+  // Taken only once the checks pass, so a refused form can be fixed and sent again.
+  const inFlight = useRef(false);
+  const onFormSubmit = (run: () => Promise<void>) => (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void run();
+  };
+
   const sendLink = async () => {
     if (!email.trim()) {
       toast.error(t("people.ilagayAngEmailMo"));
       return;
     }
     // Caught here so a typo never reaches Supabase (rate limit, raw error text).
-    if (!EMAIL_PATTERN.test(email.trim())) {
+    if (!isEmailFormat(email)) {
       toast.error(t("people.mukhangMaliAngEmailTingnan"));
       return;
     }
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLoading(true);
     try {
       // Straight to Supabase Auth, so its per-IP and per-address limits
@@ -93,6 +104,7 @@ export function PasswordResetFlow() {
       console.error(err);
       toast.error(err instanceof Error ? err.message : t("common.somethingWentWrong"));
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   };
@@ -109,6 +121,8 @@ export function PasswordResetFlow() {
       return;
     }
     setFormError(null);
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLoading(true);
     try {
       await completePasswordResetFn({ data: { ...recovery, password } });
@@ -126,162 +140,136 @@ export function PasswordResetFlow() {
         setFormError(message || currentT()("people.errPasswordNotSaved"));
       }
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   };
 
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-lift">
-        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-          {mode === "done" ? (
-            <CheckCircle2 className="h-5 w-5" />
-          ) : mode === "expired" ? (
-            <AlertCircle className="h-5 w-5" />
-          ) : (
-            <KeyRound className="h-5 w-5" />
-          )}
-        </div>
-
-        {mode === "loading" && (
-          <div className="mt-6 flex justify-center">
-            <Loader2 className="h-5 w-5 animate-spin text-primary" />
-          </div>
-        )}
-
-        {mode === "request" && (
-          <>
-            <h1 className="mt-4 font-display text-2xl text-foreground">
-              {t("people.resetYourPassword")}
-            </h1>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              {t("people.ilagayAngEmailNgAccount")}
-            </p>
-            <div className="mt-4">
-              <Field label={t("people.email")}>
-                <input
-                  disabled={loading}
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t("people.eGBenGmailCom")}
-                  className={inputClass}
-                />
-              </Field>
-            </div>
-            <button
-              onClick={sendLink}
-              disabled={loading}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90 disabled:opacity-50"
-            >
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("people.sendResetLink")}
-            </button>
-          </>
-        )}
-
-        {mode === "sent" && (
-          <>
-            <h1 className="mt-4 font-display text-2xl text-foreground">
-              {t("people.checkYourEmail")}
-            </h1>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              {richText(t("people.kungMayAccountAngMay"), { value: email.trim() })}
-            </p>
-          </>
-        )}
-
-        {mode === "set" && (
-          <>
-            <h1 className="mt-4 font-display text-2xl text-foreground">
-              {t("people.chooseANewPassword")}
-            </h1>
-            <div className="mt-4 space-y-3">
-              <Field label={t("people.newPassword")}>
-                <input
-                  disabled={loading}
-                  type="password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    setFormError(null);
-                  }}
-                  placeholder={t("people.atLeast6Characters")}
-                  className={inputClass}
-                />
-              </Field>
-              <Field label={t("people.confirmNewPassword")}>
-                <input
-                  disabled={loading}
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => {
-                    setConfirmPassword(e.target.value);
-                    setFormError(null);
-                  }}
-                  className={inputClass}
-                />
-              </Field>
-            </div>
-            {formError && (
-              <p
-                role="alert"
-                className="mt-3 flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
-              >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {formError}
-              </p>
-            )}
-            <button
-              onClick={savePassword}
-              disabled={loading}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90 disabled:opacity-50"
-            >
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("people.saveNewPassword")}
-            </button>
-          </>
-        )}
-
-        {mode === "done" && (
-          <>
-            <h1 className="mt-4 font-display text-2xl text-foreground">
-              {t("people.passwordResetSuccessfully")}
-            </h1>
-            <p className="mt-1.5 text-sm text-foreground">{t("people.napalitanNaAngPasswordMo")}</p>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              {t("people.kasambahayKaBuksanAngLinara")}
-            </p>
-            <a
-              href="linaramobile://sign-in"
-              className="mt-5 flex w-full items-center justify-center rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90"
-            >
-              {t("people.buksanAngLinaraApp")}
-            </a>
-          </>
-        )}
-
-        {mode === "expired" && (
-          <>
-            <h1 className="mt-4 font-display text-2xl text-foreground">
-              {t("people.thisResetLinkHasExpired")}
-            </h1>
-            <p className="mt-1.5 text-sm text-muted-foreground">{t("people.lumaNaONagamitNa")}</p>
-            <button
-              onClick={() => setMode("request")}
-              className="mt-5 flex w-full items-center justify-center rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90"
-            >
-              {t("people.sendANewLink")}
-            </button>
-          </>
-        )}
-
-        {mode !== "loading" && (
-          <Link
-            to="/login"
-            className="mt-2 flex min-h-11 items-center justify-center text-center text-xs font-semibold text-primary underline underline-offset-4 hover:text-primary/80"
-          >
-            {mode === "done" ? t("people.orSignInHere") : t("people.managerGoToLogIn")}
-          </Link>
-        )}
+  if (mode === "loading") {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-background">
+        <Loader2 className="h-5 w-5 animate-spin text-header-green" />
       </div>
-    </div>
+    );
+  }
+
+  const signInLink = (
+    <SwitchRow to="/login" question={t("people.authRemember")} action={t("people.authSignIn")} />
+  );
+
+  return (
+    <AuthFrame
+      title={
+        mode === "request"
+          ? t("people.authTitleReset")
+          : mode === "sent"
+            ? t("people.checkYourEmail")
+            : mode === "set"
+              ? t("people.chooseANewPassword")
+              : mode === "done"
+                ? t("people.passwordResetSuccessfully")
+                : t("people.thisResetLinkHasExpired")
+      }
+      accent={mode === "request" ? t("people.authWordReset") : undefined}
+      hint={
+        mode === "request"
+          ? t("people.authHintReset")
+          : mode === "sent"
+            ? richText(t("people.kungMayAccountAngMay"), { value: email.trim() })
+            : mode === "done"
+              ? t("people.napalitanNaAngPasswordMo")
+              : mode === "expired"
+                ? t("people.lumaNaONagamitNa")
+                : undefined
+      }
+    >
+      {mode === "request" && (
+        <form noValidate onSubmit={onFormSubmit(sendLink)}>
+          <AuthField label={t("people.email")}>
+            {(id) => (
+              <AuthInput
+                id={id}
+                disabled={loading}
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={t("people.eGBenGmailCom")}
+                autoComplete="email"
+              />
+            )}
+          </AuthField>
+          <AuthButton type="submit" disabled={loading}>
+            {loading ? (
+              <>
+                <Loader2 className="animate-spin" /> {t("people.authSending")}
+              </>
+            ) : (
+              t("people.sendResetLink")
+            )}
+          </AuthButton>
+        </form>
+      )}
+
+      {mode === "set" && (
+        <form noValidate onSubmit={onFormSubmit(savePassword)}>
+          <PasswordField
+            label={t("people.newPassword")}
+            value={password}
+            disabled={loading}
+            onChange={(v) => {
+              setPassword(v);
+              setFormError(null);
+            }}
+            placeholder={t("people.atLeast6Characters")}
+            autoComplete="new-password"
+          />
+          <PasswordField
+            label={t("people.confirmNewPassword")}
+            value={confirmPassword}
+            disabled={loading}
+            onChange={(v) => {
+              setConfirmPassword(v);
+              setFormError(null);
+            }}
+            autoComplete="new-password"
+          />
+          {formError && (
+            <AuthNotice tone="error" role="alert">
+              <span className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {formError}
+              </span>
+            </AuthNotice>
+          )}
+          <AuthButton type="submit" disabled={loading}>
+            {loading ? (
+              <>
+                <Loader2 className="animate-spin" /> {t("people.authSaving")}
+              </>
+            ) : (
+              t("people.saveNewPassword")
+            )}
+          </AuthButton>
+        </form>
+      )}
+
+      {mode === "done" && (
+        <>
+          <p className="mt-3 text-small text-muted-ink">
+            {t("people.kasambahayKaBuksanAngLinara")}
+          </p>
+          <AuthButton asChild className="mt-6">
+            <a href="linaramobile://sign-in">{t("people.buksanAngLinaraApp")}</a>
+          </AuthButton>
+        </>
+      )}
+
+      {mode === "expired" && (
+        <AuthButton onClick={() => setMode("request")}>{t("people.sendANewLink")}</AuthButton>
+      )}
+
+      <div className="mt-3">
+        {mode === "done" ? <SwitchRow to="/login" action={t("people.orSignInHere")} /> : signInLink}
+      </div>
+    </AuthFrame>
   );
 }

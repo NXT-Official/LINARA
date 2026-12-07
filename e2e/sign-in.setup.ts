@@ -20,7 +20,7 @@ setup("sign in as the test manager", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill(MANAGER_EMAIL);
   await page.getByLabel("Password", { exact: true }).fill(MANAGER_PASSWORD);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/manager\/pass/, { timeout: 60_000 });
   await page.context().storageState({ path: AUTH_FILE });
 });

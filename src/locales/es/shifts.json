@@ -1,8 +1,8 @@
 {
   "shifts": {
     "shifts": "Turnos",
-    "oneShiftWindowAndRest": "Un horario de turno y un día de descanso por empleada. Toca una fila para editar.",
-    "noActiveHelpersYet": "Aún no hay empleadas activas.",
+    "oneShiftWindowAndRest": "Un horario de turno y un día de descanso por miembro. Toca una fila para editar.",
+    "noActiveHelpersYet": "Aún no hay miembros activos.",
     "shiftStart": "Inicio de turno",
     "shiftEnd": "Fin de turno",
     "restDay": "Día de descanso",
@@ -11,7 +11,8 @@
     "cancel": "Cancelar",
     "saving": "Guardando...",
     "rest": "{station} · {value} · Descanso: {value2}",
-    "helpers": "{el1} {length} empleadas",
+    "helpers_one": "{count} miembro",
+    "helpers_other": "{count} miembros",
     "close": "Cerrar",
     "edit": "Editar",
     "noOneCovers": "Nadie cubre el {day}",
@@ -32,6 +33,20 @@
     "leaveRecorded": "Licencia registrada. Se les pedirá que la confirmen.",
     "errRecordLeave": "No se pudo registrar esa licencia.",
     "leaveCancelled": "Licencia cancelada.",
-    "errCancelLeave": "No se pudo cancelar esa licencia."
+    "errCancelLeave": "No se pudo cancelar esa licencia.",
+    "aboutShifts": "Sobre los turnos",
+    "shiftsTip": "Las horas de trabajo y el día de descanso de cada miembro. Toca a un miembro para editar.",
+    "legendWorking": "Trabajando",
+    "legendRest": "Día de descanso",
+    "editorTitle": "Turno",
+    "workHours": "Horas de trabajo",
+    "starts": "Empieza",
+    "ends": "Termina",
+    "noMembersHeading": "Aún no hay {word}",
+    "noMembersWord": "miembros",
+    "noMembersBody": "Invita a un miembro desde {word} para definir su turno.",
+    "noMembersBodyWord": "Personas",
+    "goToPeople": "Ir a Personas",
+    "rowSummary": "Editar turno: {name}, {hours}, descanso el {day}"
   }
 }

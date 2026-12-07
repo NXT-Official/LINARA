@@ -3,9 +3,12 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { assertPayHrEnabled } from "@/lib/pay-hr";
 import { createAuthedClient } from "@/lib/supabase";
+import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
 
 import type { LedgerReason, LedgerResolution } from "./ledger.types";
 import { RESOLUTION_TO_RESOLUTION_TYPE, RESOLUTION_TYPE_TO_RESOLUTION } from "./ledger.utils";
+import { R } from "@/lib/input-rules";
+import { input, nullable, oneOf, optional } from "@/lib/input-validation";
 
 // LedgerReason (5 values) -> ledger_entries.source_type (4 values, CHECK
 // constraint). "available" and "override" both collapse to "overtime" --
@@ -54,7 +57,11 @@ export interface LedgerEntryRow {
  * household_id column of its own).
  */
 export const listLedgerEntriesFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token } = data;
 
@@ -93,7 +100,7 @@ export const listLedgerEntriesFn = createServerFn({ method: "POST" })
  */
 export const insertLedgerEntryFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       helperId: string;
       title: string;
@@ -103,12 +110,22 @@ export const insertLedgerEntryFn = createServerFn({ method: "POST" })
       resolution?: LedgerResolution;
       autoMinutes: number;
       doneTsIso: string;
-    }) => data,
+    }>({
+      token: R.token,
+      helperId: R.id,
+      title: R.title,
+      kind: oneOf(["task", "utos"] as const),
+      reason: oneOf(["available", "override", "emergency", "rest_day", "rest_break"] as const),
+      resolution: optional(oneOf(["rest", "premium"] as const)),
+      autoMinutes: R.minutes,
+      doneTsIso: R.when,
+    }),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, helperId, title, kind, reason, resolution, autoMinutes, doneTsIso } = data;
 
     const authedClient = createAuthedClient(token);
+    await requireShownHousehold(authedClient, context);
     const { data: row, error } = await authedClient
       .from("ledger_entries")
       .insert({
@@ -141,14 +158,19 @@ export const insertLedgerEntryFn = createServerFn({ method: "POST" })
  */
 export const updateLedgerEntryFn = createServerFn({ method: "POST" })
   .validator(
-    (data: {
+    input<{
       token: string;
       entryId: string;
       adjustMinutes?: number;
       resolution?: LedgerResolution;
-    }) => data,
+    }>({
+      token: R.token,
+      entryId: R.id,
+      adjustMinutes: optional(R.signedMinutes),
+      resolution: optional(oneOf(["rest", "premium"] as const)),
+    }),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, entryId, adjustMinutes, resolution } = data;
 
     const patch: Record<string, unknown> = {};
@@ -156,11 +178,17 @@ export const updateLedgerEntryFn = createServerFn({ method: "POST" })
     if (resolution !== undefined) patch.resolution_type = RESOLUTION_TO_RESOLUTION_TYPE[resolution];
 
     const authedClient = createAuthedClient(token);
-    const { error } = await authedClient.from("ledger_entries").update(patch).eq("id", entryId);
+    await requireShownHousehold(authedClient, context);
+    const { data: changed, error } = await authedClient
+      .from("ledger_entries")
+      .update(patch)
+      .eq("id", entryId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { entryId };
   });
@@ -184,12 +212,17 @@ export const updateLedgerEntryFn = createServerFn({ method: "POST" })
  */
 export const setHelperDefaultResolutionFn = createServerFn({ method: "POST" })
   .validator(
-    (data: { token: string; helperId: string; resolution: LedgerResolution | null }) => data,
+    input<{ token: string; helperId: string; resolution: LedgerResolution | null }>({
+      token: R.token,
+      helperId: R.id,
+      resolution: nullable(oneOf(["rest", "premium"] as const)),
+    }),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { token, helperId, resolution } = data;
 
     const authedClient = createAuthedClient(token);
+    await requireShownHousehold(authedClient, context);
     const { data: rows, error } = await authedClient.rpc("set_helper_default_resolution", {
       p_helper_id: helperId,
       p_resolution: resolution ? RESOLUTION_TO_RESOLUTION_TYPE[resolution] : null,
@@ -226,7 +259,11 @@ export interface ValeRow {
  * same pattern as listHelperProfilesFn.
  */
 export const listValesFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string }) => data)
+  .validator(
+    input<{ token: string }>({
+      token: R.token,
+    }),
+  )
   .handler(async ({ data }) => {
     const { token } = data;
 
@@ -250,12 +287,20 @@ export const listValesFn = createServerFn({ method: "POST" })
  * token may legitimately request one.
  */
 export const insertValeFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string; amount: number; reason: string }) => data)
-  .handler(async ({ data }) => {
+  .validator(
+    input<{ token: string; helperId: string; amount: number; reason: string }>({
+      token: R.token,
+      helperId: R.id,
+      amount: R.positiveMoney,
+      reason: R.reason,
+    }),
+  )
+  .handler(async ({ data, context }) => {
     assertPayHrEnabled();
     const { token, helperId, amount, reason } = data;
 
     const authedClient = createAuthedClient(token);
+    await requireShownHousehold(authedClient, context);
     const { data: row, error } = await authedClient
       .from("vales")
       .insert({ helper_id: helperId, amount, reason, status: "pending" })
@@ -275,45 +320,36 @@ export const insertValeFn = createServerFn({ method: "POST" })
  * something RLS alone should gate.
  */
 export const decideValeFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; valeId: string; decision: "approved" | "declined" }) => data)
-  .handler(async ({ data }) => {
+  .validator(
+    input<{ token: string; valeId: string; decision: "approved" | "declined" }>({
+      token: R.token,
+      valeId: R.id,
+      decision: R.decision,
+    }),
+  )
+  .handler(async ({ data, context }) => {
     assertPayHrEnabled();
     const { token, valeId, decision } = data;
 
     const authedClient = createAuthedClient(token);
-    const {
-      data: { user },
-      error: authError,
-    } = await authedClient.auth.getUser();
-
-    if (authError || !user) {
-      throw new Error(currentT()("common.errors.invalidToken"));
-    }
-
-    const { data: profile, error: profileError } = await authedClient
-      .from("user_profiles")
-      .select("user_type")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError || !profile) {
-      throw new Error(currentT()("common.errors.profileNotFound"));
-    }
+    const scope = await requireShownHousehold(authedClient, context);
 
     // A remote admin too: plan.md 1.2, "usually the funding source"
     // (supabase/add-household-managers.sql lets the database agree).
-    if (!["primary_manager", "co_manager", "remote_admin"].includes(profile.user_type)) {
+    if (!["primary_manager", "co_manager", "remote_admin"].includes(scope.userType)) {
       throw new Error(currentT()("ledger.errManagersOnlyVale"));
     }
 
-    const { error } = await authedClient
+    const { data: changed, error } = await authedClient
       .from("vales")
-      .update({ status: decision, approved_by: user.id })
-      .eq("id", valeId);
+      .update({ status: decision, approved_by: scope.userId })
+      .eq("id", valeId)
+      .select("id");
 
     if (error) {
       throw new Error(error.message);
     }
+    assertChanged(changed);
 
     return { valeId };
   });

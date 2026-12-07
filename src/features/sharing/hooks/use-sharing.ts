@@ -11,6 +11,7 @@ import {
   setCoverFn,
   setHelperHouseholdFn,
   setSharedTeamFn,
+  updatePlaceFn,
   type BusyElsewhere,
   type SharingSnapshot,
 } from "../sharing.actions";
@@ -36,6 +37,7 @@ const EMPTY: SharingSnapshot = {
   family: [],
   runs: [],
   places: [],
+  placeDetailAvailable: false,
 };
 
 /**
@@ -171,9 +173,15 @@ export function useSharing({
       await setCoverFn({ data: { token: need(), helperId, teamId, on } });
       await refresh();
     },
-    createPlace: async (name: string): Promise<SavedPlace> => {
+    createPlace: async (name: string, detail?: string): Promise<SavedPlace> => {
       if (!householdId) throw new Error(currentT()("common.errors.noHousehold"));
-      const place = await createPlaceFn({ data: { token: need(), householdId, name } });
+      const place = await createPlaceFn({ data: { token: need(), householdId, name, detail } });
+      await refresh();
+      return place;
+    },
+    /** `detail` omitted keeps it; blank clears it. */
+    updatePlace: async (placeId: string, name: string, detail?: string): Promise<SavedPlace> => {
+      const place = await updatePlaceFn({ data: { token: need(), placeId, name, detail } });
       await refresh();
       return place;
     },

@@ -38,7 +38,7 @@ function LandingPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground antialiased selection:bg-primary/20 selection:text-primary">
+    <div className="landing min-h-screen bg-background font-sans text-foreground antialiased selection:bg-primary/20 selection:text-primary">
       {/* 1. Wordmark Header */}
       <header
         className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6"

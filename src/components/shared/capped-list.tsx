@@ -33,7 +33,7 @@ export function CappedList({
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
-          className="mt-2 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary hover:bg-primary/5"
+          className="mt-1 inline-flex min-h-11 items-center gap-1 rounded-button px-2 text-body font-medium text-header-green transition-colors duration-150 hover:bg-grey-chip active:bg-neutral-tint motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
         >
           {open ? (
             <>

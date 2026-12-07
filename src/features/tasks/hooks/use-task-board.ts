@@ -18,6 +18,7 @@ import {
   toHouseholdClock,
   toISODate,
 } from "@/lib/time";
+import { isHouseholdChangePending } from "@/lib/household-scope";
 import { addToQueue } from "@/lib/offline-queue";
 
 import {
@@ -36,9 +37,10 @@ import {
   type TicketRow,
 } from "../task.actions";
 import { firstRoutineDay, routinesDueOn, routinesFromTickets } from "../routine.utils";
-import type { Routine, Status, Task } from "../task.types";
+import type { Recurrence, Routine, Status, Task } from "../task.types";
 import { decodeRecurrence, encodeRecurrence, movedFromLabel } from "../task.utils";
 import { useT } from "@/lib/i18n/locale-context";
+import { AppError } from "@/lib/app-error";
 
 export type AddTaskFlags = {
   afterHours?: boolean;
@@ -179,10 +181,18 @@ export function useTaskBoard({
   const [tasks, setTasks] = useState<Task[]>([]);
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [boardClosed, setBoardClosed] = useState(false);
+  // False until the first load of tasks has finished (either way), so a screen
+  // never says "no tasks" about a board it has not read yet.
+  const [loaded, setLoaded] = useState(false);
   // The board's "today" -- starts as real today, but is corrected to the
   // household's persisted board_date once that loads (see the mount effect
   // below); can be pushed forward via startNewDay.
   const [simDate, setSimDate] = useState<Date>(() => householdNow());
+  // False until the household's stored board date has been read (or the read failed, so
+  // there is nothing more to wait for). `simDate` above is real today until then, so a
+  // screen that prints the date must wait for this, or it shows a day that then jumps to
+  // the stored one. Display only: it changes neither the date the board uses nor the rollover.
+  const [boardDateKnown, setBoardDateKnown] = useState(false);
   // Set when the real device date has moved past simDate -- either the mount
   // fetch found a stale persisted board_date, or a tab has been left open
   // across a real day boundary (see the nowTs effect below). Consumed by
@@ -272,8 +282,9 @@ export function useTaskBoard({
         return made.spawned;
       })().catch((err) => {
         console.error("[useTaskBoard] Failed to make today's repeating tasks:", err);
-        // Let a later load try again.
-        spawning.current.delete(dayIso);
+        // Let a later load try again; not while the page is reloading into
+        // the household the account moved to (no retries from a stale tab).
+        if (!isHouseholdChangePending()) spawning.current.delete(dayIso);
         return 0;
       });
       spawning.current.set(dayIso, run);
@@ -297,9 +308,11 @@ export function useTaskBoard({
 
   useEffect(() => {
     if (!ready || !token) return;
-    refresh().catch((err) => {
-      console.error("[useTaskBoard] Failed to load the board:", err);
-    });
+    refresh()
+      .catch((err) => {
+        console.error("[useTaskBoard] Failed to load the board:", err);
+      })
+      .finally(() => setLoaded(true));
     getBoardClosedFn({ data: { token } })
       .then((res) => {
         setBoardClosed(res.boardClosed);
@@ -321,9 +334,11 @@ export function useTaskBoard({
           });
         }
         setSimDate((prev) => (toISODate(prev) === toISODate(persisted) ? prev : persisted));
+        setBoardDateKnown(true);
       })
       .catch((err) => {
         console.error("[useTaskBoard] Failed to load board-closed state:", err);
+        setBoardDateKnown(true);
       });
   }, [ready, token, refresh]);
 
@@ -382,7 +397,8 @@ export function useTaskBoard({
       });
   };
 
-  const updateStatus = (id: string, status: Status, photo?: string) => {
+  /** Resolves true once saved (or queued while offline), false when it wasn't. */
+  const updateStatus = (id: string, status: Status, photo?: string): Promise<boolean> => {
     if (!isOnline) {
       // Offline mode! Mutate local state immediately and queue the real write
       // for reconnect (see app-store-provider.tsx's syncOfflineQueue).
@@ -428,12 +444,12 @@ export function useTaskBoard({
         .catch((err) => {
           console.error("Failed to add to offline queue:", err);
         });
-      return;
+      return Promise.resolve(true);
     }
 
-    if (!token) return;
+    if (!token) return Promise.resolve(false);
     const cur = tasks.find((t) => t.id === id);
-    if (!cur) return;
+    if (!cur) return Promise.resolve(false);
     let startedAt = cur.startedAt;
     if (status === "in_progress" && cur.status !== "in_progress" && !startedAt) startedAt = nowTs;
     if (status === "done" && cur.status !== "done" && cur.helperId) {
@@ -453,7 +469,7 @@ export function useTaskBoard({
       });
     }
 
-    updateTicketFn({
+    return updateTicketFn({
       data: {
         token,
         ticketId: id,
@@ -466,9 +482,11 @@ export function useTaskBoard({
       },
     })
       .then(() => refresh())
+      .then(() => true)
       .catch((err) => {
         console.error("[useTaskBoard] Failed to update task status:", err);
         toast.error(t("tasks.hindiNaSaveAngStatus"));
+        return false;
       });
   };
 
@@ -514,6 +532,8 @@ export function useTaskBoard({
       to?: PlaceRef | null;
       /** How long; null clears it, absent leaves it. */
       durationMinutes?: number | null;
+      /** A routine's pattern, when its edit changed it. */
+      recurrence?: Exclude<Recurrence, "none">;
     },
   ): Promise<boolean> => {
     if (!token) return Promise.resolve(false);
@@ -529,6 +549,9 @@ export function useTaskBoard({
           from: edit.from,
           to: edit.to,
           durationMinutes: edit.durationMinutes,
+          recurrence: edit.recurrence
+            ? (encodeRecurrence(edit.recurrence) ?? undefined)
+            : undefined,
         },
         notifyHelper: !!edit.helperId && !!isReachable?.(edit.helperId),
       },
@@ -571,7 +594,9 @@ export function useTaskBoard({
         return refresh();
       })
       .catch((err: unknown) => {
-        if (err instanceof Error && err.message.includes("tickets_status_check")) {
+        // No "cancelled" status in this database yet (task.actions.ts says so
+        // as a refusal of patch.status): the old way, delete it.
+        if (err instanceof AppError && err.field === "patch.status") {
           return deleteTicketFn({ data: { token, ticketId: id } }).then(() => refresh());
         }
         throw err;
@@ -740,6 +765,8 @@ export function useTaskBoard({
 
   return {
     tasks,
+    loaded,
+    boardDateKnown,
     routines,
     boardClosed,
     simDate,

@@ -40,7 +40,10 @@ test.describe("signed out", () => {
     test(`${path} answers a signed-out request with a 307 to /login`, async ({ request }) => {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status()).toBe(307);
-      expect(response.headers().location).toBe("/login");
+      // Since 2026-12-03 sign-in returns her to the page she asked for; Today is the default.
+      expect(response.headers().location).toBe(
+        path === "/manager/pass" ? "/login" : `/login?next=${encodeURIComponent(path)}`,
+      );
     });
   }
 
@@ -79,17 +82,17 @@ test.describe("signed out, inside the app", () => {
   const sent = (page: import("@playwright/test").Page) =>
     page.evaluate(() => (window as unknown as { __sent: unknown[] }).__sent);
 
-  test("Log in opens the app's sign-in, not the web's", async ({ page }) => {
+  test("Sign in opens the app's sign-in, not the web's", async ({ page }) => {
     await page.goto("/login?mode=signup");
     await expect(page.getByRole("heading", { name: "Set up your household" })).toBeVisible();
-    await page.getByRole("button", { name: "Already have an account? Log in" }).click();
+    await page.getByRole("button", { name: "Have an account? Sign in" }).click();
     await expect.poll(() => sent(page)).toEqual([{ type: "open-screen", screen: "sign-in" }]);
     await expect(page).toHaveURL(/\/signup/);
   });
 
-  test("I work in a household opens the app's kasambahay start", async ({ page }) => {
+  test("I’m a household member opens the app's kasambahay start", async ({ page }) => {
     await page.goto("/signup");
-    await page.getByRole("button", { name: /I work in a household/ }).click();
+    await page.getByRole("button", { name: /I’m a household member/ }).click();
     await expect.poll(() => sent(page)).toEqual([{ type: "open-screen", screen: "kasambahay" }]);
   });
 });

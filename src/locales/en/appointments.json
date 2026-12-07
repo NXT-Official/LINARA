@@ -1,6 +1,6 @@
 {
   "appointments": {
-    "fixedEventsPrepTasksLand": "Fixed events. Prep tasks land on the board automatically.",
+    "fixedEventsPrepTasksLand": "Fixed events. Prep tasks are added to Schedule automatically.",
     "eGFlightOnFriday": "e.g. Flight on Friday at 8am, pack bags 12h before",
     "noUpcomingAppointmentsAddOne": "No upcoming appointments. Add one to schedule its prep automatically.",
     "edit": "Edit",
@@ -34,6 +34,26 @@
     "failedToParseAndSchedule": "Couldn't read and schedule that. Please try again.",
     "hindiNaSaveAngAppointment": "The appointment wasn't saved.",
     "hindiNaDeleteAngAppointment": "The appointment wasn't deleted.",
-    "hindiNaRescheduleAngAppointment": "The appointment wasn't rescheduled."
+    "hindiNaRescheduleAngAppointment": "The appointment wasn't rescheduled.",
+    "aboutAppointments": "About Appointments",
+    "tabEvents": "Events",
+    "eventsHeading": "Fixed events",
+    "eventsTip": "Events and tasks set for a date and time, like check-ups and deliveries. Their prep tasks show up automatically on the {word}.",
+    "eventsTipWord": "Today section of your calendar",
+    "eventsUpcoming": "Upcoming",
+    "eventsAddNew": "Add new",
+    "eventsEmptyHeading": "No {word} yet",
+    "eventsEmptyWord": "upcoming events",
+    "eventsEmptyBody": "Add a fixed event like a flight or a check-up and its prep tasks are scheduled for you.",
+    "eventsPrepSummary_one": "{count} prep task - {names}",
+    "eventsPrepSummary_other": "{count} prep tasks - {names}",
+    "location": "Location",
+    "locationPlaceholder": "e.g. St. Luke's or At home",
+    "locationCount": "{used} of {max}",
+    "locationTooLong": "Keep the location to 120 characters or fewer",
+    "eventWhenWhere": "{day} {time}: {place}",
+    "saveLocation": "Save location",
+    "eventSavedLocationNot": "The event was saved, but its location was not. ({message}) Save the location again, or close this and add it later.",
+    "changesSavedLocationNot": "Your changes were saved, but the location was not. ({message}) Save the location again, or close this and try later."
   }
 }
