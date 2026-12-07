@@ -1,5 +1,5 @@
 import { useT } from "@/lib/i18n/locale-context";
-import { slide } from "@/lib/motion/public-motion";
+import { fade, fromLeft, grow, slide } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { PLACEHOLDERS } from "../landing.constants";
@@ -33,7 +33,7 @@ export function Features() {
   const { shown, show, slot, phone } = usePhoneSwap<FeatureScreen>("schedule");
   return (
     <Band id="features" className="bg-white">
-      <div {...slide()} className="flex flex-col items-center gap-4 text-center">
+      <div {...fade()} className="flex flex-col items-center gap-4 text-center">
         <Eyebrow>{t("landing.feat.eyebrow")}</Eyebrow>
         <Title text={t("landing.feat.title")} className="max-w-[820px]" />
         <p className="max-w-[640px] text-[16px] leading-[1.6] text-ln-body lg:text-[19px]">
@@ -43,7 +43,7 @@ export function Features() {
 
       <div className="mt-9 flex flex-col gap-8 lg:mt-14 lg:flex-row lg:items-center lg:gap-14">
         <div
-          {...slide(1)}
+          {...fromLeft(1)}
           role="group"
           aria-label={t("landing.feat.listLabel")}
           className="flex min-w-0 flex-1 flex-col gap-2.5"
@@ -87,7 +87,7 @@ export function Features() {
         </div>
         <div className="relative flex min-h-[680px] items-center justify-center lg:min-h-[700px] lg:flex-1">
           <div
-            {...slide(1, 60)}
+            {...grow(1)}
             aria-hidden="true"
             className="absolute size-[380px] rounded-full bg-ln-cream lg:size-[min(520px,40vw)]"
           />
@@ -105,7 +105,7 @@ export function Features() {
         {MORE.map(({ key, icon, tone }, i) => (
           <div
             key={key}
-            {...slide(i % 4)}
+            {...fade(i % 4)}
             className="ln-card flex flex-col gap-2 rounded-[18px] border border-ln-line bg-ln-page p-[18px] lg:gap-2.5 lg:rounded-[20px] lg:p-[22px]"
           >
             <IconTile name={icon} tone={tone} />

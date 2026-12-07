@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useT } from "@/lib/i18n/locale-context";
-import { slide } from "@/lib/motion/public-motion";
+import { fade, fromLeft, fromRight } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { Band, Eyebrow, Icon, type IconName, Mark, Marked, Title } from "./landing-ui";
@@ -134,7 +134,7 @@ export function ChatCompare() {
   return (
     // `relative` on wide screens: the hero's circle passes behind this band.
     <Band className="bg-white lg:relative">
-      <div {...slide()} className="flex flex-col gap-4 text-center lg:max-w-[760px] lg:text-left">
+      <div {...fade()} className="flex flex-col gap-4 text-center lg:max-w-[760px] lg:text-left">
         <Eyebrow>{t("landing.chat.eyebrow")}</Eyebrow>
         <Title text={t("landing.chat.title")} />
         <div className="text-[16px] leading-[1.6] text-ln-body lg:text-[19px]">
@@ -149,7 +149,7 @@ export function ChatCompare() {
       </div>
 
       <div className="mt-9 grid gap-8 lg:mt-14 lg:grid-cols-2">
-        <div {...slide(1, 64)} className="flex min-w-0 flex-col gap-4">
+        <div {...fromLeft(1)} className="flex min-w-0 flex-col gap-4">
           <SideLabel
             badge={t("landing.chat.before")}
             where={t("landing.chat.beforeWhere")}
@@ -265,7 +265,7 @@ export function ChatCompare() {
           </div>
         </div>
 
-        <div {...slide(3, 64)} className="flex min-w-0 flex-col gap-4">
+        <div {...fromRight(3)} className="flex min-w-0 flex-col gap-4">
           <SideLabel
             badge={t("landing.chat.after")}
             where={t("landing.chat.afterWhere")}

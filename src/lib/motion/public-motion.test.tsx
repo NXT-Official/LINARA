@@ -8,7 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   LEAVE_MAX_MS,
   arriveStill,
+  fade,
   leavePublicPage,
+  plain,
   type PublicPage,
   slide,
   usePublicMotion,
@@ -238,6 +240,21 @@ describe("pieces further down the page", () => {
     expect(watched.size).toBe(0);
   });
 
+  it("are never hidden when they are simply there", () => {
+    scrolling([5000, 5000]);
+    function Mixed() {
+      return (
+        <div {...usePublicMotion("landing")}>
+          <p id="p0" {...plain()} />
+          <p id="p1" {...fade()} />
+        </div>
+      );
+    }
+    render(<Mixed />);
+    expect([0, 1].map(seen)).toEqual([undefined, "wait"]);
+    expect(watched.size).toBe(1);
+  });
+
   it("stops watching when the page goes", () => {
     scrolling([5000]);
     render(<Page page="landing" />).unmount();
@@ -293,19 +310,45 @@ describe("the styles", () => {
   const flat = css.replace(/\s+/g, " ");
   const reduced = flat.slice(flat.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
 
-  it("come from above and leave upwards", () => {
-    const up = "transform: translateY(calc(var(--slide-y) * -1));";
+  const rule = (kind: string) => {
+    const head = kind ? `[data-slide="${kind}"] {` : " [data-slide] {";
+    const at = flat.indexOf(head);
+    expect(at).toBeGreaterThan(-1);
+    return flat.slice(at + head.length, flat.indexOf("}", at));
+  };
+
+  it("come from where their kind says, from above without one", () => {
     expect(flat).toContain(
-      `@keyframes slide-in { from { opacity: var(--slide-fade); ${up} } 45% { opacity: 1; } }`,
+      "@keyframes slide-in { from { opacity: var(--slide-fade); transform: translate(var(--in-x), var(--in-y)) scale(var(--in-scale)); } 45% { opacity: 1; } }",
     );
+    expect(rule("")).toContain(
+      "--in-x: 0px; --in-y: calc(var(--slide-y) * -1); --in-scale: 1; animation: slide-in ",
+    );
+    expect(rule("left")).toMatch(/--in-x: calc\(clamp\([^)]*\) \* -1\); --in-y: 0px;/);
+    expect(rule("right")).toMatch(/--in-x: clamp\([^)]*\); --in-y: 0px;/);
+    expect(rule("up")).toMatch(/--in-y: \d+px;/);
+    expect(rule("grow")).toMatch(/--in-y: 0px; --in-scale: 0\.\d+;/);
+    expect(rule("fade")).toContain("animation-name: slide-in-fade;");
+    expect(rule("plain")).toContain("animation: none;");
+  });
+
+  it("all leave upwards", () => {
     expect(flat).toContain(
-      `@keyframes slide-out { 40% { opacity: 1; } to { opacity: var(--slide-fade); ${up} } }`,
+      "@keyframes slide-out { 40% { opacity: 1; } to { opacity: var(--slide-fade); transform: translateY(calc(var(--slide-y) * -1)); } }",
     );
+    for (const kind of ["fade", "left", "right", "up", "grow", "plain"])
+      expect(rule(kind)).not.toContain("--slide-y");
   });
 
   it("hold still with reduced motion, and show what was waiting", () => {
-    expect(reduced).toMatch(/\[data-slide\], \[data-leave\] \[data-slide\] \{ animation: none; \}/);
+    expect(reduced).toMatch(
+      /\.ln-uncover > \*, \[data-slide\], \[data-leave\] \[data-slide\] \{ animation: none; \}/,
+    );
     expect(reduced).toContain('[data-slide][data-seen="wait"] { opacity: 1; }');
+  });
+
+  it("put the footer in its place when someone tabs into it", () => {
+    expect(flat).toContain(".ln-uncover:has(:focus-visible) > * { animation: none; }");
   });
 
   it("print what was waiting", () => {

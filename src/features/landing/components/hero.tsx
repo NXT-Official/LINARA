@@ -1,6 +1,6 @@
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
-import { slide } from "@/lib/motion/public-motion";
+import { fade, fromBelow, fromLeft, fromRight, grow, slide } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { PLACEHOLDERS } from "../landing.constants";
@@ -99,7 +99,7 @@ const divider = "w-px self-stretch bg-ln-field max-[389px]:hidden";
 function Proof() {
   const t = useT();
   return (
-    <div {...slide(5)} className="flex flex-col gap-3 pt-1 lg:pt-2">
+    <div {...fade(6)} className="flex flex-col gap-3 pt-1 lg:pt-2">
       <div className="flex flex-wrap justify-evenly gap-3 lg:flex-nowrap lg:justify-start lg:gap-[clamp(14px,2vw,28px)]">
         <div className={stat}>
           <span className="flex items-center gap-1 lg:gap-2">
@@ -136,10 +136,10 @@ function PhoneFan() {
       aria-hidden="true"
       className="relative mx-auto mt-2.5 aspect-[338/306] w-full max-w-[338px] lg:hidden"
     >
-      <div {...slide(5, 70)} className={cn(body, side, "left-0")}>
+      <div {...fromLeft(5)} className={cn(body, side, "left-0")}>
         <img src="/landing/phone-schedule.webp" alt="" loading="lazy" />
       </div>
-      <div {...slide(6, 70)} className={cn(body, side, "right-0")}>
+      <div {...fromRight(6)} className={cn(body, side, "right-0")}>
         <img src="/landing/phone-pantry.webp" alt="" loading="lazy" />
       </div>
       <div
@@ -172,10 +172,10 @@ function FloatingCard({
   /** The reader switched phones: the card comes with the new one, not with the page. */
   moved: boolean;
 }) {
-  const turn = side === "left" ? 2 : 4;
+  const turn = (side === "left" ? 2 : 4) + (moved ? 0 : 5);
   return (
     <div
-      {...slide(moved ? turn : turn + 5, 110)}
+      {...(side === "left" ? fromLeft(turn) : fromRight(turn))}
       data-seen={moved ? "in" : undefined}
       className={cn(
         "absolute z-3 hidden items-start gap-3 rounded-[18px] bg-white px-4 py-3.5 shadow-[0_24px_50px_-20px_rgb(34_48_42/.45)] lg:flex",
@@ -207,7 +207,7 @@ function HeroPhone() {
   return (
     <div className="relative flex flex-col items-center gap-4 lg:shrink-0 lg:basis-[460px] lg:gap-5">
       <div
-        {...slide(3)}
+        {...fade(3)}
         role="group"
         aria-label={t("landing.hero.chooseView")}
         className="flex gap-1 rounded-full border border-white/22 bg-ln-green p-1 lg:bg-white/14"
@@ -286,19 +286,19 @@ export function Hero() {
     <section id="top" className="relative px-5 pt-4 pb-14 lg:px-12 lg:pt-10 lg:pb-24">
       {/* The green circle the phone stands in front of. */}
       <div
-        {...slide(0, 260)}
+        {...grow()}
         aria-hidden="true"
         className="absolute -right-[200px] -bottom-10 size-[620px] rounded-full bg-ln-green lg:top-[-260px] lg:right-auto lg:bottom-auto lg:left-[calc(50%+clamp(20px,(100vw-1024px)*.24+20px,80px))] lg:size-[max(820px,50vw+100px)]"
       />
       <div
-        {...slide(2, 160)}
+        {...fade(4)}
         aria-hidden="true"
         className="absolute top-[380px] left-[calc(50%+340px)] hidden size-[260px] rounded-full border-2 border-white/14 lg:block"
       />
       <div className="relative mx-auto flex max-w-[720px] flex-col gap-10 lg:max-w-[1240px] lg:flex-row lg:items-center lg:gap-14">
         <div className="flex min-w-0 flex-col gap-3.5 pt-1 lg:flex-1 lg:gap-7 lg:self-start lg:pt-[70px]">
           <h1
-            {...slide(1, 80)}
+            {...fromLeft(1)}
             className="text-center text-[32px] leading-[1.05] font-extrabold tracking-[-0.035em] lg:text-left lg:text-[clamp(46px,4.73vw,68px)] lg:leading-[1.02]"
           >
             {t("landing.hero.titleTop")}
@@ -325,11 +325,11 @@ export function Hero() {
               ),
             })}
           </h1>
-          <div {...slide(2)}>
+          <div {...fade(2)}>
             <AskingBubble />
           </div>
           <div
-            {...slide(3)}
+            {...fade(3)}
             className="-mt-3 text-center text-[14px] leading-[1.5] text-ln-body lg:mt-0 lg:max-w-[540px] lg:text-left lg:text-[20px] lg:leading-[1.55]"
           >
             <p className="lg:hidden">
@@ -345,7 +345,7 @@ export function Hero() {
           <PhoneFan />
           <div
             id="download"
-            {...slide(4)}
+            {...fromBelow(4)}
             className="relative z-2 flex flex-wrap items-center justify-center gap-3 lg:justify-start"
           >
             <PlayButton

@@ -1,5 +1,5 @@
 import { useT } from "@/lib/i18n/locale-context";
-import { slide } from "@/lib/motion/public-motion";
+import { fade, fromRight } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { useCycle } from "../use-cycle";
@@ -19,17 +19,18 @@ export function DayWalkthrough() {
   const now = STEPS[at];
   return (
     <Band id="how">
-      <div {...slide()} className="flex max-w-[760px] flex-col gap-4">
+      <div {...fade()} className="flex max-w-[760px] flex-col gap-4">
         <Eyebrow>{t("landing.walk.eyebrow")}</Eyebrow>
         <Title text={t("landing.walk.title")} />
       </div>
       <div className="mt-9 grid gap-7 lg:mt-14 lg:grid-cols-[minmax(0,609fr)_minmax(0,590fr)] lg:gap-10">
-        <div {...slide(1)} className="flex min-w-0 flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3">
           {STEPS.map((step, i) => {
             const on = i === at;
             return (
               <button
                 key={step.key}
+                {...fade(i + 1)}
                 type="button"
                 aria-pressed={on}
                 onClick={() => pick(i)}
@@ -62,7 +63,7 @@ export function DayWalkthrough() {
           })}
         </div>
         <div
-          {...slide(2, 64)}
+          {...fromRight(2)}
           className="relative flex min-w-0 flex-col justify-center gap-4 overflow-hidden rounded-[24px] bg-ln-green p-6 lg:gap-5 lg:rounded-[32px] lg:p-10"
         >
           <div

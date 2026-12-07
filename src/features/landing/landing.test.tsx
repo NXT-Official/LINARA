@@ -147,6 +147,33 @@ describe("motion", () => {
     expect(screen.getByTestId("walk-card").textContent).not.toBe(card);
   });
 
+  it("mixes ways to arrive, and no section comes in all one way", () => {
+    render(<LandingPage />);
+    const kinds = (el: ParentNode) =>
+      new Set([...el.querySelectorAll<HTMLElement>("[data-slide]")].map((p) => p.dataset.slide));
+    expect([...kinds(document)].sort()).toEqual([
+      "",
+      "fade",
+      "grow",
+      "left",
+      "plain",
+      "right",
+      "up",
+    ]);
+    for (const section of document.querySelectorAll("main > section"))
+      if (section.querySelectorAll("[data-slide]").length > 1)
+        expect(kinds(section).size).toBeGreaterThan(1);
+  });
+
+  it("uncovers the footer as one piece: nothing inside it moves by itself", () => {
+    render(<LandingPage />);
+    const footer = document.querySelector("footer")!;
+    expect(footer.className).toContain("ln-uncover");
+    expect(footer.children).toHaveLength(1);
+    expect(footer.dataset.slide).toBe("plain");
+    expect(footer.querySelector("[data-slide]")).toBeNull();
+  });
+
   it("leaves no timer running after the page is left", () => {
     const { unmount } = render(<LandingPage />);
     expect(vi.getTimerCount()).toBeGreaterThan(0);

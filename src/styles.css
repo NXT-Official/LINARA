@@ -962,18 +962,24 @@ html[data-vt="slide"]::view-transition-new(swap-panel) {
   mix-blend-mode: normal;
 }
 
-/* Public pages (lib/motion/public-motion.ts): each [data-slide] piece comes
-   down into place in its turn, and goes up and away before the next page.
+/* Public pages (lib/motion/public-motion.ts): each [data-slide] piece arrives
+   in its turn, from above unless its kind says otherwise (--in-*), and goes up
+   and away before the next page.
    The variables are set on every piece, so a piece inside another one does
    not inherit them. A piece is solid for most of the way: it is seen moving,
    not fading. */
 @keyframes slide-in {
   from {
     opacity: var(--slide-fade);
-    transform: translateY(calc(var(--slide-y) * -1));
+    transform: translate(var(--in-x), var(--in-y)) scale(var(--in-scale));
   }
   45% {
     opacity: 1;
+  }
+}
+@keyframes slide-in-fade {
+  from {
+    opacity: 0;
   }
 }
 @keyframes slide-out {
@@ -989,11 +995,35 @@ html[data-vt="slide"]::view-transition-new(swap-panel) {
   --slide-i: 0;
   --slide-y: 56px;
   --slide-fade: 0;
+  --in-x: 0px;
+  --in-y: calc(var(--slide-y) * -1);
+  --in-scale: 1;
   animation: slide-in 500ms var(--spring-standard) calc(var(--slide-i) * 60ms) backwards;
 }
 [data-slide="panel"] {
   --slide-y: 100%;
   --slide-fade: 1;
+}
+[data-slide="fade"] {
+  animation-name: slide-in-fade;
+}
+[data-slide="left"] {
+  --in-x: calc(clamp(56px, 9vw, 140px) * -1);
+  --in-y: 0px;
+}
+[data-slide="right"] {
+  --in-x: clamp(56px, 9vw, 140px);
+  --in-y: 0px;
+}
+[data-slide="up"] {
+  --in-y: 80px;
+}
+[data-slide="grow"] {
+  --in-y: 0px;
+  --in-scale: 0.86;
+}
+[data-slide="plain"] {
+  animation: none;
 }
 /* Sign-in to sign-up: only the form. Back and Forward: nothing. */
 :where([data-arrive="card"]) [data-slide]:not([data-slide="card"]),
@@ -1016,6 +1046,30 @@ html[data-vt="slide"]::view-transition-new(swap-panel) {
 @media print {
   [data-slide][data-seen="wait"] {
     opacity: 1;
+  }
+}
+
+/* The landing page's footer: one solid piece, uncovered as the page is scrolled
+   up off it. It follows the scroll, so it has no timing or easing of its own.
+   A browser without scroll timelines just scrolls to it. */
+@keyframes uncover {
+  from {
+    transform: translateY(-60%);
+  }
+}
+@supports (animation-timeline: view()) {
+  .ln-uncover {
+    overflow: clip;
+    view-timeline: --uncover block;
+  }
+  .ln-uncover > * {
+    animation: uncover linear both;
+    animation-timeline: --uncover;
+    animation-range: entry 0% entry 100%;
+  }
+  /* Tabbed into while half covered: in its place at once, so the focused link is seen. */
+  .ln-uncover:has(:focus-visible) > * {
+    animation: none;
   }
 }
 
@@ -1062,6 +1116,7 @@ html[data-vt="slide"]::view-transition-new(swap-panel) {
   .ln-fade,
   .ln-bubble-left,
   .ln-bubble-right,
+  .ln-uncover > *,
   [data-slide],
   [data-leave] [data-slide] {
     animation: none;

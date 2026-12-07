@@ -1,5 +1,5 @@
 import { useT } from "@/lib/i18n/locale-context";
-import { slide } from "@/lib/motion/public-motion";
+import { fade, fromBelow } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { Band, Eyebrow, Icon, Marked, Title } from "./landing-ui";
@@ -27,7 +27,7 @@ function Side({
 }) {
   return (
     <div
-      {...slide(order, 64)}
+      {...fromBelow(order)}
       className={cn(
         "ln-card flex flex-col gap-[18px] rounded-[24px] p-6 lg:gap-[22px] lg:rounded-[32px] lg:p-10",
         look,
@@ -60,7 +60,7 @@ export function TwoSides() {
   const t = useT();
   return (
     <Band id="members" className="bg-white">
-      <div {...slide()} className="flex flex-col items-center gap-4 text-center">
+      <div {...fade()} className="flex flex-col items-center gap-4 text-center">
         <Eyebrow>{t("landing.sides.eyebrow")}</Eyebrow>
         <Title text={t("landing.sides.title")} className="max-w-[820px]" />
       </div>

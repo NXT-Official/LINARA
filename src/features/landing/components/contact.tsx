@@ -1,7 +1,7 @@
 import { type FormEvent, useRef, useState } from "react";
 
 import { useT } from "@/lib/i18n/locale-context";
-import { slide } from "@/lib/motion/public-motion";
+import { fade, fromRight } from "@/lib/motion/public-motion";
 
 import { PLACEHOLDERS } from "../landing.constants";
 import { type ContactForm, contactErrors, contactMailto } from "../landing.logic";
@@ -51,7 +51,7 @@ function ContactUs() {
   return (
     <form
       ref={form}
-      {...slide(1, 64)}
+      {...fromRight(1)}
       noValidate
       onSubmit={submit}
       aria-labelledby="contact-title"
@@ -119,7 +119,7 @@ export function Contact() {
   return (
     <Band id="contact" className="bg-white">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,562fr)_minmax(0,614fr)] lg:items-start lg:gap-16">
-        <div {...slide()} className="flex min-w-0 flex-col gap-5">
+        <div {...fade()} className="flex min-w-0 flex-col gap-5">
           <Eyebrow>{t("landing.contact.eyebrow")}</Eyebrow>
           <Title text={t("landing.contact.title")} className="lg:text-[clamp(34px,3.06vw,44px)]" />
           <p className="text-[16px] leading-[1.6] text-ln-body lg:text-[18px]">

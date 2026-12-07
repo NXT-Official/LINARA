@@ -2,9 +2,10 @@ import { type CSSProperties, type RefObject, useEffect, useRef, useState } from 
 
 /**
  * Motion for the pages people see before they are in: the landing page,
- * sign-in and sign-up, privacy and terms. Pieces marked with `slide()` come
- * down into place when the page opens (further down the landing page, when
- * they are scrolled to) and go up and away before the next page opens.
+ * sign-in and sign-up, privacy and terms. Marked pieces arrive when the page
+ * opens (further down the landing page, when they are scrolled to): `slide()`
+ * comes down into place, and the landing page mixes in the other ways below.
+ * However they came, they all go up and away before the next page opens.
  * styles.css ("Public pages") holds the animations; this file says when.
  *
  * Nothing here can hide content for good: a piece waits out of sight only
@@ -30,11 +31,14 @@ export function arriveStill(): void {
   arrival = "still";
 }
 
+/** "card" is the form, "panel" a whole coloured panel; the rest are ways to arrive. */
+type Kind = "" | "card" | "panel" | "fade" | "left" | "right" | "up" | "grow" | "plain";
+
 /**
- * Marks one piece. `order` is its turn (0 first), `from` how far above its
- * place it starts (px, or any CSS length). "card" is the form, "panel" a whole coloured panel.
+ * Marks one piece, which comes down into place. `order` is its turn (0 first), `from` how far above its
+ * place it starts (px, or any CSS length).
  */
-export function slide(order = 0, from?: number | string, kind: "" | "card" | "panel" = "") {
+export function slide(order = 0, from?: number | string, kind: Kind = "") {
   return {
     "data-slide": kind,
     style: {
@@ -43,6 +47,18 @@ export function slide(order = 0, from?: number | string, kind: "" | "card" | "pa
     } as CSSProperties,
   };
 }
+
+/** Appears where it stands. */
+export const fade = (order = 0) => slide(order, undefined, "fade");
+/** Swipes in from the left, or from the right. */
+export const fromLeft = (order = 0) => slide(order, undefined, "left");
+export const fromRight = (order = 0) => slide(order, undefined, "right");
+/** Comes up into place. */
+export const fromBelow = (order = 0) => slide(order, undefined, "up");
+/** Grows to its size. */
+export const grow = (order = 0) => slide(order, undefined, "grow");
+/** Is simply there; it only leaves with the page. */
+export const plain = () => slide(0, undefined, "plain");
 
 function reducedMotion(): boolean {
   return !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -75,9 +91,9 @@ export function usePublicMotion(page: PublicPage): {
       },
       { rootMargin: "0px 0px -8% 0px" },
     );
-    const waiting = [...root.querySelectorAll<HTMLElement>("[data-slide]")].filter(
-      (el) => el.getBoundingClientRect().top > window.innerHeight,
-    );
+    const waiting = [
+      ...root.querySelectorAll<HTMLElement>('[data-slide]:not([data-slide="plain"])'),
+    ].filter((el) => el.getBoundingClientRect().top > window.innerHeight);
     for (const el of waiting) {
       el.dataset.seen = "wait";
       observer.observe(el);

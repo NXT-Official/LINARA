@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useT } from "@/lib/i18n/locale-context";
-import { slide } from "@/lib/motion/public-motion";
+import { fade, fromRight, slide } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { Band, Eyebrow, Icon, IconTile, Marked, Title } from "./landing-ui";
@@ -23,7 +23,7 @@ export function TaskDemo() {
   return (
     <Band>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,538fr)_minmax(0,638fr)] lg:items-center lg:gap-[clamp(32px,4.4vw,64px)]">
-        <div {...slide()} className="flex min-w-0 flex-col gap-[18px] text-center lg:text-left">
+        <div {...fade()} className="flex min-w-0 flex-col gap-[18px] text-center lg:text-left">
           <Eyebrow>{t("landing.task.eyebrow")}</Eyebrow>
           <Title text={t("landing.task.title")} className="lg:text-[clamp(36px,3.2vw,46px)]" />
           <div className="text-[16px] leading-[1.6] text-ln-body lg:text-[18px]">
@@ -47,7 +47,7 @@ export function TaskDemo() {
 
         <div className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-start">
           <div
-            {...slide(1, 64)}
+            {...slide(1, 80)}
             className="ln-card flex min-w-0 flex-col gap-4 rounded-[26px] bg-white p-[26px] shadow-[0_30px_60px_-40px_rgb(34_48_42/.5)]! lg:flex-1"
           >
             <span className="self-start rounded-[8px] bg-ln-cream px-2.5 py-1.5 text-[12px] font-bold text-ln-brown">
@@ -99,7 +99,7 @@ export function TaskDemo() {
 
           <div className="flex flex-col gap-3.5 lg:w-[clamp(190px,16.7vw,240px)] lg:shrink-0">
             <div
-              {...slide(2, 64)}
+              {...fromRight(3)}
               className="flex flex-col gap-3 rounded-[22px] bg-ln-green p-5 text-white"
             >
               <span className="text-[12px] font-bold tracking-[.06em] text-ln-mint-line">
@@ -122,7 +122,7 @@ export function TaskDemo() {
               </span>
             </div>
             <div
-              {...slide(3, 64)}
+              {...fromRight(5)}
               className="flex flex-col gap-1.5 rounded-[22px] bg-white p-[18px]"
             >
               <span className="text-[14px] font-bold">{t("landing.task.wrong")}</span>
