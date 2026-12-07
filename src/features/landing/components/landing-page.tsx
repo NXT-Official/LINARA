@@ -1,3 +1,5 @@
+import { usePublicMotion } from "@/lib/motion/public-motion";
+
 import { ChatCompare } from "./chat-compare";
 import { Contact } from "./contact";
 import { DayWalkthrough } from "./day-walkthrough";
@@ -17,8 +19,12 @@ import { TwoSides } from "./two-sides";
  * that document, not DESIGN.md.
  */
 export function LandingPage() {
+  const motion = usePublicMotion("landing");
   return (
-    <div className="landing min-h-screen overflow-x-clip bg-ln-page font-sans leading-[1.26] text-ln-ink antialiased">
+    <div
+      {...motion}
+      className="landing min-h-screen overflow-x-clip bg-ln-page font-sans leading-[1.26] text-ln-ink antialiased"
+    >
       <SiteNav />
       <main>
         <Hero />

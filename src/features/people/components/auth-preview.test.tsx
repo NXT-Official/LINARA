@@ -83,46 +83,31 @@ describe("auth preview (desktop brand panel)", () => {
     expect(preview.textContent).not.toContain("common.auth");
   });
 
-  it("rises in once, staggered, then stays (no looping timer)", () => {
+  it("slides the cards down one after another, with the page's own motion and no timer", () => {
     media({ desktop: true, reduced: false });
     frame();
-    const preview = screen.getByTestId("auth-preview");
-    const cards = Array.from(preview.querySelectorAll<HTMLElement>("[data-card]"));
-    for (const c of cards) expect(c.className).toContain("opacity-0");
-    expect(preview.getAttribute("data-state")).toBe("enter");
-    act(() => void vi.advanceTimersByTime(20));
-    for (const c of cards) {
-      expect(c.className).toContain("opacity-100");
-      expect(c.className).not.toContain("opacity-0");
-    }
-    expect(preview.getAttribute("data-state")).toBe("shown");
-    const delays = cards.map((c) => parseInt(c.style.transitionDelay, 10));
-    expect(delays[0]).toBe(0);
-    expect(delays[1]).toBeGreaterThan(delays[0]);
-    expect(delays[2]).toBeGreaterThan(delays[1]);
-    // Nothing is left running after it has settled.
+    const cards = Array.from(
+      screen.getByTestId("auth-preview").querySelectorAll<HTMLElement>("[data-card]"),
+    );
+    const turns = cards.map((c) => {
+      expect(c.hasAttribute("data-slide")).toBe(true);
+      // Far enough to be seen moving, not just fading.
+      expect(parseInt(c.style.getPropertyValue("--slide-y"), 10)).toBeGreaterThanOrEqual(64);
+      return Number(c.style.getPropertyValue("--slide-i"));
+    });
+    expect(turns[1]).toBeGreaterThan(turns[0]);
+    expect(turns[2]).toBeGreaterThan(turns[1]);
+    // Inside the page that slides, so they leave with it.
+    expect(cards[0].closest("[data-public]")?.getAttribute("data-public")).toBe("auth");
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("shows the cards at rest at once with reduced motion, with no delay and no timer", () => {
+  it("never hides a card by class: without the animation they are simply there", () => {
     media({ desktop: true, reduced: true });
     frame();
-    const preview = screen.getByTestId("auth-preview");
-    expect(preview.getAttribute("data-state")).toBe("shown");
-    for (const c of Array.from(preview.querySelectorAll<HTMLElement>("[data-card]"))) {
-      expect(c.className).toContain("opacity-100");
-      expect(c.className).not.toContain("translate-y-4");
-      expect(c.style.transitionDelay).toBe("");
+    for (const c of screen.getByTestId("auth-preview").querySelectorAll("[data-card]")) {
+      expect(c.className).not.toMatch(/opacity-0|translate-y/);
     }
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it("clears its timer when it unmounts mid-animation", () => {
-    media({ desktop: true, reduced: false });
-    const { unmount } = frame();
-    expect(vi.getTimerCount()).toBeGreaterThan(0);
-    unmount();
-    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

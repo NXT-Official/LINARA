@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+import { slide } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { Eyebrow, Icon, Marked, Title } from "./landing-ui";
@@ -13,7 +14,10 @@ export function FinalCall() {
   const t = useT();
   return (
     <section className="px-5 pb-14 lg:px-12 lg:pb-[104px]">
-      <div className="relative mx-auto flex max-w-[720px] flex-col gap-10 overflow-hidden rounded-[28px] bg-ln-green px-6 py-10 text-white lg:max-w-[1344px] lg:flex-row lg:items-center lg:justify-between lg:rounded-[40px] lg:px-16 lg:py-20">
+      <div
+        {...slide(0, 64)}
+        className="relative mx-auto flex max-w-[720px] flex-col gap-10 overflow-hidden rounded-[28px] bg-ln-green px-6 py-10 text-white lg:max-w-[1344px] lg:flex-row lg:items-center lg:justify-between lg:rounded-[40px] lg:px-16 lg:py-20"
+      >
         <div
           aria-hidden="true"
           className="absolute -bottom-[200px] -left-[120px] size-[460px] rounded-full bg-white/6"
@@ -47,7 +51,7 @@ export function Faq() {
   return (
     <section id="faq" className="px-5 pt-2 pb-14 lg:px-12 lg:pt-6 lg:pb-[104px]">
       <div className="mx-auto flex max-w-[720px] flex-col gap-8 lg:max-w-[1240px] lg:flex-row lg:gap-16">
-        <div className="flex flex-col gap-4 lg:flex-[418]">
+        <div {...slide()} className="flex flex-col gap-4 lg:flex-[418]">
           <Eyebrow>{t("landing.faq.eyebrow")}</Eyebrow>
           <Title text={t("landing.faq.title")} className="lg:text-[clamp(34px,3.06vw,44px)]" />
         </div>
@@ -57,6 +61,7 @@ export function Faq() {
             return (
               <div
                 key={n}
+                {...slide(n % 4)}
                 className={cn(
                   "rounded-[18px] border-[1.5px] bg-white transition-colors duration-200",
                   on ? "border-ln-green" : "border-ln-line hover:border-ln-box",

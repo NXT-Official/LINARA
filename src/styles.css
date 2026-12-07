@@ -325,7 +325,7 @@
 @keyframes ln-fade {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(-14px);
   }
 }
 @keyframes ln-pop {
@@ -942,6 +942,83 @@ html[data-vt="pop"]::view-transition-old(page) {
   }
 }
 
+/* The landing page's phones: the old one goes up and away; the new one is
+   shown live, so its own slide down (below) is what is seen. */
+@keyframes vt-slide-old {
+  from {
+    transform: translate(0, var(--vt-dy, 0px));
+  }
+  to {
+    opacity: 0;
+    transform: translate(0, calc(clamp(80px, 15vw, 220px) * -1));
+  }
+}
+html[data-vt="slide"]::view-transition-old(swap-panel) {
+  animation: vt-slide-old var(--duration-view) cubic-bezier(0.4, 0, 1, 1) both;
+  mix-blend-mode: normal;
+}
+html[data-vt="slide"]::view-transition-new(swap-panel) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Public pages (lib/motion/public-motion.ts): each [data-slide] piece comes
+   down into place in its turn, and goes up and away before the next page.
+   The variables are set on every piece, so a piece inside another one does
+   not inherit them. A piece is solid for most of the way: it is seen moving,
+   not fading. */
+@keyframes slide-in {
+  from {
+    opacity: var(--slide-fade);
+    transform: translateY(calc(var(--slide-y) * -1));
+  }
+  45% {
+    opacity: 1;
+  }
+}
+@keyframes slide-out {
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: var(--slide-fade);
+    transform: translateY(calc(var(--slide-y) * -1));
+  }
+}
+[data-slide] {
+  --slide-i: 0;
+  --slide-y: 56px;
+  --slide-fade: 0;
+  animation: slide-in 500ms var(--spring-standard) calc(var(--slide-i) * 60ms) backwards;
+}
+[data-slide="panel"] {
+  --slide-y: 100%;
+  --slide-fade: 1;
+}
+/* Sign-in to sign-up: only the form. Back and Forward: nothing. */
+:where([data-arrive="card"]) [data-slide]:not([data-slide="card"]),
+:where([data-arrive="still"]) [data-slide]:not([data-seen="in"]) {
+  animation: none;
+}
+[data-leave] [data-slide] {
+  animation: slide-out 220ms cubic-bezier(0.4, 0, 1, 1) calc(var(--slide-i) * 15ms) both;
+}
+[data-leave="card"] [data-slide]:not([data-slide="card"]) {
+  animation: none;
+}
+/* Below the screen, not reached yet; or jumped past. */
+[data-slide]:is([data-seen="wait"], [data-seen="past"]) {
+  animation: none;
+}
+[data-slide][data-seen="wait"] {
+  opacity: 0;
+}
+@media print {
+  [data-slide][data-seen="wait"] {
+    opacity: 1;
+  }
+}
+
 /* Progress ring (stroke-dashoffset) and bar (scaleX) move to new values,
    never on the first paint (lib/motion/use-armed.ts). */
 [data-arc][data-animate] {
@@ -984,8 +1061,13 @@ html[data-vt="pop"]::view-transition-old(page) {
   }
   .ln-fade,
   .ln-bubble-left,
-  .ln-bubble-right {
+  .ln-bubble-right,
+  [data-slide],
+  [data-leave] [data-slide] {
     animation: none;
+  }
+  [data-slide][data-seen="wait"] {
+    opacity: 1;
   }
   .landing :where(a, button, div, figure, li, span) {
     transition: none;

@@ -1,11 +1,11 @@
-import { useState } from "react";
-
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+import { slide } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { PLACEHOLDERS } from "../landing.constants";
 import { useCycle } from "../use-cycle";
+import { PHONE_DROP, usePhoneSwap } from "../use-phone-swap";
 import { Icon, type IconName, IconTile, Marked } from "./landing-ui";
 import { ManagerTodayPhone, MemberTodayPhone } from "./phone-screens";
 import { PlayButton } from "./play-button";
@@ -99,7 +99,7 @@ const divider = "w-px self-stretch bg-ln-field max-[389px]:hidden";
 function Proof() {
   const t = useT();
   return (
-    <div className="flex flex-col gap-3 pt-1 lg:pt-2">
+    <div {...slide(5)} className="flex flex-col gap-3 pt-1 lg:pt-2">
       <div className="flex flex-wrap justify-evenly gap-3 lg:flex-nowrap lg:justify-start lg:gap-[clamp(14px,2vw,28px)]">
         <div className={stat}>
           <span className="flex items-center gap-1 lg:gap-2">
@@ -136,13 +136,14 @@ function PhoneFan() {
       aria-hidden="true"
       className="relative mx-auto mt-2.5 aspect-[338/306] w-full max-w-[338px] lg:hidden"
     >
-      <div className={cn(body, side, "left-0")}>
+      <div {...slide(5, 70)} className={cn(body, side, "left-0")}>
         <img src="/landing/phone-schedule.webp" alt="" loading="lazy" />
       </div>
-      <div className={cn(body, side, "right-0")}>
+      <div {...slide(6, 70)} className={cn(body, side, "right-0")}>
         <img src="/landing/phone-pantry.webp" alt="" loading="lazy" />
       </div>
       <div
+        {...slide(4, 110)}
         className={cn(
           body,
           "left-[28.4%] z-1 h-full w-[43.2%] rounded-[28px] shadow-[0_30px_50px_-20px_rgb(20_30_24/.65)] [&>img]:rounded-[22px]",
@@ -161,17 +162,23 @@ function FloatingCard({
   tone,
   title,
   body,
+  moved,
 }: {
   side: "left" | "right";
   icon: IconName;
   tone: "sage" | "cream";
   title: string;
   body: string;
+  /** The reader switched phones: the card comes with the new one, not with the page. */
+  moved: boolean;
 }) {
+  const turn = side === "left" ? 2 : 4;
   return (
     <div
+      {...slide(moved ? turn : turn + 5, 110)}
+      data-seen={moved ? "in" : undefined}
       className={cn(
-        "ln-fade absolute z-3 hidden items-start gap-3 rounded-[18px] bg-white px-4 py-3.5 shadow-[0_24px_50px_-20px_rgb(34_48_42/.45)] lg:flex",
+        "absolute z-3 hidden items-start gap-3 rounded-[18px] bg-white px-4 py-3.5 shadow-[0_24px_50px_-20px_rgb(34_48_42/.45)] lg:flex",
         side === "left"
           ? "top-[120px] left-[clamp(-150px,calc((1024px-100vw)*.35-40px),-40px)] w-[252px]"
           : "right-[clamp(-120px,calc((1024px-100vw)*.4-10px),-10px)] bottom-[120px] w-[242px]",
@@ -188,8 +195,8 @@ function FloatingCard({
 
 function HeroPhone() {
   const t = useT();
-  const [view, setView] = useState<"manager" | "member">("manager");
-  const manager = view === "manager";
+  const { shown, show, slot, phone, moved } = usePhoneSwap<"manager" | "member">("manager");
+  const manager = shown === "manager";
   const tab = (active: boolean) =>
     cn(
       "min-h-10 rounded-full px-[13px] text-[13px] lg:min-h-[38px] lg:px-[18px] lg:text-[14px]",
@@ -200,6 +207,7 @@ function HeroPhone() {
   return (
     <div className="relative flex flex-col items-center gap-4 lg:shrink-0 lg:basis-[460px] lg:gap-5">
       <div
+        {...slide(3)}
         role="group"
         aria-label={t("landing.hero.chooseView")}
         className="flex gap-1 rounded-full border border-white/22 bg-ln-green p-1 lg:bg-white/14"
@@ -207,7 +215,7 @@ function HeroPhone() {
         <button
           type="button"
           aria-pressed={manager}
-          onClick={() => setView("manager")}
+          onClick={() => show("manager")}
           className={tab(manager)}
         >
           {t("landing.hero.forManager")}
@@ -215,50 +223,58 @@ function HeroPhone() {
         <button
           type="button"
           aria-pressed={!manager}
-          onClick={() => setView("member")}
+          onClick={() => show("member")}
           className={tab(!manager)}
         >
           {t("landing.hero.forMembers")}
         </button>
       </div>
-      <div key={view} className="relative flex w-full justify-center lg:w-auto">
-        {manager ? (
-          <>
-            <FloatingCard
-              side="left"
-              icon="bolt"
-              tone="cream"
-              title={t("landing.hero.cardRequestTitle")}
-              body={t("landing.hero.cardRequestBody")}
-            />
-            <FloatingCard
-              side="right"
-              icon="check"
-              tone="sage"
-              title={t("landing.hero.cardDoneTitle")}
-              body={t("landing.hero.cardDoneBody")}
-            />
-            <ManagerTodayPhone />
-          </>
-        ) : (
-          <>
-            <FloatingCard
-              side="left"
-              icon="clock"
-              tone="sage"
-              title={t("landing.hero.cardRestTitle")}
-              body={t("landing.hero.cardRestBody")}
-            />
-            <FloatingCard
-              side="right"
-              icon="page"
-              tone="cream"
-              title={t("landing.hero.cardStepsTitle")}
-              body={t("landing.hero.cardStepsBody")}
-            />
-            <MemberTodayPhone />
-          </>
-        )}
+      <div {...slide(3, PHONE_DROP)} className="w-full lg:w-auto">
+        <div {...slot}>
+          <div key={shown} {...phone} className="relative flex justify-center">
+            {manager ? (
+              <>
+                <FloatingCard
+                  moved={moved}
+                  side="left"
+                  icon="bolt"
+                  tone="cream"
+                  title={t("landing.hero.cardRequestTitle")}
+                  body={t("landing.hero.cardRequestBody")}
+                />
+                <FloatingCard
+                  moved={moved}
+                  side="right"
+                  icon="check"
+                  tone="sage"
+                  title={t("landing.hero.cardDoneTitle")}
+                  body={t("landing.hero.cardDoneBody")}
+                />
+                <ManagerTodayPhone />
+              </>
+            ) : (
+              <>
+                <FloatingCard
+                  moved={moved}
+                  side="left"
+                  icon="clock"
+                  tone="sage"
+                  title={t("landing.hero.cardRestTitle")}
+                  body={t("landing.hero.cardRestBody")}
+                />
+                <FloatingCard
+                  moved={moved}
+                  side="right"
+                  icon="page"
+                  tone="cream"
+                  title={t("landing.hero.cardStepsTitle")}
+                  body={t("landing.hero.cardStepsBody")}
+                />
+                <MemberTodayPhone />
+              </>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -270,16 +286,21 @@ export function Hero() {
     <section id="top" className="relative px-5 pt-4 pb-14 lg:px-12 lg:pt-10 lg:pb-24">
       {/* The green circle the phone stands in front of. */}
       <div
+        {...slide(0, 260)}
         aria-hidden="true"
         className="absolute -right-[200px] -bottom-10 size-[620px] rounded-full bg-ln-green lg:top-[-260px] lg:right-auto lg:bottom-auto lg:left-[calc(50%+clamp(20px,(100vw-1024px)*.24+20px,80px))] lg:size-[max(820px,50vw+100px)]"
       />
       <div
+        {...slide(2, 160)}
         aria-hidden="true"
         className="absolute top-[380px] left-[calc(50%+340px)] hidden size-[260px] rounded-full border-2 border-white/14 lg:block"
       />
       <div className="relative mx-auto flex max-w-[720px] flex-col gap-10 lg:max-w-[1240px] lg:flex-row lg:items-center lg:gap-14">
         <div className="flex min-w-0 flex-col gap-3.5 pt-1 lg:flex-1 lg:gap-7 lg:self-start lg:pt-[70px]">
-          <h1 className="text-center text-[32px] leading-[1.05] font-extrabold tracking-[-0.035em] lg:text-left lg:text-[clamp(46px,4.73vw,68px)] lg:leading-[1.02]">
+          <h1
+            {...slide(1, 80)}
+            className="text-center text-[32px] leading-[1.05] font-extrabold tracking-[-0.035em] lg:text-left lg:text-[clamp(46px,4.73vw,68px)] lg:leading-[1.02]"
+          >
             {t("landing.hero.titleTop")}
             <br />
             {richText(t("landing.hero.titleBottom"), {
@@ -304,8 +325,13 @@ export function Hero() {
               ),
             })}
           </h1>
-          <AskingBubble />
-          <div className="-mt-3 text-center text-[14px] leading-[1.5] text-ln-body lg:mt-0 lg:max-w-[540px] lg:text-left lg:text-[20px] lg:leading-[1.55]">
+          <div {...slide(2)}>
+            <AskingBubble />
+          </div>
+          <div
+            {...slide(3)}
+            className="-mt-3 text-center text-[14px] leading-[1.5] text-ln-body lg:mt-0 lg:max-w-[540px] lg:text-left lg:text-[20px] lg:leading-[1.55]"
+          >
             <p className="lg:hidden">
               <Marked text={t("landing.hero.bodyShort")} />
             </p>
@@ -319,6 +345,7 @@ export function Hero() {
           <PhoneFan />
           <div
             id="download"
+            {...slide(4)}
             className="relative z-2 flex flex-wrap items-center justify-center gap-3 lg:justify-start"
           >
             <PlayButton

@@ -1,4 +1,5 @@
 import { useT } from "@/lib/i18n/locale-context";
+import { slide } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { PLACEHOLDERS, REVIEWS } from "../landing.constants";
@@ -14,7 +15,7 @@ export function Reviews() {
   ];
   return (
     <Band>
-      <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+      <div {...slide()} className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex max-w-[640px] flex-col gap-4">
           <Eyebrow>{t("landing.proof.eyebrow")}</Eyebrow>
           <Title text={t("landing.proof.title")} />
@@ -34,6 +35,7 @@ export function Reviews() {
         {REVIEWS.map((review, i) => (
           <figure
             key={review.role}
+            {...slide(i + 1, 64)}
             className={cn(
               "ln-card flex flex-col gap-[18px] rounded-[24px] border bg-white p-7",
               review.placeholder ? "border-dashed border-[#d9c3a8]" : "border-ln-line",

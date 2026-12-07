@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 
 import { useT } from "@/lib/i18n/locale-context";
+import { slide } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { PLACEHOLDERS, PRICES } from "../landing.constants";
@@ -76,7 +77,7 @@ export function Pricing() {
   return (
     <Band id="pricing" className="bg-white py-14 lg:py-[72px]">
       <div className="flex flex-col items-center gap-9">
-        <div className="flex flex-col items-center gap-4 text-center">
+        <div {...slide()} className="flex flex-col items-center gap-4 text-center">
           <Eyebrow>{t("landing.pricing.eyebrow")}</Eyebrow>
           <Title text={t("landing.pricing.title")} />
           <p className="text-[18px] text-ln-body">
@@ -84,6 +85,7 @@ export function Pricing() {
           </p>
         </div>
         <div
+          {...slide(1)}
           role="group"
           aria-label={t("landing.pricing.period")}
           className="flex gap-1 rounded-full bg-ln-hair p-1"
@@ -112,7 +114,7 @@ export function Pricing() {
         </div>
 
         <div className="grid w-full gap-7 lg:grid-cols-3 lg:gap-5">
-          <div className={plainCard}>
+          <div {...slide(1, 64)} className={plainCard}>
             <PlanName
               name={t("landing.pricing.free")}
               body={<Marked text={t("landing.pricing.freeBody")} bold="font-bold" />}
@@ -139,6 +141,7 @@ export function Pricing() {
           </div>
 
           <div
+            {...slide(2, 80)}
             className={cn(
               card,
               "border-2 border-ln-apricot bg-white shadow-[0_30px_60px_-30px_rgb(160_80_30/.45)]!",
@@ -182,7 +185,7 @@ export function Pricing() {
             />
           </div>
 
-          <div className={plainCard}>
+          <div {...slide(3, 64)} className={plainCard}>
             <PlanName name={t("landing.pricing.premium")} body={t("landing.pricing.premiumBody")} />
             <Price
               amount={yearly ? premium.perMonth : PRICES.premium.monthly}

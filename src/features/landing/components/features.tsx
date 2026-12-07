@@ -1,9 +1,9 @@
-import { useState } from "react";
-
 import { useT } from "@/lib/i18n/locale-context";
+import { slide } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { PLACEHOLDERS } from "../landing.constants";
+import { PHONE_DROP, usePhoneSwap } from "../use-phone-swap";
 import { Band, Eyebrow, Icon, type IconName, IconTile, Marked, Title } from "./landing-ui";
 import { FeaturePhone, type FeatureScreen } from "./phone-screens";
 
@@ -30,10 +30,10 @@ const MORE = [
 /** Pick a feature, see its screen on the phone; the smaller features below. */
 export function Features() {
   const t = useT();
-  const [screen, setScreen] = useState<FeatureScreen>("schedule");
+  const { shown, show, slot, phone } = usePhoneSwap<FeatureScreen>("schedule");
   return (
     <Band id="features" className="bg-white">
-      <div className="flex flex-col items-center gap-4 text-center">
+      <div {...slide()} className="flex flex-col items-center gap-4 text-center">
         <Eyebrow>{t("landing.feat.eyebrow")}</Eyebrow>
         <Title text={t("landing.feat.title")} className="max-w-[820px]" />
         <p className="max-w-[640px] text-[16px] leading-[1.6] text-ln-body lg:text-[19px]">
@@ -43,18 +43,19 @@ export function Features() {
 
       <div className="mt-9 flex flex-col gap-8 lg:mt-14 lg:flex-row lg:items-center lg:gap-14">
         <div
+          {...slide(1)}
           role="group"
           aria-label={t("landing.feat.listLabel")}
           className="flex min-w-0 flex-1 flex-col gap-2.5"
         >
           {TABS.map((tab) => {
-            const on = tab.screen === screen;
+            const on = tab.screen === shown;
             return (
               <button
                 key={tab.screen}
                 type="button"
                 aria-pressed={on}
-                onClick={() => setScreen(tab.screen)}
+                onClick={() => show(tab.screen)}
                 className={cn(
                   "flex w-full items-start gap-4 rounded-[20px] border-[1.5px] px-5 py-[18px] text-left transition-colors duration-200",
                   on
@@ -86,17 +87,25 @@ export function Features() {
         </div>
         <div className="relative flex min-h-[680px] items-center justify-center lg:min-h-[700px] lg:flex-1">
           <div
+            {...slide(1, 60)}
             aria-hidden="true"
             className="absolute size-[380px] rounded-full bg-ln-cream lg:size-[min(520px,40vw)]"
           />
-          <FeaturePhone screen={screen} />
+          <div {...slide(2, PHONE_DROP)} className="relative z-2 w-full lg:w-auto">
+            <div {...slot}>
+              <div key={shown} {...phone} className="flex justify-center">
+                <FeaturePhone screen={shown} />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
       <div className="mt-9 grid gap-3 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4 lg:gap-4">
-        {MORE.map(({ key, icon, tone }) => (
+        {MORE.map(({ key, icon, tone }, i) => (
           <div
             key={key}
+            {...slide(i % 4)}
             className="ln-card flex flex-col gap-2 rounded-[18px] border border-ln-line bg-ln-page p-[18px] lg:gap-2.5 lg:rounded-[20px] lg:p-[22px]"
           >
             <IconTile name={icon} tone={tone} />

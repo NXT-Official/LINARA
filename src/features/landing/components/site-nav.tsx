@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { LanguageMenu } from "@/components/shared/language-menu";
 import { useT } from "@/lib/i18n/locale-context";
+import { slide } from "@/lib/motion/public-motion";
 
 import { BRAND, Icon, Mark } from "./landing-ui";
 
@@ -35,7 +36,7 @@ export function SiteNav() {
   }, [open]);
 
   return (
-    <header className="relative z-5 px-5 py-3.5 lg:px-12 lg:py-5">
+    <header {...slide()} className="relative z-5 px-5 py-3.5 lg:px-12 lg:py-5">
       <nav
         aria-label={t("landing.nav.label")}
         className="mx-auto flex max-w-[720px] items-center justify-between gap-2 lg:max-w-[1240px] lg:gap-4"

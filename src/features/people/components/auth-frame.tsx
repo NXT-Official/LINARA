@@ -9,6 +9,7 @@ import { useLocale, useT } from "@/lib/i18n/locale-context";
 import { LOCALES, parseLocale } from "@/lib/i18n/locales";
 import { richText } from "@/lib/i18n/rich-text";
 import { inMobileApp } from "@/lib/mobile-app";
+import { slide, usePublicMotion } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { AuthPreview } from "./auth-preview";
@@ -19,6 +20,10 @@ const focusRing =
 /** Transform and opacity only, 200 ms, the app's easing. */
 const motion =
   "transition-[transform,opacity,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none";
+
+/** The green panel comes down whole; the form card has its own turn (lib/motion/public-motion). */
+const panel = slide(0, undefined, "panel");
+const formCard = slide(2, 64, "card");
 
 /**
  * The language chip: translate icon and the language's two-letter tag on a
@@ -104,7 +109,10 @@ export function LogoTile() {
 function LegalLine() {
   const t = useT();
   return (
-    <p className="px-4 pb-8 pt-8 text-center text-small text-muted-ink [text-wrap:balance] lg:px-0 lg:pb-8 lg:pt-4">
+    <p
+      {...slide(4)}
+      className="px-4 pb-8 pt-8 text-center text-small text-muted-ink [text-wrap:balance] lg:px-0 lg:pb-8 lg:pt-4"
+    >
       {textParts(t("people.authLegal")).map((part, i) =>
         typeof part === "string" ? (
           part
@@ -133,7 +141,10 @@ function LegalLine() {
 function DesktopBand() {
   const t = useT();
   return (
-    <div className="relative z-30 hidden overflow-hidden bg-header-green text-white lg:sticky lg:top-0 lg:block">
+    <div
+      {...panel}
+      className="relative z-30 hidden overflow-hidden bg-header-green text-white lg:sticky lg:top-0 lg:block"
+    >
       <span
         aria-hidden
         className="pointer-events-none absolute -right-16 -top-28 size-[14rem] rounded-full border border-white/30 bg-white/[0.08]"
@@ -217,8 +228,10 @@ export function AuthFrame({
   // On the web the back button leads to the home page; in the app there's no
   // home page to go to, only the app's own screens.
   const onWeb = !inMobileApp();
+  const motionRoot = usePublicMotion(split ? "auth" : "reading");
   return (
     <div
+      {...motionRoot}
       className={cn(
         "relative min-h-dvh bg-background",
         split && "lg:grid lg:grid-cols-[44.444%_minmax(0,1fr)]",
@@ -230,6 +243,7 @@ export function AuthFrame({
           form. Drawn over the green top on the phone; along the top of the
           right-hand side at lg. */}
       <div
+        {...slide(3)}
         className={cn(
           "pointer-events-none absolute inset-x-0 top-[11px] z-20 mx-auto flex h-11 w-full max-w-[30rem] items-center justify-between px-4",
           split
@@ -268,6 +282,7 @@ export function AuthFrame({
           At lg it is the brand panel: sticky, full height, logo then the pitch
           then the sample cards at the foot. */}
       <header
+        {...panel}
         className={cn(
           "overflow-hidden rounded-b-[24px] bg-header-green text-white",
           split
@@ -306,7 +321,10 @@ export function AuthFrame({
           )}
           {/* The row the back button and chip are drawn over on the phone. */}
           <div aria-hidden className="h-11 lg:hidden" />
-          <div className="relative mt-[29px] flex items-start gap-3 lg:mt-0 lg:items-center lg:pl-1.5">
+          <div
+            {...slide(1)}
+            className="relative mt-[29px] flex items-start gap-3 lg:mt-0 lg:items-center lg:pl-1.5"
+          >
             <LogoTile />
             <div className="flex min-w-0 flex-col pt-1.5 lg:pt-0">
               <span className="text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-white lg:text-[1.625rem]">
@@ -322,7 +340,7 @@ export function AuthFrame({
             </div>
           </div>
           {split && (
-            <div className="relative mt-[clamp(3.5rem,9.8vh,5.5rem)] hidden lg:block">
+            <div {...slide(2)} className="relative mt-[clamp(3.5rem,9.8vh,5.5rem)] hidden lg:block">
               <p className="text-[clamp(2rem,2.92vw,2.625rem)] font-bold leading-[1.1] tracking-[-0.02em]">
                 {t("common.auth.pitchLine1")}
                 <span className="block text-apricot">{t("common.auth.pitchLine2")}</span>
@@ -355,6 +373,7 @@ export function AuthFrame({
           )}
         >
           <div
+            {...formCard}
             data-vt-name={split ? "page" : undefined}
             data-vt-scope={split ? "desktop" : undefined}
             className={cn(

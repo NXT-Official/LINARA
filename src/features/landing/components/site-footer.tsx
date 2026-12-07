@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 import { LanguageMenu } from "@/components/shared/language-menu";
 import { useT } from "@/lib/i18n/locale-context";
+import { slide } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { SOCIALS } from "../landing.constants";
@@ -37,7 +38,7 @@ export function SiteFooter() {
   return (
     <footer className="bg-ln-ink px-5 pt-12 pb-8 text-ln-mint-line lg:px-12 lg:pt-16 lg:pb-10">
       <div className="mx-auto flex max-w-[720px] flex-col gap-12 lg:max-w-[1240px]">
-        <div className="flex flex-col gap-12 lg:flex-row lg:justify-between">
+        <div {...slide()} className="flex flex-col gap-12 lg:flex-row lg:justify-between">
           <div className="flex max-w-[340px] flex-col gap-4">
             <span className="flex items-center gap-2.5 text-white">
               <Mark className="size-[38px]" />

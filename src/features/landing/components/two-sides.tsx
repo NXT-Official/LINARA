@@ -1,4 +1,5 @@
 import { useT } from "@/lib/i18n/locale-context";
+import { slide } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { Band, Eyebrow, Icon, Marked, Title } from "./landing-ui";
@@ -12,6 +13,7 @@ function Side({
   pointsLook,
   tick,
   bold,
+  order,
 }: {
   badge: string;
   title: string;
@@ -21,9 +23,11 @@ function Side({
   pointsLook: string;
   tick: string;
   bold: string;
+  order: number;
 }) {
   return (
     <div
+      {...slide(order, 64)}
       className={cn(
         "ln-card flex flex-col gap-[18px] rounded-[24px] p-6 lg:gap-[22px] lg:rounded-[32px] lg:p-10",
         look,
@@ -56,12 +60,13 @@ export function TwoSides() {
   const t = useT();
   return (
     <Band id="members" className="bg-white">
-      <div className="flex flex-col items-center gap-4 text-center">
+      <div {...slide()} className="flex flex-col items-center gap-4 text-center">
         <Eyebrow>{t("landing.sides.eyebrow")}</Eyebrow>
         <Title text={t("landing.sides.title")} className="max-w-[820px]" />
       </div>
       <div className="mt-9 grid gap-4 lg:mt-14 lg:grid-cols-2 lg:gap-6">
         <Side
+          order={1}
           badge={t("landing.sides.managers")}
           title={t("landing.sides.managersTitle")}
           points={[
@@ -77,6 +82,7 @@ export function TwoSides() {
           bold="font-extrabold text-white"
         />
         <Side
+          order={2}
           badge={t("landing.sides.members")}
           title={t("landing.sides.membersTitle")}
           points={[

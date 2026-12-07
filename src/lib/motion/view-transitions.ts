@@ -1,5 +1,7 @@
 import { flushSync } from "react-dom";
 
+import { arriveStill, leavePublicPage } from "./public-motion";
+
 /**
  * Page and view changes with the View Transitions API. Feature-detected: where
  * `document.startViewTransition` is missing, or throws, the change happens at
@@ -10,13 +12,15 @@ import { flushSync } from "react-dom";
  *
  * Kinds: "page" (one of the five pages to another), "push"/"pop" (a detail
  * page such as a member's money page, and back), "swap" (sub-tabs, Segmented),
- * "day" (previous/next day or month), "step" (sign-up steps).
+ * "day" (previous/next day or month), "step" (sign-up steps), "slide" (the
+ * landing page's phones). The public pages' own comings and goings are in
+ * public-motion.ts.
  *
  * Browser back/forward (popstate, a "traverse") never animates: on iOS the
  * system swipe-back already animates the page, and a second animation would
  * play on top of it.
  */
-export type VtKind = "page" | "push" | "pop" | "swap" | "day" | "step";
+export type VtKind = "page" | "push" | "pop" | "swap" | "day" | "step" | "slide";
 
 export interface VtOptions {
   kind: VtKind;
@@ -285,11 +289,14 @@ export function installRouterTransitions(router: RouterLike): () => void {
     const action = lastAction;
     lastAction = null;
     const swap = takeSwap();
-    if (isTraverse(action)) return fn();
+    if (isTraverse(action)) {
+      arriveStill();
+      return fn();
+    }
     const from = router.state.resolvedLocation ?? router.state.location;
     const to = router.latestLocation;
     const kind = classifyNavigation(from, to, swap);
-    if (!kind) return fn();
+    if (!kind) return leavePublicPage(from.pathname, to.pathname, fn) ?? fn();
     return runViewTransition(
       async () => {
         await fn();
