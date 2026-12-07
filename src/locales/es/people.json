@@ -411,6 +411,7 @@
     "invitedStatus": "Invitado",
     "notAcceptedYet": "Aún no ha aceptado",
     "unusedInviteCodes": "Códigos de invitación sin usar",
+    "unusedInviteCodesTip": "Códigos que enviaste y que aún no se han usado.",
     "codeWord": "Código",
     "copy": "Copiar",
     "copyCodeFor": "Copiar el código de {name}",

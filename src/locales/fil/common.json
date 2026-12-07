@@ -99,6 +99,24 @@
       "gone": "Inalis ang litratong ito pagkatapos ng {days} araw.",
       "errBadRequest": "Hindi wasto ang kahilingang ito. I-reload ang page at subukan ulit.",
       "errManagersOnly": "Mga manager lang ang puwedeng mag-save ng litrato."
+    },
+    "auth": {
+      "back": "Bumalik",
+      "signInHint": "Welcome back. Naghihintay na ang household mo.",
+      "pitchLine1": "Ang household mo,",
+      "pitchLine2": "sa iisang lugar.",
+      "pitchBody": "Mga task, iskedyul, pantry at mga tao, para sa buong bahay.",
+      "previewRatio": "3/8",
+      "previewDone": "3 sa 8 ang tapos na",
+      "previewCounts": "1 ginagawa · 4 gagawin",
+      "previewNeeds": "Kailangan ka ni Lorna:",
+      "previewNeedsWhat": "Ubos na ang detergent",
+      "previewQuick": "Mabilis na request",
+      "previewSent": "Dagdag na bigas",
+      "previewOther": "Pahingi ng tubig",
+      "previewMember": "Ben",
+      "previewRole": "Driver",
+      "previewNext": "Susunod: Sundo sa school, 3:30 PM"
     }
   }
 }

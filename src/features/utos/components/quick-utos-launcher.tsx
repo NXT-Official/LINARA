@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { Send, Zap } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { HelpTip } from "@/components/shared/help-tip";
 import { Card, CardTitle } from "@/components/ui/card";
 import type { Helper } from "@/features/people/people.types";
 import { HelperPicker } from "@/features/teams/components/helper-picker";
@@ -151,10 +152,17 @@ export function QuickUtosLauncher({
 
   const title = t("utos.quickRequests");
   return (
-    <Card className="px-[18px] pb-[17px] pt-[18px]">
-      <CardTitle className="flex h-[29px] items-center gap-2.5 text-[14.5px] font-bold">
+    <Card className="px-[18px] pb-[17px] pt-[18px] lg:p-5">
+      <CardTitle className="flex h-[29px] items-center gap-2.5 text-[14.5px] font-bold lg:text-card-title">
         <Zap aria-hidden strokeWidth={0} className="size-4 shrink-0 fill-current text-apricot" />
         {title}
+        <span className="hidden lg:flex">
+          <HelpTip
+            title={title}
+            body={t("utos.quickRequestsTip", { helperName })}
+            label={t("dashboard.aboutScreen", { title })}
+          />
+        </span>
       </CardTitle>
 
       {activeHelpers.length > 1 ? (
@@ -171,7 +179,7 @@ export function QuickUtosLauncher({
       ) : null}
 
       {/* Drawn chips are 31px tall, 7px apart across and 6.5px between rows; each keeps a 44px hit area (negative margins) */}
-      <div className="-mr-[11px] mt-2 flex flex-wrap gap-x-[7px] gap-y-[6px]">
+      <div className="-mr-[11px] mt-2 flex flex-wrap gap-x-[7px] gap-y-[6px] lg:mr-0 lg:mt-3 lg:gap-x-2 lg:gap-y-2">
         {QUICK_UTOS_PRESETS.map((preset) => (
           <button
             key={preset}
@@ -180,10 +188,10 @@ export function QuickUtosLauncher({
             onClick={() => {
               if (!sent.has(preset)) void sendPreset(preset);
             }}
-            className="group -my-[7px] inline-flex min-h-11 items-center rounded-full py-[7px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+            className="group -my-[7px] inline-flex min-h-11 items-center rounded-full py-[7px] lg:my-0 lg:min-h-0 lg:py-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
           >
             <span
-              className={`inline-flex min-h-[30px] items-center whitespace-nowrap rounded-full border px-[13px] text-[11.5px] font-medium transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-active:scale-95 motion-reduce:transition-none motion-reduce:group-active:scale-100 ${
+              className={`inline-flex min-h-[30px] items-center whitespace-nowrap rounded-full border px-[13px] text-[11.5px] font-medium lg:min-h-9 lg:px-3.5 lg:text-body transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-active:scale-95 motion-reduce:transition-none motion-reduce:group-active:scale-100 ${
                 sent.has(preset)
                   ? "border-header-green bg-header-green text-white"
                   : "border-neutral-tint bg-background text-foreground group-hover:border-header-green"
@@ -204,7 +212,7 @@ export function QuickUtosLauncher({
           }}
           aria-label={t("utos.typeAQuickUtos")}
           placeholder={t("utos.typeAQuickUtos")}
-          className="block h-[46px] w-full min-w-0 rounded-button border-[1.5px] border-neutral-tint bg-background pl-3.5 pr-14 text-[12.5px] font-normal text-foreground placeholder:text-faint focus-visible:border-header-green focus-visible:outline-none"
+          className="block h-[46px] w-full min-w-0 rounded-button border-[1.5px] border-neutral-tint bg-background pl-3.5 pr-14 text-[12.5px] font-normal lg:text-item text-foreground placeholder:text-faint focus-visible:border-header-green focus-visible:outline-none"
         />
         <button
           type="button"

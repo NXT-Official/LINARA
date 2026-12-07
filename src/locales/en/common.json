@@ -99,6 +99,24 @@
       "gone": "This photo was removed after {days} days.",
       "errBadRequest": "This request is not valid. Reload the page and try again.",
       "errManagersOnly": "Only managers can save photos."
+    },
+    "auth": {
+      "back": "Back",
+      "signInHint": "Welcome back. Your household is waiting.",
+      "pitchLine1": "Your household,",
+      "pitchLine2": "in one place.",
+      "pitchBody": "Tasks, schedules, pantry and people, shared by the whole home.",
+      "previewRatio": "3/8",
+      "previewDone": "3 of 8 done",
+      "previewCounts": "1 in progress · 4 to do",
+      "previewNeeds": "Lorna needs you:",
+      "previewNeedsWhat": "Out of detergent",
+      "previewQuick": "Quick request",
+      "previewSent": "More rice",
+      "previewOther": "Water, please",
+      "previewMember": "Ben",
+      "previewRole": "Driver",
+      "previewNext": "Next: School pick-up, 3:30 PM"
     }
   }
 }

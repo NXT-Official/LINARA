@@ -1,5 +1,5 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, Loader2, Mail } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -195,6 +195,7 @@ export function PasswordResetFlow() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t("people.eGBenGmailCom")}
                 autoComplete="email"
+                icon={<Mail />}
               />
             )}
           </AuthField>

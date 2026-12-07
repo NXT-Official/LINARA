@@ -47,6 +47,7 @@
     "noMembersBody": "Invite a member from {word} to set their shift.",
     "noMembersBodyWord": "People",
     "goToPeople": "Go to People",
-    "rowSummary": "Edit shift: {name}, {hours}, rest day {day}"
+    "rowSummary": "Edit shift: {name}, {hours}, rest day {day}",
+    "restDayNamed": "Rest day: {day}"
   }
 }

@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { toast } from "sonner";
 
 import { Col, PageColumns } from "@/components/shared/desktop-layout";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { ScreenHeaderTabs, ScreenHeaderTitle } from "@/components/shared/screen-header";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { LeaveSection } from "@/features/leave/components/leave-section";
@@ -41,6 +42,7 @@ export function PeoplePage({
   onTabChange: (tab: PeopleTab) => void;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const {
     session,
     invites,
@@ -66,8 +68,11 @@ export function PeoplePage({
   // The Stations and teams layout depends on the plan (Teams and labels is a
   // plan feature), so that tab waits for it; the other tabs don't draw
   // anything from the plan, and the plan card under them holds its own place.
-  const { known: planKnown } = usePlan();
+  const { known: planKnown, owner: planOwner, live: planLive } = usePlan();
   const { currentAdmin, adminType } = session;
+  // The side menu always shows the plan on desktop, for the accounts it shows it to (the
+  // same rule as its plan block): for them the "Your plan" card is a second copy there.
+  const menuShowsPlan = planLive ? planOwner : adminType === "primary";
   const canInvite = adminType === "primary" || adminType === "co";
   const authorName = currentAdmin?.name ?? currentT()("common.manager");
 
@@ -90,9 +95,11 @@ export function PeoplePage({
   // teams keeps them in a row under the tab.
   const planAndAccount = (
     <>
-      <div>
-        <PlanSummary />
-      </div>
+      {!(desktop && menuShowsPlan) && (
+        <div>
+          <PlanSummary />
+        </div>
+      )}
       <div>
         <AccountSection
           token={session.token}
@@ -184,7 +191,31 @@ export function PeoplePage({
           </>
         )}
 
-        {shown === "stations" && panelReady && (
+        {shown === "stations" && panelReady && desktop && (
+          // Desktop (hm-36): two equal columns, 22px apart. Stations, then your account, on
+          // the left; Places, then Teams and labels and shared members, on the right.
+          <div className="grid grid-cols-2 items-start gap-x-[22px]">
+            <div className="flex min-w-0 flex-col gap-[22px]">
+              <StationsSection canEdit={canInvite} />
+              {planAndAccount}
+            </div>
+            <div className="hidden min-w-0 flex-col gap-[22px] has-[>div:not(:empty)]:flex">
+              <div className="empty:hidden">
+                <PlacesSection canEdit={canInvite} />
+              </div>
+              {teams.available && (
+                <div>
+                  <TeamsLabelsSection canEdit={canInvite} />
+                </div>
+              )}
+              <div className="empty:hidden">
+                <SharedStaffSection canEdit={canInvite} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {shown === "stations" && panelReady && !desktop && (
           <PageColumns>
             {/* Two equal columns, 32px between sections. The phone reads stations, places,
                 teams and labels, shared members, and that DOM order is kept. On desktop the
@@ -238,7 +269,7 @@ export function PeoplePage({
         )}
       </div>
 
-      {panelReady && shown === "stations" && (
+      {panelReady && shown === "stations" && !desktop && (
         <PageColumns>
           <Col span={6}>
             <div>

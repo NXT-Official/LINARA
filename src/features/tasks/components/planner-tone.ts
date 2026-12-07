@@ -13,3 +13,7 @@ export const TONE_DOT: Record<TaskTone, string> = {
   cancelled: "ring-1 ring-inset ring-ring-track opacity-60",
   planned: "ring-1 ring-inset ring-faint",
 };
+
+/** The hatched fill of a day off (Members, and Week's "X off" block). Lines only: put a background colour under it. */
+export const HATCH =
+  "bg-[repeating-linear-gradient(135deg,var(--color-neutral-tint)_0_2px,transparent_2px_6px)]";

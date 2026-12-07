@@ -47,6 +47,7 @@
     "noMembersBody": "Invita a un miembro desde {word} para definir su turno.",
     "noMembersBodyWord": "Personas",
     "goToPeople": "Ir a Personas",
-    "rowSummary": "Editar turno: {name}, {hours}, descanso el {day}"
+    "rowSummary": "Editar turno: {name}, {hours}, descanso el {day}",
+    "restDayNamed": "Descanso: {day}"
   }
 }

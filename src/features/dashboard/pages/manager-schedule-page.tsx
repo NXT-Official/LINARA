@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { Fab, FAB_CLEARANCE } from "@/components/shared/fab";
 import { ScreenHeaderTabs, ScreenHeaderTitle } from "@/components/shared/screen-header";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Card } from "@/components/ui/card";
 import { AppointmentsSection } from "@/features/appointments/components/appointments-section";
 import { AvailabilityGate } from "@/features/availability/components/availability-gate";
@@ -70,6 +71,7 @@ export function ManagerSchedulePage({
   onGoToPeople?: () => void;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const {
     session,
     board,
@@ -122,6 +124,12 @@ export function ManagerSchedulePage({
     onAddTask: addTask,
   });
 
+  const generalHelp = {
+    title: t("dashboard.screenSchedule"),
+    body: t("dashboard.tipSchedule"),
+    label: t("dashboard.aboutScreen", { title: t("dashboard.screenSchedule") }),
+  };
+
   return (
     <div
       role="tabpanel"
@@ -132,35 +140,35 @@ export function ManagerSchedulePage({
         title={t("dashboard.screenSchedule")}
         // The "?" explains the tab that is open: each tab already has its own help text
         // (the one its section heading carries), so the header bubble must not repeat the
-        // general Schedule line on Events, Shifts and Routines.
+        // general Schedule line on Events, Shifts and Routines. On desktop (hm-18 to hm-23)
+        // the section heading beside the content carries its own "?", so the header's stays
+        // the general Schedule one on every tab.
         help={
-          tab === "events"
-            ? {
-                title: t("appointments.eventsHeading"),
-                body: richText(t("appointments.eventsTip"), {
-                  word: <strong>{t("appointments.eventsTipWord")}</strong>,
-                }),
-                label: t("appointments.aboutAppointments"),
-              }
-            : tab === "shifts"
+          desktop
+            ? generalHelp
+            : tab === "events"
               ? {
-                  title: t("shifts.shifts"),
-                  body: t("shifts.shiftsTip"),
-                  label: t("shifts.aboutShifts"),
+                  title: t("appointments.eventsHeading"),
+                  body: richText(t("appointments.eventsTip"), {
+                    word: <strong>{t("appointments.eventsTipWord")}</strong>,
+                  }),
+                  label: t("appointments.aboutAppointments"),
                 }
-              : tab === "routines"
+              : tab === "shifts"
                 ? {
-                    title: t("tasks.routines"),
-                    body: richText(t("tasks.routineTip"), {
-                      word: <strong>{t("tasks.routineTipWord")}</strong>,
-                    }),
-                    label: t("tasks.aboutSection", { title: t("tasks.routines") }),
+                    title: t("shifts.shifts"),
+                    body: t("shifts.shiftsTip"),
+                    label: t("shifts.aboutShifts"),
                   }
-                : {
-                    title: t("dashboard.screenSchedule"),
-                    body: t("dashboard.tipSchedule"),
-                    label: t("dashboard.aboutScreen", { title: t("dashboard.screenSchedule") }),
-                  }
+                : tab === "routines"
+                  ? {
+                      title: t("tasks.routines"),
+                      body: richText(t("tasks.routineTip"), {
+                        word: <strong>{t("tasks.routineTipWord")}</strong>,
+                      }),
+                      label: t("tasks.aboutSection", { title: t("tasks.routines") }),
+                    }
+                  : generalHelp
         }
       />
       <ScreenHeaderTabs

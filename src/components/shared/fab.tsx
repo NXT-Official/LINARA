@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 
 import { cn } from "@/lib/utils";
 
-import { useHeaderActionsSlot } from "./screen-header";
+import { useActionsInPage, useHeaderActionsSlot } from "./screen-header";
 import { useIsDesktop } from "./use-is-desktop";
 
 /**
@@ -39,8 +39,9 @@ export interface FabProps {
  * events outside the button.
  *
  * Desktop (`lg` and up): the same button, handler, label and disabled state
- * renders as a normal white button at the right end of row 2 of the top bar
- * (a portal into the header's page-actions slot), so screens change nothing.
+ * renders as a normal button through a portal: green, in the page's own
+ * `PageActions` place (its toolbar); or white, at the right end of the green
+ * header when the page has none.
  * Without a slot (no top bar, a test) it floats at every width.
  *
  *   <Fab onClick={openNewTask}>{t("tasks.addTask")}</Fab>
@@ -48,6 +49,7 @@ export interface FabProps {
 export function Fab({ children, onClick, disabled, icon, className }: FabProps) {
   const desktop = useIsDesktop();
   const slot = useHeaderActionsSlot();
+  const inPage = useActionsInPage();
   const content = (
     <>
       <span aria-hidden className="shrink-0">
@@ -64,7 +66,10 @@ export function Fab({ children, onClick, disabled, icon, className }: FabProps) 
         onClick={onClick}
         disabled={disabled}
         className={cn(
-          "inline-flex h-11 min-w-11 max-w-full cursor-pointer items-center gap-2 rounded-button bg-white px-5 text-item font-bold text-header-green outline-none transition-transform duration-small ease-spring hover:bg-sage-tint focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none",
+          "inline-flex h-11 min-w-11 max-w-full cursor-pointer items-center gap-2 whitespace-nowrap rounded-button px-5 text-item font-semibold outline-none transition-transform duration-small ease-spring focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none",
+          inPage
+            ? "bg-header-green text-white hover:bg-header-green-deep focus-visible:ring-header-green"
+            : "bg-white text-header-green hover:bg-sage-tint focus-visible:ring-white focus-visible:ring-offset-header-green",
           className,
         )}
       >

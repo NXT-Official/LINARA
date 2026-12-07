@@ -3,11 +3,11 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
-import { SectionHeading } from "@/features/people/components/people-ui";
+import { SectionBody, SectionShell } from "@/features/people/components/people-ui";
 import { useT } from "@/lib/i18n/locale-context";
+import { cn } from "@/lib/utils";
 
 import type { SavedPlace } from "../sharing.types";
 import { clip, PLACE_DETAIL_LIMIT, PLACE_NAME_LIMIT } from "../sharing.utils";
@@ -23,7 +23,10 @@ function PlaceRow({
   line,
   onOpen,
   openLabel,
+  home,
 }: {
+  /** The household's own house: a sage tile on desktop (hm-36). */
+  home?: boolean;
   icon: ReactNode;
   name: string;
   line?: string;
@@ -34,7 +37,10 @@ function PlaceRow({
     <>
       <span
         aria-hidden
-        className="grid size-9 shrink-0 place-items-center rounded-field bg-grey-chip text-muted-ink [&>svg]:size-4"
+        className={cn(
+          "grid size-9 shrink-0 place-items-center rounded-field bg-grey-chip text-muted-ink lg:size-10 lg:rounded-[10px] [&>svg]:size-4",
+          home && "lg:bg-sage-tint lg:text-header-green",
+        )}
       >
         {icon}
       </span>
@@ -44,14 +50,17 @@ function PlaceRow({
       </span>
     </>
   );
-  if (!onOpen) return <li className="flex min-h-14 items-center gap-3 px-3 py-2">{body}</li>;
+  if (!onOpen)
+    return (
+      <li className="flex min-h-14 items-center gap-3 px-3 py-2 lg:min-h-16 lg:px-0">{body}</li>
+    );
   return (
     <li>
       <button
         type="button"
         onClick={onOpen}
         aria-label={openLabel}
-        className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition-colors duration-200 hover:bg-background active:bg-grey-chip motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
+        className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 py-2 text-left lg:min-h-16 lg:px-0 transition-colors duration-200 hover:bg-background active:bg-grey-chip motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
       >
         {body}
         <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-ink" />
@@ -94,16 +103,14 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <SectionHeading
-        title={t("sharing.places")}
-        sub={t("sharing.placesIntro")}
-        className="pt-4 lg:pt-[6.5px]"
-      />
-
-      <Card className="px-0 py-0">
+    <SectionShell
+      title={t("sharing.places")}
+      sub={t("sharing.placesIntro")}
+      headingClassName="pt-4"
+    >
+      <SectionBody className="px-0 py-0">
         <ul className="divide-y divide-neutral-tint">
-          {own && <PlaceRow icon={<Home />} name={own.name} line={t("sharing.yourHouse")} />}
+          {own && <PlaceRow home icon={<Home />} name={own.name} line={t("sharing.yourHouse")} />}
           {houses.map((h) => (
             <PlaceRow key={h.id} icon={<Home />} name={h.name} line={t("sharing.yourOtherHouse")} />
           ))}
@@ -118,7 +125,9 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
             />
           ))}
           {!own && houses.length === 0 && sharing.places.length === 0 && (
-            <li className="px-3 py-3 text-body text-muted-ink">{t("sharing.noSavedPlacesYet")}</li>
+            <li className="px-3 py-3 text-body text-muted-ink lg:px-0">
+              {t("sharing.noSavedPlacesYet")}
+            </li>
           )}
           {canEdit && (
             <li>
@@ -129,7 +138,7 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
                     setDraft("");
                     setDraftDetail("");
                   }}
-                  className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-b-card px-3 text-left text-item font-bold text-header-green transition-colors duration-200 hover:bg-background motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
+                  className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-b-card px-3 text-left text-item font-bold text-header-green transition-colors duration-200 hover:bg-background motion-reduce:transition-none lg:rounded-field lg:px-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
                 >
                   <span aria-hidden className="grid size-9 place-items-center">
                     <Plus className="size-4" />
@@ -137,7 +146,7 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
                   {t("sharing.newPlace")}
                 </button>
               ) : (
-                <div className="flex flex-col gap-2 px-3 py-2">
+                <div className="flex flex-col gap-2 px-3 py-2 lg:px-0">
                   <div className="flex items-center gap-2">
                     <Input
                       autoFocus
@@ -190,7 +199,7 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
             </li>
           )}
         </ul>
-      </Card>
+      </SectionBody>
       {editing && (
         <PlaceEditDialog
           key={editing.id}
@@ -201,6 +210,6 @@ export function PlacesSection({ canEdit }: { canEdit: boolean }) {
           onClose={() => setEditing(null)}
         />
       )}
-    </div>
+    </SectionShell>
   );
 }

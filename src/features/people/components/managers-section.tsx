@@ -1,12 +1,13 @@
 import { dateLocale } from "@/lib/i18n/date-locale";
 import { currentT } from "@/lib/i18n/current-t";
 import { Loader2, LogOut, Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Avatar } from "@/components/shared/avatar";
 import { LearnMore } from "@/components/shared/help-tip";
 import { Modal } from "@/components/shared/modal";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAppStores } from "@/features/dashboard/app-store-context";
@@ -29,10 +30,11 @@ import {
   HEADING_BUTTON,
   InviteCodeBlock,
   InviteCodeCard,
+  InviteCodeRow,
   Pill,
   ROW_ACTION,
   SELECT_CLASS,
-  SectionHeading,
+  SectionShell,
   SheetHeader,
 } from "./people-ui";
 import { useT } from "@/lib/i18n/locale-context";
@@ -52,6 +54,7 @@ const whenExpires = (iso: string) =>
  */
 export function ManagersSection() {
   const t = useT();
+  const desktop = useIsDesktop();
   const { session } = useAppStores();
   const { admins, currentAdmin, multiManager, token } = session;
   const isPrimary = session.adminType === "primary";
@@ -100,41 +103,42 @@ export function ManagersSection() {
     Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
 
   return (
-    <div className="flex flex-col gap-2">
-      <SectionHeading
-        title={t("people.managers")}
-        sub={t("people.managersSub")}
-        action={
-          canInvite ? (
-            <Button
-              type="button"
-              className={`${HEADING_BUTTON} ${APRICOT_DEEP_BUTTON}`}
-              onClick={() => setInviting(true)}
-              disabled={!managerCheck.ok}
-            >
-              <Plus /> {t("people.inviteAManager")}
-            </Button>
-          ) : null
-        }
-      />
-
+    // Desktop: one card with the heading in it (hm-47); the rows inside bring no card.
+    <SectionShell
+      title={t("people.managers")}
+      sub={t("people.managersSub")}
+      action={
+        canInvite ? (
+          <Button
+            type="button"
+            className={`${HEADING_BUTTON} ${APRICOT_DEEP_BUTTON}`}
+            onClick={() => setInviting(true)}
+            disabled={!managerCheck.ok}
+          >
+            <Plus /> {t("people.inviteAManager")}
+          </Button>
+        ) : null
+      }
+    >
       {admins.map((a) => {
         const isYou = currentAdmin?.id === a.id;
         const confirming = confirm?.admin.id === a.id ? confirm.kind : null;
         const hasControls = multiManager && ((isPrimary && !isYou) || (isYou && !isPrimary));
         return (
-          <Card key={a.id} className="px-[14.5px] py-[13px]">
+          <ManagerBox key={a.id} desktop={desktop}>
             <div className="flex items-center gap-3">
-              <Avatar single initials={a.initials} colorKey={a.id} size="row" />
+              <Avatar single initials={a.initials} colorKey={a.id} size={desktop ? "lg" : "row"} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="min-w-0 text-[13.5px] font-bold text-foreground [overflow-wrap:anywhere]">
+                  <span className="min-w-0 text-[13.5px] font-bold text-foreground [overflow-wrap:anywhere] lg:text-[1rem]">
                     {a.name}
                   </span>
                   {isYou && <Pill>{t("people.you")}</Pill>}
                   <Pill tone="sage">{adminTypeLabel[a.type]}</Pill>
                 </div>
-                <div className="mt-0.5 text-[11.5px] text-muted-ink">{a.location}</div>
+                <div className="mt-0.5 text-[11.5px] text-muted-ink lg:text-[0.8125rem]">
+                  {a.location}
+                </div>
               </div>
             </div>
             {hasControls && (
@@ -232,7 +236,7 @@ export function ManagersSection() {
                 )}
               </div>
             )}
-          </Card>
+          </ManagerBox>
         );
       })}
 
@@ -243,8 +247,9 @@ export function ManagersSection() {
           </div>
           {invites.map((inv) => {
             const days = daysLeft(inv.expiresAt);
+            const Code = desktop ? DesktopInviteCode : InviteCodeCard;
             return (
-              <InviteCodeCard
+              <Code
                 key={inv.id}
                 title={adminTypeLabel[managerRoleType[inv.role]]}
                 code={inv.code}
@@ -274,14 +279,14 @@ export function ManagersSection() {
                     {t("people.cancelCode")}
                   </Button>
                 </div>
-              </InviteCodeCard>
+              </Code>
             );
           })}
         </>
       )}
 
       {atLimit && (
-        <div className="flex items-center justify-between gap-3 rounded-card bg-apricot-tint px-4 py-1 text-body text-apricot-deep">
+        <div className="flex items-center justify-between gap-3 rounded-card bg-apricot-tint px-4 py-1 text-body text-apricot-deep lg:rounded-[12px]">
           <span className="min-w-0 py-2">
             {t("people.addCoManagerNow")}
             <span className="sr-only"> {managerCheck.ok ? "" : managerCheck.message}</span>
@@ -311,6 +316,21 @@ export function ManagersSection() {
           }}
         />
       )}
+    </SectionShell>
+  );
+}
+
+/** A manager's box: its own card on a phone, a plain row inside the Managers card on desktop. */
+function ManagerBox({ desktop, children }: { desktop: boolean; children: ReactNode }) {
+  if (desktop) return <div className="py-1">{children}</div>;
+  return <Card className="px-[14.5px] py-[13px]">{children}</Card>;
+}
+
+/** One code under the managers on desktop: a row with a rule above it, not a card. */
+function DesktopInviteCode(props: Parameters<typeof InviteCodeRow>[0]) {
+  return (
+    <div className="border-t border-neutral-tint pt-3">
+      <InviteCodeRow {...props} />
     </div>
   );
 }

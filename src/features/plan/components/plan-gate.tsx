@@ -52,7 +52,7 @@ export function PlanGate({
   if (!known) {
     return (
       <SkeletonRegion>
-        <Card className="flex flex-col items-center px-4 py-6">
+        <Card className="flex flex-col items-center px-4 py-6 lg:mx-auto lg:mt-7 lg:w-full lg:max-w-[35rem] lg:px-11 lg:py-10">
           <Bar className="size-14 rounded-[14px]" />
           <Bar className="mt-3 h-4 w-44 max-w-full" />
           <Bar className="mt-2 h-3 w-56 max-w-full" />
@@ -69,34 +69,38 @@ export function PlanGate({
   const plans = CATALOG.filter((p) => p.features[feature]).map((p) => p.name);
   const detailed = !!bullets && bullets.length > 0;
   return (
-    <Card role="status" className="flex flex-col items-center px-4 py-6 text-center">
+    <Card
+      role="status"
+      // Desktop (marketing's prototype): a centred 560px card, not the width of the page.
+      className="flex flex-col items-center px-4 py-6 text-center lg:mx-auto lg:mt-7 lg:w-full lg:max-w-[35rem] lg:px-11 lg:py-10"
+    >
       <span
         aria-hidden
-        className="grid size-14 shrink-0 place-items-center rounded-[14px] bg-apricot-tint text-apricot-deep"
+        className="grid size-14 shrink-0 place-items-center rounded-[14px] bg-apricot-tint text-apricot-deep lg:size-[60px] lg:rounded-[18px]"
       >
         <Lock className="size-6" />
       </span>
-      <h2 className="mt-3 max-w-full text-[0.9375rem] font-bold leading-[1.2] tracking-[-0.02em] break-words text-foreground">
+      <h2 className="mt-3 max-w-full text-[0.9375rem] font-bold leading-[1.2] tracking-[-0.02em] break-words text-foreground lg:mt-4 lg:text-[1.375rem]">
         {detailed ? name : t("plan.isntOnYourPlan", { name })}
       </h2>
       {detailed ? (
         <>
           {plans.length > 0 && (
-            <p className="mt-1 max-w-full text-body break-words text-muted-ink">
+            <p className="mt-1 max-w-full text-body break-words text-muted-ink lg:mt-1.5 lg:text-item">
               {richText(t("pantry.gateLine"), {
                 plans: <span className="font-bold text-accent-word">{listText(plans)}</span>,
               })}
             </p>
           )}
-          <p className="mt-1 max-w-full text-body break-words text-muted-ink">
+          <p className="mt-1 max-w-full text-body break-words text-muted-ink lg:mt-1.5 lg:text-item">
             {t("pantry.gateNote")}
           </p>
-          <ul className="mt-4 w-full max-w-72 space-y-2.5 text-left">
+          <ul className="mt-4 w-full max-w-72 space-y-2.5 text-left lg:mt-6 lg:max-w-[21.25rem] lg:space-y-3">
             {bullets.map((line) => (
               <li key={line} className="flex items-center gap-3 text-item text-foreground">
                 <span
                   aria-hidden
-                  className="grid size-6 shrink-0 place-items-center rounded-[8px] bg-sage-tint text-header-green"
+                  className="grid size-6 shrink-0 place-items-center rounded-[8px] bg-sage-tint text-header-green lg:size-[22px] lg:rounded-[6px] lg:bg-header-green lg:text-white"
                 >
                   <Check className="size-3.5" />
                 </span>
@@ -106,7 +110,7 @@ export function PlanGate({
           </ul>
         </>
       ) : (
-        <p className="mt-1 max-w-full text-body break-words text-muted-ink">
+        <p className="mt-1 max-w-full text-body break-words text-muted-ink lg:mt-1.5 lg:text-item">
           {from
             ? t("plan.includedFromSavedStays", { plan: from.name })
             : t("plan.anythingSavedStays")}
@@ -117,7 +121,7 @@ export function PlanGate({
         search={canUpgrade && from ? { upgrade: from.id } : undefined}
         className={cn(
           buttonVariants({ variant: canUpgrade && from ? "default" : "outline" }),
-          "mt-5 w-full whitespace-normal text-center",
+          "mt-5 w-full whitespace-normal text-center lg:mt-7 lg:min-h-[50px] lg:max-w-[21.25rem]",
         )}
       >
         {canUpgrade && from

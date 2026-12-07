@@ -42,7 +42,14 @@ import { useT } from "@/lib/i18n/locale-context";
  * helper's figure is computed against their own `payday_interval`'s cutoff --
  * the MULTI_HELPER_HANDLING.md failure mode this card previously embodied.
  */
-export function SpendAndPayday({ helper }: { helper?: Helper | null } = {}) {
+export function SpendAndPayday({
+  helper,
+  month = false,
+}: {
+  helper?: Helper | null;
+  /** Desktop Today: the spend as one "This month" card instead of the small phone card. */
+  month?: boolean;
+} = {}) {
   const { subscription, known } = usePlan();
   // Palengke follows the plan rule the Pantry screen uses; Payroll due stays
   // behind the pay and HR switch. Whichever shows alone takes the full width.
@@ -56,9 +63,74 @@ export function SpendAndPayday({ helper }: { helper?: Helper | null } = {}) {
     <div
       className={`mt-3 grid gap-2.5 lg:mt-0 lg:grid-cols-1 lg:gap-4 ${showSpend && showPay ? "grid-cols-2" : "grid-cols-1"}`}
     >
-      {showSpend && <SpendCard compact />}
+      {showSpend && (month ? <MonthSpendCard /> : <SpendCard compact />)}
       {showPay && <PaydayCard helper={helper} compact />}
     </div>
+  );
+}
+
+/** "This month" beside the day on desktop: the spend on one line, its bar, what it is out of. */
+function MonthSpendCard() {
+  const t = useT();
+  const { spent, budget, remaining, runsAvailable } = useGrocery();
+  const over = budget > 0 && spent > budget;
+  // Without market runs the figure is the week's petty cash, not a month's.
+  const title = runsAvailable ? t("dashboard.spendThisMonth") : t("pay.spendWeek");
+  return (
+    <Card className="relative min-w-0 p-5">
+      <div className="flex items-center gap-2.5">
+        <CardTitle className="font-bold">{title}</CardTitle>
+        <span className="relative z-10 flex">
+          <HelpTip
+            title={title}
+            body={runsAvailable ? t("dashboard.spendThisMonthHelp") : t("pay.helpSpend")}
+            label={t("dashboard.aboutScreen", { title })}
+          />
+        </span>
+      </div>
+      <div className="mt-4 flex items-baseline justify-between gap-3">
+        {/* The whole card opens the Grocery list tab: this link is stretched over it. */}
+        <Link
+          to="/manager/pantry"
+          search={{ tab: "grocery" }}
+          className="min-w-0 truncate rounded-field text-item text-foreground after:absolute after:inset-0 after:rounded-card hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-header-green focus-visible:after:ring-offset-2"
+        >
+          {runsAvailable ? t("dashboard.todayPalengke") : t("dashboard.pettyCashSpend")}
+        </Link>
+        <span
+          className={`shrink-0 text-[1.0625rem] font-bold tabular-nums ${over ? "text-rose-ink" : "text-foreground"}`}
+        >
+          {fmtPeso(spent)}
+        </span>
+      </div>
+      {budget > 0 && (
+        <div className="mt-2">
+          <ProgressBar value={spent} max={budget} label={title} tone="apricot" />
+        </div>
+      )}
+      <div className="mt-1.5 text-small tabular-nums text-muted-ink">
+        {runsAvailable && budget === 0 ? (
+          <>
+            {t("dashboard.todayNoBudgetYet")}{" "}
+            <Link
+              to="/manager/pantry"
+              search={{ tab: "grocery" }}
+              className="relative z-10 inline-flex min-h-8 items-center rounded-field font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+            >
+              {t("dashboard.todaySetOne")}
+            </Link>
+          </>
+        ) : over ? (
+          <span className="font-semibold text-rose-ink">
+            {t("dashboard.overBy", { amount: fmtPeso(spent - budget) })}
+          </span>
+        ) : runsAvailable ? (
+          t("dashboard.todayBudgetOf", { amount: fmtPeso(budget) })
+        ) : (
+          t("dashboard.amountAvailable", { amount: fmtPeso(remaining) })
+        )}
+      </div>
+    </Card>
   );
 }
 
@@ -83,8 +155,8 @@ export function SpendCard({ compact = false }: { compact?: boolean } = {}) {
       ? new Date().toLocaleDateString(dateLocale(), { month: "short" })
       : period;
     return (
-      <Card className="relative min-w-0 border border-neutral-tint px-[17px] pb-[21px] pt-3 shadow-none">
-        <div className="flex items-center justify-between gap-2 text-[11.5px] leading-[17px] text-muted-ink">
+      <Card className="relative min-w-0 border border-neutral-tint px-[17px] pb-[21px] pt-3 shadow-none lg:p-5 lg:shadow-soft">
+        <div className="flex items-center justify-between gap-2 text-[11.5px] leading-[17px] text-muted-ink lg:text-item">
           {/* The whole card opens the Grocery list tab: the title is the link, stretched over the card. */}
           <Link
             to="/manager/pantry"
@@ -96,7 +168,7 @@ export function SpendCard({ compact = false }: { compact?: boolean } = {}) {
           <span className="shrink-0">{compactPeriod}</span>
         </div>
         <p
-          className={`mt-2 break-words text-[19.5px] font-bold leading-[1.2] tabular-nums ${
+          className={`mt-2 break-words text-[19.5px] font-bold lg:text-[1.625rem] leading-[1.2] tabular-nums ${
             isSpendOver && !noBudget ? "text-rose-ink" : "text-foreground"
           }`}
         >
@@ -108,7 +180,7 @@ export function SpendCard({ compact = false }: { compact?: boolean } = {}) {
           </div>
         )}
         <div
-          className={`${budget > 0 ? "mt-px" : "mt-1"} text-[10.5px] leading-[15px] tabular-nums text-muted-ink`}
+          className={`${budget > 0 ? "mt-px" : "mt-1"} text-[10.5px] leading-[15px] lg:text-small tabular-nums text-muted-ink`}
         >
           {noBudget ? (
             <>
@@ -266,11 +338,11 @@ export function PaydayCard({
     const compactTitle = isHouseholdView ? t("dashboard.todayPayrollDue") : title;
     const paidCount = rows.length - owingCount;
     return (
-      <Card className="min-w-0 border border-neutral-tint px-[17px] pb-[21px] pt-3 shadow-none">
-        <div className="flex items-center gap-1 text-[11.5px] leading-[17px] text-muted-ink">
+      <Card className="min-w-0 border border-neutral-tint px-[17px] pb-[21px] pt-3 shadow-none lg:p-5 lg:shadow-soft">
+        <div className="flex items-center gap-1 text-[11.5px] leading-[17px] text-muted-ink lg:text-item">
           <span className="truncate">{compactTitle}</span>
         </div>
-        <p className="mt-2 break-words text-[19.5px] font-bold leading-[1.2] tabular-nums text-foreground">
+        <p className="mt-2 break-words text-[19.5px] font-bold lg:text-[1.625rem] leading-[1.2] tabular-nums text-foreground">
           {payroll.loading ? "—" : fmtPeso(stillToPay)}
         </p>
         {rows.length > 0 && !payroll.loading && (
@@ -279,7 +351,7 @@ export function PaydayCard({
           </div>
         )}
         <p
-          className={`${rows.length > 0 && !payroll.loading ? "mt-px" : "mt-1"} text-[10.5px] leading-[15px] text-muted-ink`}
+          className={`${rows.length > 0 && !payroll.loading ? "mt-px" : "mt-1"} text-[10.5px] leading-[15px] lg:text-small text-muted-ink`}
         >
           {payroll.loading ? (
             t("dashboard.checkingCutoff")

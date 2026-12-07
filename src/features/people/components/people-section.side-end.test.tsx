@@ -2,6 +2,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockMatchMedia } from "@/test/match-media";
+
 import { PeopleSection } from "./people-section";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
@@ -19,7 +21,11 @@ vi.mock("@/features/teams/hooks/use-staff-scope", () => ({
 vi.mock("@/features/plan/hooks/use-can-add", () => ({ useCanAdd: () => ({ ok: true }) }));
 vi.mock("@/features/plan/components/plan-gate", () => ({ LimitNotice: () => null }));
 
-afterEach(cleanup);
+const original = window.matchMedia;
+afterEach(() => {
+  cleanup();
+  window.matchMedia = original;
+});
 
 const base = {
   canInvite: true,
@@ -39,7 +45,8 @@ const follows = (a: Node, b: Node) =>
   !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 describe("Members: the plan card and your account", () => {
-  it("render once, in the right column container (grid column 8, under the managers), not under the list", () => {
+  it("desktop: render once, in the left column under the managers and codes, not in the members column", () => {
+    mockMatchMedia(true);
     render(
       <PeopleSection
         {...base}
@@ -51,16 +58,19 @@ describe("Members: the plan card and your account", () => {
     expect(screen.getAllByText("plan card block")).toHaveLength(1);
     const side = screen.getByTestId("people-side-end");
     expect(side.contains(screen.getByText("plan card block"))).toBe(true);
-    // Same right-hand column as the managers, and not inside the members (left) column.
-    expect(side.className).toContain("lg:col-start-8");
-    expect(screen.getByText("managers block").parentElement?.className).toContain("lg:col-start-8");
-    const leftColumn = screen
-      .getByRole("heading", { name: "Members" })
-      .closest("div.lg\\:col-start-1");
-    expect(leftColumn?.contains(side)).toBe(false);
+    // Two equal columns: managers and your account on the left, members and past members right.
+    const left = screen.getByText("managers block").parentElement?.parentElement;
+    expect(left?.contains(side)).toBe(true);
+    const right = left?.nextElementSibling;
+    expect(right?.contains(screen.getByRole("heading", { name: "Members" }))).toBe(true);
+    expect(right?.contains(side)).toBe(false);
+    expect(right?.contains(screen.getByText("past members block"))).toBe(true);
+    expect(left?.parentElement?.className).toContain("grid-cols-2");
+    expect(left?.parentElement?.className).toContain("gap-x-[22px]");
   });
 
   it("stay last in the document, so the phone reads them after the past members", () => {
+    mockMatchMedia(false);
     render(
       <PeopleSection
         {...base}

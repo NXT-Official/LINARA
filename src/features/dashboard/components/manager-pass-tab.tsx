@@ -14,8 +14,8 @@ import {
 import { Col, PageColumns } from "@/components/shared/desktop-layout";
 import { useEntrance } from "@/lib/motion/use-entrance";
 import { EmptyState } from "@/components/shared/empty-state";
+import { HelpTip } from "@/components/shared/help-tip";
 import { useIsDesktop } from "@/components/shared/use-is-desktop";
-import { cn } from "@/lib/utils";
 import { DayListSkeleton, SummaryLineBar, TodaySkeleton } from "./today-skeleton";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import { ScreenHeaderAction, ScreenHeaderDay } from "@/components/shared/screen-header";
@@ -133,7 +133,7 @@ export function NewTaskButton({ onClick }: { onClick: () => void }) {
     <Button
       type="button"
       variant="outline"
-      className="min-h-11 w-full text-[13.5px] font-bold [&_svg]:size-[18px]"
+      className="min-h-11 w-full text-[13.5px] font-bold lg:text-item lg:font-semibold [&_svg]:size-[18px]"
       onClick={onClick}
     >
       <Plus aria-hidden strokeWidth={1.5} /> {t("dashboard.newTask")}
@@ -288,9 +288,8 @@ export function ManagerPassTab({
   // Tasks exist but nobody has accepted yet: the tasks lead (as drawn) and the
   // invite prompt follows them, smaller. The full empty state is for no tasks at all.
   const hasTasks = active.length > 0 || upcoming.length > 0;
-  // Desktop, nothing to show for the day: the empty card is one full-width row at the
-  // top (not a card squeezed into the right column under a view switcher with nothing
-  // to switch). The phone keeps it under the summary, where it was drawn.
+  // Desktop, nothing to show for the day: one full-width column (summary, the empty
+  // card, the month's spend), with no view switch, as there is nothing to switch.
   const emptyOnDesktop = desktop && !dayLoading && noMembers && !hasTasks;
   const inviteNudge = (
     <Card className="flex items-center gap-3">
@@ -330,7 +329,7 @@ export function ManagerPassTab({
         onOpenPlan={openPlan}
       />
     ) : (
-      <div className="space-y-2">
+      <div className="space-y-2 lg:space-y-3.5">
         {list.map((h) => (
           <HelperLane
             key={h.id}
@@ -401,9 +400,38 @@ export function ManagerPassTab({
     onShiftDay(days);
   };
 
+  // Who is on now. Desktop says the count beside "Who's working", so the summary
+  // keeps only one member's own status (and that the day has ended).
+  const shiftChips = ((isToday && boardClosed) ||
+    (onShift && !desktop) ||
+    (!onShift && activeHelpers.length > 0)) && (
+    <div className="mt-3 flex flex-wrap items-center gap-2 lg:mt-0 lg:justify-end">
+      {isToday && boardClosed && (
+        <StatusChip status="done" size="lg">
+          {t("dashboard.dayEnded")}
+        </StatusChip>
+      )}
+      {onShift ? (
+        desktop ? null : (
+          // The count depends on the clock. The page is never drawn on the server
+          // (the session gate renders it client-only), so it shows at once: a
+          // "…" first would change the chip's width a frame later.
+          <span suppressHydrationWarning>
+            <StatusChip status="done" size="lg">
+              <span className="tabular-nums">{`${onShift.on} of ${onShift.total}`}</span>
+              &nbsp;{t("dashboard.onShift")}
+            </StatusChip>
+          </span>
+        )
+      ) : activeHelpers.length > 0 ? (
+        <RosaStatusChip status={rosaStatus} helperName={helperName} />
+      ) : null}
+    </div>
+  );
+
   const summaryCard = (
     <Card
-      className="px-[18px] py-[18px] shadow-raised"
+      className="px-[18px] py-[18px] shadow-raised lg:px-5 lg:shadow-soft"
       data-rise={riseAttr}
       data-fade={fadeAttr}
       style={{ "--motion-shift": "0px" } as CSSProperties}
@@ -415,18 +443,18 @@ export function ManagerPassTab({
           </Button>
         </div>
       )}
-      <div className="flex items-center gap-2.5 min-[360px]:gap-[17px]">
+      <div className="flex items-center gap-2.5 min-[360px]:gap-[17px] lg:gap-5">
         <ProgressRing
           value={counts.done}
           max={total}
           label={t("dashboard.todayTasksProgress")}
-          size={58}
-          labelClassName="text-[13.5px]"
+          size={desktop ? 74 : 58}
+          labelClassName={desktop ? "text-[16px]" : "text-[13.5px]"}
         >
           {dayLoading ? <SummaryLineBar className="w-7" /> : `${counts.done}/${total}`}
         </ProgressRing>
         <div className="min-w-0 flex-1">
-          <p className="break-words text-[14.5px] font-bold leading-[1.25] text-foreground">
+          <p className="break-words text-[14.5px] font-bold leading-[1.25] text-foreground lg:text-[1.0625rem] lg:font-semibold">
             {dayLoading ? (
               <SummaryLineBar className="w-40" label={t("common.loadingScreen")} />
             ) : total === 0 ? (
@@ -435,7 +463,7 @@ export function ManagerPassTab({
               t("dashboard.todayTasksDone", { done: counts.done, total, count: total })
             )}
           </p>
-          <ul className="mt-1 text-[11.5px] leading-[19px] text-muted-ink">
+          <ul className="mt-1 text-[11.5px] leading-[19px] text-muted-ink lg:flex lg:flex-wrap lg:gap-x-4 lg:text-body lg:leading-[22px]">
             <li className="flex items-center gap-2">
               <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-apricot" />
               {dayLoading ? (
@@ -460,11 +488,18 @@ export function ManagerPassTab({
             )}
           </ul>
         </div>
+        {desktop && shiftChips}
+        {/* The empty day has no quick request card to hold it. */}
+        {emptyOnDesktop && (
+          <Button variant="outline" className="h-11 shrink-0 px-5" onClick={onNewTask}>
+            <Plus aria-hidden /> {t("dashboard.newTask")}
+          </Button>
+        )}
         {isToday && canEndDay && (
           <Button
             variant="outline"
             // Drawn 35px tall; the pseudo-element grows the hit area to 44px.
-            className="relative h-[35px] min-h-0 shrink-0 gap-1.5 px-3 text-[11.75px] font-bold before:absolute before:inset-x-0 before:-inset-y-[5px] before:content-[''] [&_svg]:size-3.5"
+            className="relative h-[35px] min-h-0 shrink-0 gap-1.5 px-3 text-[11.75px] font-bold lg:h-11 lg:gap-2 lg:px-5 lg:text-item lg:font-semibold lg:[&_svg]:size-4 before:absolute before:inset-x-0 before:-inset-y-[5px] before:content-[''] [&_svg]:size-3.5"
             onClick={boardClosed ? onReopenDay : onEndDay}
           >
             {boardClosed ? <Sun aria-hidden /> : <Moon aria-hidden />}
@@ -472,29 +507,10 @@ export function ManagerPassTab({
           </Button>
         )}
       </div>
-      {((isToday && boardClosed) || onShift || activeHelpers.length > 0) && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {isToday && boardClosed && (
-            <StatusChip status="done" size="lg">
-              {t("dashboard.dayEnded")}
-            </StatusChip>
-          )}
-          {onShift ? (
-            // The count depends on the clock. The page is never drawn on the server
-            // (the session gate renders it client-only), so it shows at once: a
-            // "…" first would change the chip's width a frame later.
-            <span suppressHydrationWarning>
-              <StatusChip status="done" size="lg">
-                <span className="tabular-nums">{`${onShift.on} of ${onShift.total}`}</span>
-                &nbsp;{t("dashboard.onShift")}
-              </StatusChip>
-            </span>
-          ) : activeHelpers.length > 0 ? (
-            <RosaStatusChip status={rosaStatus} helperName={helperName} />
-          ) : null}
-        </div>
+      {!desktop && shiftChips}
+      {dayNote && !emptyOnDesktop && (
+        <p className="mt-2 text-[11px] text-muted-ink lg:mt-3 lg:text-body">{dayNote}</p>
       )}
-      {dayNote && <p className="mt-2 text-[11px] text-muted-ink">{dayNote}</p>}
       {need && (
         <div role="status" className="mt-[15px]">
           <button
@@ -502,15 +518,15 @@ export function ManagerPassTab({
             aria-expanded={showNeeds}
             aria-controls={needsId}
             onClick={() => setShowNeeds((v) => !v)}
-            className={`flex min-h-11 w-full items-center gap-3.5 rounded-[13px] bg-apricot-tint py-[13px] pl-3.5 pr-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] press-row motion-reduce:transition-none ${FOCUS}`}
+            className={`flex min-h-11 w-full items-center gap-3.5 rounded-[13px] bg-apricot-tint py-[13px] pl-3.5 pr-3 text-left lg:rounded-[14px] lg:px-4 lg:py-3 transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] press-row motion-reduce:transition-none ${FOCUS}`}
           >
             <span
               aria-hidden="true"
-              className="flex size-5 shrink-0 items-center justify-center rounded-full bg-apricot text-chip font-bold text-white"
+              className="flex size-5 shrink-0 items-center justify-center rounded-full bg-apricot text-chip font-bold text-white lg:size-[26px] lg:text-item"
             >
               {"!"}
             </span>
-            <span className="min-w-0 flex-1 break-words text-[12.5px] leading-[17.5px] text-foreground">
+            <span className="min-w-0 flex-1 break-words text-[12.5px] leading-[17.5px] text-foreground lg:text-item lg:leading-5">
               {need.lead ? (
                 <span className="block">
                   <span className="font-bold text-apricot-deep">
@@ -523,7 +539,7 @@ export function ManagerPassTab({
               )}
               {/* The second, muted line: the detail, and how many more wait. */}
               {(need.lead || waiting > 1) && (
-                <span className="block text-[11.5px] text-muted-ink">
+                <span className="block text-[11.5px] text-muted-ink lg:text-small">
                   {need.lead ? needText(need.detail) : null}
                   {need.lead && needText(need.detail) && waiting > 1 ? " · " : null}
                   {waiting > 1 && (
@@ -586,35 +602,55 @@ export function ManagerPassTab({
       ]}
       value={passMode}
       onChange={updatePassMode}
-      size="lg"
-      className="mt-[9px] lg:mt-0"
+      size={desktop ? "md" : "lg"}
+      equal={!desktop}
+      className={desktop ? "shrink-0" : "mt-[9px]"}
       panelId={viewPanelId}
     />
   );
 
-  // Desktop Overview: a heading row, who is working on the left, the switch on the right.
-  // The phone and the other views keep the bare switch.
-  const viewHeader =
-    desktop && !emptyOnDesktop && passMode === "line" ? (
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex min-w-0 items-baseline gap-2.5">
-          <h2 className="truncate text-[1.25rem] font-bold leading-[1.2] text-foreground">
-            {t("dashboard.whosWorking")}
-          </h2>
-          {onShift && (
-            <span className="shrink-0 text-[0.8125rem] tabular-nums text-muted-ink">
-              {t("dashboard.membersWorkingCount", { on: onShift.on, total: onShift.total })}
-            </span>
-          )}
-        </div>
-        <div className="w-[22rem] max-w-[60%] shrink-0">{viewSwitch}</div>
-      </div>
-    ) : (
-      viewSwitch
-    );
+  // Desktop: every view has a heading row, with what it counts, and the switch at the
+  // right end. Another day's People and Tasks are not "today".
+  const heading =
+    passMode === "line"
+      ? { title: t("dashboard.whosWorking"), help: t("dashboard.whosWorkingHelp") }
+      : passMode === "roll"
+        ? {
+            title: isToday ? t("dashboard.membersToday") : t("dashboard.todayViewPeople"),
+            help: t("dashboard.membersTodayHelp"),
+          }
+        : {
+            title: isToday ? t("dashboard.todaysTasks") : t("dashboard.todayViewTasks"),
+            help: t("dashboard.todaysTasksHelp"),
+          };
+  const headingNote =
+    passMode === "board"
+      ? t("dashboard.tasksCount", { count: scopedActive.length })
+      : onShift
+        ? t("dashboard.membersWorkingCount", { on: onShift.on, total: onShift.total })
+        : null;
+  const viewHeader = (
+    <div className="flex min-w-0 items-center gap-3">
+      <h2 className="shrink-0 text-[1.0625rem] font-bold leading-[1.3] text-foreground">
+        {heading.title}
+      </h2>
+      <HelpTip
+        title={heading.title}
+        body={heading.help}
+        label={t("dashboard.aboutScreen", { title: heading.title })}
+      />
+      {headingNote && (
+        <span className="min-w-0 truncate text-body tabular-nums text-muted-ink">
+          {headingNote}
+        </span>
+      )}
+      <span className="flex-1" />
+      {viewSwitch}
+    </div>
+  );
 
   const viewPanel = (
-    <div id={viewPanelId} className="flex min-w-0 flex-col gap-2.5 lg:gap-4">
+    <div id={viewPanelId} className="flex min-w-0 flex-col gap-2.5 lg:gap-3.5">
       <StaffScopeBar api={staff} shown={shownHelpers.length} total={activeHelpers.length} />
       {/* Still reading the day: a quiet placeholder, never "no tasks" or "invite a member". */}
       {dayLoading && <DayListSkeleton lanes={Math.max(1, Math.min(shownHelpers.length, 4))} />}
@@ -706,12 +742,20 @@ export function ManagerPassTab({
     </>
   );
 
-  const spendBlock = <SpendAndPayday />;
+  const spendBlock = <SpendAndPayday month={desktop && !emptyOnDesktop} />;
 
   return (
     <>
       <ScreenHeaderDay
         label={isToday ? t("dashboard.screenToday") : formatSimDate(shownDate)}
+        help={
+          <HelpTip
+            tone="onGreen"
+            title={t("dashboard.screenToday")}
+            body={t("dashboard.todayHelp")}
+            label={t("dashboard.aboutScreen", { title: t("dashboard.screenToday") })}
+          />
+        }
         date={shortDate(shownDate)}
         // Today's date is real today until the board's stored day has been read.
         loading={isToday && dayLoading}
@@ -737,14 +781,23 @@ export function ManagerPassTab({
       desktop ? (
         /* Desktop: the day and its summary on the left (as wide as there is room), quick
              request and the month's spend in a 320px column on the right. */
-        <>
-          {emptyOnDesktop && emptyMembers}
-          <PageColumns className="lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
-            <Col span={1}>
+        emptyOnDesktop ? (
+          <div className="flex min-w-0 flex-col gap-[18px]">
+            {summaryCard}
+            {needsList}
+            {emptyMembers}
+            {dayTail}
+            {spendBlock}
+          </div>
+        ) : (
+          // Under 1280px the side menu leaves too little for two columns: the summary, then
+          // quick request and the spend side by side, then the day.
+          <PageColumns className="lg:grid-cols-1 lg:gap-[18px] xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-[22px]">
+            <Col span={1} className="lg:contents xl:flex">
               {summaryCard}
               {needsList}
               <div
-                className="flex min-w-0 flex-col gap-4"
+                className="order-3 mt-2 flex min-w-0 flex-col gap-3.5 xl:order-none"
                 data-fade={entrance.play}
                 style={
                   {
@@ -757,15 +810,17 @@ export function ManagerPassTab({
                 {dayTail}
               </div>
             </Col>
-            <Col span={1} sticky>
+            <Col
+              span={1}
+              className="order-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 xl:sticky xl:top-4 xl:order-none xl:flex xl:items-stretch xl:self-start"
+            >
               {quickBlock}
               {spendBlock}
             </Col>
           </PageColumns>
-        </>
+        )
       ) : (
         <PageColumns className="gap-2.5 lg:gap-6">
-          {emptyOnDesktop && <Col span={12}>{emptyMembers}</Col>}
           <Col span={5} sticky className="gap-2.5 lg:gap-4">
             {/* Summary: over the green band, so a little more lifted than other cards. */}
             {summaryCard}
@@ -779,7 +834,7 @@ export function ManagerPassTab({
 
           <Col
             span={7}
-            className={cn("gap-2.5 lg:gap-4", !emptyOnDesktop && "lg:pt-[3.25rem]")}
+            className="gap-2.5 lg:gap-4"
             data-fade={entrance.play}
             style={
               {

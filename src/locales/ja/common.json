@@ -99,6 +99,24 @@
       "gone": "この写真は {days} 日後に削除されました。",
       "errBadRequest": "このリクエストは無効です。ページを再読み込みして、もう一度お試しください。",
       "errManagersOnly": "写真を保存できるのは管理者のみです。"
+    },
+    "auth": {
+      "back": "戻る",
+      "signInHint": "おかえりなさい。ご家庭がお待ちです。",
+      "pitchLine1": "あなたの家庭を、",
+      "pitchLine2": "ひとつの場所に。",
+      "pitchBody": "タスク、スケジュール、食品庫、メンバーを、家族みんなで共有。",
+      "previewRatio": "3/8",
+      "previewDone": "8件中3件が完了",
+      "previewCounts": "進行中1件 · 未着手4件",
+      "previewNeeds": "Lornaさんがお願い：",
+      "previewNeedsWhat": "洗剤が切れました",
+      "previewQuick": "クイックリクエスト",
+      "previewSent": "お米を追加",
+      "previewOther": "お水をお願いします",
+      "previewMember": "Ben",
+      "previewRole": "運転手",
+      "previewNext": "次：学校のお迎え 15:30"
     }
   }
 }

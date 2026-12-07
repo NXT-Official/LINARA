@@ -47,6 +47,7 @@
     "noMembersBody": "从{word}邀请成员，即可设置他们的班次。",
     "noMembersBodyWord": "人员",
     "goToPeople": "前往人员",
-    "rowSummary": "编辑班次：{name}，{hours}，休息日{day}"
+    "rowSummary": "编辑班次：{name}，{hours}，休息日{day}",
+    "restDayNamed": "休息日：{day}"
   }
 }

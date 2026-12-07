@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Languages } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, Languages, Lock } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ const motion =
  * LanguageMenu), so phones show their own picker and the open list keeps the
  * full names. The label is the 44px hit area; the pill inside is smaller.
  */
-export function LanguageChip() {
+export function LanguageChip({ lightFromLg = false }: { lightFromLg?: boolean }) {
   const t = useT();
   const { locale, setLocale } = useLocale();
   const current = LOCALES.find((l) => l.code === locale) ?? LOCALES[0];
@@ -34,11 +34,16 @@ export function LanguageChip() {
     <label
       className={cn(
         "pointer-events-auto group relative inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full focus-within:ring-2 focus-within:ring-white focus-within:ring-offset-2 focus-within:ring-offset-header-green",
+        lightFromLg &&
+          "lg:min-h-0 lg:focus-within:ring-header-green lg:focus-within:ring-offset-background",
       )}
     >
       <span
         className={cn(
           "inline-flex h-[31px] items-center gap-1.5 rounded-full bg-white/15 px-2.5 text-body font-semibold text-white group-hover:bg-white/25 group-active:scale-95 motion-reduce:group-active:scale-100",
+          // From lg the chip sits on the light page: white, outlined, with a chevron.
+          lightFromLg &&
+            "lg:h-[34px] lg:border lg:border-neutral-tint lg:bg-white lg:px-3 lg:text-foreground lg:group-hover:bg-sage-tint",
           motion,
         )}
       >
@@ -46,6 +51,7 @@ export function LanguageChip() {
         <span data-testid="language-tag" aria-hidden className="tabular-nums">
           {current.short}
         </span>
+        {lightFromLg && <ChevronDown className="hidden size-3.5 shrink-0 lg:block" aria-hidden />}
       </span>
       <select
         value={locale}
@@ -98,7 +104,7 @@ export function LogoTile() {
 function LegalLine() {
   const t = useT();
   return (
-    <p className="px-4 pb-8 pt-8 text-center text-small text-muted-ink [text-wrap:balance] lg:z-10 lg:col-start-1 lg:row-start-6 lg:mx-12 lg:p-0 lg:text-left lg:text-body lg:text-white/80 lg:[text-wrap:pretty]">
+    <p className="px-4 pb-8 pt-8 text-center text-small text-muted-ink [text-wrap:balance] lg:px-0 lg:pb-8 lg:pt-4">
       {textParts(t("people.authLegal")).map((part, i) =>
         typeof part === "string" ? (
           part
@@ -107,9 +113,8 @@ function LegalLine() {
             key={i}
             to={part.name === "terms" ? "/terms" : "/privacy"}
             className={cn(
-              "rounded-sm font-semibold text-foreground underline-offset-4 hover:underline lg:text-white",
+              "rounded-sm font-semibold text-foreground underline-offset-4 hover:underline lg:font-bold lg:text-header-green",
               focusRing,
-              "lg:focus-visible:ring-white lg:focus-visible:ring-offset-header-green",
             )}
           >
             {part.name === "terms" ? t("people.authTermsLink") : t("people.authPrivacyLink")}
@@ -165,10 +170,11 @@ function DesktopBand() {
 }
 
 /**
- * The frame every "getting in" screen shares (Presko Haven, page 5): a green
- * top with the back button, language chip and logo line, a white card that
- * overlaps it, and optionally the legal line pinned to the bottom. One
- * centred column on wide screens.
+ * The frame every "getting in" screen shares. On the phone: a green top with
+ * the back button, language chip and logo line, and a white card that overlaps
+ * it. From `lg`: a sticky brand panel on the left (logo, the pitch, sample
+ * cards) and, on the right, the back button and language chip along the top,
+ * the white card centred, and the legal line at the foot of the page.
  *
  * `title` is a translated template with a `{word}` slot and `accent` the
  * word that goes there in the accent colour, so each language picks which
@@ -178,6 +184,7 @@ export function AuthFrame({
   title,
   accent,
   hint,
+  desktopHint,
   icon,
   accentOnNewLine = false,
   legal = false,
@@ -188,6 +195,8 @@ export function AuthFrame({
   title: string;
   accent?: string;
   hint?: ReactNode;
+  /** A sub line drawn from `lg` only (the phone page has none). */
+  desktopHint?: ReactNode;
   /** An icon holder shown at the top of the card, above the title (hm-05). */
   icon?: ReactNode;
   /** Put the accent word on its own line, as drawn in hm-05. */
@@ -212,32 +221,68 @@ export function AuthFrame({
     <div
       className={cn(
         "relative min-h-dvh bg-background",
-        split &&
-          "lg:grid lg:grid-cols-[clamp(26rem,41.667vw,34rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_auto_1fr_auto_auto]",
+        split && "lg:grid lg:grid-cols-[44.444%_minmax(0,1fr)]",
       )}
     >
-      {split ? (
-        /* Desktop brand panel: the same soft circles as the phone header, on the full-height green. */
-        <span
-          aria-hidden
-          className="relative z-0 hidden overflow-hidden bg-header-green lg:col-start-1 lg:row-span-7 lg:row-start-1 lg:block"
-        >
-          <span className="absolute -right-24 -top-28 size-[22rem] rounded-full border border-white/30 bg-white/[0.08]" />
-          <span className="absolute -left-20 bottom-44 size-[13rem] rounded-full bg-white/[0.08]" />
-        </span>
-      ) : (
-        <DesktopBand />
-      )}
+      {!split && <DesktopBand />}
+
+      {/* Back and language: first in the DOM, so Tab reaches them before the
+          form. Drawn over the green top on the phone; along the top of the
+          right-hand side at lg. */}
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-x-0 top-[11px] z-20 mx-auto flex h-11 w-full max-w-[30rem] items-center justify-between px-4",
+          split
+            ? "lg:inset-x-auto lg:left-[44.444%] lg:right-0 lg:top-8 lg:mx-0 lg:h-auto lg:w-auto lg:max-w-none lg:px-10"
+            : "lg:hidden",
+        )}
+      >
+        {onWeb ? (
+          <Link
+            to="/"
+            aria-label={t("people.backToHome")}
+            className={cn(
+              "pointer-events-auto group -ml-[3px] grid size-11 place-items-center rounded-button focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green",
+              "lg:ml-0 lg:size-auto lg:focus-visible:ring-header-green lg:focus-visible:ring-offset-background",
+            )}
+          >
+            <span
+              className={cn(
+                "grid size-[38px] place-items-center rounded-[12px] bg-white/15 text-white group-hover:bg-white/25 group-active:scale-95 motion-reduce:group-active:scale-100",
+                "lg:inline-flex lg:h-[38px] lg:w-auto lg:gap-1.5 lg:rounded-[11px] lg:border lg:border-neutral-tint lg:bg-white lg:py-0 lg:pl-2.5 lg:pr-3.5 lg:text-body lg:font-semibold lg:text-header-green lg:group-hover:bg-sage-tint",
+                motion,
+              )}
+            >
+              <ChevronLeft className="size-[18px] lg:size-4" strokeWidth={2.5} aria-hidden />
+              <span className="hidden lg:inline">{t("common.auth.back")}</span>
+            </span>
+          </Link>
+        ) : (
+          <span />
+        )}
+        <LanguageChip lightFromLg />
+      </div>
+
       {/* The green top is a full-width band (like the app's header); its
           content, the card and the legal line sit in the phone-width column.
-          At lg its pieces become cells of the brand panel (`contents`). */}
+          At lg it is the brand panel: sticky, full height, logo then the pitch
+          then the sample cards at the foot. */}
       <header
         className={cn(
           "overflow-hidden rounded-b-[24px] bg-header-green text-white",
-          split ? "lg:contents" : "lg:hidden",
+          split
+            ? "lg:sticky lg:top-0 lg:col-start-1 lg:row-start-1 lg:h-dvh lg:self-start lg:rounded-none"
+            : "lg:hidden",
         )}
       >
-        <div className={cn(column, "relative px-4 pb-[102px] pt-[11px]", split && "lg:contents")}>
+        <div
+          className={cn(
+            column,
+            "relative px-4 pb-[102px] pt-[11px]",
+            split &&
+              "lg:flex lg:h-full lg:max-w-none lg:flex-col lg:px-[clamp(2rem,4.17vw,3.75rem)] lg:pb-12 lg:pt-12",
+          )}
+        >
           {/* Drawn artwork (hm-02): one large circle with a thin outline top right, a smaller one bottom left. */}
           <span
             aria-hidden
@@ -247,53 +292,47 @@ export function AuthFrame({
             aria-hidden
             className="pointer-events-none absolute -left-[51px] top-[123px] size-[146px] rounded-full bg-white/[0.08] lg:hidden"
           />
-          <div
-            className={cn(
-              "relative flex h-11 items-center justify-between",
-              split && "lg:z-10 lg:col-start-1 lg:row-start-1 lg:mx-12 lg:mt-10",
-            )}
-          >
-            {onWeb ? (
-              <Link
-                to="/"
-                aria-label={t("people.backToHome")}
-                className={cn(
-                  "group -ml-[3px] grid size-11 place-items-center rounded-button focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-header-green",
-                )}
-              >
-                <span
-                  className={cn(
-                    "grid size-[38px] place-items-center rounded-[12px] bg-white/15 group-hover:bg-white/25 group-active:scale-95 motion-reduce:group-active:scale-100",
-                    motion,
-                  )}
-                >
-                  <ChevronLeft className="size-[18px]" strokeWidth={2.5} aria-hidden />
-                </span>
-              </Link>
-            ) : (
-              <span />
-            )}
-          </div>
-          <div
-            className={cn(
-              "relative mt-[29px] flex items-start gap-3",
-              split && "lg:z-10 lg:col-start-1 lg:row-start-2 lg:mx-12 lg:mt-8",
-            )}
-          >
+          {split && (
+            <>
+              <span
+                aria-hidden
+                className="pointer-events-none absolute -top-[180px] right-[-34.4%] hidden aspect-square w-[87.5%] rounded-full bg-white/[0.08] lg:block"
+              />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute -bottom-[140px] left-[-18.75%] hidden aspect-square w-[46.9%] rounded-full bg-white/[0.08] lg:block"
+              />
+            </>
+          )}
+          {/* The row the back button and chip are drawn over on the phone. */}
+          <div aria-hidden className="h-11 lg:hidden" />
+          <div className="relative mt-[29px] flex items-start gap-3 lg:mt-0 lg:items-center lg:pl-1.5">
             <LogoTile />
-            <div className="flex min-w-0 flex-col pt-1.5">
-              <span className="text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-white">
+            <div className="flex min-w-0 flex-col pt-1.5 lg:pt-0">
+              <span className="text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-white lg:text-[1.625rem]">
                 {
                   // The product name: the same in every language.
                   // eslint-disable-next-line i18next/no-literal-string
                   "Linara"
                 }
               </span>
-              <span className="truncate text-small leading-4 text-white/70">
+              <span className="truncate text-small leading-4 text-white/70 lg:text-[0.8125rem]">
                 {t("people.authTagline")}
               </span>
             </div>
           </div>
+          {split && (
+            <div className="relative mt-[clamp(3.5rem,9.8vh,5.5rem)] hidden lg:block">
+              <p className="text-[clamp(2rem,2.92vw,2.625rem)] font-bold leading-[1.1] tracking-[-0.02em]">
+                {t("common.auth.pitchLine1")}
+                <span className="block text-apricot">{t("common.auth.pitchLine2")}</span>
+              </p>
+              <p className="mt-3.5 max-w-[26rem] text-[1.0625rem] leading-[1.5] text-white/85">
+                {t("common.auth.pitchBody")}
+              </p>
+            </div>
+          )}
+          {split && <AuthPreview />}
         </div>
       </header>
 
@@ -301,23 +340,27 @@ export function AuthFrame({
         className={cn(
           column,
           "flex min-h-[calc(100dvh-235px)] flex-col bg-background lg:min-h-0",
-          split && "lg:contents",
+          split && "lg:col-start-2 lg:row-start-1 lg:min-h-dvh lg:max-w-none lg:px-10",
         )}
       >
         <main
-          // Sign-up steps slide (lib/motion/view-transitions): the card on the phone, the form side at lg.
+          // Sign-up steps slide (lib/motion/view-transitions): the card on the phone, the card at lg too.
           data-vt-name="page"
           data-vt-scope="phone"
           className={cn(
             "relative -mt-[71px] px-4",
-            split ? "lg:contents" : "lg:mt-0 lg:px-8 lg:pb-16 lg:pt-12",
+            split
+              ? "lg:mt-0 lg:flex lg:flex-1 lg:items-center lg:justify-center lg:px-0 lg:pb-8 lg:pt-24"
+              : "lg:mt-0 lg:px-8 lg:pb-16 lg:pt-12",
           )}
         >
           <div
+            data-vt-name={split ? "page" : undefined}
+            data-vt-scope={split ? "desktop" : undefined}
             className={cn(
               "rounded-[20px] bg-card px-[22px] pb-3 pt-[26px] shadow-soft",
               split
-                ? "lg:contents"
+                ? "lg:w-full lg:max-w-[470px] lg:rounded-[28px] lg:p-11 lg:shadow-lift"
                 : "lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-12 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none",
             )}
           >
@@ -327,26 +370,20 @@ export function AuthFrame({
                 {aside}
               </div>
             )}
-            {/* The decorative phone icon has no place on the brand panel. */}
-            {icon && <div className="lg:hidden">{icon}</div>}
+            {icon && (
+              <div className="lg:[&>span]:size-[60px] lg:[&>span]:rounded-[16px]">{icon}</div>
+            )}
             <h1
               className={cn(
                 "text-[1.5rem] font-bold leading-[1.1] tracking-[-0.02em] text-foreground",
                 icon && "mt-3.5",
-                split
-                  ? "lg:z-10 lg:col-start-1 lg:row-start-3 lg:mx-12 lg:mt-14 lg:text-[clamp(3rem,4.2vw,4.25rem)] lg:leading-[1.02] lg:text-white"
-                  : "lg:col-start-2 lg:text-[2rem]",
+                split ? "lg:text-[1.875rem] lg:leading-[1.25]" : "lg:col-start-2 lg:text-[2rem]",
+                split && icon && "lg:mt-[18px]",
               )}
             >
               {richText(title, {
                 word: accent ? (
-                  <span
-                    className={cn(
-                      "text-accent-word",
-                      split && "lg:text-apricot",
-                      accentOnNewLine && "block",
-                    )}
-                  >
+                  <span className={cn("text-accent-word", accentOnNewLine && "block")}>
                     {accent}
                   </span>
                 ) : (
@@ -358,56 +395,29 @@ export function AuthFrame({
               <p
                 className={cn(
                   "mt-2 text-body text-muted-ink",
-                  split
-                    ? "lg:z-10 lg:col-start-1 lg:row-start-4 lg:mx-12 lg:mt-5 lg:max-w-[26rem] lg:text-[1.0625rem] lg:leading-[1.5] lg:text-white/85"
-                    : "lg:col-start-2",
+                  split ? "lg:mb-1 lg:mt-1.5 lg:text-[0.875rem]" : "lg:col-start-2",
                 )}
               >
                 {hint}
               </p>
             )}
-            {/* Desktop brand panel, middle row: the one supporting sentence, then
-                (tall windows only) a picture of the Today page. Above the circles. */}
-            {split && (
-              <div className="hidden lg:relative lg:z-10 lg:col-start-1 lg:row-start-5 lg:mx-12 lg:mt-6 lg:flex lg:flex-col lg:justify-start lg:gap-8">
-                <p className="max-w-[26rem] text-[1rem] leading-[1.5] text-white/80">
-                  {t("people.authSupport")}
-                </p>
-                <AuthPreview />
-              </div>
+            {split && desktopHint && (
+              <p className="mb-1 mt-1.5 hidden text-[0.875rem] text-muted-ink lg:block">
+                {desktopHint}
+              </p>
             )}
-            {/* The form side. One structure: a plain block on the phone, the
-                right-hand panel at lg (centred when it fits, scrolling when not). */}
             <div
-              data-vt-name="page"
-              data-vt-scope="desktop"
-              className={cn(
-                split
-                  ? "lg:col-start-2 lg:row-span-7 lg:row-start-1 lg:flex lg:flex-col lg:justify-center lg:px-12 lg:py-12"
-                  : "lg:col-start-2",
-              )}
+              data-vt-name={split ? undefined : "page"}
+              data-vt-scope={split ? undefined : "desktop"}
+              className={cn(!split && "lg:col-start-2")}
             >
-              <div className={cn(split && "lg:mx-auto lg:w-full lg:max-w-[27rem]")}>{children}</div>
+              {children}
             </div>
           </div>
         </main>
 
         <div className="flex-1 lg:hidden" />
         {legal && <LegalLine />}
-      </div>
-
-      {/* The language chooser. Last in the DOM so Tab reaches the form first;
-          drawn top right on the phone (as before) and bottom left of the
-          brand panel at lg. */}
-      <div
-        className={cn(
-          "pointer-events-none absolute inset-x-0 top-[11px] z-10 mx-auto flex h-11 w-full max-w-[30rem] items-center justify-end px-4",
-          split
-            ? "lg:pointer-events-auto lg:static lg:z-10 lg:col-start-1 lg:row-start-7 lg:mx-12 lg:mb-10 lg:mt-4 lg:w-auto lg:max-w-none lg:justify-start lg:px-0"
-            : "lg:hidden",
-        )}
-      >
-        <LanguageChip />
       </div>
     </div>
   );
@@ -434,7 +444,7 @@ export function AuthField({
     <div className="mt-[18px] grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
       <label
         htmlFor={id}
-        className="col-start-1 row-start-1 mb-2 text-body font-medium text-foreground"
+        className="col-start-1 row-start-1 mb-2 text-body font-medium text-foreground lg:font-semibold"
       >
         {label}
       </label>
@@ -445,7 +455,7 @@ export function AuthField({
       {error && (
         <span
           role="alert"
-          className="col-span-2 row-start-3 mt-1 block text-small font-semibold text-rose-ink"
+          className="col-span-2 row-start-3 mt-1 block text-small font-semibold text-rose-ink lg:break-words"
         >
           {error}
         </span>
@@ -460,10 +470,29 @@ export function AuthField({
  * 1.5px border and a soft 4px outer ring.
  */
 export const authInputClass =
-  "h-[49px] rounded-[12px] bg-background px-4 border-neutral-tint focus-visible:bg-white focus-visible:border-header-green focus-visible:ring-4 focus-visible:ring-neutral-tint focus-visible:ring-offset-0";
+  "h-[49px] rounded-[12px] bg-background px-4 border-neutral-tint lg:h-[50px] lg:border focus-visible:bg-white focus-visible:border-header-green focus-visible:ring-4 focus-visible:ring-neutral-tint focus-visible:ring-offset-0";
 
-export function AuthInput({ className, ...props }: React.ComponentProps<typeof Input>) {
-  return <Input className={cn(authInputClass, className)} {...props} />;
+/**
+ * An auth field. With `icon`, a leading icon is drawn from lg (the phone
+ * field has none); it turns green with the field's focus.
+ */
+export function AuthInput({
+  className,
+  icon,
+  ...props
+}: React.ComponentProps<typeof Input> & { icon?: ReactNode }) {
+  if (!icon) return <Input className={cn(authInputClass, className)} {...props} />;
+  return (
+    <div className="group/field relative">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute left-4 top-0 hidden h-full items-center text-muted-ink group-focus-within/field:text-header-green lg:flex [&>svg]:size-[18px]"
+      >
+        {icon}
+      </span>
+      <Input className={cn(authInputClass, "lg:pl-11", className)} {...props} />
+    </div>
+  );
 }
 
 /** A password input with the eye button that shows or hides what's typed. */
@@ -498,6 +527,7 @@ export function PasswordField({
             placeholder={placeholder}
             autoComplete={autoComplete}
             onChange={(e) => onChange(e.target.value)}
+            icon={<Lock />}
             className="pr-11"
           />
           <button
@@ -507,7 +537,7 @@ export function PasswordField({
             disabled={disabled}
             onClick={() => setShown((s) => !s)}
             className={cn(
-              "absolute right-0 top-0 grid h-[49px] w-11 place-items-center rounded-field text-muted-ink hover:text-foreground active:scale-90 disabled:opacity-50",
+              "absolute right-0 top-0 grid h-[49px] w-11 lg:h-[50px] place-items-center rounded-field text-muted-ink hover:text-foreground active:scale-90 disabled:opacity-50",
               motion,
               focusRing,
             )}
@@ -531,7 +561,10 @@ export function AuthButton({
 }: Omit<React.ComponentProps<typeof Button>, "variant" | "size">) {
   return (
     <Button
-      className={cn("mt-5 min-h-[49px] w-full text-card-title font-semibold", className)}
+      className={cn(
+        "mt-5 min-h-[49px] w-full text-card-title font-semibold lg:mt-8 lg:min-h-[53px]",
+        className,
+      )}
       {...props}
     />
   );
@@ -552,7 +585,7 @@ export function SwitchRow({
   disabled?: boolean;
 }) {
   const cls = cn(
-    "mt-1 flex min-h-11 w-full items-center justify-center gap-1 rounded-button text-center text-body text-muted-ink disabled:opacity-60",
+    "mt-1 flex min-h-11 w-full items-center justify-center gap-1 rounded-button text-center text-body text-muted-ink disabled:opacity-60 lg:mt-2.5 lg:min-h-8",
     motion,
     focusRing,
   );
@@ -595,14 +628,14 @@ export function ChoiceRow({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-3.5 rounded-card border-[1.5px] border-neutral-tint bg-white py-5 pl-4 pr-3 text-left hover:border-header-green press-row",
+        "flex w-full items-center gap-3.5 rounded-card border-[1.5px] border-neutral-tint bg-white py-5 pl-4 pr-3 text-left hover:border-header-green press-row lg:gap-4 lg:rounded-[16px] lg:border lg:p-[18px]",
         motion,
         focusRing,
       )}
     >
       <span
         className={cn(
-          "grid size-[46px] shrink-0 place-items-center rounded-[14px]",
+          "grid size-[46px] shrink-0 place-items-center rounded-[14px] lg:size-[50px] lg:rounded-[13px]",
           tone === "sage" ? "bg-sage-tint text-header-green" : "bg-apricot-tint text-apricot-deep",
         )}
         aria-hidden
@@ -610,8 +643,10 @@ export function ChoiceRow({
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-card-title font-bold text-foreground">{title}</span>
-        <span className="block text-body leading-[1.45] text-muted-ink">{body}</span>
+        <span className="block text-card-title font-bold text-foreground lg:text-[0.9375rem]">
+          {title}
+        </span>
+        <span className="block text-body leading-[1.45] text-muted-ink lg:mt-0.5">{body}</span>
       </span>
       <ChevronRight className="-ml-1 size-4 shrink-0 text-muted-ink" aria-hidden />
     </button>
@@ -632,7 +667,7 @@ export function AuthNotice({
     <div
       role={role}
       className={cn(
-        "mt-3.5 rounded-button px-3 py-2.5 text-body",
+        "mt-3.5 rounded-button px-3 py-2.5 text-body lg:break-words",
         tone === "error" ? "bg-rose-chip text-rose-ink" : "bg-sage-tint text-foreground",
       )}
     >

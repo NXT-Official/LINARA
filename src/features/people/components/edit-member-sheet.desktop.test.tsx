@@ -55,7 +55,7 @@ const open = () =>
 const dialog = () => screen.getByRole("dialog", { name: "Edit member" });
 
 describe("Edit member: the destructive action", () => {
-  it("desktop, claimed member: Remove from household is the last row, bottom right, under a divider", async () => {
+  it("desktop, claimed member: Remove from household is the last row, centred, under a divider", async () => {
     mockMatchMedia(true);
     const p = props();
     render(<HelperRow {...p} inv={invite()} />);
@@ -64,8 +64,9 @@ describe("Edit member: the destructive action", () => {
     const footer = screen.getByTestId("edit-member-footer");
     expect(footer.className).toContain("border-t");
     const remove = within(footer).getByRole("button", { name: /Remove from household/ });
-    // Right-aligned row, and one copy only.
-    expect(remove.parentElement?.className).toContain("justify-end");
+    // Centred row (hm-35), and one copy only.
+    expect(remove.parentElement?.className).toContain("justify-center");
+    expect(remove.parentElement?.className).not.toContain("justify-end");
     expect(within(dialog()).getAllByRole("button", { name: /Remove from household/ })).toHaveLength(
       1,
     );

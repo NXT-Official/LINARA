@@ -45,7 +45,7 @@ function weekDays(): { rest: number; narrow: string; long: string }[] {
 
 /** Phone: avatar, name and hours, day chips under. Desktop: a table row, one column each. */
 const ROW_GRID =
-  "flex items-center gap-3 px-3 py-3 lg:grid lg:grid-cols-[2.5rem_minmax(0,1.4fr)_minmax(0,1fr)_auto_1rem] lg:gap-x-5 lg:px-5";
+  "flex items-center gap-3 px-3 py-3 lg:grid lg:grid-cols-[2.5rem_minmax(0,1.3fr)_minmax(0,1fr)_auto_minmax(0,1fr)_1rem] lg:gap-x-5 lg:px-5 lg:py-4";
 
 const hoursOf = (s: HelperSchedule) => `${fmtHM12(s.shiftStart)} – ${fmtHM12(s.shiftEnd)}`;
 
@@ -99,11 +99,19 @@ export function ShiftsSection({
       <>
         <Avatar size="lg" initials={initialsOf(h.name)} colorKey={h.id} />
         <span className="min-w-0 flex-1 lg:contents">
-          <span className="block min-w-0 break-words leading-tight">
-            <span className="text-item font-bold text-foreground">{h.name}</span>{" "}
-            <span className="text-item font-normal text-muted-ink">{h.station}</span>
+          <span className="block min-w-0">
+            <span className="block break-words leading-tight">
+              <span className="text-item font-bold text-foreground">{h.name}</span>{" "}
+              <span className="text-item font-normal text-muted-ink">{h.station}</span>
+            </span>
+            {h.employment && (
+              <span className="mt-1 hidden text-body text-muted-ink lg:block">
+                {h.employment === "live-in" ? t("people.liveIn") : t("people.liveOut")}
+              </span>
+            )}
           </span>
-          <span className="mt-0.5 block text-body text-muted-ink lg:mt-0 lg:text-item">
+          <span className="mt-0.5 flex items-center gap-1.5 text-body text-muted-ink lg:mt-0 lg:text-item">
+            <Clock className="hidden size-3.5 shrink-0 lg:block" aria-hidden />
             {hoursOf(sched)}
           </span>
           <span className="mt-1.5 flex gap-1 lg:mt-0 lg:gap-1.5" aria-hidden>
@@ -120,6 +128,9 @@ export function ShiftsSection({
                 {d.narrow}
               </span>
             ))}
+          </span>
+          <span className="hidden min-w-0 text-right text-item text-muted-ink lg:block">
+            {t("shifts.restDayNamed", { day: restName })}
           </span>
         </span>
       </>
@@ -154,8 +165,8 @@ export function ShiftsSection({
   );
 
   return (
-    <div className="space-y-3 pt-2.5">
-      <div className="flex items-center justify-between gap-3 px-1">
+    <div className="space-y-3 pt-2.5 lg:space-y-4 lg:pt-0">
+      <div className="flex items-center justify-between gap-3 px-1 lg:min-h-11">
         <h2 className="flex min-w-0 items-center gap-2 text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
           <span className="min-w-0 truncate">{t("shifts.shifts")}</span>
           <HelpTip
@@ -193,6 +204,7 @@ export function ShiftsSection({
 
       {helpers.length === 0 ? (
         <EmptyState
+          className="lg:min-h-[26rem] lg:justify-center"
           icon={<Clock />}
           heading={richText(t("shifts.noMembersHeading"), {
             word: <span className="text-accent-word">{t("shifts.noMembersWord")}</span>,
@@ -341,6 +353,7 @@ function ShiftEditor({
       }}
       title={t("shifts.editorTitle")}
       hideTitle
+      sidePanel
     >
       {/* From lg the sheet body scrolls: this row (Cancel, title, Save) stays at its top. */}
       <div className="flex items-center justify-between gap-3 lg:sticky lg:-top-1 lg:z-10 lg:-mt-1 lg:bg-card lg:pb-1 lg:pt-1">

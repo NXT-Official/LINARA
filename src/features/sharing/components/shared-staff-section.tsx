@@ -3,9 +3,8 @@ import { useState } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
 import { StatusChip } from "@/components/shared/status-chip";
-import { Card } from "@/components/ui/card";
 import { useAppStores } from "@/features/dashboard/app-store-context";
-import { SectionHeading } from "@/features/people/components/people-ui";
+import { SectionBody, SectionShell } from "@/features/people/components/people-ui";
 import { LabelChips } from "@/features/teams/components/label-chip";
 import { EditTeamLabelsModal } from "@/features/teams/components/edit-team-labels-modal";
 import { useT } from "@/lib/i18n/locale-context";
@@ -28,13 +27,12 @@ export function SharedStaffSection({ canEdit }: { canEdit: boolean }) {
   if (!sharing.available || shared.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-2">
-      <SectionHeading
-        title={t("sharing.alsoWorkingHere")}
-        sub={t("sharing.employedByAnotherOfYour")}
-        className="pt-4 lg:pt-[6.5px]"
-      />
-      <Card>
+    <SectionShell
+      title={t("sharing.alsoWorkingHere")}
+      sub={t("sharing.employedByAnotherOfYour")}
+      headingClassName="pt-4"
+    >
+      <SectionBody>
         <div className="mt-1 divide-y divide-neutral-tint">
           {shared.map((h) => {
             const team = h.teamId ? teams.teamById.get(h.teamId)?.name : null;
@@ -85,7 +83,7 @@ export function SharedStaffSection({ canEdit }: { canEdit: boolean }) {
             onClose={() => setEditing(null)}
           />
         )}
-      </Card>
-    </div>
+      </SectionBody>
+    </SectionShell>
   );
 }

@@ -3,10 +3,12 @@ import { MotionList } from "@/components/shared/motion-list";
 import { useId, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
+import { LearnMore } from "@/components/shared/help-tip";
 import { ListFilter } from "@/components/shared/list-filter";
 import { FILTER_FROM, matchesQuery } from "@/components/shared/list-filter.utils";
 import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { PANTRY_CATEGORIES } from "@/features/pantry/pantry.types";
@@ -34,7 +36,7 @@ export function NeededList({
   actionsSlot,
 }: {
   onPlanRun?: () => void;
-  /** Desktop: where the two buttons go (the left column); the phone pins them above the bar. */
+  /** Desktop: where the shopping card and "Add new" go (the right column); the phone pins them above the bar. */
   actionsSlot?: HTMLElement | null;
 }) {
   const t = useT();
@@ -151,73 +153,120 @@ export function NeededList({
     </>
   );
 
+  // Desktop: the "Ready for the palengke?" card (Start shopping) and Add new, in the right column.
+  const desktopActions = (
+    <>
+      {startShopping && (
+        <Card className="flex flex-col items-center gap-1.5 text-center lg:p-5">
+          <span
+            aria-hidden
+            className="grid size-[3.25rem] place-items-center rounded-card bg-apricot-tint text-apricot-deep [&>svg]:size-6"
+          >
+            <ShoppingCart />
+          </span>
+          <h3 className="mt-1.5 text-card-title font-bold text-foreground">
+            {t("groceries.readyForPalengke")}
+          </h3>
+          <p className="text-small text-muted-ink">
+            {t("groceries.itemsOnList", { count: ctx.toBuyCount })}
+          </p>
+          <Button type="button" onClick={startShopping} className="mt-3 w-full">
+            <ShoppingCart aria-hidden />
+            {t("groceries.startShopping")}
+          </Button>
+        </Card>
+      )}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => {
+          nameField.current?.scrollIntoView?.({ block: "center" });
+          nameField.current?.focus();
+        }}
+      >
+        <Plus aria-hidden />
+        {t("groceries.addNew")}
+      </Button>
+    </>
+  );
+
   return (
     <div className="space-y-3 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-0">
       {/* Desktop: the find field leads the view (and the keyboard order); the phone keeps it under the add row. */}
       {desktop && filterBar}
-      <form
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-        className="flex items-start gap-2"
-      >
-        <div className="relative min-w-0 flex-1">
-          <Input
-            ref={nameField}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t("groceries.namePlaceholder")}
-            aria-label={t("groceries.addItem")}
-            className="w-full rounded-button pr-11 shadow-soft"
-          />
-          <button
-            type="submit"
-            aria-label={t("groceries.add")}
-            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-button text-muted-ink outline-none transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:text-header-green focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
-          >
-            <Plus className="size-4" aria-hidden />
-          </button>
-        </div>
-        <Input
-          value={qty}
-          onChange={(e) => {
-            setQty(e.target.value);
-            setAddError(null);
+      <div className="space-y-3 lg:rounded-card lg:border lg:border-neutral-tint lg:bg-card lg:p-3 lg:shadow-soft">
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
           }}
-          inputMode="decimal"
-          aria-invalid={!!addError && checkGroceryQty(qty).ok === false}
-          aria-label={t("groceries.qty")}
-          className="w-14 shrink-0 rounded-button px-1 text-center tabular-nums shadow-soft"
-        />
-        <div className="relative w-[5.25rem] shrink-0">
+          className="flex items-start gap-2 lg:grid lg:grid-cols-[5rem_minmax(0,1fr)_auto] lg:items-center lg:gap-2.5 xl:grid-cols-[minmax(0,1fr)_5rem_6.875rem_auto]"
+        >
+          <div className="relative min-w-0 flex-1 lg:col-span-full xl:col-span-1">
+            <Input
+              ref={nameField}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t("groceries.namePlaceholder")}
+              aria-label={t("groceries.addItem")}
+              className="w-full rounded-button pr-11 shadow-soft lg:border-transparent lg:bg-background lg:pr-3 lg:shadow-none"
+            />
+            {!desktop && (
+              <button
+                type="submit"
+                aria-label={t("groceries.add")}
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-button text-muted-ink outline-none transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:text-header-green focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+              >
+                <Plus className="size-4" aria-hidden />
+              </button>
+            )}
+          </div>
           <Input
-            value={unit}
-            onChange={(e) => setUnit(e.target.value)}
-            onFocus={(e) => e.currentTarget.select()}
-            list={unitListId}
-            maxLength={20}
-            autoComplete="off"
-            aria-label={t("groceries.unit")}
-            className="w-full rounded-button pl-3 pr-7 shadow-soft [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:opacity-0"
+            value={qty}
+            onChange={(e) => {
+              setQty(e.target.value);
+              setAddError(null);
+            }}
+            inputMode="decimal"
+            aria-invalid={!!addError && checkGroceryQty(qty).ok === false}
+            aria-label={t("groceries.qty")}
+            className="w-14 shrink-0 rounded-button px-1 text-center tabular-nums shadow-soft lg:w-full lg:border-transparent lg:bg-background lg:shadow-none"
           />
-          <ChevronDown
-            className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-ink"
-            aria-hidden
-          />
-          <datalist id={unitListId}>
-            {UNITS.map((u) => (
-              <option key={u} value={u} />
-            ))}
-          </datalist>
-        </div>
-      </form>
-      {addError && (
-        <p role="alert" className="text-small font-semibold text-destructive">
-          {addError}
-        </p>
-      )}
+          <div className="relative w-[5.25rem] shrink-0 lg:w-full">
+            <Input
+              value={unit}
+              onChange={(e) => setUnit(e.target.value)}
+              onFocus={(e) => e.currentTarget.select()}
+              list={unitListId}
+              maxLength={20}
+              autoComplete="off"
+              aria-label={t("groceries.unit")}
+              className="w-full rounded-button pl-3 pr-7 shadow-soft lg:border-transparent lg:bg-background lg:shadow-none [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:opacity-0"
+            />
+            <ChevronDown
+              className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-ink"
+              aria-hidden
+            />
+            <datalist id={unitListId}>
+              {UNITS.map((u) => (
+                <option key={u} value={u} />
+              ))}
+            </datalist>
+          </div>
+          {desktop && (
+            <Button type="submit">
+              <Plus aria-hidden />
+              {t("groceries.add")}
+            </Button>
+          )}
+        </form>
+        {addError && (
+          <p role="alert" className="text-small font-semibold text-destructive">
+            {addError}
+          </p>
+        )}
+      </div>
 
       {!desktop && filterBar}
 
@@ -250,9 +299,13 @@ export function NeededList({
             <h3 className="text-small font-semibold uppercase tracking-wide text-muted-ink">
               {t("groceries.toBuyLabel")}
             </h3>
-            <span className="text-small text-muted-ink">{t("groceries.tapToCheckOff")}</span>
+            {desktop ? (
+              <LearnMore linkLabel={t("groceries.learnMore")} body={t("groceries.toBuyHelp")} />
+            ) : (
+              <span className="text-small text-muted-ink">{t("groceries.tapToCheckOff")}</span>
+            )}
           </div>
-          <MotionList className="divide-y divide-neutral-tint rounded-card bg-card px-3 shadow-soft">
+          <MotionList className="divide-y divide-neutral-tint rounded-card bg-card px-3 shadow-soft lg:border lg:border-neutral-tint lg:px-5">
             {toBuyRows.map((g) => (
               <NeededRow
                 key={g.id}
@@ -276,7 +329,7 @@ export function NeededList({
             {ctx.runsAvailable ? t("groceries.boughtToday") : t("groceries.bought")} ·{" "}
             {bought.length}
           </div>
-          <div className="divide-y divide-neutral-tint rounded-card bg-card px-3 shadow-soft">
+          <div className="divide-y divide-neutral-tint rounded-card bg-card px-3 shadow-soft lg:border lg:border-neutral-tint lg:px-5">
             {bought.map((g) => (
               <NeededRow
                 key={g.id}
@@ -297,7 +350,7 @@ export function NeededList({
           </div>
         }
       >
-        <div className="flex gap-2">{buttons}</div>
+        {desktopActions}
       </ActionsPortal>
     </div>
   );

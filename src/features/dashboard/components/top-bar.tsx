@@ -2,6 +2,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { Wifi, WifiOff } from "lucide-react";
 
 import { HelpTip } from "@/components/shared/help-tip";
+import { LanguageMenu } from "@/components/shared/language-menu";
 import { HouseholdSwitcher } from "@/features/people/components/household-switcher";
 import { useScreenHeaderState } from "@/components/shared/screen-header";
 import { useT } from "@/lib/i18n/locale-context";
@@ -32,13 +33,13 @@ import { SideMenu } from "./side-menu";
  * (AppShell); otherwise 28px. Vertical rhythm measured on hm-13/32/33/09 at
  * 2.064 drawn px per CSS px: pill, 24px, title, 12px, tabs on the edge.
  *
- * Desktop (`lg`, DESKTOP-NOTES.md "Desktop frame"): a 75rem container with 32px
- * side padding. Row 1 is the logo and wordmark, the household pill, the five
- * pages, then (right) the offline pill, dev switch and account button; Tab
- * order is that DOM order. Row 2 is the slot (title and sub-tabs on one line,
- * or Today's date row, or the member header) and, at its right end, the
- * page-actions slot where `Fab` renders as a normal button. Below `lg` the
- * logo, links and actions slot are `display: none`.
+ * Desktop (`lg`, marketing's desktop prototype): a 75rem container with 36px
+ * side padding, beside the side menu. Row 1 is the household pill, then (right)
+ * the offline pill, dev switch, language and account button; Tab order is that
+ * DOM order. Under it the slot: the title with the sub-tabs below it on the
+ * bottom edge, or Today's date row, or the member header. A page's main action
+ * (`Fab`) renders in the page's own toolbar (`PageActions`); a page without one
+ * gets it at the right end of this row.
  */
 export function TopBar() {
   const t = useT();
@@ -50,8 +51,7 @@ export function TopBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const screen = screenInfoFor(pathname);
   const title = screen ? t(screen.title) : "";
-  const { setSlot, setActionsSlot, hasTitle, hasTabs, overlap, overlapDesktop, shape } =
-    useScreenHeaderState();
+  const { setSlot, setActionsSlot, hasTitle, hasTabs, overlap, shape } = useScreenHeaderState();
   return (
     <>
       <SideMenu />
@@ -61,27 +61,27 @@ export function TopBar() {
         data-vt-name="app-header"
         // While a sheet or dialog is open the header is inert and lifted above
         // the dim layer (z-50), so it stays bright (hm-01, hm-07, hm-08).
-        className="overflow-hidden rounded-b-[24px] bg-header-green lg:rounded-bl-none pt-[env(safe-area-inset-top)] text-white [&[inert]]:relative [&[inert]]:z-[51]"
+        className="overflow-hidden rounded-b-[24px] bg-header-green lg:rounded-b-none pt-[env(safe-area-inset-top)] text-white [&[inert]]:relative [&[inert]]:z-[51]"
       >
         <div
           className={cn(
-            "relative mx-auto w-full max-w-[30rem] px-4 pt-3 lg:max-w-[75rem] lg:px-8 lg:pt-4",
+            "relative mx-auto w-full max-w-[30rem] px-4 pt-3 lg:max-w-[75rem] lg:px-9 lg:pt-[18px]",
             hasTabs ? "pb-0" : overlap ? "pb-11" : "pb-7",
-            // Desktop: 12px under the tabs; 56px when Today's card overlaps; 24px otherwise.
-            hasTabs ? "lg:pb-3" : overlapDesktop ? "lg:pb-14" : "lg:pb-6",
+            // Desktop: the tabs sit on the edge; 20px under anything else.
+            hasTabs ? "lg:pb-0" : "lg:pb-5",
           )}
         >
           {/* The circle is clipped by the header, not the column. */}
           <div
             aria-hidden
-            className="pointer-events-none absolute -right-[74px] -top-[144px] h-[210px] w-[210px] rounded-full bg-white/5"
+            className="pointer-events-none absolute -right-[74px] -top-[144px] h-[210px] w-[210px] rounded-full bg-white/5 lg:-right-[90px] lg:-top-[250px] lg:h-[420px] lg:w-[420px]"
           />
           <div className="relative flex items-center justify-between gap-3 lg:justify-start lg:gap-3 xl:gap-6">
             {/* Desktop: a set width, so the controls to its right never move when the name arrives or changes length. */}
-            <div className="min-w-0 lg:w-[13.5rem] lg:shrink-0">
+            <div className="min-w-0 lg:w-[16rem] lg:shrink-0">
               {authed ? <HouseholdSwitcher /> : pending ? <HouseholdPillSkeleton /> : null}
             </div>
-            <div className="flex shrink-0 items-center gap-1 lg:ml-auto">
+            <div className="flex shrink-0 items-center gap-1 lg:ml-auto lg:gap-3">
               {/* Being online is the normal case and says nothing; only a real
                 drop earns header space. The simulate switch is a test aid. */}
               {!import.meta.env.DEV && !isOnline && (
@@ -116,11 +116,21 @@ export function TopBar() {
                   )}
                 </button>
               )}
+              {/* Desktop only; on the phone the language is in the account sheet. */}
+              {!authed && pending && (
+                <span
+                  aria-hidden
+                  className="hidden h-9 w-[4.0625rem] shrink-0 rounded-full border border-white/15 lg:block"
+                />
+              )}
+              {authed && (
+                <LanguageMenu className="hidden min-h-9 rounded-full border border-white/30 px-3 text-white hover:bg-white/10 hover:text-white focus-within:ring-white focus-within:ring-offset-header-green active:bg-white/15 lg:inline-flex" />
+              )}
               {authed ? (
                 <AccountButton />
               ) : pending ? (
                 <span aria-hidden className="grid size-11 shrink-0 place-items-center">
-                  <span className="size-9 rounded-full bg-white/15" />
+                  <span className="size-9 rounded-full bg-white/15 lg:size-[42px]" />
                 </span>
               ) : null}
             </div>
@@ -129,18 +139,18 @@ export function TopBar() {
           {/* Row 2 on desktop: the page's header pieces, then the page actions. */}
           {/* flow-root: a first child's top margin stays inside (no collapsing), so the row
             keeps one box whether the route's placeholder or the page's pieces fill it. */}
-          <div className="relative flow-root lg:mt-3 lg:flex lg:items-center lg:gap-6">
+          <div className="relative flow-root lg:mt-[18px] lg:flex lg:flex-wrap lg:items-end lg:gap-x-6">
             {shape === "day" && (
               // Today's date row before the page has drawn it: the same heights
               // (label line, 44px arrow row), the date a bar.
               <div aria-hidden className="relative -mb-2 mt-[18px] pl-1 lg:mb-0 lg:mt-0 lg:pl-0">
-                <p className="min-h-4 truncate text-switcher text-white/75">{title}</p>
+                <p className="min-h-4 truncate text-switcher text-white/75 lg:text-body">{title}</p>
                 <div className="flex h-11 items-center gap-3">
-                  <span className="size-7 rounded-[8px] bg-white/15" />
-                  <span className="text-date-line font-bold leading-[1.1]">
+                  <span className="size-7 rounded-[8px] bg-white/15 lg:size-[34px] lg:rounded-[9px]" />
+                  <span className="text-date-line font-bold leading-[1.1] lg:text-screen-title">
                     <span className="inline-block h-[0.75em] w-[6.5rem] rounded-[6px] bg-white/20 align-middle" />
                   </span>
-                  <span className="size-7 rounded-[8px] bg-white/15" />
+                  <span className="size-7 rounded-[8px] bg-white/15 lg:size-[34px] lg:rounded-[9px]" />
                 </div>
               </div>
             )}
@@ -163,7 +173,7 @@ export function TopBar() {
               // The sub-tabs' row before the page has drawn them: same height, on the edge.
               <div
                 aria-hidden
-                className="relative -ml-1.5 mt-3 flex h-11 items-center gap-6 px-2.5 lg:ml-0 lg:mt-0"
+                className="relative -ml-1.5 mt-3 flex h-11 items-center gap-6 px-2.5 lg:ml-0 lg:mt-2.5 lg:basis-full lg:px-0"
               >
                 <span className="inline-block h-2.5 w-14 rounded-[6px] bg-white/20" />
                 <span className="inline-block h-2.5 w-14 rounded-[6px] bg-white/15" />
@@ -173,13 +183,13 @@ export function TopBar() {
             {/* Where the page's header pieces appear (flex column; pieces carry their order). */}
             <div
               ref={setSlot}
-              className="relative flex flex-col lg:min-w-0 lg:flex-1 lg:flex-row lg:items-center lg:gap-x-8"
+              className="relative flex flex-col lg:min-w-0 lg:flex-1"
               data-screen-header-slot
             />
-            {/* Where `Fab` renders on desktop. */}
+            {/* Where `Fab` renders on desktop when the page has no toolbar of its own. */}
             <div
               ref={setActionsSlot}
-              className="hidden shrink-0 items-center gap-2 lg:flex"
+              className="hidden shrink-0 items-center gap-2 pb-2 lg:flex lg:empty:hidden"
               data-page-actions-slot
               // Page actions wait for a settled session (the page itself is inert until then).
               inert={!authed || undefined}
@@ -201,9 +211,9 @@ export function HouseholdPillSkeleton() {
     <div
       aria-hidden
       data-pill-skeleton=""
-      className="flex min-h-11 min-w-0 max-w-full items-center gap-2.5 rounded-[14px] bg-white/10 p-1.5 pr-3 lg:py-1 lg:pl-4"
+      className="flex min-h-11 min-w-0 max-w-full items-center gap-2.5 rounded-[14px] bg-white/10 p-1.5 pr-3 lg:rounded-[13px] lg:border lg:border-white/15"
     >
-      <span className="h-8 w-8 shrink-0 rounded-[9px] bg-header-green-deep lg:hidden" />
+      <span className="h-8 w-8 shrink-0 rounded-[9px] bg-header-green-deep" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-switcher font-bold">
           <span className="inline-block h-[0.75em] w-28 rounded-[6px] bg-white/20 align-middle" />

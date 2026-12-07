@@ -1,17 +1,15 @@
 import { ShoppingCart } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { Col, PageColumns } from "@/components/shared/desktop-layout";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterPills } from "@/components/shared/filter-pills";
-import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/lib/i18n/locale-context";
 
 import { useGrocery } from "../grocery-context";
-import { nextDue, type GroceryView } from "../grocery.utils";
+import type { GroceryView } from "../grocery.utils";
 import { useActionsSlot } from "./use-actions-slot";
 import { BudgetBar } from "./budget-bar";
 import { HistoryView } from "./history-view";
@@ -20,6 +18,13 @@ import { NeededList } from "./needed-list";
 import { RepeatsList } from "./repeats-list";
 import { RunModal } from "./run-modal";
 import { RunsList } from "./runs-list";
+
+/**
+ * Phone: one column in DOM order (budget, pills, list). Desktop: the list on the left, the
+ * month's spend and the actions in a 360px column on the right (hm-26).
+ */
+const LAYOUT =
+  "flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:items-start lg:gap-6";
 
 /**
  * The Grocery list tab, for a household of any size (supabase/add-grocery-runs.sql,
@@ -43,9 +48,10 @@ export function GrocerySection({
 }) {
   const t = useT();
   const ctx = useGrocery();
-  const desktop = useIsDesktop();
-  // Desktop: the open part's main actions sit under the budget, in the left column.
+  // Desktop: Needed's actions (Start shopping, Add new) sit under the budget, in the right
+  // column; Learn more of Market runs and Repeating items sits at the right of the pills.
   const { slot: actionsSlot, element: actionsElement } = useActionsSlot();
+  const [learnSlot, setLearnSlot] = useState<HTMLElement | null>(null);
   // "new", a run's id, or nothing open.
   const [openRun, setOpenRun] = useState<string | null>(null);
   // A new household has nothing here yet: one line and one action, not four
@@ -63,23 +69,6 @@ export function GrocerySection({
     onViewChange("runs");
     setOpenRun(id);
   };
-
-  // Desktop, the open part has nothing to list: one column (budget, pills, then a
-  // full-width card), not controls on the left with an empty card pushed right.
-  // Mirrors what each list decides to show as its empty card.
-  const now = new Date();
-  const listEmpty =
-    desktop &&
-    ((view === "needed" && ctx.needed.length === 0) ||
-      (view === "runs" &&
-        ctx.runs.length === 0 &&
-        !ctx.templates.some((tpl) => {
-          const d = nextDue(tpl, now);
-          return !!d && d.daysAway <= 2;
-        })) ||
-      (view === "repeats" && ctx.templates.length === 0));
-  const side = listEmpty ? 12 : 5;
-  const main = listEmpty ? 12 : 7;
 
   const run = openRun && openRun !== "new" ? ctx.runs.find((r) => r.id === openRun) : undefined;
   const pills: { key: Exclude<GroceryView, "history">; label: string; count?: number }[] = [
@@ -107,20 +96,26 @@ export function GrocerySection({
         view === "history" ? (
           <HistoryView onBack={() => onViewChange("needed")} />
         ) : (
-          <PageColumns className="gap-3 lg:gap-6">
-            <Col span={side} sticky={!listEmpty} className="gap-3 lg:gap-4">
+          <div className={LAYOUT}>
+            <div className="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-1 lg:gap-[18px]">
               <MonthBudget onHistory={() => onViewChange("history")} />
-              <FilterPills
-                label={t("groceries.pillsLabel")}
-                pills={pills}
-                value={view}
-                onChange={onViewChange}
-                countTone="apricot"
-                className="lg:flex-wrap lg:overflow-visible"
-              />
               {actionsElement}
-            </Col>
-            <Col span={main} className="gap-3">
+            </div>
+            <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1 lg:gap-0">
+              <div className="flex items-center gap-3 lg:mb-[18px]">
+                <FilterPills
+                  label={t("groceries.pillsLabel")}
+                  pills={pills}
+                  value={view}
+                  onChange={onViewChange}
+                  countTone="apricot"
+                  className="min-w-0 lg:flex-wrap lg:overflow-visible"
+                />
+                <div
+                  ref={setLearnSlot}
+                  className="ml-auto hidden shrink-0 lg:block lg:empty:hidden"
+                />
+              </div>
               {view === "needed" && (
                 <NeededList onPlanRun={() => setOpenRun("new")} actionsSlot={actionsSlot} />
               )}
@@ -128,29 +123,23 @@ export function GrocerySection({
                 <RunsList
                   onOpen={setOpenRun}
                   onNew={() => setOpenRun("new")}
-                  actionsSlot={actionsSlot}
+                  learnSlot={learnSlot}
                 />
               )}
-              {view === "repeats" && (
-                <RepeatsList onStarted={openStarted} actionsSlot={actionsSlot} />
-              )}
-            </Col>
-          </PageColumns>
+              {view === "repeats" && <RepeatsList onStarted={openStarted} learnSlot={learnSlot} />}
+            </div>
+          </div>
         )
       ) : (
-        <PageColumns className="gap-3 lg:gap-6">
-          <Col
-            span={desktop && ctx.needed.length === 0 ? 12 : 5}
-            sticky={!(desktop && ctx.needed.length === 0)}
-            className="gap-3 lg:gap-4"
-          >
+        <div className={LAYOUT}>
+          <div className="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-1 lg:gap-[18px]">
             <LegacyBudget />
             {actionsElement}
-          </Col>
-          <Col span={desktop && ctx.needed.length === 0 ? 12 : 7} className="gap-3">
+          </div>
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
             <NeededList actionsSlot={actionsSlot} />
-          </Col>
-        </PageColumns>
+          </div>
+        </div>
       )}
 
       {openRun === "new" && <RunModal onClose={() => setOpenRun(null)} />}

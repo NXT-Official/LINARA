@@ -65,7 +65,7 @@ export function AccountButton() {
       >
         <span
           aria-hidden
-          className="grid h-9 w-9 place-items-center rounded-full bg-apricot-tint text-small font-bold text-apricot-deep transition-[transform,background-color] group-hover:bg-white duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-active:scale-100"
+          className="grid h-9 w-9 place-items-center rounded-full bg-apricot-tint text-small font-bold lg:h-[42px] lg:w-[42px] lg:text-item text-apricot-deep transition-[transform,background-color] group-hover:bg-white duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-active:scale-100"
         >
           {initials}
         </span>
@@ -187,7 +187,7 @@ export function AccountButton() {
             <h3 className="mt-3 text-[1.125rem] font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
               {t("dashboard.logOut2")}
             </h3>
-            <div className="-mx-3.5 mt-5 text-body leading-[1.6] text-muted-ink [text-wrap:balance]">
+            <div className="-mx-3.5 mt-5 lg:mx-0 text-body leading-[1.6] text-muted-ink [text-wrap:balance]">
               <p>{t("dashboard.logOutAsk")}</p>
               <p>{t("dashboard.youLlNeedYourEmail")}</p>
             </div>

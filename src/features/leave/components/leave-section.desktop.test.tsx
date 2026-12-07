@@ -41,25 +41,37 @@ const renderSection = (over: Partial<Parameters<typeof LeaveSection>[0]> = {}) =
   );
 
 describe("Leave tab: right column", () => {
-  it("desktop: Leave rules is a heading above its card, and the plan card is in the right column once", async () => {
+  it("desktop: two equal columns; Leave card left, Leave rules card then the plan card right, once", async () => {
     mockMatchMedia(true);
     renderSection();
     const rules = await screen.findByRole("heading", { name: "Leave rules" });
-    // Heading above the card, not a title inside it.
     expect(screen.getAllByText("Leave rules")).toHaveLength(1);
-    expect(rules.closest("[class*='bg-card']")).toBeNull();
-    // Both headings share grid row 1, so both columns' first cards start together.
-    expect(rules.closest("div.lg\\:row-start-1")).not.toBeNull();
-    expect(
-      screen.getByRole("heading", { name: "Leave" }).closest("div.lg\\:row-start-1"),
-    ).not.toBeNull();
+    // The heading is inside its own card now (hm-47 card style), not on the page background.
+    const rulesCard = rules.closest("[class*='bg-card']");
+    expect(rulesCard).not.toBeNull();
+    const leaveHeading = screen.getByRole("heading", { name: "Leave" });
+    const leaveCard = leaveHeading.closest("[class*='bg-card']");
+    expect(leaveCard).not.toBeNull();
+    expect(leaveCard).not.toBe(rulesCard);
+    // Its description moved into the "?" bubble.
+    expect(screen.getByRole("button", { name: "About Leave" })).toBeTruthy();
+    // The member sits inside the Leave card, with no card of its own inside it.
+    const name = screen.getByText("Rosa Dela Cruz");
+    expect(leaveCard?.contains(name)).toBe(true);
+    expect(name.closest("[class*='bg-card']")).toBe(leaveCard);
 
     expect(screen.getAllByText("plan card block")).toHaveLength(1);
     const side = screen.getByTestId("leave-side-end");
     expect(within(side).getByText("plan card block")).toBeTruthy();
-    expect(side.className).toContain("lg:col-start-8");
-    // Under the rules card (row 3), after the list in the document (phone order).
-    expect(side.className).toContain("lg:row-start-3");
+    // Right column: rules card first, then the side block; the grid is two equal columns.
+    const column = side.parentElement;
+    expect(column?.contains(rulesCard)).toBe(true);
+    expect(
+      (rulesCard as HTMLElement).compareDocumentPosition(side) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(column?.parentElement?.className).toContain("grid-cols-2");
+    expect(column?.parentElement?.className).toContain("gap-x-[22px]");
+    expect(column?.contains(leaveCard)).toBe(false);
   });
 
   it("phone: no heading above the card; the title stays inside it, and the plan card comes last", async () => {
@@ -77,6 +89,11 @@ describe("Leave tab: right column", () => {
     mockMatchMedia(true);
     renderSection({ helpers: [] });
     await waitFor(() => expect(screen.getByText("plan card block")).toBeTruthy());
-    expect(screen.getByTestId("leave-side-end").className).toContain("lg:col-start-8");
+    // The empty message sits in the Leave card, the plan card is the right column.
+    const side = screen.getByTestId("leave-side-end");
+    const empty = document.querySelector(".border-dashed");
+    expect(empty?.closest("[class*='bg-card']")?.contains(side)).toBe(false);
+    expect(empty).not.toBeNull();
+    expect(side.parentElement?.className).toContain("grid-cols-2");
   });
 });

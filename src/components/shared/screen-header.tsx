@@ -37,16 +37,25 @@ import { HelpTip } from "./help-tip";
  * from `nav.constants.ts`.
  */
 
-type Claim = { title: boolean; tabs: boolean; overlap?: boolean; day?: boolean };
+type Claim = { title: boolean; tabs: boolean; overlap?: boolean };
 
 type Ctx = {
   slot: HTMLElement | null;
-  /** Desktop only: where page-level actions (the `Fab`) render, at the right end of row 2. */
+  /** Desktop only: where page-level actions (the `Fab`) render. The page's own `PageActions` wins over the header's row 2. */
   actionsSlot: HTMLElement | null;
+  /** The slot above is in the page (on the light background), not on the green header. */
+  actionsInPage: boolean;
+  setPageActions: (el: HTMLElement | null) => void;
   claim: (id: string, claim: Claim) => () => void;
 };
 
-const NOOP_CTX: Ctx = { slot: null, actionsSlot: null, claim: () => () => {} };
+const NOOP_CTX: Ctx = {
+  slot: null,
+  actionsSlot: null,
+  actionsInPage: false,
+  setPageActions: () => {},
+  claim: () => () => {},
+};
 const HeaderCtx = createContext<Ctx>(NOOP_CTX);
 
 type State = {
@@ -58,8 +67,6 @@ type State = {
   hasTabs: boolean;
   /** Does the first card of the content well overlap the header on the phone? */
   overlap: boolean;
-  /** On desktop only Today (`ScreenHeaderDay`) lets its first card overlap the band. */
-  overlapDesktop: boolean;
   /** The route's header shape while its page has claimed nothing yet (else null). */
   shape?: "day" | "tabs" | "title" | null;
 };
@@ -69,7 +76,6 @@ const StateCtx = createContext<State>({
   hasTitle: false,
   hasTabs: false,
   overlap: true,
-  overlapDesktop: true,
   shape: null,
 });
 
@@ -89,6 +95,7 @@ export function ScreenHeaderProvider({
 }) {
   const [slot, setSlotState] = useState<HTMLElement | null>(null);
   const [actionsSlot, setActionsSlotState] = useState<HTMLElement | null>(null);
+  const [pageActions, setPageActions] = useState<HTMLElement | null>(null);
   const [claims, setClaims] = useState<Record<string, Claim>>({});
 
   const claim = useCallback((id: string, c: Claim) => {
@@ -102,7 +109,16 @@ export function ScreenHeaderProvider({
       });
   }, []);
 
-  const ctx = useMemo<Ctx>(() => ({ slot, actionsSlot, claim }), [slot, actionsSlot, claim]);
+  const ctx = useMemo<Ctx>(
+    () => ({
+      slot,
+      actionsSlot: pageActions ?? actionsSlot,
+      actionsInPage: pageActions !== null,
+      setPageActions,
+      claim,
+    }),
+    [slot, actionsSlot, pageActions, claim],
+  );
 
   const state = useMemo<State>(() => {
     const real = Object.values(claims);
@@ -116,7 +132,6 @@ export function ScreenHeaderProvider({
               title: false,
               tabs: shape === "tabs",
               overlap: fallback.overlap,
-              day: shape === "day",
             },
           ]
         : real;
@@ -130,7 +145,6 @@ export function ScreenHeaderProvider({
       hasTitle,
       hasTabs,
       overlap,
-      overlapDesktop: overlap && list.some((c) => c.day),
       shape,
     };
   }, [claims, fallback]);
@@ -157,38 +171,46 @@ export function useHeaderActionsSlot(): HTMLElement | null {
   return useContext(HeaderCtx).actionsSlot;
 }
 
+/** For `Fab`: is that element in the page itself (`PageActions`) rather than on the green header? */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useActionsInPage(): boolean {
+  return useContext(HeaderCtx).actionsInPage;
+}
+
+/**
+ * Desktop: where the page's `Fab` goes, normally the right end of its toolbar
+ * or section heading row. Render at most one at a time. Nothing on the phone
+ * (the button floats there).
+ */
+export function PageActions({ className }: { className?: string }) {
+  const { setPageActions } = useContext(HeaderCtx);
+  return (
+    <div
+      ref={setPageActions}
+      data-page-actions=""
+      className={cn("hidden shrink-0 items-center gap-2 lg:flex", className)}
+    />
+  );
+}
+
 /** Registers what this piece stands in for; released on unmount. */
 function useClaim(claim: Claim) {
   const id = useId();
   const { claim: register } = useContext(HeaderCtx);
-  const { title, tabs, overlap, day } = claim;
+  const { title, tabs, overlap } = claim;
   useIsoLayoutEffect(
-    () => register(id, { title, tabs, overlap, day }),
-    [register, id, title, tabs, overlap, day],
+    () => register(id, { title, tabs, overlap }),
+    [register, id, title, tabs, overlap],
   );
 }
 
 /**
- * Phone: pieces stack (title row, then tabs). Desktop: row 2 is one line,
- * title row first and tabs after it; `grow` lets the title row take the free
- * width so its own right-hand button (Today's "Plan ahead") sits at the end.
- */
-function Piece({
-  order,
-  grow = false,
-  children,
-}: {
-  order: 1 | 2;
-  grow?: boolean;
-  children: ReactNode;
-}) {
+ * Pieces stack: the title row, then the tabs under it. */
+function Piece({ order, children }: { order: 1 | 2; children: ReactNode }) {
   const { slot } = useContext(HeaderCtx);
   if (!slot) return null;
   return createPortal(
-    <div
-      className={cn(order === 1 ? "order-1" : "order-2", "lg:min-w-0", grow && "lg:flex-1")}
-      data-header-piece
-    >
+    <div className={cn(order === 1 ? "order-1" : "order-2", "lg:min-w-0")} data-header-piece>
       {children}
     </div>,
     slot,
@@ -301,7 +323,7 @@ export function ScreenHeaderTabs<K extends string>({
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="relative -ml-1.5 mt-3 flex overflow-x-auto lg:ml-0 lg:mt-0 overscroll-x-contain pr-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative -ml-1.5 mt-3 flex overflow-x-auto lg:-ml-2.5 lg:mt-2.5 lg:gap-2.5 overscroll-x-contain pr-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <span ref={lineRef} aria-hidden className="slide-indicator rounded-full bg-apricot" />
         {tabs.map((tab) => {
@@ -346,7 +368,7 @@ export function ScreenHeaderTabs<K extends string>({
                 data-underline=""
                 data-indicator-fill={active ? "on" : undefined}
                 className={cn(
-                  "absolute inset-x-2.5 bottom-0 h-0.5 rounded-full",
+                  "absolute inset-x-2.5 bottom-0 h-0.5 rounded-full lg:h-[3px]",
                   active && "bg-apricot",
                 )}
               />
@@ -379,6 +401,8 @@ export interface ScreenHeaderDayProps {
    * placeholder in its place and hold the arrows, instead of a date that then changes.
    */
   loading?: boolean;
+  /** Desktop: the "?" after the label (a `HelpTip` with `tone="onGreen"`). */
+  help?: ReactNode;
 }
 
 function ArrowButton({
@@ -398,11 +422,11 @@ function ArrowButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="group -mx-2 grid h-11 w-11 shrink-0 place-items-center rounded-button outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-50"
+      className="group -mx-2 grid h-11 w-11 shrink-0 lg:-mx-[5px] place-items-center rounded-button outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span
         aria-hidden
-        className="grid h-7 w-7 place-items-center rounded-[8px] bg-white/15 text-white transition-transform duration-small ease-spring group-hover:bg-white/25 group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100"
+        className="grid h-7 w-7 place-items-center rounded-[8px] bg-white/15 text-white lg:h-[34px] lg:w-[34px] lg:rounded-[9px] transition-transform duration-small ease-spring group-hover:bg-white/25 group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100"
       >
         {children}
       </span>
@@ -418,14 +442,20 @@ export function ScreenHeaderDay({
   prevLabel,
   nextLabel,
   action,
+  help,
   overlap,
   loading = false,
 }: ScreenHeaderDayProps) {
-  useClaim({ title: true, tabs: false, overlap, day: true });
+  useClaim({ title: true, tabs: false, overlap });
   return (
-    <Piece order={1} grow>
+    <Piece order={1}>
       <div className="-mb-2 mt-[18px] pl-1 lg:mb-0 lg:mt-0 lg:pl-0">
-        <p className="min-h-4 truncate text-switcher text-white/75">{label}</p>
+        <div className="flex min-w-0 items-center lg:gap-4">
+          <p className="min-h-4 min-w-0 truncate text-switcher text-white/75 lg:text-body">
+            {label}
+          </p>
+          {help && <span className="hidden shrink-0 lg:flex">{help}</span>}
+        </div>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
             <ArrowButton onClick={onPrev} label={prevLabel} disabled={loading}>
@@ -433,7 +463,7 @@ export function ScreenHeaderDay({
             </ArrowButton>
             <h1
               aria-busy={loading || undefined}
-              className="min-w-0 truncate text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-white"
+              className="min-w-0 truncate text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-white lg:text-screen-title lg:leading-[1.2]"
             >
               {loading ? (
                 // A bar exactly as wide as the date it waits for (the date is held,
@@ -481,7 +511,7 @@ export function ScreenHeaderAction({
       disabled={disabled}
       className="group grid min-h-11 place-items-center rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-50"
     >
-      <span className="inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-[10px] bg-white/15 px-3 text-body font-medium text-white group-hover:bg-white/25">
+      <span className="inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-[10px] bg-white/15 px-3 text-body font-medium text-white group-hover:bg-white/25 lg:h-11 lg:rounded-[11px] lg:border lg:border-white/30 lg:bg-white/10 lg:px-5 lg:text-item lg:font-semibold">
         {icon && (
           <span aria-hidden className="shrink-0 [&>svg]:h-4 [&>svg]:w-4">
             {icon}
@@ -536,7 +566,7 @@ export function ScreenHeaderDetail({
         </button>
         {avatar && <span className="shrink-0">{avatar}</span>}
         <div className="min-w-0">
-          <h1 className="truncate text-[1.25rem] font-bold leading-[1.1] tracking-[-0.02em] text-white">
+          <h1 className="truncate text-[1.25rem] font-bold leading-[1.1] lg:text-[1.5rem] tracking-[-0.02em] text-white">
             {title}
           </h1>
           {subtitle && <p className="truncate text-small text-white/75">{subtitle}</p>}

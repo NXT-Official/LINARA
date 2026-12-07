@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
 import { Modal } from "@/components/shared/modal";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import type { Label } from "@/features/teams/teams.types";
 import { useIntlLocale, useT } from "@/lib/i18n/locale-context";
@@ -75,6 +76,7 @@ export function HelperRow({
   onRenewInvite?: () => Promise<unknown>;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const intl = useIntlLocale();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingPantry, setEditingPantry] = useState(false);
@@ -113,16 +115,26 @@ export function HelperRow({
         type="button"
         aria-haspopup="dialog"
         onClick={() => setSheetOpen(true)}
-        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-field py-[13px] text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] press-row motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-field py-[13px] text-left lg:py-3 transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] press-row motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
       >
         <Avatar single initials={initialsOf(displayName)} colorKey={inv.id} size="row" />
         <span className="min-w-[3.2rem] shrink">
-          <span className="block min-w-0 truncate text-[13.5px] font-bold leading-[1.4] text-foreground">
+          <span className="block min-w-0 truncate text-[13.5px] font-bold leading-[1.4] text-foreground lg:text-[0.9375rem] lg:font-semibold lg:leading-[1.3]">
             {displayName}
           </span>
-          <MemberStatusLine active={isActive} />
+          <MemberStatusLine
+            active={isActive}
+            pending={
+              desktop
+                ? {
+                    text: inviteLapsed ? t("people.inviteExpiredPill") : t("people.notAcceptedYet"),
+                    lapsed: inviteLapsed,
+                  }
+                : undefined
+            }
+          />
         </span>
-        {!isActive && (
+        {!isActive && !desktop && (
           <span className="shrink-0 whitespace-nowrap">
             {inviteLapsed ? (
               <Pill tone="rose">{t("people.inviteExpiredPill")}</Pill>

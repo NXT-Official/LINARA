@@ -47,6 +47,7 @@
     "noMembersBody": "Mag-imbita ng miyembro mula sa {word} para itakda ang kanilang shift.",
     "noMembersBodyWord": "Mga tao",
     "goToPeople": "Pumunta sa Mga tao",
-    "rowSummary": "I-edit ang shift: {name}, {hours}, day off sa {day}"
+    "rowSummary": "I-edit ang shift: {name}, {hours}, day off sa {day}",
+    "restDayNamed": "Araw ng pahinga: {day}"
   }
 }

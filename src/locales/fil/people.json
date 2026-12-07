@@ -411,6 +411,7 @@
     "invitedStatus": "Naimbitahan",
     "notAcceptedYet": "Hindi pa tumatanggap",
     "unusedInviteCodes": "Mga invite code na hindi pa nagagamit",
+    "unusedInviteCodesTip": "Mga code na naipadala mo na pero hindi pa nagagamit.",
     "codeWord": "Code",
     "copy": "Kopyahin",
     "copyCodeFor": "Kopyahin ang code ni {name}",

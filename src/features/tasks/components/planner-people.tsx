@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, User } from "lucide-react";
 
+import { Avatar } from "@/components/shared/avatar";
 import { BottomSheet } from "@/components/shared/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import type { Appointment } from "@/features/appointments/appointment.types";
@@ -14,16 +15,14 @@ import { useT } from "@/lib/i18n/locale-context";
 import { cellKey, type RoutineGhost } from "../planner.utils";
 import type { Task } from "../task.types";
 import { DayRows } from "./planner-day-column";
+import { HATCH } from "./planner-tone";
 import { dayItems } from "./planner-items";
 
 /** One row: a helper, (null) the Unassigned tray, or a team's heading. */
 export type PeopleRow = { helper: Helper | null } | { heading: string; count: number };
 
-const HATCH =
-  "bg-[repeating-linear-gradient(135deg,var(--color-neutral-tint)_0_2px,transparent_2px_6px)]";
-
 const CELL =
-  "flex min-h-14 min-w-0 items-center justify-center border-b border-l border-neutral-tint lg:min-h-16";
+  "flex min-h-14 min-w-0 items-center justify-center border-b border-l border-neutral-tint lg:min-h-[5.25rem] lg:border-l-0";
 const CELL_FOCUS =
   "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green";
 
@@ -87,7 +86,7 @@ export function PlannerPeople({
         aria-label={t("tasks.planMembersGrid")}
         className="overflow-x-auto rounded-card border border-neutral-tint bg-card shadow-soft"
       >
-        <div className="grid grid-cols-[minmax(5.75rem,7rem)_repeat(7,minmax(2.2rem,1fr))] lg:grid-cols-[13rem_repeat(7,minmax(4rem,1fr))]">
+        <div className="grid grid-cols-[minmax(5.75rem,7rem)_repeat(7,minmax(2.2rem,1fr))] lg:grid-cols-[15rem_repeat(7,minmax(4rem,1fr))]">
           <div className="sticky left-0 z-10 border-b border-neutral-tint bg-card" />
           {days.map((day) => {
             const iso = toISODate(day);
@@ -95,7 +94,7 @@ export function PlannerPeople({
             return (
               <div
                 key={iso}
-                className={`flex flex-col items-center gap-1 border-b border-l border-neutral-tint px-0.5 py-2 ${
+                className={`flex flex-col items-center gap-1 border-b border-l border-neutral-tint px-0.5 py-2 lg:border-l-0 lg:py-4 ${
                   isToday ? "bg-sage-tint" : ""
                 }`}
               >
@@ -105,8 +104,10 @@ export function PlannerPeople({
                   {weekdayName(weekdayOf(day))}
                 </span>
                 <span
-                  className={`text-item font-bold tabular-nums ${
-                    isToday ? "text-header-green" : "text-foreground"
+                  className={`text-item font-bold tabular-nums lg:grid lg:min-w-8 lg:place-items-center lg:rounded-full lg:py-1 ${
+                    isToday
+                      ? "text-header-green lg:bg-header-green lg:text-white"
+                      : "text-foreground"
                   }`}
                 >
                   {day.getDate()}
@@ -136,14 +137,25 @@ export function PlannerPeople({
             const name = nameOf(helperId);
             return (
               <div key={helperId ?? "unassigned"} className="contents">
-                <div className="sticky left-0 z-10 flex min-w-0 flex-col justify-center border-b border-neutral-tint bg-card py-2.5 pl-3 pr-0.5 lg:pl-5">
-                  <span className="truncate text-item font-bold text-foreground">{name}</span>
-                  <span className="text-small text-muted-ink">
-                    {helper
-                      ? schedule
-                        ? summarizeSchedule(schedule, true)
-                        : t("tasks.noShiftSet")
-                      : t("tasks.planNobodyYet")}
+                <div className="sticky left-0 z-10 flex min-w-0 items-center gap-3 border-b border-neutral-tint bg-card py-2.5 pl-3 pr-0.5 lg:pl-5">
+                  <span className="hidden shrink-0 lg:block" aria-hidden>
+                    {helper ? (
+                      <Avatar size="row" initials={helper.initials} colorKey={helper.id} single />
+                    ) : (
+                      <span className="grid size-9 place-items-center rounded-full border-[1.5px] border-dashed border-ring-track text-faint">
+                        <User className="size-4" />
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex min-w-0 flex-col justify-center">
+                    <span className="truncate text-item font-bold text-foreground">{name}</span>
+                    <span className="text-small text-muted-ink">
+                      {helper
+                        ? schedule
+                          ? summarizeSchedule(schedule, true)
+                          : t("tasks.noShiftSet")
+                        : t("tasks.planNobodyYet")}
+                    </span>
                   </span>
                 </div>
                 {days.map((day) => {
@@ -180,7 +192,7 @@ export function PlannerPeople({
                         })}
                         className={`group ${CELL} ${isToday ? "bg-sage-tint" : ""} ${off ? HATCH : ""} ${CELL_FOCUS}`}
                       >
-                        <span className="grid size-7 place-items-center rounded-[8px] bg-sage-tint text-small font-bold tabular-nums text-header-green transition-transform duration-200 group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100">
+                        <span className="grid size-7 place-items-center rounded-[8px] bg-sage-tint text-small font-bold lg:size-8 lg:rounded-[9px] lg:text-item tabular-nums text-header-green transition-transform duration-200 group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100">
                           {count}
                         </span>
                       </button>
@@ -211,10 +223,12 @@ export function PlannerPeople({
                         aria-label={t("tasks.addTaskFor", { name, day: dayText })}
                         className={`group ${CELL} ${isToday ? "bg-sage-tint" : ""} text-ring-track hover:bg-background hover:text-header-green ${CELL_FOCUS}`}
                       >
-                        <Plus
-                          className="size-4 transition-transform duration-200 group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100"
-                          aria-hidden
-                        />
+                        <span className="grid size-6 place-items-center rounded-full lg:size-7 lg:border lg:border-neutral-tint lg:bg-card lg:text-foreground">
+                          <Plus
+                            className="size-4 transition-transform duration-200 group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100 lg:size-3.5"
+                            aria-hidden
+                          />
+                        </span>
                       </button>
                     );
                   }

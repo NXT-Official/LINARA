@@ -2,10 +2,11 @@ import { CheckSquare, Plus, UserPlus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { Avatar } from "@/components/shared/avatar";
 import { EmptyState } from "@/components/shared/empty-state";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { LearnMore } from "@/components/shared/help-tip";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import type { PayPeriodStore } from "@/features/pay/hooks/use-pay-periods";
 import { formatCutoffDay } from "@/features/pay/pay.utils";
@@ -19,15 +20,20 @@ import { useStaffScope } from "@/features/teams/hooks/use-staff-scope";
 import { UNASSIGNED_HEX } from "../people.constants";
 import type { Helper, Invite, PantryRole } from "../people.types";
 import { groupByStation } from "../people-tabs";
-import { findHelper } from "../people.utils";
+import { findHelper, initialsOf } from "../people.utils";
 import { EditWageModal } from "./edit-wage-modal";
 import { EndEmploymentModal } from "./end-employment-modal";
 import { HelperRow } from "./helper-row";
 import { InviteCodeScreen } from "./invite-code-screen";
 import { InviteHelperModal } from "./invite-helper-modal";
-import { HEADING_BUTTON, InviteCodeRow, RenewCodeButton, SectionHeading } from "./people-ui";
+import {
+  HEADING_BUTTON,
+  InviteCodeRow,
+  RenewCodeButton,
+  SectionBody,
+  SectionShell,
+} from "./people-ui";
 import { inviteExpiry, inviteExpiryText, stationDot } from "./people-ui.utils";
-import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -79,6 +85,7 @@ export function PeopleSection({
   onRenewInvite?: (id: string) => Promise<unknown>;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const [inviteOpen, setInviteOpen] = useState(false);
   const kasambahayCheck = useCanAdd("kasambahay");
   const [issued, setIssued] = useState<Invite | null>(null);
@@ -141,135 +148,139 @@ export function PeopleSection({
     </Button>
   );
 
-  return (
-    <>
-      {/* Phone: one stack (managers, members, codes, past members). lg: members in the wide
-          column, managers and unused codes stacked in the side column beside them. The
-          rows have no gap of their own (an empty row would still add one): the blocks that
-          exist carry their 16px margin, so what follows the grid sits one normal gap below
-          the taller column. */}
-      <div className="flex flex-col gap-2 lg:grid lg:grid-cols-12 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-6 lg:gap-y-0">
-        {aside && (
-          <div className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-1">{aside}</div>
-        )}
-        <div className="flex min-w-0 flex-col gap-2 lg:col-span-7 lg:col-start-1 lg:row-span-3 lg:row-start-1">
-          <SectionHeading
-            title={t("people.helpers")}
-            sub={t("people.membersSub")}
-            action={canInvite ? inviteButton : null}
-            className="pt-[11px] lg:pt-[6.5px]"
-          />
-          {canInvite && <LimitNotice check={kasambahayCheck} />}
+  // Desktop: the members card carries its invite button in the heading, except when it
+  // is empty, where the button sits in the dashed block (hm-37).
+  const membersBlock = (
+    <SectionShell
+      title={t("people.helpers")}
+      sub={t("people.membersSub")}
+      action={canInvite && !(desktop && current.length === 0) ? inviteButton : null}
+      headingClassName="pt-[11px]"
+      className="min-w-0"
+    >
+      {canInvite && <LimitNotice check={kasambahayCheck} />}
 
-          {staff.show && (
-            <StaffScopeBar
-              api={staff}
-              shown={shown.length}
-              total={current.length}
-              grouping={false}
-            />
-          )}
+      {staff.show && (
+        <StaffScopeBar api={staff} shown={shown.length} total={current.length} grouping={false} />
+      )}
 
-          {current.length === 0 && (
-            <EmptyState
-              icon={<UserPlus />}
-              heading={richText(t("people.noMembersHeading"), {
-                word: <span className="text-accent-word">{t("people.noMembersWord")}</span>,
-              })}
-              body={
-                canInvite
-                  ? richText(t("people.noMembersBody"), {
-                      button: <strong>{t("people.inviteAHelper")}</strong>,
-                      code: <strong>{t("people.noMembersCode")}</strong>,
-                      account: <strong>{t("people.noMembersAccount")}</strong>,
-                    })
-                  : undefined
-              }
-              action={canInvite ? inviteButton : undefined}
-            />
-          )}
+      {current.length === 0 && (
+        <EmptyState
+          icon={<UserPlus />}
+          heading={richText(t("people.noMembersHeading"), {
+            word: <span className="text-accent-word">{t("people.noMembersWord")}</span>,
+          })}
+          body={
+            canInvite
+              ? richText(t("people.noMembersBody"), {
+                  button: <strong>{t("people.inviteAHelper")}</strong>,
+                  code: <strong>{t("people.noMembersCode")}</strong>,
+                  account: <strong>{t("people.noMembersAccount")}</strong>,
+                })
+              : undefined
+          }
+          action={canInvite ? inviteButton : undefined}
+          className="lg:mt-1 lg:rounded-[16px] lg:py-9"
+        />
+      )}
 
-          {shown.length === 0 && current.length > 0 && (
-            <p className="py-3 text-center text-body text-muted-ink">
-              {t("people.nobodyMatchesTryAnotherName")}
-            </p>
-          )}
+      {shown.length === 0 && current.length > 0 && (
+        <p className="py-3 text-center text-body text-muted-ink">
+          {t("people.nobodyMatchesTryAnotherName")}
+        </p>
+      )}
 
-          {groups.map((g, index) => (
-            <section key={g.station || "none"} className="flex flex-col gap-1.5">
-              <div
-                className={`flex items-center justify-between gap-2 px-1 ${index === 0 ? "pt-0" : "pt-[7px]"}`}
-              >
-                <h3 className="flex min-w-0 items-center gap-1.5 text-[12px] font-bold text-muted-ink">
-                  <span
-                    aria-hidden
-                    className="size-2 shrink-0 rounded-full"
-                    style={{
-                      backgroundColor: (g.station ? stationDot(g.station) : UNASSIGNED_HEX).solid,
-                    }}
-                  />
-                  <span className="min-w-0 [overflow-wrap:anywhere]">
-                    {g.station || t("people.unassigned")}
-                  </span>
-                </h3>
-                {/* Not drawn: kept reachable as a quiet action on the first station's line. */}
-                {index === 0 &&
-                  canInvite &&
-                  teams.available &&
-                  current.length > 1 &&
-                  !selecting && (
-                    <button
-                      type="button"
-                      onClick={() => setSelecting(true)}
-                      className="-my-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-button px-2 text-[11.5px] font-bold text-header-green transition-opacity duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:opacity-75 active:opacity-60 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
-                    >
-                      <CheckSquare aria-hidden className="size-3.5" /> {t("people.chooseSeveral")}
-                    </button>
-                  )}
-              </div>
-              <Card className="flex flex-col px-[14.5px] py-0">{g.items.map(row)}</Card>
-            </section>
-          ))}
-
-          {selecting && (
-            <div className="mt-1">
-              <BulkStaffBar
-                selectedIds={selected}
-                shownIds={shown.map((i) => i.id)}
-                onSelectAll={setSelected}
-                onDone={() => {
-                  setSelecting(false);
-                  setSelected([]);
+      {groups.map((g, index) => (
+        <section key={g.station || "none"} className="flex flex-col gap-1.5 lg:gap-1">
+          <div
+            className={`flex items-center justify-between gap-2 px-1 ${index === 0 ? "pt-0" : "pt-[7px] lg:pt-4"}`}
+          >
+            <h3 className="flex min-w-0 items-center gap-1.5 text-[12px] font-bold text-muted-ink lg:text-[13px]">
+              <span
+                aria-hidden
+                className="size-2 shrink-0 rounded-full"
+                style={{
+                  backgroundColor: (g.station ? stationDot(g.station) : UNASSIGNED_HEX).solid,
                 }}
               />
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {g.station || t("people.unassigned")}
+              </span>
+            </h3>
+            {/* Not drawn: kept reachable as a quiet action on the first station's line. */}
+            {index === 0 && canInvite && teams.available && current.length > 1 && !selecting && (
+              <button
+                type="button"
+                onClick={() => setSelecting(true)}
+                className="-my-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-button px-2 text-[11.5px] font-bold text-header-green transition-opacity duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:opacity-75 active:opacity-60 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 lg:-my-3 lg:min-h-8"
+              >
+                <CheckSquare aria-hidden className="size-3.5" /> {t("people.chooseSeveral")}
+              </button>
+            )}
+          </div>
+          <SectionBody
+            className="flex flex-col px-[14.5px] py-0"
+            desktopClassName="flex flex-col [&>*]:border-b [&>*]:border-neutral-tint"
+          >
+            {g.items.map(row)}
+          </SectionBody>
+        </section>
+      ))}
+
+      {selecting && (
+        <div className="mt-1">
+          <BulkStaffBar
+            selectedIds={selected}
+            shownIds={shown.map((i) => i.id)}
+            onSelectAll={setSelected}
+            onDone={() => {
+              setSelecting(false);
+              setSelected([]);
+            }}
+          />
+        </div>
+      )}
+    </SectionShell>
+  );
+
+  const codesBlock = (
+    <UnusedInviteCodes invites={current} canInvite={canInvite} onRenewInvite={onRenewInvite} />
+  );
+
+  return (
+    <>
+      {/* Phone: one stack (managers, members, codes, past members, then the plan and account).
+          Desktop (hm-47): two equal columns, 22px apart. Left: the managers card, the unused
+          codes card, then your account. Right: the members card, then past members. */}
+      {desktop ? (
+        <div className="grid grid-cols-2 items-start gap-x-[22px]">
+          <div className="flex min-w-0 flex-col gap-[22px]">
+            {aside && <div className="min-w-0">{aside}</div>}
+            {codesBlock}
+            {sideEnd && (
+              <div data-testid="people-side-end" className="flex min-w-0 flex-col gap-4">
+                {sideEnd}
+              </div>
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-[22px]">
+            {membersBlock}
+            {footer && <div className="min-w-0 empty:hidden">{footer}</div>}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {aside && <div className="min-w-0">{aside}</div>}
+          {membersBlock}
+          {codesBlock}
+          {footer && <div className="min-w-0 empty:hidden">{footer}</div>}
+          {sideEnd && (
+            <div data-testid="people-side-end" className="flex min-w-0 flex-col gap-2">
+              {sideEnd}
             </div>
           )}
         </div>
-
-        <UnusedInviteCodes
-          invites={current}
-          canInvite={canInvite}
-          onRenewInvite={onRenewInvite}
-          className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-2 lg:mt-4"
-        />
-
-        {footer && (
-          <div className="min-w-0 lg:col-span-7 lg:col-start-1 lg:row-start-4 lg:mt-4 lg:empty:hidden">
-            {footer}
-          </div>
-        )}
-
-        {/* Last in the DOM, so a phone reads it after everything else; on desktop it takes
-            the right column under the managers and unused codes. */}
-        {sideEnd && (
-          <div
-            data-testid="people-side-end"
-            className="flex min-w-0 flex-col gap-2 lg:col-span-5 lg:col-start-8 lg:row-start-3 lg:mt-4 lg:gap-4"
-          >
-            {sideEnd}
-          </div>
-        )}
-      </div>
+      )}
 
       {inviteOpen && (
         <InviteHelperModal
@@ -349,20 +360,42 @@ function UnusedInviteCodes({
   onRenewInvite?: (id: string) => Promise<unknown>;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const withCode = invites.filter((i) => i.status === "pending" && i.code);
   if (withCode.length === 0) return null;
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
-      <SectionHeading title={t("people.unusedInviteCodes")} className="pt-3 lg:pt-[6.5px]" small />
-      <Card className="divide-y divide-neutral-tint px-[14.5px] py-0">
+    <SectionShell
+      title={t("people.unusedInviteCodes")}
+      sub={t("people.unusedInviteCodesTip")}
+      small
+      headingClassName="pt-3"
+      className={className}
+    >
+      <SectionBody
+        className="divide-y divide-neutral-tint px-[14.5px] py-0"
+        desktopClassName="divide-y divide-neutral-tint"
+      >
         {withCode.map((inv) => {
           const who = inv.claimedName || inv.name;
           const expiry = inviteExpiry(inv.expiresAt);
           const lapsed = expiry?.kind === "expired";
           return (
-            <div key={inv.id} className="py-[13px]">
+            <div key={inv.id} className="py-[13px] lg:first:pt-1 lg:last:pb-1">
               <InviteCodeRow
-                title={inv.station ? `${who} ${inv.station}` : who}
+                leading={
+                  desktop ? (
+                    <Avatar single initials={initialsOf(who)} colorKey={inv.id} size="row" />
+                  ) : undefined
+                }
+                title={
+                  inv.station ? (
+                    <>
+                      {who} <span className="lg:font-normal lg:text-muted-ink">{inv.station}</span>
+                    </>
+                  ) : (
+                    who
+                  )
+                }
                 code={inv.code}
                 copyName={who}
                 expires={
@@ -381,12 +414,12 @@ function UnusedInviteCodes({
             </div>
           );
         })}
-      </Card>
+      </SectionBody>
       <LearnMore
         linkLabel={t("people.learnMore")}
         body={t("people.inviteLearnMore")}
         className="self-start"
       />
-    </div>
+    </SectionShell>
   );
 }

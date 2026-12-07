@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { dateLocale } from "@/lib/i18n/date-locale";
 import type { Appointment } from "@/features/appointments/appointment.types";
 import type { Helper } from "@/features/people/people.types";
@@ -8,6 +9,7 @@ import { toISODate, weekdayName, weekdayOf } from "@/lib/time";
 
 import type { RoutineGhost } from "../planner.utils";
 import type { Task } from "../task.types";
+import { DayBlocks } from "./planner-blocks";
 import { AddDayButton, DayChip, DayRows } from "./planner-day-column";
 import { dayItems } from "./planner-items";
 import { useT } from "@/lib/i18n/locale-context";
@@ -54,11 +56,12 @@ export function PlannerList({
   onAdd: (dayIso: string) => void;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   // Days the manager has toggled; today is open until they say otherwise.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
   return (
-    <div className="overflow-hidden rounded-card border border-neutral-tint bg-card shadow-soft lg:mx-auto lg:max-w-[40rem]">
+    <div className="overflow-hidden rounded-card border border-neutral-tint bg-card shadow-soft">
       {days.map((day) => {
         const iso = toISODate(day);
         const isToday = iso === todayIso;
@@ -100,7 +103,7 @@ export function PlannerList({
             className="border-b border-neutral-tint last:border-b-0"
           >
             <header
-              className={`flex items-center gap-2 px-3 py-1.5 ${isToday ? "bg-sage-tint" : ""}`}
+              className={`flex items-center gap-2 px-3 py-1.5 lg:px-5 lg:py-2 ${isToday ? "bg-sage-tint lg:bg-background" : ""}`}
             >
               <div className="min-w-0 flex-1 py-1.5">
                 <h3
@@ -122,7 +125,7 @@ export function PlannerList({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-body text-muted-ink">
+                  <p className="text-body text-muted-ink lg:lowercase">
                     {summary ??
                       (isPast ? t("tasks.nothingWasPlannedShort") : t("tasks.nothingPlannedShort"))}
                   </p>
@@ -148,7 +151,7 @@ export function PlannerList({
                   className="group grid size-11 shrink-0 place-items-center rounded-button outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
                 >
                   <span
-                    className={`grid size-8 place-items-center rounded-button text-foreground transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100 ${
+                    className={`grid size-8 place-items-center rounded-button text-foreground transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100 lg:size-7 lg:rounded-full lg:border lg:border-neutral-tint lg:bg-card lg:group-hover:bg-background ${
                       expanded ? "bg-sage-tint" : "bg-grey-chip/70"
                     }`}
                   >
@@ -167,18 +170,31 @@ export function PlannerList({
                 />
               )}
             </header>
-            {expanded && (
-              <DayRows
-                items={items}
-                prepTitles={prepTitles}
-                helpers={helpers}
-                nowTs={nowTs}
-                offLabel={offLabel}
-                onOpenTask={onOpenTask}
-                onOpenAppointment={onOpenAppointment}
-                className="border-t border-neutral-tint bg-background/60"
-              />
-            )}
+            {expanded &&
+              (desktop ? (
+                // Desktop: the day's blocks, three across (hm-16).
+                <DayBlocks
+                  items={items}
+                  prepTitles={prepTitles}
+                  helpers={helpers}
+                  nowTs={nowTs}
+                  offLabel={offLabel}
+                  onOpenTask={onOpenTask}
+                  onOpenAppointment={onOpenAppointment}
+                  className="grid grid-cols-3 gap-3 px-5 pb-5 pt-1"
+                />
+              ) : (
+                <DayRows
+                  items={items}
+                  prepTitles={prepTitles}
+                  helpers={helpers}
+                  nowTs={nowTs}
+                  offLabel={offLabel}
+                  onOpenTask={onOpenTask}
+                  onOpenAppointment={onOpenAppointment}
+                  className="border-t border-neutral-tint bg-background/60"
+                />
+              ))}
           </section>
         );
       })}

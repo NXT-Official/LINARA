@@ -11,7 +11,7 @@
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
-  --radius-card: 1.0625rem; /* 17px: cards */
+  --radius-card: var(--app-radius-card); /* 17px: cards (18px on desktop) */
   --radius-button: 0.75rem; /* 12px */
   --radius-field: 0.625rem; /* 10px */
   /* Fonts and shadows go through a variable so the landing page can keep its
@@ -28,21 +28,21 @@
   --font-wordmark: var(--app-font-wordmark);
   /* App type scale, drawn for a 375px screen (design reference p.4). In rem so
      it follows the reader's text-size setting. */
-  --text-screen-title: 1.375rem; /* 22px Bold, white on green */
+  --text-screen-title: var(--app-text-screen-title); /* 22px Bold, white on green */
   --text-screen-title--line-height: 1.1;
   --text-date-line: 1.125rem; /* 18px Bold */
   --text-date-line--line-height: 1.1;
-  --text-card-title: 0.875rem; /* 14px SemiBold */
+  --text-card-title: var(--app-text-card-title); /* 14px SemiBold */
   --text-card-title--line-height: 1.25;
-  --text-switcher: 0.84375rem; /* 13.5px Bold */
+  --text-switcher: var(--app-text-switcher); /* 13.5px Bold */
   --text-switcher--line-height: 1.2;
-  --text-item: 0.8125rem; /* 13px SemiBold item */
+  --text-item: var(--app-text-item); /* 13px SemiBold item */
   --text-item--line-height: 1.5;
-  --text-body: 0.75rem; /* 12px Regular */
+  --text-body: var(--app-text-body); /* 12px Regular */
   --text-body--line-height: 1.55;
-  --text-small: 0.6875rem; /* 11px Regular, muted */
+  --text-small: var(--app-text-small); /* 11px Regular, muted */
   --text-small--line-height: 1.5;
-  --text-chip: 0.625rem; /* 10px SemiBold: status chips, nav labels */
+  --text-chip: var(--app-text-chip); /* 10px SemiBold: status chips, nav labels */
   --text-chip--line-height: 1.2;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -103,6 +103,31 @@
   /* A card that sits over the green band (Today's summary): a little deeper
      than shadow-soft so the overlap reads as lifted. Neutral, no colour. */
   --shadow-raised: var(--app-shadow-raised);
+  /* The landing page only: marketing's landing document (2026-12-07). */
+  --color-ln-ink: #22302a;
+  --color-ln-soft: #3b4a40;
+  --color-ln-body: #4e5b52;
+  --color-ln-muted: #5e6a61;
+  --color-ln-faint: #7a857c;
+  --color-ln-page: #f5f6f3;
+  --color-ln-grey: #f1f3ee;
+  --color-ln-tabs: #e9ece6;
+  --color-ln-hair: #eef0ec;
+  --color-ln-line: #eceee9;
+  --color-ln-field: #d9ddd5;
+  --color-ln-box: #b7bdb4;
+  --color-ln-green: #3d5a45;
+  --color-ln-mint: #e5eee7;
+  --color-ln-mint-line: #cfe0d3;
+  --color-ln-mint-pale: #f2f7f3;
+  --color-ln-apricot: #e0985f;
+  --color-ln-apricot-ink: #2a1a0e;
+  --color-ln-accent: #c9763a;
+  --color-ln-rust: #c2672b;
+  --color-ln-rust-ink: #a85a26;
+  --color-ln-brown: #8a4a1e;
+  --color-ln-cream: #f7eadc;
+  --color-ln-phone: #1c2420;
   /* Motion (see "Motion" below): `ease-spring`, `ease-spring-standard`,
      `ease-spring-sheet`. Durations are the `duration-*` utilities further down. */
   --ease-spring: var(--spring-snappy);
@@ -113,6 +138,16 @@
 :root {
   /* 12px base: buttons 12, fields 10, cards 17. */
   --radius: 0.75rem;
+  --app-radius-card: 1.0625rem;
+
+  /* The type scale's phone sizes; the desktop step is in the media query below. */
+  --app-text-screen-title: 1.375rem;
+  --app-text-card-title: 0.875rem;
+  --app-text-switcher: 0.84375rem;
+  --app-text-item: 0.8125rem;
+  --app-text-body: 0.75rem;
+  --app-text-small: 0.6875rem;
+  --app-text-chip: 0.625rem;
 
   --app-font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --app-font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
@@ -208,79 +243,108 @@
   --ring: var(--header-green);
 }
 
-/* The landing page has its own design document coming. Until then it keeps the
-   look it shipped with: the earlier palette, typefaces and shadows, pinned here
-   so the app redesign does not repaint it. Set on the landing root only. */
+/* Desktop (marketing's desktop prototype, 2026-12-07): the same scale one step
+   up, 18px cards with a hairline edge and a longer, still neutral, shadow. */
+@media (min-width: 64rem) {
+  :root {
+    --app-radius-card: 1.125rem;
+    --app-text-screen-title: 1.75rem;
+    --app-text-card-title: 1rem;
+    --app-text-switcher: 0.90625rem;
+    --app-text-item: 0.875rem;
+    --app-text-body: 0.8125rem;
+    --app-text-small: 0.75rem;
+    --app-text-chip: 0.6875rem;
+    --app-shadow-soft: 0 1px 2px 0 rgb(30 43 32 / 0.04), 0 10px 28px -10px rgb(30 43 32 / 0.1);
+  }
+}
+
+/* The landing page follows marketing's landing document (2026-12-07), not the
+   app's design: its own typeface, and its own hover and entrance motion in
+   place of the app's press feedback. Set on the landing root only. */
 .landing {
-  --app-font-sans: "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
-  --app-font-display: "Literata", ui-serif, Georgia, serif;
-  --app-font-wordmark: "Fraunces", ui-serif, Georgia, serif;
-  --heading-tracking: -0.01em;
+  --app-font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --app-font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --heading-tracking: -0.03em;
 
-  --app-shadow-soft:
-    0 2px 8px -2px oklch(0.2 0.05 170 / 0.05), 0 1px 3px 0 oklch(0.2 0.05 170 / 0.02),
-    inset 0 1px 0 0 oklch(1 0 0 / 0.8), inset 0 0 0 1px oklch(0 0 0 / 0.02);
-  --app-shadow-lift:
-    0 12px 32px -8px oklch(0.2 0.05 170 / 0.08), 0 4px 12px -3px oklch(0.2 0.05 170 / 0.05),
-    inset 0 1px 0 0 oklch(1 0 0 / 0.8), inset 0 0 0 1px oklch(0 0 0 / 0.02);
-
-  --sand: oklch(0.965 0.018 82);
-  --sand-deep: oklch(0.93 0.022 82);
-  --pine: oklch(0.42 0.055 180);
-  --pine-deep: oklch(0.32 0.05 180);
-  --terracotta: oklch(0.73 0.11 55);
-  --terracotta-soft: oklch(0.88 0.055 60);
-  --terracotta-ink: oklch(0.52 0.12 48);
-  --ink: oklch(0.22 0.015 180);
-
-  --status-done: oklch(0.68 0.14 150);
-  --status-done-soft: oklch(0.95 0.05 150);
-  --status-done-ink: oklch(0.32 0.1 150);
-  --status-late: oklch(0.55 0.18 35);
-  --status-late-soft: oklch(0.93 0.06 35);
-  --status-late-ink: oklch(0.42 0.15 35);
-
-  --pine-teal: var(--pine);
-  --card-cream: oklch(0.99 0.008 82);
-  --terracotta-gold: var(--terracotta);
-
-  --background: var(--sand);
-  --foreground: var(--ink);
-  --card: oklch(0.99 0.008 82);
-  --card-foreground: var(--ink);
-  --popover: oklch(0.99 0.008 82);
-  --popover-foreground: var(--ink);
-  --primary: var(--pine);
-  --primary-foreground: oklch(0.98 0.01 82);
-  --secondary: var(--sand-deep);
-  --secondary-foreground: var(--pine-deep);
-  --muted: var(--sand-deep);
-  --muted-foreground: oklch(0.5 0.02 180);
-  --accent: var(--terracotta);
-  --accent-foreground: oklch(0.28 0.045 50);
-  --destructive-foreground: oklch(0.99 0.005 82);
-  --border: oklch(0.88 0.02 82);
-  --input: oklch(0.9 0.02 82);
-  --ring: var(--pine);
-
-  /* Shared components (buttons, plan comparison) use the new names; inside the
-     landing page those resolve to the earlier palette too. */
-  --header-green: oklch(0.42 0.055 180);
-  --header-green-deep: oklch(0.32 0.05 180);
-  --apricot: oklch(0.73 0.11 55);
-  --apricot-tint: oklch(0.88 0.055 60);
-  --apricot-deep: oklch(0.52 0.12 48);
-  --apricot-ink: oklch(0.28 0.045 50);
-  --accent-word: oklch(0.52 0.12 48);
-  --sage-tint: oklch(0.95 0.05 150);
-  --neutral-tint: oklch(0.88 0.02 82);
-  --muted-ink: oklch(0.5 0.02 180);
-  --faint: oklch(0.5 0.02 180);
-  --cream: oklch(0.99 0.008 82);
-  --grey-chip: oklch(0.93 0.022 82);
-  --rose-chip: oklch(0.93 0.06 35);
-  --rose-ink: oklch(0.42 0.15 35);
-  --ring-track: oklch(0.88 0.02 82);
+  & button,
+  & select {
+    cursor: pointer;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+}
+.ln-btn {
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+}
+.ln-card {
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+}
+@media (hover: hover) {
+  .ln-btn:hover {
+    transform: translateY(-1px);
+  }
+  .ln-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px -24px rgb(42 58 46 / 0.45);
+  }
+}
+.ln-btn:active {
+  transform: scale(0.98);
+}
+.landing :where(a, button, input, textarea):focus-visible {
+  outline: 3px solid var(--color-ln-accent);
+  outline-offset: 3px;
+}
+.ln-fade {
+  animation: ln-fade 350ms ease;
+}
+/* The hero's chat bubble: slides in from alternate sides on a phone, pops in
+   place on a computer. */
+.ln-bubble-left {
+  animation: ln-in-left 400ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+.ln-bubble-right {
+  animation: ln-in-right 400ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+@media (width >= 64rem) {
+  .ln-bubble-left,
+  .ln-bubble-right {
+    animation: ln-pop 350ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+}
+@keyframes ln-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes ln-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+}
+@keyframes ln-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+}
+@keyframes ln-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(60px);
+  }
 }
 
 @layer base {
@@ -305,7 +369,7 @@
     letter-spacing: var(--heading-tracking);
   }
   /* Poppins headings are SemiBold unless a class says otherwise. The landing
-     page keeps its own (lighter, serif) headings. */
+     page sets its own. */
   :where(h1, h2, h3):not(.landing *) {
     font-weight: 600;
   }
@@ -917,6 +981,19 @@ html[data-vt="pop"]::view-transition-old(page) {
   }
   :where(button, a, .press):not(.landing *) {
     transition-duration: 0.01ms;
+  }
+  .ln-fade,
+  .ln-bubble-left,
+  .ln-bubble-right {
+    animation: none;
+  }
+  .landing :where(a, button, div, figure, li, span) {
+    transition: none;
+  }
+  .ln-btn:hover,
+  .ln-btn:active,
+  .ln-card:hover {
+    transform: none;
   }
   .slide-indicator,
   [data-arc][data-animate],

@@ -20,6 +20,7 @@ vi.mock("@/features/dashboard/app-store-context", async (orig) => ({
 }));
 let owner = true;
 let live = true;
+let planStatus = "active";
 vi.mock("@/features/plan/plan.store", async (orig) => {
   const real = await orig<typeof import("@/features/plan/plan.store")>();
   return {
@@ -28,7 +29,9 @@ vi.mock("@/features/plan/plan.store", async (orig) => {
       ...real.getPlanState(),
       owner,
       live,
-      subscription: { ...real.getPlanState().subscription, planId: "free" },
+      known: live,
+      usage: { households: 1, kasambahay: 0, co_managers: 0 },
+      subscription: { ...real.getPlanState().subscription, planId: "free", status: planStatus },
     }),
   };
 });
@@ -49,12 +52,14 @@ const PATHS = ["/manager/pass", "/manager/schedule", "/manager/pantry", "/manage
 function baseStore(over: Record<string, unknown> = {}): Store {
   return {
     isOnline: true,
+    invites: { invites: [] },
     isOfflineSimulated: false,
     setOfflineSimulated: vi.fn(),
     session: {
       status: "authed",
       token: "h.e30.s",
       currentAdmin: { name: "Hal Rosa" },
+      admins: [],
       adminType: "primary",
       multiManager: true,
       householdName: "My Household",
@@ -90,6 +95,7 @@ const menu = () => document.querySelector<HTMLElement>("[data-side-menu]");
 beforeEach(() => {
   owner = true;
   live = true;
+  planStatus = "active";
   store = baseStore();
 });
 afterEach(cleanup);
@@ -148,10 +154,30 @@ describe("Side menu (desktop shell)", () => {
     it("shows the plan name and a See plans link to the main manager", async () => {
       await renderAt("/manager/pass");
       const side = menu()!;
-      expect(within(side).getByText("Your plan: Free")).toBeTruthy();
+      expect(within(side).getByText("Your plan")).toBeTruthy();
+      expect(within(side).getByText("Free")).toBeTruthy();
       expect(within(side).getByRole("link", { name: "See plans" }).getAttribute("href")).toBe(
         "/manager/plan",
       );
+    });
+
+    it.each([
+      ["past_due", "Payment didn't go through"],
+      ["restricted", "Payment overdue"],
+    ])("says when a %s plan needs a look, and nothing when it is fine", async (status, text) => {
+      planStatus = status;
+      await renderAt("/manager/pass");
+      expect(within(menu()!).getByText(text)).toBeTruthy();
+      cleanup();
+      planStatus = "active";
+      await renderAt("/manager/pass");
+      expect(within(menu()!).queryByText(text)).toBeNull();
+      cleanup();
+      // Before the real plan is in, the sample one never warns.
+      planStatus = status;
+      live = false;
+      await renderAt("/manager/pass");
+      expect(within(menu()!).queryByText(text)).toBeNull();
     });
 
     it("shows the link but not the sample plan's name before the real plan loads", async () => {

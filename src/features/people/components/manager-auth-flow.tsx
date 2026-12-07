@@ -1,6 +1,6 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { AlertCircle, Home, Loader2, Smartphone, UserRound } from "lucide-react";
+import { AlertCircle, Home, KeyRound, Loader2, Mail, Smartphone, UserRound } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -268,6 +268,7 @@ export function ManagerAuthFlow({
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder={t("people.eGBenSantos")}
                   autoComplete="name"
+                  icon={<UserRound />}
                 />
               )}
             </AuthField>
@@ -280,6 +281,7 @@ export function ManagerAuthFlow({
                   onChange={(e) => setHouseholdName(e.target.value)}
                   placeholder={t("people.eGSantosHousehold")}
                   autoComplete="organization"
+                  icon={<Home />}
                 />
               )}
             </AuthField>
@@ -441,6 +443,7 @@ export function ManagerAuthFlow({
             : t("people.makeEmployerAccount")
           : undefined
       }
+      desktopHint={mode === "login" ? t("common.auth.signInHint") : undefined}
       legal
     >
       {confirmationPending && (
@@ -503,6 +506,7 @@ export function ManagerAuthFlow({
                 autoCapitalize="characters"
                 autoComplete="off"
                 spellCheck={false}
+                icon={<KeyRound />}
                 className="font-mono uppercase tracking-widest"
               />
             )}
@@ -521,6 +525,7 @@ export function ManagerAuthFlow({
                 setExistingAccount(false);
               }}
               placeholder={t("people.eGBenGmailCom")}
+              icon={<Mail />}
             />
           )}
         </AuthField>
@@ -538,7 +543,7 @@ export function ManagerAuthFlow({
                 onClick={(e) => {
                   if (openAppScreen("forgot-password")) e.preventDefault();
                 }}
-                className="-my-3 inline-flex min-h-11 items-center rounded-button text-body font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+                className="-my-3 inline-flex min-h-11 items-center rounded-button text-body font-semibold text-header-green hover:underline lg:font-medium lg:text-muted-ink lg:hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
               >
                 {t("people.authForgot")}
               </Link>

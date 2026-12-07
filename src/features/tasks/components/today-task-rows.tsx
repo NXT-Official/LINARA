@@ -166,13 +166,13 @@ export function LaneTaskRow({
   const parts = splitWhen(when, task.time);
   const body = (
     <>
-      <span className="w-[60px] shrink-0 text-small leading-tight text-muted-ink">
+      <span className="w-[60px] shrink-0 text-small leading-tight text-muted-ink lg:w-[84px]">
         {parts.day && <span className="block truncate">{parts.day}</span>}
         <span className="block truncate">{parts.time}</span>
       </span>
       <TaskMark status={task.status} />
       <span
-        className={`ml-[3px] min-w-0 flex-1 break-words text-[12.8px] font-normal leading-[1.4] ${
+        className={`ml-[3px] min-w-0 flex-1 break-words text-[12.8px] font-normal leading-[1.4] lg:text-body ${
           done ? "text-faint line-through" : "text-foreground"
         }`}
       >

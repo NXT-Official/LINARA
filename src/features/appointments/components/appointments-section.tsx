@@ -2,10 +2,10 @@ import { CalendarPlus, CalendarDays, ChevronRight, Loader2, Plus } from "lucide-
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Col, PageColumns } from "@/components/shared/desktop-layout";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Fab, FAB_CLEARANCE } from "@/components/shared/fab";
 import { HelpTip } from "@/components/shared/help-tip";
+import { PageActions } from "@/components/shared/screen-header";
 import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -144,8 +144,10 @@ export function AppointmentsSection({
   const emptyOnDesktop = isDesktop && upcoming.length === 0;
 
   return (
-    <PageColumns className={`gap-3 pt-3 ${FAB_CLEARANCE} lg:gap-6 lg:pt-0`}>
-      <Col span={emptyOnDesktop ? 12 : 5} className="gap-3 lg:gap-4">
+    // One column: the heading row (Add new at its right on desktop), the AI form, then the
+    // upcoming events. The phone stacks the same pieces.
+    <div className={`flex min-w-0 flex-col gap-3 pt-3 ${FAB_CLEARANCE} lg:gap-4 lg:pt-0`}>
+      <div className="flex items-center justify-between gap-3 lg:min-h-11">
         <h2 className="flex min-w-0 items-center gap-2 px-1 text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
           <span className="min-w-0 truncate">{t("appointments.eventsHeading")}</span>
           <HelpTip
@@ -156,123 +158,127 @@ export function AppointmentsSection({
             label={t("appointments.aboutAppointments")}
           />
         </h2>
+        {!emptyOnDesktop && <PageActions />}
+      </div>
 
-        {AI_ENABLED && (
-          <Card>
-            <form onSubmit={handleAISchedule} className="flex gap-2">
-              <Input
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                disabled={isScheduling}
-                placeholder={t("appointments.eGFlightOnFriday")}
-                aria-label={t("appointments.schedule")}
-                className="min-w-0 flex-1"
-              />
-              <Button type="submit" variant="apricot" disabled={isScheduling || !prompt.trim()}>
-                {isScheduling ? (
-                  <>
-                    <Loader2 className="animate-spin motion-reduce:animate-none" />
-                    {t("appointments.scheduling")}
-                  </>
-                ) : (
-                  <>
-                    <CalendarPlus />
-                    {t("appointments.schedule")}
-                  </>
-                )}
-              </Button>
-            </form>
-          </Card>
-        )}
-      </Col>
-      <Col span={emptyOnDesktop ? 12 : 7} className="gap-3 lg:gap-3">
-        {!emptyOnDesktop && (
-          <p className="px-1 text-small font-bold uppercase leading-snug tracking-wider text-faint">
-            {t("appointments.eventsUpcoming")}
+      {AI_ENABLED && (
+        <Card>
+          <form onSubmit={handleAISchedule} className="flex gap-2">
+            <Input
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              disabled={isScheduling}
+              placeholder={t("appointments.eGFlightOnFriday")}
+              aria-label={t("appointments.schedule")}
+              className="min-w-0 flex-1"
+            />
+            <Button type="submit" variant="apricot" disabled={isScheduling || !prompt.trim()}>
+              {isScheduling ? (
+                <>
+                  <Loader2 className="animate-spin motion-reduce:animate-none" />
+                  {t("appointments.scheduling")}
+                </>
+              ) : (
+                <>
+                  <CalendarPlus />
+                  {t("appointments.schedule")}
+                </>
+              )}
+            </Button>
+          </form>
+        </Card>
+      )}
+
+      {!emptyOnDesktop && (
+        <p className="px-1 text-small font-bold uppercase leading-snug tracking-wider text-faint">
+          {t("appointments.eventsUpcoming")}
+        </p>
+      )}
+
+      {emptyOnDesktop ? (
+        <EmptyState
+          className="lg:min-h-[26rem] lg:justify-center"
+          icon={<CalendarDays />}
+          heading={richText(t("appointments.eventsEmptyHeading"), {
+            word: <span className="text-accent-word">{t("appointments.eventsEmptyWord")}</span>,
+          })}
+          body={<span className="block text-balance">{t("appointments.eventsEmptyBody")}</span>}
+          action={
+            <Button onClick={() => setOpen(true)}>
+              <Plus />
+              {t("appointments.eventsAddNew")}
+            </Button>
+          }
+        />
+      ) : upcoming.length === 0 ? (
+        <Card>
+          <p className="py-3 text-center text-body text-muted-ink">
+            {t("appointments.noUpcomingAppointmentsAddOne")}
           </p>
-        )}
-
-        {emptyOnDesktop ? (
-          <EmptyState
-            icon={<CalendarDays />}
-            heading={richText(t("appointments.eventsEmptyHeading"), {
-              word: <span className="text-accent-word">{t("appointments.eventsEmptyWord")}</span>,
-            })}
-            body={<span className="block text-balance">{t("appointments.eventsEmptyBody")}</span>}
-            action={
-              <Button onClick={() => setOpen(true)}>
-                <Plus />
-                {t("appointments.eventsAddNew")}
-              </Button>
-            }
-          />
-        ) : upcoming.length === 0 ? (
-          <Card>
-            <p className="py-3 text-center text-body text-muted-ink">
-              {t("appointments.noUpcomingAppointmentsAddOne")}
-            </p>
-          </Card>
-        ) : (
-          <ul className="overflow-hidden rounded-card border border-neutral-tint bg-card shadow-soft">
-            {upcoming.map((a) => {
-              const preps = prepsOf(a.id);
-              const day = parseISODate(a.date);
-              const names = [
-                ...new Set(
-                  preps.map((p) => (p.helperId ? findHelper(p.helperId, helpers).short : "")),
-                ),
-              ].map((n) => n || t("tasks.unassigned"));
-              return (
-                <li key={a.id} className="border-b border-neutral-tint last:border-b-0">
-                  <button
-                    type="button"
-                    onClick={() => setEditing(a)}
-                    className="flex min-h-11 w-full items-center gap-3 px-3 py-3 text-left outline-none transition-colors hover:bg-background active:bg-grey-chip/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
+        </Card>
+      ) : (
+        <ul className="overflow-hidden rounded-card border border-neutral-tint bg-card shadow-soft lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none">
+          {upcoming.map((a) => {
+            const preps = prepsOf(a.id);
+            const day = parseISODate(a.date);
+            const names = [
+              ...new Set(
+                preps.map((p) => (p.helperId ? findHelper(p.helperId, helpers).short : "")),
+              ),
+            ].map((n) => n || t("tasks.unassigned"));
+            return (
+              <li
+                key={a.id}
+                className="border-b border-neutral-tint last:border-b-0 lg:overflow-hidden lg:rounded-card lg:border lg:bg-card lg:shadow-soft lg:last:border-b"
+              >
+                <button
+                  type="button"
+                  onClick={() => setEditing(a)}
+                  className="flex min-h-11 w-full items-center gap-3 px-3 py-3 text-left outline-none transition-colors hover:bg-background active:bg-grey-chip/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green lg:h-full lg:gap-4 lg:px-5 lg:py-5"
+                >
+                  <span
+                    aria-hidden
+                    className="flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-[10px] bg-apricot-tint text-apricot-deep lg:h-14 lg:w-[3.375rem] lg:rounded-[12px]"
                   >
-                    <span
-                      aria-hidden
-                      className="flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-[10px] bg-apricot-tint text-apricot-deep"
-                    >
-                      <span className="text-chip font-bold uppercase leading-none">
-                        {day.toLocaleDateString(dateLocale(), { month: "short" })}
-                      </span>
-                      <span className="mt-0.5 text-date-line font-bold leading-none tabular-nums">
-                        {day.getDate()}
-                      </span>
+                    <span className="text-chip font-bold uppercase leading-none">
+                      {day.toLocaleDateString(dateLocale(), { month: "short" })}
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block break-words text-card-title font-bold text-foreground">
-                        {a.title}
-                      </span>
-                      <span className="block break-words text-body text-muted-ink">
-                        {a.location
-                          ? t("appointments.eventWhenWhere", {
-                              day:
-                                a.date === todayIso
-                                  ? t("tasks.today")
-                                  : formatAppointmentDate(a.date),
-                              time: a.time,
-                              place: a.location,
-                            })
-                          : `${a.date === todayIso ? t("tasks.today") : formatAppointmentDate(a.date)} · ${a.time}`}
-                      </span>
-                      {preps.length > 0 && (
-                        <span className="mt-1.5 inline-block max-w-full break-words rounded-field bg-sage-tint/60 px-2.5 py-1 text-body text-header-green">
-                          {t("appointments.eventsPrepSummary", {
-                            count: preps.length,
-                            names: listText(names),
-                          })}
-                        </span>
-                      )}
+                    <span className="mt-0.5 text-date-line font-bold leading-none tabular-nums">
+                      {day.getDate()}
                     </span>
-                    <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Col>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words text-card-title font-bold text-foreground">
+                      {a.title}
+                    </span>
+                    <span className="block break-words text-body text-muted-ink">
+                      {a.location
+                        ? t("appointments.eventWhenWhere", {
+                            day:
+                              a.date === todayIso
+                                ? t("tasks.today")
+                                : formatAppointmentDate(a.date),
+                            time: a.time,
+                            place: a.location,
+                          })
+                        : `${a.date === todayIso ? t("tasks.today") : formatAppointmentDate(a.date)} · ${a.time}`}
+                    </span>
+                    {preps.length > 0 && (
+                      <span className="mt-1.5 inline-block max-w-full break-words rounded-field bg-sage-tint/60 px-2.5 py-1 text-body text-header-green">
+                        {t("appointments.eventsPrepSummary", {
+                          count: preps.length,
+                          names: listText(names),
+                        })}
+                      </span>
+                    )}
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       {!emptyOnDesktop && <Fab onClick={() => setOpen(true)}>{t("appointments.eventsAddNew")}</Fab>}
 
@@ -309,6 +315,6 @@ export function AppointmentsSection({
           locationSupported={locationSupported}
         />
       )}
-    </PageColumns>
+    </div>
   );
 }

@@ -47,6 +47,7 @@
     "noMembersBody": "{word}からメンバーを招待すると、シフトを設定できます。",
     "noMembersBodyWord": "メンバー",
     "goToPeople": "メンバーへ移動",
-    "rowSummary": "シフトを編集：{name}、{hours}、休日は{day}"
+    "rowSummary": "シフトを編集：{name}、{hours}、休日は{day}",
+    "restDayNamed": "休日：{day}"
   }
 }

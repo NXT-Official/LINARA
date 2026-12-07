@@ -377,3 +377,110 @@ describe("BottomSheet as a dialog or popover on desktop", () => {
     anchor.remove();
   });
 });
+
+describe("BottomSheet as a side panel on desktop", () => {
+  const original = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+
+  /** Desktop or phone, with reduced motion on or off: the one query the sheet asks each. */
+  const media = (desktop: boolean, reduce = false) => {
+    window.matchMedia = ((q: string) =>
+      ({
+        matches: q.includes("prefers-reduced-motion") ? reduce : desktop,
+        media: q,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList) as typeof window.matchMedia;
+  };
+
+  it("sits on the right edge, full height, 440px, and slides (not scales) in", () => {
+    media(true);
+    render(<BottomSheet open onOpenChange={() => {}} title="Shift" sidePanel />);
+    const dialog = screen.getByRole("dialog", { name: "Shift" });
+    expect(dialog.className).toContain("inset-y-0");
+    expect(dialog.className).toContain("right-0");
+    expect(dialog.className).toContain("w-[27.5rem]");
+    expect(dialog.className).not.toContain("left-1/2");
+    expect(dialog.style.transform).toBe("translateX(0)");
+    expect(dialog.style.opacity).toBe("1");
+  });
+
+  it("leaves every other sheet alone: no sidePanel means the centred dialog", () => {
+    media(true);
+    render(<BottomSheet open onOpenChange={() => {}} title="Shift" />);
+    const dialog = screen.getByRole("dialog", { name: "Shift" });
+    expect(dialog.className).toContain("lg:left-1/2");
+    expect(dialog.className).not.toContain("inset-y-0");
+    expect(dialog.className).not.toContain("w-[27.5rem]");
+    expect(dialog.style.transform).toBe("");
+  });
+
+  it("is the ordinary bottom sheet on a phone, even with sidePanel", () => {
+    media(false);
+    render(<BottomSheet open onOpenChange={() => {}} title="Shift" sidePanel />);
+    const dialog = screen.getByRole("dialog", { name: "Shift" });
+    expect(dialog.className).toContain("bottom-0");
+    expect(dialog.className).not.toContain("inset-y-0");
+    expect(dialog.className).not.toContain("w-[27.5rem]");
+    expect(dialog.style.transform).toBe("");
+  });
+
+  it("with reduced motion sets no slide at all, so the stylesheet's fade is in charge", () => {
+    media(true, true);
+    render(<BottomSheet open onOpenChange={() => {}} title="Shift" sidePanel />);
+    const dialog = screen.getByRole("dialog", { name: "Shift" });
+    expect(dialog.className).toContain("w-[27.5rem]");
+    expect(dialog.style.transform).toBe("");
+    expect(dialog.style.opacity).toBe("");
+  });
+
+  it("keeps the focus rules: starts on the panel, traps Tab, Escape closes once, opener gets focus back", async () => {
+    media(true);
+    const onOpenChange = vi.fn();
+    const onClosed = vi.fn();
+    const opener = document.createElement("button");
+    document.body.appendChild(opener);
+    opener.focus();
+    const sheet = (open: boolean) => (
+      <BottomSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        onClosed={onClosed}
+        title="Edit"
+        sidePanel
+      >
+        <button>one</button>
+      </BottomSheet>
+    );
+    const { rerender } = render(sheet(true));
+    const dialog = screen.getByRole("dialog", { name: "Edit" });
+    await waitFor(() => expect(document.activeElement).toBe(dialog));
+    const one = screen.getByRole("button", { name: "one" });
+    one.focus();
+    fireEvent.keyDown(one, { key: "Tab" });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    rerender(sheet(false));
+    await waitFor(() => expect(onClosed).toHaveBeenCalledTimes(1));
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
+  it("closes on a backdrop tap, once, and keeps the header inert while open", async () => {
+    media(true);
+    render(<header data-app-header>pill</header>);
+    const header = document.querySelector("header[data-app-header]")!;
+    const onOpenChange = vi.fn();
+    render(<BottomSheet open onOpenChange={onOpenChange} title="T" sidePanel />);
+    expect(header.hasAttribute("inert")).toBe(true);
+    const overlay = document.querySelector("[data-state='open'].fixed.inset-0") as HTMLElement;
+    await new Promise((r) => setTimeout(r, 10));
+    fireEvent.pointerDown(overlay);
+    fireEvent.click(overlay);
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+  });
+});

@@ -41,14 +41,14 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center rounded-card border border-dashed border-neutral-tint bg-card px-4 py-5 text-center",
+        "flex flex-col items-center rounded-card border border-dashed border-neutral-tint bg-card px-4 py-5 text-center lg:border-ring-track lg:px-8 lg:py-14",
         className,
       )}
     >
       <span
         aria-hidden
         className={cn(
-          "grid h-14 w-14 shrink-0 place-items-center rounded-[14px] [&>svg]:h-6 [&>svg]:w-6",
+          "grid h-14 w-14 shrink-0 place-items-center rounded-[14px] lg:h-16 lg:w-16 lg:rounded-[18px] [&>svg]:h-6 [&>svg]:w-6 lg:[&>svg]:h-7 lg:[&>svg]:w-7",
           tone === "apricot"
             ? "bg-apricot-tint text-accent-word"
             : "bg-sage-tint text-header-green",
@@ -56,15 +56,15 @@ export function EmptyState({
       >
         {icon}
       </span>
-      <Heading className="mt-3 max-w-full text-[0.9375rem] font-bold leading-[1.2] tracking-[-0.02em] text-foreground lg:text-[1.0625rem] [overflow-wrap:anywhere]">
+      <Heading className="mt-3 max-w-full text-[0.9375rem] font-bold leading-[1.2] tracking-[-0.02em] text-foreground lg:mt-5 lg:text-[1.1875rem] [overflow-wrap:anywhere]">
         {heading}
       </Heading>
       {body ? (
-        <div className="mt-1 max-w-full text-body text-muted-ink lg:text-[0.8125rem] [overflow-wrap:anywhere] [&_b]:font-bold [&_strong]:font-bold">
+        <div className="mt-1 max-w-full text-body text-muted-ink lg:mt-2 lg:max-w-[26rem] lg:text-item lg:leading-[1.55] [overflow-wrap:anywhere] [&_b]:font-bold [&_strong]:font-bold">
           {body}
         </div>
       ) : null}
-      {action ? <div className="mt-4 flex max-w-full justify-center">{action}</div> : null}
+      {action ? <div className="mt-4 flex max-w-full justify-center lg:mt-5">{action}</div> : null}
     </div>
   );
 }

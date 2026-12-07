@@ -36,11 +36,35 @@ import { RenewCodeButton, SheetSelect } from "./people-ui";
 import { flagFieldLabel, inviteExpiry, inviteExpiryText } from "./people-ui.utils";
 
 /** The status line under a member's name: a tick and "Account has been set-up", or "Invited". */
-export function MemberStatusLine({ active }: { active: boolean }) {
+export function MemberStatusLine({
+  active,
+  pending,
+}: {
+  active: boolean;
+  /**
+   * Desktop (hm-47): an invite's line reads "Has not accepted yet" in apricot (or the
+   * rose "Invite expired") instead of "Invited" with a pill beside it; "Invited" stays
+   * for screen readers.
+   */
+  pending?: { text: string; lapsed: boolean };
+}) {
   const t = useT();
+  if (!active && pending) {
+    return (
+      <span
+        className={cn(
+          "mt-[3px] flex items-center gap-1.5 text-[10.5px] leading-[1.5] lg:text-[0.8125rem]",
+          pending.lapsed ? "text-rose-ink" : "text-apricot-deep",
+        )}
+      >
+        <span className="sr-only">{t("people.invitedStatus")}</span>
+        {pending.text}
+      </span>
+    );
+  }
   return (
-    <span className="mt-[3px] flex items-center gap-1.5 text-[10.5px] leading-[1.5] text-muted-ink">
-      {active ? <Check aria-hidden className="size-[11px] shrink-0" /> : null}
+    <span className="mt-[3px] flex items-center gap-1.5 text-[10.5px] leading-[1.5] text-muted-ink lg:text-[0.8125rem]">
+      {active ? <Check aria-hidden className="size-[11px] shrink-0 lg:size-3" /> : null}
       {active ? t("people.accountSetUp") : t("people.invitedStatus")}
     </span>
   );
@@ -213,7 +237,7 @@ export function EditMemberSheet({
   const destructive = (
     <>
       {!isActive && canInvite && !confirmingCancel && (
-        <div className={desktop ? "flex justify-end" : "mt-2 flex justify-center"}>
+        <div className={desktop ? "flex justify-center" : "mt-2 flex justify-center"}>
           <Button
             type="button"
             variant="ghost"
@@ -259,7 +283,7 @@ export function EditMemberSheet({
         </div>
       )}
       {isActive && canInvite && (
-        <div className={desktop ? "flex justify-end" : "mt-2 flex justify-center"}>
+        <div className={desktop ? "flex justify-center" : "mt-2 flex justify-center"}>
           <Button
             type="button"
             variant="ghost"
@@ -284,6 +308,8 @@ export function EditMemberSheet({
         next.current = null;
         fn?.();
       }}
+      // Desktop (hm-35): a 520px dialog, 28px sides, the title at 19px.
+      className="lg:max-w-[520px] lg:rounded-[22px] lg:px-7 lg:py-[26px] lg:[&>[data-sheet-drag-zone]:not([aria-hidden])]:mb-5 lg:[&_h2]:text-[1.1875rem]"
       headerAction={
         <Button
           type="button"
@@ -297,7 +323,7 @@ export function EditMemberSheet({
         </Button>
       }
     >
-      <div className="mt-4 flex items-center gap-3">
+      <div className="mt-4 flex items-center gap-3 lg:mt-0 lg:rounded-[14px] lg:bg-background lg:p-3.5">
         <Avatar single initials={initialsOf(displayName)} colorKey={inv.id} size="lg" />
         <div className="min-w-0">
           <div className="text-card-title font-bold text-foreground [overflow-wrap:anywhere]">
@@ -307,7 +333,7 @@ export function EditMemberSheet({
         </div>
       </div>
 
-      <div className="mt-4 flex gap-3">
+      <div className="mt-4 flex gap-3 lg:gap-3.5">
         <SheetSelect
           label={t("people.station")}
           value={draft}
@@ -547,7 +573,7 @@ function AddStationField({ onAdd }: { onAdd: (name: string) => Promise<void> }) 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-3 flex h-11 w-[calc(50%-0.375rem)] shrink-0 min-w-0 cursor-pointer items-center justify-between gap-2 rounded-button border border-neutral-tint bg-background pl-3 pr-3 text-left text-item text-foreground transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-grey-chip press-row motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+        className="mt-3 flex h-11 w-[calc(50%-0.375rem)] lg:w-[calc(50%-0.4375rem)] shrink-0 min-w-0 cursor-pointer items-center justify-between gap-2 rounded-button border border-neutral-tint bg-background pl-3 pr-3 text-left text-item text-foreground transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-grey-chip press-row motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
       >
         <span className="min-w-0 truncate">{t("people.addStation")}</span>
         <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-ink" />

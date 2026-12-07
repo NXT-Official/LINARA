@@ -1,6 +1,11 @@
 import { useEffect, useId } from "react";
 
-import { ScreenHeaderTabs, ScreenHeaderTitle } from "@/components/shared/screen-header";
+import {
+  ScreenHeaderDetail,
+  ScreenHeaderTabs,
+  ScreenHeaderTitle,
+} from "@/components/shared/screen-header";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { SkeletonListCard, SkeletonRegion } from "@/components/shared/skeletons";
 import { GrocerySection } from "@/features/groceries/components/grocery-section";
@@ -37,6 +42,7 @@ export function PantryPage({
   onViewChange?: (view: GroceryView) => void;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const { pantry } = useAppStores();
   const grocery = useGrocery();
   const panelId = useId();
@@ -53,30 +59,42 @@ export function PantryPage({
 
   const title = t("pantry.pantry");
   const changeTab = (next: PantryTab) => onTabChange?.(next);
+  // Desktop: Grocery history is its own screen under the header (back and title, no tabs, hm-30).
+  const inHistory = desktop && tab === "grocery" && view === "history" && grocery.runsAvailable;
   return (
     <>
-      <ScreenHeaderTitle
-        title={title}
-        help={{
-          title,
-          body: t("pantry.sharedWithYourStaffWhat"),
-          label: t("dashboard.aboutScreen", { title }),
-        }}
-      />
-      <ScreenHeaderTabs
-        label={t("pantry.sections")}
-        tabs={[
-          { key: "pantry", label: title, controls: panelId },
-          {
-            key: "grocery",
-            label: t("groceries.groceryList"),
-            count: grocery.toBuyCount,
-            controls: panelId,
-          },
-        ]}
-        value={tab}
-        onChange={changeTab}
-      />
+      {inHistory ? (
+        <ScreenHeaderDetail
+          onBack={() => onViewChange?.("needed")}
+          backLabel={t("groceries.back")}
+          title={t("groceries.groceryHistory")}
+        />
+      ) : (
+        <>
+          <ScreenHeaderTitle
+            title={title}
+            help={{
+              title,
+              body: t("pantry.sharedWithYourStaffWhat"),
+              label: t("dashboard.aboutScreen", { title }),
+            }}
+          />
+          <ScreenHeaderTabs
+            label={t("pantry.sections")}
+            tabs={[
+              { key: "pantry", label: title, controls: panelId },
+              {
+                key: "grocery",
+                label: t("groceries.groceryList"),
+                count: grocery.toBuyCount,
+                controls: panelId,
+              },
+            ]}
+            value={tab}
+            onChange={changeTab}
+          />
+        </>
+      )}
       <div role="tabpanel" id={panelId}>
         {/* Not "nothing in the pantry" until the first read has finished. */}
         {tab === "grocery" ? (

@@ -96,14 +96,18 @@ describe("messages", () => {
     }
   });
 
-  it("English has no Tagalog left in it, apart from the privacy page's Filipino summary", () => {
-    // The privacy page carries a short summary in Filipino on purpose, in every language.
+  it("English has no Tagalog left in it, apart from what is Filipino on purpose", () => {
+    // The privacy page carries a short summary in Filipino, in every language. The landing
+    // page's sample group chat is Taglish in marketing's document (2026-12-07).
     const FILIPINO_ON_PURPOSE = new Set([
       "legal.buodSaFilipino",
       "legal.angPrivateNotesMoAy",
       "legal.angMgaQuickUtosAy",
       "legal.angPayslipsOrasNgTrabaho",
       "legal.puwedeMongIpaburaAngAccount2",
+      "landing.ask.m13",
+      "landing.chat.detergent",
+      "landing.chat.rest",
     ]);
     // Function words that only Tagalog sentences use ("kasambahay" alone is a loanword we keep).
     // Not "at", "man", "na", "pa" or "mo": English uses those too ("at least", "₱199/mo").

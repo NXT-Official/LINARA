@@ -40,7 +40,13 @@ export function Segmented<K extends string>({
 }: {
   /** What the group switches, for screen readers: "Pass layout". */
   label: string;
-  options: readonly { key: K; label: string; Icon?: ComponentType<{ className?: string }> }[];
+  options: readonly {
+    key: K;
+    label: string;
+    Icon?: ComponentType<{ className?: string }>;
+    /** How many are behind this choice, in a small badge after the words. */
+    count?: number;
+  }[];
   value: K;
   onChange: (key: K) => void;
   /** Equal-width options filling the track (default). */
@@ -61,7 +67,7 @@ export function Segmented<K extends string>({
     indicatorRef: thumbRef,
     selector: '[aria-checked="true"]',
     selected: value,
-    layoutKey: options.map((o) => `${o.key}:${o.label}`).join("|"),
+    layoutKey: options.map((o) => `${o.key}:${o.label}:${o.count ?? ""}`).join("|"),
   });
 
   const choose = (key: K) => {
@@ -114,7 +120,7 @@ export function Segmented<K extends string>({
           lg ? "rounded-[11px]" : "rounded-[9px]",
         )}
       />
-      {options.map(({ key, label: text, Icon }) => {
+      {options.map(({ key, label: text, Icon, count }) => {
         const active = value === key;
         return (
           <button
@@ -133,7 +139,7 @@ export function Segmented<K extends string>({
               "group relative inline-flex min-w-0 items-center justify-center gap-1.5 outline-none before:absolute before:inset-x-0 before:content-[''] focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2",
               lg
                 ? "min-h-10 rounded-[11px] px-2 text-[12.5px] before:-inset-y-0.5"
-                : "min-h-[1.625rem] rounded-[9px] px-1.5 py-1 text-small before:-inset-y-[9px]",
+                : "min-h-[1.625rem] rounded-[9px] px-1.5 py-1 text-small before:-inset-y-[9px] lg:min-h-8 lg:px-3.5 lg:text-body lg:before:-inset-y-1.5",
               equal && "flex-1",
               active
                 ? "bg-white font-bold text-foreground shadow-[0_1px_3px_0_rgb(30_43_32/0.14)]"
@@ -144,6 +150,11 @@ export function Segmented<K extends string>({
             <span className={cn("relative min-w-0", equal ? "truncate" : "whitespace-nowrap")}>
               {text}
             </span>
+            {count !== undefined && (
+              <span className="relative shrink-0 rounded-[8px] bg-sage-tint px-1.5 text-chip font-semibold leading-4 tabular-nums text-header-green">
+                {count}
+              </span>
+            )}
           </button>
         );
       })}

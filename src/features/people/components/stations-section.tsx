@@ -1,15 +1,16 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { Check, ChevronRight, Info, Loader2, Plus, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { LearnMore } from "@/components/shared/help-tip";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 
 import type { StationRow } from "../stations.actions";
-import { SectionHeading } from "./people-ui";
+import { SectionBody, SectionShell } from "./people-ui";
 import { stationDot } from "./people-ui.utils";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
@@ -27,6 +28,7 @@ const ROW_FOCUS =
  */
 export function StationsSection({ canEdit }: { canEdit: boolean }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const { stations, invites } = useAppStores();
   const editable = canEdit && stations.available;
   const [adding, setAdding] = useState(false);
@@ -76,10 +78,8 @@ export function StationsSection({ canEdit }: { canEdit: boolean }) {
     invites.invites.filter((i) => i.status === "pending" && i.station === name).length;
 
   return (
-    <div className="flex flex-col gap-2">
-      <SectionHeading title={t("people.stations")} sub={t("people.stationsIntro")} reserveSub />
-
-      <Card className="px-0 py-0">
+    <SectionShell title={t("people.stations")} sub={t("people.stationsIntro")} reserveSub>
+      <SectionBody className="px-0 py-0">
         <ul className="divide-y divide-neutral-tint">
           {stations.stations.map((s) => (
             <StationItem
@@ -99,7 +99,7 @@ export function StationsSection({ canEdit }: { canEdit: boolean }) {
               {adding ? (
                 <form
                   noValidate
-                  className="px-3 py-2"
+                  className="px-3 py-2 lg:px-0"
                   onSubmit={(e) => {
                     e.preventDefault();
                     void add();
@@ -146,7 +146,7 @@ export function StationsSection({ canEdit }: { canEdit: boolean }) {
                     setDraft("");
                     setAdding(true);
                   }}
-                  className={`flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-b-card px-3 text-left text-item font-bold text-header-green transition-colors duration-200 hover:bg-background motion-reduce:transition-none ${ROW_FOCUS}`}
+                  className={`flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-b-card px-3 text-left text-item font-bold text-header-green transition-colors duration-200 hover:bg-background motion-reduce:transition-none lg:rounded-field lg:px-0 ${ROW_FOCUS}`}
                 >
                   <span aria-hidden className="grid size-9 place-items-center">
                     <Plus className="size-4" />
@@ -157,13 +157,21 @@ export function StationsSection({ canEdit }: { canEdit: boolean }) {
             </li>
           )}
         </ul>
-      </Card>
+      </SectionBody>
 
-      <p className="flex items-start gap-2 px-1 text-body text-muted-ink">
-        <Info aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-        <span>{t("people.stationsNote")}</span>
-      </p>
-    </div>
+      {desktop ? (
+        <LearnMore
+          linkLabel={t("people.learnMore")}
+          body={t("people.stationsNote")}
+          className="self-start"
+        />
+      ) : (
+        <p className="flex items-start gap-2 px-1 text-body text-muted-ink">
+          <Info aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <span>{t("people.stationsNote")}</span>
+        </p>
+      )}
+    </SectionShell>
   );
 }
 
@@ -204,7 +212,7 @@ function StationItem({
           : null;
 
     return (
-      <li className="space-y-2 px-3 py-2">
+      <li className="space-y-2 px-3 py-2 lg:px-0">
         <form
           noValidate
           className="flex items-center gap-2"
@@ -325,10 +333,10 @@ function StationItem({
     <>
       <span
         aria-hidden
-        className="grid size-9 shrink-0 place-items-center rounded-field"
-        style={{ backgroundColor: hex.soft }}
+        className="grid size-9 shrink-0 place-items-center rounded-field bg-[var(--station-soft)] lg:rounded-full lg:border lg:border-neutral-tint lg:bg-card"
+        style={{ "--station-soft": hex.soft } as CSSProperties}
       >
-        <span className="size-3 rounded-full" style={{ backgroundColor: hex.solid }} />
+        <span className="size-3 rounded-full lg:size-3.5" style={{ backgroundColor: hex.solid }} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="block truncate text-card-title font-bold text-foreground">
@@ -351,7 +359,9 @@ function StationItem({
   );
 
   if (!canEdit) {
-    return <li className="flex min-h-14 items-center gap-3 px-3 py-2">{body}</li>;
+    return (
+      <li className="flex min-h-14 items-center gap-3 px-3 py-2 lg:min-h-16 lg:px-0">{body}</li>
+    );
   }
   return (
     <li>
@@ -362,7 +372,7 @@ function StationItem({
           setName(station.name);
           setEditing(true);
         }}
-        className={`flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition-colors duration-200 hover:bg-background active:bg-grey-chip motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60 ${ROW_FOCUS}`}
+        className={`flex min-h-14 lg:min-h-16 w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition-colors duration-200 hover:bg-background active:bg-grey-chip motion-reduce:transition-none lg:px-0 disabled:cursor-not-allowed disabled:opacity-60 ${ROW_FOCUS}`}
       >
         {body}
         <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-ink" />

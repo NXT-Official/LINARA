@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 
 import { HelpTip } from "@/components/shared/help-tip";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { StatusChip } from "@/components/shared/status-chip";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -180,6 +181,103 @@ export function SectionHeading({
   );
 }
 
+/**
+ * The heading of a People card on desktop (hm-47, hm-36): the title with its "?" (the
+ * description moves into the bubble) and one action on the right, inside the card.
+ */
+export function CardHeading({
+  title,
+  tip,
+  action,
+}: {
+  title: string;
+  /** The section's description, shown in the "?" bubble. */
+  tip?: string;
+  action?: ReactNode;
+}) {
+  const t = useT();
+  return (
+    <div className="flex min-h-[34px] items-center justify-between gap-3">
+      <h2 className="flex min-w-0 items-center gap-2 text-[1.125rem] font-bold leading-[1.2] tracking-[-0.02em] text-foreground">
+        <span className="min-w-0 [overflow-wrap:anywhere]">{title}</span>
+        {tip ? (
+          <HelpTip title={title} body={tip} label={t("people.aboutSection", { title })} />
+        ) : null}
+      </h2>
+      {action ? <div className="shrink-0">{action}</div> : null}
+    </div>
+  );
+}
+
+/**
+ * A titled block of People. Phone: the drawn heading on the page background above its
+ * content, exactly as before. Desktop: one card (20px padding) with the heading inside it
+ * and the content under it, so the content must not bring a card of its own. One tree at a
+ * time; the switch is the window width.
+ */
+export function SectionShell({
+  title,
+  sub,
+  action,
+  small,
+  reserveSub,
+  className,
+  headingClassName,
+  children,
+}: {
+  title: string;
+  sub?: string;
+  action?: ReactNode;
+  small?: boolean;
+  reserveSub?: boolean;
+  className?: string;
+  headingClassName?: string;
+  children?: ReactNode;
+}) {
+  const desktop = useIsDesktop();
+  if (desktop) {
+    return (
+      <Card className={cn("flex min-w-0 flex-col gap-2.5 p-5", className)}>
+        <CardHeading title={title} tip={sub} action={action} />
+        {children}
+      </Card>
+    );
+  }
+  return (
+    <div className={cn("flex flex-col gap-2", className)}>
+      <SectionHeading
+        title={title}
+        sub={sub}
+        action={action}
+        small={small}
+        reserveSub={reserveSub}
+        className={headingClassName}
+      />
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The list under a SectionShell heading: its own card on a phone, the bare list inside the
+ * shell's card on desktop.
+ */
+export function SectionBody({
+  className,
+  desktopClassName,
+  children,
+}: {
+  /** Phone: the card's classes. */
+  className?: string;
+  /** Desktop: the plain wrapper's classes. */
+  desktopClassName?: string;
+  children?: ReactNode;
+}) {
+  const desktop = useIsDesktop();
+  if (desktop) return <div className={desktopClassName}>{children}</div>;
+  return <Card className={className}>{children}</Card>;
+}
+
 const PILL_TONE = {
   grey: "bg-grey-chip text-muted-ink",
   sage: "bg-sage-tint text-header-green",
@@ -216,7 +314,7 @@ export const HEADING_BUTTON =
   "relative h-[34px] min-h-0 gap-[7px] rounded-field px-[11px] text-[12.5px] font-bold [&_svg]:size-3.5 after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-['']";
 
 export const APRICOT_DEEP_BUTTON =
-  "bg-apricot-deep text-white hover:bg-apricot-deep/90 disabled:bg-neutral-tint disabled:text-faint disabled:opacity-100";
+  "bg-apricot-deep text-white hover:bg-apricot-deep/90 lg:bg-apricot lg:text-apricot-ink lg:hover:bg-apricot/75 disabled:bg-neutral-tint disabled:text-faint disabled:opacity-100";
 
 /** Copy a code to the clipboard: outlined button that says "Copied" for a moment. */
 export function CopyCodeButton({ code, name }: { code: string; name?: string }) {
@@ -358,8 +456,11 @@ export function InviteCodeRow({
   expires,
   copyName,
   action,
+  leading,
   children,
 }: {
+  /** Desktop (hm-47): the person's avatar before the name. */
+  leading?: ReactNode;
   title: ReactNode;
   code: string;
   /** "expires in 5 days"; left out when the code carries no expiry. */
@@ -373,7 +474,8 @@ export function InviteCodeRow({
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
+        {leading}
+        <div className="min-w-0 flex-1">
           <div className="text-[13.5px] font-bold leading-[1.25] text-foreground [overflow-wrap:anywhere]">
             {title}
           </div>

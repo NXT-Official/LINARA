@@ -227,7 +227,7 @@ function HouseholdPill({
     <>
       <span
         aria-hidden
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-header-green-deep lg:hidden"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-header-green-deep"
       >
         <LogoMark className="h-8 w-8" onHeader />
       </span>
@@ -250,7 +250,7 @@ function HouseholdPill({
     </>
   );
   const base =
-    "flex min-h-11 min-w-0 max-w-full items-center gap-2.5 rounded-[14px] bg-white/10 p-1.5 pr-3 lg:py-1 lg:pl-4";
+    "flex min-h-11 min-w-0 max-w-full items-center gap-2.5 rounded-[14px] bg-white/10 p-1.5 pr-3 lg:rounded-[13px] lg:border lg:border-white/15";
   if (!onClick) return <div className={base}>{body}</div>;
   return (
     <button

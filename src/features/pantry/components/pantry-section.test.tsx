@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PantryStore } from "../hooks/use-pantry";
 import type { PantryItem } from "../pantry.types";
+import { mockMatchMedia } from "@/test/match-media";
+
 import { PantrySection } from "./pantry-section";
 
 afterEach(cleanup);
@@ -151,28 +153,78 @@ describe("PantrySection with items (hm-42)", () => {
   });
 });
 
-describe("PantrySection desktop column", () => {
-  it("search, filter and every shelf share one centred 44rem column, search first", () => {
+describe("PantrySection desktop toolbar and cards", () => {
+  const original = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+
+  it("search, filter and every shelf are in one flow, search first, shelves in a grid not a narrow column", () => {
     show([
       item({ id: "a", name: "Rice", category: "Rice & grains" }),
       item({ id: "b", name: "Soap", category: "Cleaning" }),
     ]);
     const search = screen.getByLabelText("Search pantry");
     const filter = screen.getByRole("button", { name: "Filter the pantry" });
-    const column = search.closest("[class*='lg:max-w-[44rem]']") as HTMLElement;
-    expect(column).toBeTruthy();
-    expect(column.className).toContain("mx-auto");
-    expect(column.className).toContain("w-full");
-    expect(column.contains(filter)).toBe(true);
     const shelves = screen.getAllByRole("region");
     expect(shelves.length).toBeGreaterThan(1);
+    const grid = shelves[0]!.parentElement!;
+    expect(grid.className).toContain("lg:grid-cols-2");
+    expect(grid.className).toContain("xl:grid-cols-3");
+    expect(document.querySelector("[class*='lg:max-w-[44rem]']")).toBeNull();
     for (const shelf of shelves) {
-      expect(column.contains(shelf)).toBe(true);
+      expect(shelf.parentElement).toBe(grid);
       // Search comes before the list in DOM order, which is the keyboard order.
       expect(search.compareDocumentPosition(shelf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
     // The filter button follows the search box in the same row.
     expect(search.parentElement!.parentElement).toBe(filter.parentElement);
+  });
+
+  it("on desktop the low strip follows search and filter in the keyboard order, and View still works once", () => {
+    mockMatchMedia(true);
+    const onView = vi.fn();
+    show([item({ id: "a", name: "Soap", qty: 0, par: 2, category: "Cleaning" })], onView);
+    const search = screen.getByLabelText("Search pantry");
+    const filter = screen.getByRole("button", { name: "Filter the pantry" });
+    const views = screen.getAllByRole("button", { name: "View" });
+    expect(views).toHaveLength(1);
+    expect(
+      filter.compareDocumentPosition(views[0]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      search.compareDocumentPosition(views[0]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(views[0]!);
+    expect(onView).toHaveBeenCalledTimes(1);
+  });
+
+  it("on the phone the low strip stays above search", () => {
+    mockMatchMedia(false);
+    show([item({ id: "a", name: "Soap", qty: 0, par: 2, category: "Cleaning" })], vi.fn());
+    const search = screen.getByLabelText("Search pantry");
+    const view = screen.getByRole("button", { name: "View" });
+    expect(view.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("cards of uneven length keep every row reachable, each in its own card", () => {
+    mockMatchMedia(true);
+    show([
+      ...Array.from({ length: 7 }, (_, i) => item({ id: `r${i}`, name: `Rice ${i}` })),
+      item({ id: "s", name: "Soap", category: "Cleaning" }),
+    ]);
+    const shelves = screen.getAllByRole("region");
+    expect(shelves).toHaveLength(2);
+    expect(
+      within(shelves[0]!).getAllByRole("button", { name: /^Edit Rice/ }).length,
+    ).toBeGreaterThan(0);
+    expect(within(shelves[1]!).getByRole("button", { name: "Edit Soap" })).toBeTruthy();
+  });
+
+  it("Add item renders once on desktop, in the page's own slot when it has one", () => {
+    mockMatchMedia(true);
+    show([item({ id: "a" })]);
+    expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1);
   });
 
   it("the empty pantry card is not pinned to a narrow column", () => {

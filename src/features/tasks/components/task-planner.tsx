@@ -17,6 +17,8 @@ import { toast } from "sonner";
 import { BottomSheet } from "@/components/shared/bottom-sheet";
 import { ListFilter } from "@/components/shared/list-filter";
 import { Segmented } from "@/components/shared/segmented";
+import { PageActions } from "@/components/shared/screen-header";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { useReplay } from "@/lib/motion/use-replay";
 import type { Appointment } from "@/features/appointments/appointment.types";
@@ -67,6 +69,7 @@ import type { Routine, Task } from "../task.types";
 import { FIELD_CLASS } from "./task-form-parts";
 import { PlannerSquareButton } from "./planner-square-button";
 import { PlannerDayColumn, type PlannerDrag } from "./planner-day-column";
+import { PlannerWeekDay } from "./planner-week-day";
 import { PlannerMonth } from "./planner-month";
 import { PlannerList } from "./planner-list";
 import { PlannerPeople, type PeopleRow } from "./planner-people";
@@ -210,6 +213,7 @@ export function TaskPlanner({
 }) {
   const t = useT();
   const intlLocale = useIntlLocale();
+  const desktop = useIsDesktop();
   const todayIso = toISODate(toHouseholdClock(nowTs));
 
   const [view, setView] = useState<PlanView>("week");
@@ -473,7 +477,9 @@ export function TaskPlanner({
 
   const earlierCount = days.filter((d) => toISODate(d) < todayIso).length;
   // The week that holds today starts at today; earlier days wait behind a link.
-  const hideEarlier = view === "week" && showingThisPeriod && !showEarlier && earlierCount > 0;
+  // Desktop draws all seven days side by side, so nothing waits behind the link there.
+  const hideEarlier =
+    !desktop && view === "week" && showingThisPeriod && !showEarlier && earlierCount > 0;
   const selectedIso = toISODate(anchor);
   // The arrows (and Today) slide the new week or month in the way they point;
   // switching the view cross-fades instead (Segmented, panelId).
@@ -487,8 +493,8 @@ export function TaskPlanner({
   return (
     <section className="space-y-2.5 lg:space-y-4" aria-label={t("tasks.planAhead")}>
       {/* Desktop: one toolbar row, the dates left and the view switch right. */}
-      <div className="space-y-2.5 lg:flex lg:items-center lg:justify-between lg:gap-6 lg:space-y-0">
-        <div className="flex items-center gap-2 lg:min-w-0 lg:flex-1">
+      <div className="space-y-2.5 lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-6 lg:gap-y-3 lg:space-y-0">
+        <div className="flex items-center gap-2 lg:min-w-fit lg:flex-1">
           <PlannerSquareButton
             onClick={() => go(-1, (a) => stepAnchor(view, a, -1))}
             label={view === "month" ? t("tasks.previousMonth") : t("tasks.previousWeek")}
@@ -499,7 +505,7 @@ export function TaskPlanner({
             className="flex min-w-0 items-center gap-1.5 px-1 text-card-title font-bold text-foreground"
             aria-live="polite"
           >
-            <span className="min-w-0">{rangeLabel(view, anchor)}</span>
+            <span className="min-w-0 lg:whitespace-nowrap">{rangeLabel(view, anchor)}</span>
           </p>
           <PlannerSquareButton
             onClick={() => go(1, (a) => stepAnchor(view, a, 1))}
@@ -518,14 +524,15 @@ export function TaskPlanner({
           </PlannerSquareButton>
         </div>
 
-        <div className="flex items-center gap-2 lg:w-[30rem] lg:shrink-0">
-          <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 lg:shrink-0">
+          <div className="min-w-0 flex-1 lg:flex-none">
             <Segmented
               label={t("tasks.planView")}
               options={VIEWS}
               value={view}
               onChange={changeView}
               panelId={periodId}
+              equal={!desktop}
             />
           </div>
           <PlannerSquareButton
@@ -536,6 +543,8 @@ export function TaskPlanner({
           >
             <FilterLines className="size-4" aria-hidden />
           </PlannerSquareButton>
+          {/* Desktop: the page's green "Add task" ends the toolbar. */}
+          <PageActions className="lg:ml-1" />
         </div>
       </div>
 
@@ -587,13 +596,35 @@ export function TaskPlanner({
         data-fade={stepMotion}
         style={{ "--motion-shift": `${step.dir * 16}px` } as CSSProperties}
       >
-        {tasks === null && !search.active ? (
-          // Never read this week or month yet: a skeleton of its days, not
-          // "Nothing planned" on every day (the cache shows the last read otherwise).
+        {drag && view === "week" && !search.active && (
+          <p className="hidden px-1 text-body text-muted-ink lg:-mt-2 lg:block">
+            {t("tasks.dragTaskWeekHint")}
+          </p>
+        )}
+        {tasks === null && !search.active && desktop ? (
+          // The shape about to arrive: seven day columns, or the one wide card of the other views.
           <SkeletonRegion
             label={t("tasks.loading")}
-            className="grid gap-2 lg:block lg:columns-2 lg:gap-x-4"
+            className={
+              view === "week" ? "grid grid-cols-[repeat(7,minmax(0,1fr))] gap-2.5" : "grid"
+            }
           >
+            {Array.from({ length: view === "week" ? 7 : 1 }, (_, i) => (
+              <div
+                key={i}
+                aria-hidden
+                className="flex min-h-[26rem] flex-col gap-3 rounded-card border border-neutral-tint bg-card p-2.5 shadow-soft"
+              >
+                <Bar className="h-5 w-14" />
+                <Bar className="h-3 w-4/5" />
+                <Bar className="h-3 w-3/5" />
+              </div>
+            ))}
+          </SkeletonRegion>
+        ) : tasks === null && !search.active ? (
+          // Never read this week or month yet: a skeleton of its days, not
+          // "Nothing planned" on every day (the cache shows the last read otherwise).
+          <SkeletonRegion label={t("tasks.loading")} className="grid gap-2">
             {Array.from(
               {
                 length:
@@ -603,7 +634,7 @@ export function TaskPlanner({
                 <div
                   key={i}
                   aria-hidden
-                  className="flex min-h-[78px] flex-col gap-2 rounded-card bg-card px-4 py-3 shadow-soft lg:mb-4 lg:break-inside-avoid"
+                  className="flex min-h-[78px] flex-col gap-2 rounded-card bg-card px-4 py-3 shadow-soft"
                 >
                   <Bar className="h-3.5 w-16" />
                   <Bar className="h-3 w-3/5" />
@@ -627,18 +658,10 @@ export function TaskPlanner({
           />
         ) : (
           <>
-            {drag && view === "week" && (
-              <p className="hidden px-1 text-body text-muted-ink lg:-mt-2 lg:block">
-                {t("tasks.dragTaskWeekHint")}
-              </p>
-            )}
-
             {view === "week" ? (
-              // lg: two CSS columns, so the days flow without holes whatever their heights: Mon, Tue,
-              // Wed... fill the left column top to bottom, then the right one (each column is
-              // chronological). Each day card stays whole (break-inside-avoid) and carries its own
-              // 16px bottom margin; the negative bottom margin here takes the last one back.
-              <div className="grid gap-2 lg:-mb-4 lg:block lg:columns-2 lg:gap-x-4">
+              // lg: seven equal columns side by side (hm-13); minmax(0) so a long title or a
+              // busy day can't widen its column. The phone stacks the days as cards.
+              <div className="grid gap-2 lg:grid-cols-[repeat(7,minmax(0,1fr))] lg:items-stretch lg:gap-2.5">
                 {hideEarlier && (
                   <button
                     type="button"
@@ -659,8 +682,9 @@ export function TaskPlanner({
                 {days.map((day) => {
                   const iso = toISODate(day);
                   const isPast = iso < todayIso;
+                  const Column = desktop ? PlannerWeekDay : PlannerDayColumn;
                   return (
-                    <PlannerDayColumn
+                    <Column
                       key={iso}
                       dayIso={iso}
                       label={String(day.getDate())}
@@ -680,9 +704,7 @@ export function TaskPlanner({
                       onOpenTask={onOpenTask}
                       onOpenAppointment={onOpenAppointment}
                       onAdd={isPast ? undefined : () => onAddOn(iso)}
-                      className={
-                        isPast && hideEarlier ? "hidden" : "flex lg:mb-4 lg:break-inside-avoid"
-                      }
+                      className={desktop ? undefined : isPast && hideEarlier ? "hidden" : "flex"}
                     />
                   );
                 })}

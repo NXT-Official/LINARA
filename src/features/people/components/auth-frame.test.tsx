@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "@/lib/i18n/locale-context";
 import type { Locale } from "@/lib/i18n/locales";
 
-import { AuthField, AuthFrame, PasswordField, SwitchRow } from "./auth-frame";
+import { AuthField, AuthFrame, AuthInput, PasswordField, SwitchRow } from "./auth-frame";
 
 const app = vi.hoisted(() => ({ inApp: false }));
 vi.mock("@tanstack/react-router", () => ({
@@ -208,5 +208,27 @@ describe("AuthField trailing node", () => {
     );
     expect(screen.getByLabelText("Email")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toBe("Bad email");
+  });
+});
+
+describe("AuthInput leading icon", () => {
+  it("keeps the input named by its label and hides the decorative icon from assistive tech", () => {
+    render(
+      <AuthField label="Email">
+        {(id) => <AuthInput id={id} icon={<svg data-testid="ico" />} autoComplete="username" />}
+      </AuthField>,
+    );
+    const input = screen.getByLabelText("Email") as HTMLInputElement;
+    expect(input.getAttribute("autocomplete")).toBe("username");
+    expect(input.className).toContain("lg:pl-11");
+    expect(screen.getByTestId("ico").closest("[aria-hidden=true]")).toBeTruthy();
+    expect(screen.getAllByLabelText("Email")).toHaveLength(1);
+  });
+
+  it("adds no wrapper or padding when there is no icon", () => {
+    render(<AuthField label="Name">{(id) => <AuthInput id={id} />}</AuthField>);
+    const input = screen.getByLabelText("Name");
+    expect(input.className).not.toContain("lg:pl-11");
+    expect(input.parentElement?.className).not.toContain("group/field");
   });
 });

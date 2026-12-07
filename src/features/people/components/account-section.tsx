@@ -19,7 +19,7 @@ import {
   requestAccountDeletionFn,
   type AccountDeletionRequest,
 } from "../people.actions";
-import { SectionHeading, SectionTitle, SheetHeader } from "./people-ui";
+import { CardHeading, SectionTitle, SheetHeader } from "./people-ui";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -84,9 +84,15 @@ export function AccountSection({
   };
 
   const card = (
-    <Card>
-      {/* Desktop: the title is a heading above the card, like Managers. */}
-      {!desktop && <SectionTitle title={t("people.yourAccount")} />}
+    <Card className={desktop ? "p-5" : undefined}>
+      {/* Desktop: the title is the card's heading, like Managers. */}
+      {desktop ? (
+        <div className="mb-2.5">
+          <CardHeading title={t("people.yourAccount")} />
+        </div>
+      ) : (
+        <SectionTitle title={t("people.yourAccount")} />
+      )}
       <p className={desktop ? "text-body text-muted-ink" : "mt-1 text-body text-muted-ink"}>
         {richText(t("people.howLinaraHandlesYourHousehold"), {
           el1: (
@@ -175,13 +181,7 @@ export function AccountSection({
     </Card>
   );
 
-  if (!desktop) return card;
-  return (
-    <div className="flex flex-col gap-2">
-      <SectionHeading title={t("people.yourAccount")} />
-      {card}
-    </div>
-  );
+  return card;
 }
 
 /** Case and spacing don't count, so "maria  santos" matches "Maria Santos". */

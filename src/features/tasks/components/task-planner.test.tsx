@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Helper } from "@/features/people/people.types";
 import { UNKNOWN_HELPER } from "@/features/people/people.utils";
 import type { HelperSchedule } from "@/features/shifts/shift.types";
+import { mockMatchMedia } from "@/test/match-media";
 import { setHouseholdTimeZone } from "@/lib/time";
 
 import type { Task } from "../task.types";
@@ -758,5 +759,212 @@ describe("TaskPlanner, search and filters", () => {
     });
     closeFilters();
     expect(screen.getByText("No task on any date matches “kalabasa”.")).toBeTruthy();
+  });
+});
+
+describe("TaskPlanner on desktop", () => {
+  const original = window.matchMedia;
+  beforeEach(() => {
+    mockMatchMedia(true);
+  });
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+
+  const plan = (tasks: Task[]) => () => ({ tasks, moveLocally: vi.fn(), reload: () => undefined });
+  const DAY_NAME = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+/;
+  const dayRegions = () => screen.getAllByRole("region", { name: DAY_NAME });
+
+  it("draws the seven days side by side, none hidden, with no previous-days link", () => {
+    renderPlanner();
+    const days = dayRegions();
+    expect(days).toHaveLength(7);
+    for (const d of days) expect(d.className).not.toMatch(hiddenClass);
+    expect(new Set(days.map((d) => d.parentElement)).size).toBe(1);
+    expect(days[0].parentElement!.className).toContain("lg:grid-cols-[repeat(7,minmax(0,1fr))]");
+    expect(screen.queryByRole("button", { name: /Show previous/ })).toBeNull();
+    // Each day once, never twice (no second, phone-sized copy).
+    expect(screen.getAllByText("Hang the laundry")).toHaveLength(1);
+  });
+
+  it("waits in the shape of what is coming: seven columns for a week, one card for a month", () => {
+    const loading = () => ({ tasks: null, moveLocally: vi.fn(), reload: () => undefined });
+    renderPlanner({ usePlan: loading });
+    const shapes = () => screen.getByRole("status").querySelectorAll(".shadow-soft");
+    expect(shapes()).toHaveLength(7);
+    expect(screen.queryByText("Nothing planned")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Month" }));
+    expect(shapes()).toHaveLength(1);
+  });
+
+  it("has one place for the green Add task, and a Week/Members/List/Month switch at its natural width", () => {
+    renderPlanner();
+    expect(document.querySelectorAll("[data-page-actions]")).toHaveLength(1);
+    const group = screen.getByRole("radiogroup", { name: "Plan view" });
+    expect(group.className).toContain("inline-flex");
+    expect(group.className).not.toContain("w-full");
+    expect(within(group).getAllByRole("radio")).toHaveLength(4);
+    expect(screen.getAllByRole("button", { name: "Today" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Next week" })).toHaveLength(1);
+  });
+
+  it("folds a past day's done and cancelled tasks into one 'N complete' tag that opens them again", () => {
+    const cancelled = task({
+      id: "c",
+      title: "Iron the curtains",
+      status: "cancelled",
+      scheduledStart: "2026-09-29T03:00:00.000Z",
+    });
+    const todayDone = task({
+      id: "td",
+      title: "Cooked lunch",
+      status: "done",
+      scheduledStart: "2026-10-01T03:00:00.000Z",
+    });
+    const late = task({
+      id: "l",
+      title: "Still open",
+      time: "11:00 AM",
+      scheduledStart: "2026-09-29T03:00:00.000Z",
+    });
+    renderPlanner({ usePlan: plan([windows, cancelled, late, laundry, todayDone]) });
+    const tue = within(day(/^Tue 29$/));
+    const tag = tue.getByRole("button", { name: /2 complete/i });
+    expect(tag.getAttribute("aria-expanded")).toBe("false");
+    expect(tue.queryByText("Wash the windows")).toBeNull();
+    expect(tue.queryByText("Iron the curtains")).toBeNull();
+    // What is not settled stays on show.
+    expect(tue.getByText("Still open")).toBeTruthy();
+    // Today is not folded.
+    expect(within(day(/^Thu 1/)).getByText("Cooked lunch")).toBeTruthy();
+    expect(within(day(/^Thu 1/)).queryByRole("button", { name: /complete/i })).toBeNull();
+    fireEvent.click(tag);
+    expect(tag.getAttribute("aria-expanded")).toBe("true");
+    expect(tue.getByText("Wash the windows")).toBeTruthy();
+    expect(tue.getByText("Iron the curtains")).toBeTruthy();
+    fireEvent.click(tag);
+    expect(tue.queryByText("Wash the windows")).toBeNull();
+  });
+
+  it("a past day with only settled tasks says nothing planned nowhere, just the tag", () => {
+    renderPlanner();
+    const tue = within(day(/^Tue 29$/));
+    expect(tue.getByRole("button", { name: /1 complete/i })).toBeTruthy();
+    expect(tue.queryByText(/Nothing was planned/)).toBeNull();
+  });
+
+  it("a day with 15 tasks and a long unbroken title keeps every task inside its own column", () => {
+    const longTitle = "Deepcleantheentireupstairsbathroomgroutbehindthetoilet".repeat(4);
+    const many = Array.from({ length: 15 }, (_, i) =>
+      task({
+        id: `m${i}`,
+        title: i === 0 ? longTitle : `Busy task ${i}`,
+        time: "9:00 AM",
+        helperId: i % 2 ? "h1" : null,
+        scheduledStart: "2026-10-02T01:00:00.000Z",
+      }),
+    );
+    renderPlanner({ usePlan: plan(many) });
+    const fri = within(day(/^Fri 2$/));
+    expect(fri.getAllByRole("listitem")).toHaveLength(15 + 1 /* the Dentist event */);
+    const title = fri.getByText(longTitle);
+    expect(title.className).toContain("[overflow-wrap:anywhere]");
+    expect(day(/^Fri 2$/).className).toContain("min-w-0");
+    // Neighbours are untouched.
+    expect(within(day(/^Sat 3$/)).getByText("Nothing planned")).toBeTruthy();
+  });
+
+  it("puts the time and the Unassigned mark in one wrapping row, never one over the other", () => {
+    renderPlanner({
+      usePlan: plan([
+        task({
+          id: "u",
+          title: "Fix the gate",
+          helperId: null,
+          scheduledStart: laundry.scheduledStart,
+        }),
+      ]),
+    });
+    const thu = within(day(/^Thu 1/));
+    const chip = thu.getByRole("img", { name: "Unassigned" });
+    const row = chip.parentElement!.parentElement!;
+    expect(row.className).toContain("flex-wrap");
+    expect(row.textContent).toContain("8:00 AM");
+    for (const el of [chip, chip.parentElement!, row, thu.getByText("8:00 AM")]) {
+      expect(el.className).not.toContain("absolute");
+    }
+  });
+
+  it("still drags a task to another day across the columns, with the hint on show", async () => {
+    const { onMove, moveLocally } = renderPlanner();
+    expect(screen.getByText(/Drag a task to another day/)).toBeTruthy();
+    const row = within(day(/^Thu 1/))
+      .getByText("Hang the laundry")
+      .closest("li")!;
+    expect(row.getAttribute("draggable")).toBe("true");
+    fireEvent.dragStart(row, { dataTransfer: dt() });
+    fireEvent.dragOver(day(/^Sat 3$/), { dataTransfer: dt() });
+    expect(day(/^Sat 3$/).className).toContain("ring-header-green");
+    await act(async () => {
+      fireEvent.drop(day(/^Sat 3$/), { dataTransfer: dt() });
+    });
+    expect(moveLocally).toHaveBeenCalledWith("laundry", "2026-10-03T00:00:00.000Z", undefined);
+    expect(onMove).toHaveBeenCalledWith(laundry, "2026-10-03T00:00:00.000Z", "h1");
+  });
+
+  it("won't take a drop on a day that has passed", async () => {
+    const { onMove } = renderPlanner();
+    const row = within(day(/^Thu 1/))
+      .getByText("Hang the laundry")
+      .closest("li")!;
+    fireEvent.dragStart(row, { dataTransfer: dt() });
+    await act(async () => {
+      fireEvent.drop(day(/^Wed 30$/), { dataTransfer: dt() });
+    });
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("opens a task on tap, adds on a day's own plus, and is look-only for a remote manager", () => {
+    const onOpenTask = vi.fn();
+    const { onAddOn } = renderPlanner({ onOpenTask });
+    fireEvent.click(within(day(/^Thu 1/)).getByRole("button", { name: /Hang the laundry/ }));
+    expect(onOpenTask).toHaveBeenCalledWith(laundry);
+    fireEvent.click(within(day(/^Fri 2$/)).getByRole("button", { name: "Add a task on Fri 2" }));
+    expect(onAddOn).toHaveBeenCalledWith("2026-10-02");
+    expect(within(day(/^Wed 30$/)).queryByRole("button", { name: /add a task/i })).toBeNull();
+    cleanup();
+    renderPlanner({ onMove: undefined, onOpenTask: undefined });
+    const row = within(day(/^Thu 1/))
+      .getByText("Hang the laundry")
+      .closest("li")!;
+    expect(row.getAttribute("draggable")).toBe("false");
+    expect(within(row).queryByRole("button")).toBeNull();
+  });
+
+  it("shows a rest day as a hatched 'off' block, and an event on an apricot tint", () => {
+    renderPlanner();
+    const off = within(day(/^Sun 4$/)).getByText("Rosa off");
+    expect(off.className).toContain("repeating-linear-gradient");
+    const event = within(day(/^Fri 2$/)).getByText("Dentist");
+    expect(event.closest("li")!.innerHTML).toContain("bg-apricot-tint");
+  });
+
+  it("List: opens a day into blocks three across, once, and Today starts open", () => {
+    renderPlanner();
+    fireEvent.click(screen.getByRole("radio", { name: "List" }));
+    const blocks = screen.getByText("Hang the laundry").closest("ul")!;
+    expect(blocks.className).toContain("grid-cols-3");
+    expect(screen.getAllByText("Hang the laundry")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: /Show tasks on Fri 2/ }));
+    expect(screen.getAllByText("Dentist")).toHaveLength(1);
+  });
+
+  it("Month: the chosen day's card beside the calendar, and the legend once", () => {
+    renderPlanner();
+    fireEvent.click(screen.getByRole("radio", { name: "Month" }));
+    expect(screen.getByText("Hang the laundry")).toBeTruthy();
+    expect(screen.getAllByText("Tasks")).toHaveLength(1);
+    expect(screen.getAllByText("Events")).toHaveLength(1);
+    expect(screen.getByText("1 Planned")).toBeTruthy();
   });
 });

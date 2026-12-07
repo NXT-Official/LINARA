@@ -99,6 +99,24 @@
       "gone": "Esta foto se eliminó después de {days} días.",
       "errBadRequest": "Esta solicitud no es válida. Recarga la página e inténtalo de nuevo.",
       "errManagersOnly": "Solo los administradores pueden guardar fotos."
+    },
+    "auth": {
+      "back": "Atrás",
+      "signInHint": "Qué bueno verte de nuevo. Tu hogar te espera.",
+      "pitchLine1": "Tu hogar,",
+      "pitchLine2": "en un solo lugar.",
+      "pitchBody": "Tareas, horarios, despensa y personas, compartidos por todo el hogar.",
+      "previewRatio": "3/8",
+      "previewDone": "3 de 8 hechas",
+      "previewCounts": "1 en curso · 4 por hacer",
+      "previewNeeds": "Lorna te necesita:",
+      "previewNeedsWhat": "Se acabó el detergente",
+      "previewQuick": "Pedido rápido",
+      "previewSent": "Más arroz",
+      "previewOther": "Agua, por favor",
+      "previewMember": "Ben",
+      "previewRole": "Conductor",
+      "previewNext": "Siguiente: recoger en la escuela, 3:30 p. m."
     }
   }
 }

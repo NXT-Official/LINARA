@@ -42,10 +42,15 @@ export function MonthBudget({ onHistory }: { onHistory?: () => void }) {
   const over = house !== null && ctx.month.total > house;
 
   return (
-    <Card>
+    <Card className="lg:p-5">
       <div className="flex items-center gap-1 text-body text-muted-ink">
         <span className="min-w-0 break-words">{t("groceries.monthSpend", { month })}</span>
-        <span aria-hidden>{"-"}</span>
+        <span aria-hidden className="lg:hidden">
+          {"-"}
+        </span>
+        <span aria-hidden className="hidden lg:inline">
+          {"·"}
+        </span>
         <button
           type="button"
           onClick={() => setEditing(true)}
@@ -58,7 +63,7 @@ export function MonthBudget({ onHistory }: { onHistory?: () => void }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2">
             <span
-              className={`text-screen-title font-bold tabular-nums ${over ? "text-status-late-ink" : "text-foreground"}`}
+              className={`text-screen-title font-bold tabular-nums lg:text-[1.625rem] ${over ? "text-status-late-ink" : "text-foreground"}`}
             >
               {fmtPeso(ctx.month.total)}
             </span>

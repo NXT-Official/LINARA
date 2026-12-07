@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** One white card holding a list of rows split by thin lines (hm-43, hm-28, hm-30). */
-export const ROW_CARD = "divide-y divide-neutral-tint rounded-card bg-card px-3 shadow-soft";
+export const ROW_CARD =
+  "divide-y divide-neutral-tint rounded-card bg-card px-3 shadow-soft lg:border lg:border-neutral-tint lg:px-5";
 
 const TINT = {
   apricot: "bg-apricot-tint text-apricot-deep",
@@ -18,7 +19,7 @@ export function RowIcon({ tone, children }: { tone: keyof typeof TINT; children?
     <span
       aria-hidden
       className={cn(
-        "grid size-[2.125rem] shrink-0 place-items-center rounded-field [&>svg]:size-[1.125rem]",
+        "grid size-[2.125rem] shrink-0 place-items-center rounded-field lg:size-10 [&>svg]:size-[1.125rem]",
         TINT[tone],
       )}
     >

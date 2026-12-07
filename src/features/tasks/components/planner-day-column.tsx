@@ -43,7 +43,7 @@ const FOCUS_INSET =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green";
 
 /** The one status chip a task needs, if any. */
-function StatusTag({ task, nowTs }: { task: Task; nowTs: number }) {
+export function StatusTag({ task, nowTs }: { task: Task; nowTs: number }) {
   const t = useT();
   if (task.suggested) return <StatusChip status="todo">{t("tasks.suggested")}</StatusChip>;
   if (task.status === "done")
@@ -84,7 +84,7 @@ function StatusTag({ task, nowTs }: { task: Task; nowTs: number }) {
 }
 
 /** The dashed "Unassigned" pill that stands where a member's avatar would. */
-function UnassignedPill() {
+export function UnassignedPill() {
   const t = useT();
   return (
     <span className="shrink-0 rounded-full border border-dashed border-ring-track px-2.5 py-1 text-chip font-bold text-muted-ink">
@@ -94,7 +94,7 @@ function UnassignedPill() {
 }
 
 /** The small repeat mark after a title that comes from a routine. */
-function RepeatMark() {
+export function RepeatMark() {
   const t = useT();
   return (
     <Repeat
@@ -123,7 +123,7 @@ export function AddDayButton({ onClick, label }: { onClick: () => void; label: s
       aria-label={label}
       className="group grid size-11 shrink-0 place-items-center rounded-button outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
     >
-      <span className="grid size-8 place-items-center rounded-button bg-grey-chip/70 text-foreground transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:bg-grey-chip group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100">
+      <span className="grid size-8 place-items-center rounded-button bg-grey-chip/70 text-foreground lg:size-7 lg:rounded-full lg:border lg:border-neutral-tint lg:bg-card lg:group-hover:bg-background transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:bg-grey-chip group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100">
         <Plus className="size-4" aria-hidden />
       </span>
     </button>

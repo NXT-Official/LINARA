@@ -411,6 +411,7 @@
     "invitedStatus": "招待済み",
     "notAcceptedYet": "まだ承諾していません",
     "unusedInviteCodes": "未使用の招待コード",
+    "unusedInviteCodesTip": "送信済みで、まだ使われていないコードです。",
     "codeWord": "コード",
     "copy": "コピー",
     "copyCodeFor": "{name}さんのコードをコピー",

@@ -33,11 +33,14 @@ describe("staff pay & HR switch", () => {
     const PAYROLL =
       /payslip|SSS|PhilHealth|Pag-IBIG|nómina|工资单|薪资记录|給与明細|給与記録|record ng sahod/i;
     for (const l of LOCALES) {
-      const landing = (RESOURCES[l.code].translation as { landing: Record<string, string> })
-        .landing;
-      for (const [k, v] of Object.entries(landing)) {
-        expect([l.code, k, PAYROLL.test(v)]).toEqual([l.code, k, false]);
-      }
+      // The strings are nested in groups: read them all, however deep.
+      const strings: string[] = [];
+      JSON.stringify((RESOURCES[l.code].translation as { landing: object }).landing, (_, v) => {
+        if (typeof v === "string") strings.push(v);
+        return v;
+      });
+      expect(strings.length).toBeGreaterThan(100);
+      expect([l.code, strings.filter((s) => PAYROLL.test(s))]).toEqual([l.code, []]);
     }
   });
 
