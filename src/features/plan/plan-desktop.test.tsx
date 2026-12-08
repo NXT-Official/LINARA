@@ -97,7 +97,7 @@ describe("Plans for every home, as an accordion on desktop", () => {
     expect(trigger("Free").textContent).toContain("₱0");
     expect(trigger("Pro").textContent).toMatch(/₱199\s*a month/);
     expect(trigger("Pro").textContent).not.toContain("Current plan");
-    expect(trigger("Premium").textContent).toMatch(/₱399\s*a month/);
+    expect(trigger("Premium").textContent).toMatch(/₱349\s*a month/);
     expect(screen.getAllByText("Current plan")).toHaveLength(1);
     // The current plan is marked by its tint and aria-current, not by being open.
     expect(document.querySelectorAll("[aria-current]")).toHaveLength(1);

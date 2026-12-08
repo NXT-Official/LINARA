@@ -8,8 +8,12 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 import { PlansComparison } from "./components/plans-comparison";
+import { CATALOG, setCatalog } from "./plan.sample";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  setCatalog(null);
+});
 
 const table = () => within(screen.getByRole("table", { name: "What each plan includes" }));
 const row = (name: RegExp | string) => table().getByRole("row", { name });
@@ -24,9 +28,20 @@ describe("PlansComparison (landing page)", () => {
     expect(names).toEqual(["Free", "Pro", "Premium"]);
   });
 
-  it("never publishes the placeholder prices", () => {
+  it("shows marketing's prices", () => {
     render(<PlansComparison />);
-    expect(screen.queryByText(/₱199|₱399|₱1,990|₱3,990/)).toBeNull();
+    expect(screen.getByText("₱199")).toBeTruthy();
+    expect(screen.getByText("₱349")).toBeTruthy();
+    expect(screen.queryByText("coming soon")).toBeNull();
+  });
+
+  it("never publishes placeholder prices", () => {
+    setCatalog({
+      plans: CATALOG.map((p) => ({ ...p, pricePlaceholder: p.id !== "free" })),
+      addons: [],
+    });
+    render(<PlansComparison />);
+    expect(screen.queryByText(/₱[1-9]/)).toBeNull();
     expect(screen.getAllByText("coming soon")).toHaveLength(2);
     expect(screen.getByText("₱0")).toBeTruthy();
   });

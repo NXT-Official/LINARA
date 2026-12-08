@@ -158,8 +158,8 @@ describe("sample payments", () => {
     });
     act(() => previewStatus("past_due"));
     render(<MyPlanPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Pay ₱399 now" }));
-    fireEvent.click(dialog().getByRole("button", { name: "Pay ₱399" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pay ₱349 now" }));
+    fireEvent.click(dialog().getByRole("button", { name: "Pay ₱349" }));
     await finishProcessing();
     fireEvent.click(dialog().getByRole("button", { name: "Done" }));
     expect(usePlanState().subscription.status).toBe("active");

@@ -46,7 +46,7 @@ describe("addonChange", () => {
     expect(addonChange(sub({ cycle: "annual" }), kasambahay(1))).toEqual({
       ok: true,
       dueNow: 60_000,
-      newAmount: 259_000,
+      newAmount: 209_900,
     });
   });
 

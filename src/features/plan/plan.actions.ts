@@ -55,6 +55,8 @@ export type BillingCatalog = {
 
 export type MyBilling = {
   subscription: MySubscription;
+  /** The version they pay on, which keeps its price when the plan's changes; not sent to a co-manager. */
+  plan?: CatalogPlan;
   limits: Record<LimitKey, number | null>;
   /** Across every household the manager owns; null for a co-manager. */
   usage: Usage | null;

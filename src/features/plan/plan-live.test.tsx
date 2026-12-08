@@ -156,6 +156,45 @@ describe("loading the real plan", () => {
     expect(CATALOG.find((p) => p.id === "normal")?.prices.monthly).toBe(25_000);
   });
 
+  describe("after a price change, someone already paying", () => {
+    // They pay on version 1 at ₱399; version 2 is on sale at ₱499, renamed.
+    const paying = (over: Partial<MyBilling> = {}) =>
+      billing({
+        subscription: {
+          ...billing().subscription,
+          planId: "normal",
+          status: "past_due",
+          periodEnd: new Date(Date.now() - 86_400_000).toISOString(),
+        },
+        plan: { ...plan("normal", 39_900), name: "Normal", description: "Old words", version: 1 },
+        catalog: {
+          ...billing().catalog,
+          plans: [
+            plan("free", 0),
+            { ...plan("normal", 49_900), version: 2 },
+            plan("premium", 59_900),
+          ],
+        },
+        ...over,
+      });
+
+    it("is shown and asked for the price the database charges them, under today's name", async () => {
+      await goLive(paying());
+      render(<MyPlanPage />);
+      expect(screen.getByRole("button", { name: "Pay ₱399 now" })).toBeTruthy();
+      expect(screen.queryByText(/₱499/)).toBeNull();
+      expect(screen.getByRole("heading", { name: "Pro" })).toBeTruthy();
+      expect(screen.queryByText("Old words")).toBeNull();
+      expect(CATALOG.find((p) => p.id === "premium")?.prices.monthly).toBe(59_900);
+    });
+
+    it("loses that price in the catalog once the plan is no longer theirs", async () => {
+      await goLive(paying());
+      await goLive(paying({ subscription: billing().subscription, plan: plan("free", 0) }));
+      expect(CATALOG.find((p) => p.id === "normal")?.prices.monthly).toBe(49_900);
+    });
+  });
+
   it("a slow first answer arriving after a newer one doesn't overwrite it", async () => {
     let first!: (v: unknown) => void;
     server.getMyBillingFn

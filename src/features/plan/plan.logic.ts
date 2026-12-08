@@ -213,7 +213,7 @@ export function quote(planId: string, cycle: Cycle, addons: AddonLine[], t: Tran
   return { ok: true, amount };
 }
 
-/** "₱399 a month", or "Free". */
+/** "₱349 a month", or "Free". */
 export function priceText(amount: number, cycle: Cycle, t: Translate = EN): string {
   if (amount === 0) return t("plan.priceFree");
   const key =

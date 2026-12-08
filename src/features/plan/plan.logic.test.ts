@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import { PRICES } from "@/features/landing/landing.constants";
+
 import {
   canAdd,
   checkSelection,
@@ -26,12 +28,21 @@ const usage = (households: number, kasambahay: number, co_managers: number): Usa
   co_managers,
 });
 
-describe("the sample catalog mirrors the console's", () => {
-  it("has Free, Pro and Premium at the same placeholder prices and limits", () => {
+describe("the built-in catalog", () => {
+  it("charges what the landing page says", () => {
+    const pesos = (id: string) => {
+      const { monthly, annual } = CATALOG.find((p) => p.id === id)!.prices;
+      return { monthly: monthly! / 100, yearly: annual! / 100 };
+    };
+    expect({ pro: pesos("normal"), premium: pesos("premium") }).toEqual(PRICES);
+    expect(CATALOG.filter((p) => p.pricePlaceholder)).toEqual([]);
+  });
+
+  it("has Free, Pro and Premium at marketing's prices and the console's limits", () => {
     expect(CATALOG.map((p) => [p.id, p.prices.monthly, p.prices.annual])).toEqual([
       ["free", 0, null],
-      ["normal", 19_900, 199_000],
-      ["premium", 39_900, 399_000],
+      ["normal", 19_900, 149_900],
+      ["premium", 34_900, 249_900],
     ]);
     expect(CATALOG.find((p) => p.id === "normal")?.limits).toEqual({
       households: 1,
@@ -197,7 +208,7 @@ describe("quote", () => {
     });
     expect(quote("normal", "annual", [{ addonId: "extra_kasambahay", quantity: 1 }])).toEqual({
       ok: true,
-      amount: 259_000,
+      amount: 209_900,
     });
   });
 

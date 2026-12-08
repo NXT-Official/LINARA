@@ -131,14 +131,14 @@ describe("the plans stack", () => {
     show();
     expect(card("Pro").queryByText(/₱/)).toBeNull();
     expect(card("Pro").queryByText("a month")).toBeNull();
-    expect(card("Premium").getByText("₱399")).toBeTruthy();
+    expect(card("Premium").getByText("₱349")).toBeTruthy();
     expect(card("Free").getByText("₱0")).toBeTruthy();
   });
 
   it("shows no paid price while payments are closed, keeping Free's price of zero", () => {
     show({ canBuy: false });
     expect(screen.queryByText("₱199")).toBeNull();
-    expect(screen.queryByText("₱399")).toBeNull();
+    expect(screen.queryByText("₱349")).toBeNull();
     expect(screen.getByText("₱0")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });

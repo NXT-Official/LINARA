@@ -53,9 +53,11 @@ import { LimitNotice, PlanGate } from "./components/plan-gate";
 import { OverLimitBanner } from "./components/over-limit-banner";
 import { useCanAdd } from "./hooks/use-can-add";
 import { MyPlanPage } from "./pages/my-plan-page";
+import { CATALOG, setCatalog } from "./plan.sample";
 import { changePlan, previewStatus, resetPlan } from "./plan.store";
 
 afterEach(() => {
+  setCatalog(null);
   cleanup();
   vi.useRealTimers();
   act(() => resetPlan());
@@ -75,12 +77,11 @@ function InviteKasambahay() {
 }
 
 describe("Your plan page", () => {
-  it("shows the plan, a placeholder price, usage from the app's data, and no staff pay & HR (that switch is for Linara's own staff)", () => {
+  it("shows the plan, its price, usage from the app's data, and no staff pay & HR (that switch is for Linara's own staff)", () => {
     render(<MyPlanPage />);
     expect(screen.getByRole("heading", { name: "Premium" })).toBeTruthy();
-    expect(screen.getByText("₱399 a month")).toBeTruthy();
-    // Premium's own price above, and Pro's in the plans stack (Premium's card leaves it to the one above).
-    expect(screen.getAllByText("(placeholder price)")).toHaveLength(2);
+    expect(screen.getByText("₱349 a month")).toBeTruthy();
+    expect(screen.queryByText("(placeholder price)")).toBeNull();
     // Two owned households of 3; two kasambahay (the ended one doesn't count); one co-manager.
     expect(screen.getByText("2 of 3")).toBeTruthy();
     expect(screen.getByText("2, no limit")).toBeTruthy();
@@ -88,6 +89,16 @@ describe("Your plan page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show what's included" }));
     expect(screen.getByText("Tasks")).toBeTruthy();
     expect(screen.queryByText(/pay & HR|payslip/i)).toBeNull();
+  });
+
+  it("says so when the catalog's prices are still placeholders", () => {
+    setCatalog({
+      plans: CATALOG.map((p) => ({ ...p, pricePlaceholder: p.id !== "free" })),
+      addons: [],
+    });
+    render(<MyPlanPage />);
+    // Premium's own price above, and Pro's in the plans stack (Premium's card leaves it to the one above).
+    expect(screen.getAllByText("(placeholder price)")).toHaveLength(2);
   });
 
   it("folds what's included to one line until asked, and folds it back", () => {
@@ -107,7 +118,7 @@ describe("Your plan page", () => {
   it("inside the Android app: no price and no way to buy", () => {
     inApp.value = true;
     render(<MyPlanPage />);
-    expect(screen.queryByText("₱399 a month")).toBeNull();
+    expect(screen.queryByText("₱349 a month")).toBeNull();
     expect(screen.queryByRole("button", { name: "Change plan" })).toBeNull();
     expect(screen.getByText("Plan changes aren't available in the app.")).toBeTruthy();
   });

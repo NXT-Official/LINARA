@@ -62,8 +62,8 @@ export const SOCIALS: {
 
 /**
  * Prices from marketing's document, in pesos. They are not read from the
- * plans the database sells (billing_catalog), so the two must be made to agree
- * before checkout opens.
+ * plans the database sells (billing_catalog): supabase/set-marketing-prices.sql
+ * sets the same ones there, so change both together.
  */
 export const PRICES = {
   pro: { monthly: 199, yearly: 1499 },

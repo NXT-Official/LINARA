@@ -364,7 +364,15 @@ let token: string | null = null;
 let loadSeq = 0;
 
 function applyLive(billing: MyBilling) {
-  setCatalog(billing.catalog);
+  const { catalog, plan: mine } = billing;
+  // Their own plan is charged at the version they're on (billing_quote), so it's
+  // shown at that one too, under the plan's current name.
+  setCatalog({
+    ...catalog,
+    plans: catalog.plans.map((p) =>
+      p.id === mine?.id ? { ...mine, name: p.name, description: p.description } : p,
+    ),
+  });
   state = {
     subscription: billing.subscription,
     selection: billing.selection,

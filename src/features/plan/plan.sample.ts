@@ -109,7 +109,7 @@ const on = (keys: FeatureKey[]): Record<FeatureKey, boolean> =>
 
 const ESSENTIAL: FeatureKey[] = ["tasks", "quick_utos", "schedule", "pantry", "time_off"];
 
-/** Same plans, limits and placeholder prices as the console's sample. */
+/** The console's plans and limits, at the landing page's prices (PRICES, from marketing). */
 export const CATALOG: CatalogPlan[] = [
   {
     id: "free",
@@ -126,23 +126,23 @@ export const CATALOG: CatalogPlan[] = [
     id: "normal",
     name: "Pro",
     description: "All the essentials for a household and its staff.",
-    prices: { monthly: 19_900, annual: 199_000, one_time: null },
+    prices: { monthly: 19_900, annual: 149_900, one_time: null },
     trialDays: 14,
     features: on(ESSENTIAL),
     limits: { households: 1, kasambahay: 3, co_managers: 1 },
     version: 1,
-    pricePlaceholder: true,
+    pricePlaceholder: false,
   },
   {
     id: "premium",
     name: "Premium",
     description: "Everything in Pro, plus the advanced features.",
-    prices: { monthly: 39_900, annual: 399_000, one_time: null },
+    prices: { monthly: 34_900, annual: 249_900, one_time: null },
     trialDays: 14,
     features: on(FEATURES.map((f) => f.key)),
     limits: { households: 3, kasambahay: null, co_managers: 3 },
     version: 1,
-    pricePlaceholder: true,
+    pricePlaceholder: false,
   },
 ];
 
