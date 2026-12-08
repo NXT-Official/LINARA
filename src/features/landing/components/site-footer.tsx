@@ -6,7 +6,8 @@ import { plain } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { SOCIALS } from "../landing.constants";
-import { BRAND, Icon, Mark, Marked } from "./landing-ui";
+import { SocialLogo } from "./brand-logos";
+import { BRAND, Mark, Marked } from "./landing-ui";
 
 const heading = "font-extrabold tracking-normal text-white";
 const link = "hover:text-white";
@@ -57,11 +58,11 @@ export function SiteFooter() {
                       aria-label={t("landing.footer.social", { site })}
                       className={cn(social, "hover:bg-white/16")}
                     >
-                      <Icon name={site} />
+                      <SocialLogo site={site} />
                     </a>
                   ) : (
                     <span key={site} data-social={site} className={social}>
-                      <Icon name={site} />
+                      <SocialLogo site={site} />
                     </span>
                   ),
                 )}

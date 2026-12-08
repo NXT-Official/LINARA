@@ -142,6 +142,29 @@ describe("the hero", () => {
   });
 });
 
+describe("other companies' logos", () => {
+  it("Google Play's is in its four colours, in every store button", () => {
+    render(<LandingPage />);
+    const buttons = screen.getAllByRole("link", { name: /Google Play/ });
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons) {
+      const fills = [...button.querySelectorAll("path")].map((p) => p.getAttribute("fill"));
+      expect(fills.sort()).toEqual(["#34a853", "#4285f4", "#ea4335", "#fbbc04"]);
+    }
+  });
+
+  it("the social ones are solid shapes, each its own, not line drawings", () => {
+    const { container } = render(<LandingPage />);
+    const logos = [...container.querySelectorAll("[data-social] svg")];
+    expect(logos).toHaveLength(4);
+    for (const logo of logos) {
+      expect(logo.getAttribute("fill")).toBe("currentColor");
+      expect(logo.getAttribute("stroke")).toBeNull();
+    }
+    expect(new Set(logos.map((l) => l.querySelector("path")!.getAttribute("d"))).size).toBe(4);
+  });
+});
+
 describe("motion", () => {
   it("stands still when the visitor asked for less motion, but still answers a tap", () => {
     mockMatchMedia(true);
