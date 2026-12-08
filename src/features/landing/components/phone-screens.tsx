@@ -4,6 +4,8 @@ import { useT } from "@/lib/i18n/locale-context";
 import { shownTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
+import type { Swap } from "../use-phone-swap";
+import { FadeSwap } from "./fade-swap";
 import { Icon, type IconName, Mark, Marked } from "./landing-ui";
 
 /*
@@ -15,26 +17,16 @@ import { Icon, type IconName, Mark, Marked } from "./landing-ui";
 const COOK = "Nena";
 const BROWN_BOLD = "font-bold text-ln-brown";
 
-/** The phone's body: header, the screen, and the bottom bar. */
-function Phone({
+/** The phone's body. It stays; the screen in it fades to the next one. */
+function Phone<T extends string>({
   label,
-  role,
-  initials,
-  header,
-  nav,
-  screenKey,
+  swap,
   children,
 }: {
   label: string;
-  role: string;
-  initials: string;
-  header: ReactNode;
-  nav: ReactNode;
-  /** Changes with the screen, so each one fades in. */
-  screenKey: string;
-  children: ReactNode;
+  swap: Swap<T>;
+  children: (screen: T) => ReactNode;
 }) {
-  const t = useT();
   return (
     <div
       role="img"
@@ -43,31 +35,55 @@ function Phone({
     >
       <div
         aria-hidden="true"
-        className="flex size-full flex-col overflow-hidden rounded-[40px] bg-ln-page"
+        className="relative size-full overflow-hidden rounded-[40px] bg-ln-page"
       >
-        <div key={screenKey} className="ln-fade flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-col gap-3 rounded-b-[26px] bg-ln-green px-4 pt-[34px] pb-[18px] text-white">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 rounded-[12px] bg-white/12 py-1.5 pr-2.5 pl-1.5">
-                <Mark className="size-7" />
-                <span className="flex flex-col leading-[1.1]">
-                  <span className="text-[11px] font-bold">{t("landing.app.household")}</span>
-                  <span className="text-[9px] opacity-75">{role}</span>
-                </span>
+        <FadeSwap swap={swap} layer="absolute inset-0">
+          {children}
+        </FadeSwap>
+      </div>
+    </div>
+  );
+}
+
+/** One screen: header, what is on it, and the bottom bar. Solid, so it covers the one it replaces. */
+function Screen({
+  role,
+  initials,
+  header,
+  nav,
+  children,
+}: {
+  role: string;
+  initials: string;
+  header: ReactNode;
+  nav: ReactNode;
+  children: ReactNode;
+}) {
+  const t = useT();
+  return (
+    <div className="flex size-full flex-col bg-ln-page">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex flex-col gap-3 rounded-b-[26px] bg-ln-green px-4 pt-[34px] pb-[18px] text-white">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-2 rounded-[12px] bg-white/12 py-1.5 pr-2.5 pl-1.5">
+              <Mark className="size-7" />
+              <span className="flex flex-col leading-[1.1]">
+                <span className="text-[11px] font-bold">{t("landing.app.household")}</span>
+                <span className="text-[9px] opacity-75">{role}</span>
               </span>
-              <span className="flex size-[30px] items-center justify-center rounded-full bg-ln-cream text-[10px] font-extrabold text-ln-green">
-                {initials}
-              </span>
-            </div>
-            {header}
+            </span>
+            <span className="flex size-[30px] items-center justify-center rounded-full bg-ln-cream text-[10px] font-extrabold text-ln-green">
+              {initials}
+            </span>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-3 *:shrink-0">
-            {children}
-          </div>
+          {header}
         </div>
-        <div className="flex justify-around border-t border-ln-line bg-white px-2.5 pt-2 pb-4">
-          {nav}
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-3 *:shrink-0">
+          {children}
         </div>
+      </div>
+      <div className="flex justify-around border-t border-ln-line bg-white px-2.5 pt-2 pb-4">
+        {nav}
       </div>
     </div>
   );
@@ -208,14 +224,12 @@ function PersonProgress({
   );
 }
 
-export function ManagerTodayPhone() {
+function ManagerToday() {
   const t = useT();
   return (
-    <Phone
-      label={t("landing.app.managerScreen")}
+    <Screen
       role={t("landing.app.mainManager")}
       initials="HR"
-      screenKey="manager"
       nav={<ManagerNav active="today" />}
       header={
         <div className="mt-0.5 flex items-end justify-between">
@@ -300,11 +314,11 @@ export function ManagerTodayPhone() {
           <Tag className="bg-ln-grey text-ln-body">{t("landing.app.restDay")}</Tag>
         </div>
       </Card>
-    </Phone>
+    </Screen>
   );
 }
 
-export function MemberTodayPhone() {
+function MemberToday() {
   const t = useT();
   const steps = [
     t("landing.app.step1"),
@@ -313,11 +327,9 @@ export function MemberTodayPhone() {
     t("landing.app.step4"),
   ];
   return (
-    <Phone
-      label={t("landing.app.memberScreen")}
+    <Screen
       role={t("landing.app.memberRole")}
       initials="CA"
-      screenKey="member"
       nav={<MemberNav active="today" />}
       header={
         <>
@@ -379,6 +391,18 @@ export function MemberTodayPhone() {
           <Tag>{t("landing.app.eventPrep")}</Tag>
         </span>
       </Card>
+    </Screen>
+  );
+}
+
+export type Side = "manager" | "member";
+
+/** The phone at the top of the page: the manager's day, or a member's. */
+export function TodayPhone({ swap }: { swap: Swap<Side> }) {
+  const t = useT();
+  return (
+    <Phone label={t(`landing.app.${swap.shown}Screen`)} swap={swap}>
+      {(side) => (side === "manager" ? <ManagerToday /> : <MemberToday />)}
     </Phone>
   );
 }
@@ -782,18 +806,14 @@ const SCREENS: Record<FeatureScreen, () => ReactNode> = {
   member: MyWeekScreen,
 };
 
-/** The phone beside the feature list: the picked feature's screen. */
-export function FeaturePhone({ screen }: { screen: FeatureScreen }) {
+function FeatureView({ screen }: { screen: FeatureScreen }) {
   const t = useT();
   const member = screen === "member";
-  const title = t(`landing.app.${member ? "myWeek" : screen}`);
-  const Screen = SCREENS[screen];
+  const Content = SCREENS[screen];
   return (
-    <Phone
-      label={t("landing.app.featureScreen", { screen: title })}
+    <Screen
       role={member ? t("landing.app.memberRole") : t("landing.app.mainManager")}
       initials={member ? "CA" : "HR"}
-      screenKey={screen}
       nav={
         member ? (
           <MemberNav active="week" />
@@ -801,9 +821,24 @@ export function FeaturePhone({ screen }: { screen: FeatureScreen }) {
           <ManagerNav active={screen === "pantry" || screen === "people" ? screen : "schedule"} />
         )
       }
-      header={<span className="text-[20px] font-extrabold">{title}</span>}
+      header={
+        <span className="text-[20px] font-extrabold">
+          {t(`landing.app.${member ? "myWeek" : screen}`)}
+        </span>
+      }
     >
-      <Screen />
+      <Content />
+    </Screen>
+  );
+}
+
+/** The phone beside the feature list: the picked feature's screen. */
+export function FeaturePhone({ swap }: { swap: Swap<FeatureScreen> }) {
+  const t = useT();
+  const title = t(`landing.app.${swap.shown === "member" ? "myWeek" : swap.shown}`);
+  return (
+    <Phone label={t("landing.app.featureScreen", { screen: title })} swap={swap}>
+      {(screen) => <FeatureView screen={screen} />}
     </Phone>
   );
 }

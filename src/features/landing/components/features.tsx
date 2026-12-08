@@ -30,7 +30,7 @@ const MORE = [
 /** Pick a feature, see its screen on the phone; the smaller features below. */
 export function Features() {
   const t = useT();
-  const { shown, show, slot, phone } = usePhoneSwap<FeatureScreen>("schedule");
+  const swap = usePhoneSwap<FeatureScreen>("schedule");
   return (
     <Band id="features" className="bg-white">
       <div {...fade()} className="flex flex-col items-center gap-4 text-center">
@@ -49,13 +49,13 @@ export function Features() {
           className="flex min-w-0 flex-1 flex-col gap-2.5"
         >
           {TABS.map((tab) => {
-            const on = tab.screen === shown;
+            const on = tab.screen === swap.shown;
             return (
               <button
                 key={tab.screen}
                 type="button"
                 aria-pressed={on}
-                onClick={() => show(tab.screen)}
+                onClick={() => swap.show(tab.screen)}
                 className={cn(
                   "flex w-full items-start gap-4 rounded-[20px] border-[1.5px] px-5 py-[18px] text-left transition-colors duration-200",
                   on
@@ -91,12 +91,11 @@ export function Features() {
             aria-hidden="true"
             className="absolute size-[380px] rounded-full bg-ln-cream lg:size-[min(520px,40vw)]"
           />
-          <div {...slide(2, PHONE_DROP)} className="relative z-2 w-full lg:w-auto">
-            <div {...slot}>
-              <div key={shown} {...phone} className="flex justify-center">
-                <FeaturePhone screen={shown} />
-              </div>
-            </div>
+          <div
+            {...slide(2, PHONE_DROP)}
+            className="relative z-2 flex w-full justify-center lg:w-auto"
+          >
+            <FeaturePhone swap={swap} />
           </div>
         </div>
       </div>

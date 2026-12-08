@@ -5,9 +5,10 @@ import { cn } from "@/lib/utils";
 
 import { PLACEHOLDERS } from "../landing.constants";
 import { useCycle } from "../use-cycle";
-import { PHONE_DROP, usePhoneSwap } from "../use-phone-swap";
-import { Icon, type IconName, IconTile, Marked } from "./landing-ui";
-import { ManagerTodayPhone, MemberTodayPhone } from "./phone-screens";
+import { PHONE_DROP, type Swap, usePhoneSwap } from "../use-phone-swap";
+import { FadeSwap } from "./fade-swap";
+import { Icon, IconTile, Marked } from "./landing-ui";
+import { type Side, TodayPhone } from "./phone-screens";
 import { PlayButton } from "./play-button";
 
 const ASKS = [
@@ -155,48 +156,57 @@ function PhoneFan() {
   );
 }
 
-/** A card floating over the edge of the phone, on a computer only. */
-function FloatingCard({
-  side,
-  icon,
-  tone,
-  title,
-  body,
-  moved,
-}: {
-  side: "left" | "right";
-  icon: IconName;
-  tone: "sage" | "cream";
-  title: string;
-  body: string;
-  /** The reader switched phones: the card comes with the new one, not with the page. */
-  moved: boolean;
-}) {
-  const turn = (side === "left" ? 2 : 4) + (moved ? 0 : 5);
+const CARDS = {
+  left: {
+    manager: { icon: "bolt", tone: "cream", text: "Request" },
+    member: { icon: "clock", tone: "sage", text: "Rest" },
+  },
+  right: {
+    manager: { icon: "check", tone: "sage", text: "Done" },
+    member: { icon: "page", tone: "cream", text: "Steps" },
+  },
+} as const;
+
+/** A card floating over the edge of the phone, on a computer only. It stays; what it says fades with the phone. */
+function FloatingCard({ side, swap }: { side: "left" | "right"; swap: Swap<Side> }) {
+  const t = useT();
   return (
     <div
-      {...(side === "left" ? fromLeft(turn) : fromRight(turn))}
-      data-seen={moved ? "in" : undefined}
+      {...(side === "left" ? fromLeft(7) : fromRight(9))}
       className={cn(
-        "absolute z-3 hidden items-start gap-3 rounded-[18px] bg-white px-4 py-3.5 shadow-[0_24px_50px_-20px_rgb(34_48_42/.45)] lg:flex",
+        "absolute z-3 hidden lg:grid",
         side === "left"
-          ? "top-[120px] left-[clamp(-150px,calc((1024px-100vw)*.35-40px),-40px)] w-[252px]"
-          : "right-[clamp(-120px,calc((1024px-100vw)*.4-10px),-10px)] bottom-[120px] w-[242px]",
+          ? "top-[120px] left-[clamp(-150px,calc((1024px-100vw)*.35-40px),-40px)] w-[252px] items-start"
+          : "right-[clamp(-120px,calc((1024px-100vw)*.4-10px),-10px)] bottom-[120px] w-[242px] items-end",
       )}
     >
-      <IconTile name={icon} tone={tone} size={18} className="size-[34px] rounded-[10px]" />
-      <span className="flex flex-col gap-0.5">
-        <span className="text-[13px] font-bold">{title}</span>
-        <span className="text-[12px] text-ln-muted">{body}</span>
-      </span>
+      <FadeSwap
+        swap={swap}
+        layer="ln-swap-card col-start-1 row-start-1 flex items-start gap-3 rounded-[18px] bg-white px-4 py-3.5 shadow-[0_24px_50px_-20px_rgb(34_48_42/.45)]"
+      >
+        {(who) => {
+          const { icon, tone, text } = CARDS[side][who];
+          return (
+            <>
+              <IconTile name={icon} tone={tone} size={18} className="size-[34px] rounded-[10px]" />
+              <span className="flex flex-col gap-0.5">
+                <span className="text-[13px] font-bold">{t(`landing.hero.card${text}Title`)}</span>
+                <span className="text-[12px] text-ln-muted">
+                  {t(`landing.hero.card${text}Body`)}
+                </span>
+              </span>
+            </>
+          );
+        }}
+      </FadeSwap>
     </div>
   );
 }
 
 function HeroPhone() {
   const t = useT();
-  const { shown, show, slot, phone, moved } = usePhoneSwap<"manager" | "member">("manager");
-  const manager = shown === "manager";
+  const swap = usePhoneSwap<Side>("manager");
+  const manager = swap.shown === "manager";
   const tab = (active: boolean) =>
     cn(
       "min-h-10 rounded-full px-[13px] text-[13px] lg:min-h-[38px] lg:px-[18px] lg:text-[14px]",
@@ -215,7 +225,7 @@ function HeroPhone() {
         <button
           type="button"
           aria-pressed={manager}
-          onClick={() => show("manager")}
+          onClick={() => swap.show("manager")}
           className={tab(manager)}
         >
           {t("landing.hero.forManager")}
@@ -223,58 +233,16 @@ function HeroPhone() {
         <button
           type="button"
           aria-pressed={!manager}
-          onClick={() => show("member")}
+          onClick={() => swap.show("member")}
           className={tab(!manager)}
         >
           {t("landing.hero.forMembers")}
         </button>
       </div>
-      <div {...slide(3, PHONE_DROP)} className="w-full lg:w-auto">
-        <div {...slot}>
-          <div key={shown} {...phone} className="relative flex justify-center">
-            {manager ? (
-              <>
-                <FloatingCard
-                  moved={moved}
-                  side="left"
-                  icon="bolt"
-                  tone="cream"
-                  title={t("landing.hero.cardRequestTitle")}
-                  body={t("landing.hero.cardRequestBody")}
-                />
-                <FloatingCard
-                  moved={moved}
-                  side="right"
-                  icon="check"
-                  tone="sage"
-                  title={t("landing.hero.cardDoneTitle")}
-                  body={t("landing.hero.cardDoneBody")}
-                />
-                <ManagerTodayPhone />
-              </>
-            ) : (
-              <>
-                <FloatingCard
-                  moved={moved}
-                  side="left"
-                  icon="clock"
-                  tone="sage"
-                  title={t("landing.hero.cardRestTitle")}
-                  body={t("landing.hero.cardRestBody")}
-                />
-                <FloatingCard
-                  moved={moved}
-                  side="right"
-                  icon="page"
-                  tone="cream"
-                  title={t("landing.hero.cardStepsTitle")}
-                  body={t("landing.hero.cardStepsBody")}
-                />
-                <MemberTodayPhone />
-              </>
-            )}
-          </div>
-        </div>
+      <div {...slide(3, PHONE_DROP)} className="relative flex w-full justify-center lg:w-auto">
+        <FloatingCard side="left" swap={swap} />
+        <FloatingCard side="right" swap={swap} />
+        <TodayPhone swap={swap} />
       </div>
     </div>
   );

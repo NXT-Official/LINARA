@@ -308,6 +308,29 @@
 .ln-fade {
   animation: ln-fade 350ms ease;
 }
+/* The landing page's phones and the cards beside them change in place
+   (components/fade-swap.tsx): the new one fades in over the old one, which
+   stays solid underneath, so there is no empty moment. */
+[data-swap="in"] {
+  animation: ln-swap 320ms cubic-bezier(0.33, 0, 0.2, 1);
+}
+@keyframes ln-swap {
+  from {
+    opacity: 0;
+  }
+}
+/* A card can be taller than the next one, so the old one goes too, once it is mostly covered. */
+.ln-swap-card[data-swap="out"] {
+  animation: ln-swap-out 320ms cubic-bezier(0.33, 0, 0.2, 1) forwards;
+}
+@keyframes ln-swap-out {
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
 /* The hero's chat bubble: slides in from alternate sides on a phone, pops in
    place on a computer. */
 .ln-bubble-left {
@@ -940,26 +963,6 @@ html[data-vt="pop"]::view-transition-old(page) {
   html:is([data-vt="push"], [data-vt="pop"])::view-transition-new(page) {
     animation: vt-new var(--duration-view) var(--spring-standard) both;
   }
-}
-
-/* The landing page's phones: the old one goes up and away; the new one is
-   shown live, so its own slide down (below) is what is seen. */
-@keyframes vt-slide-old {
-  from {
-    transform: translate(0, var(--vt-dy, 0px));
-  }
-  to {
-    opacity: 0;
-    transform: translate(0, calc(clamp(80px, 15vw, 220px) * -1));
-  }
-}
-html[data-vt="slide"]::view-transition-old(swap-panel) {
-  animation: vt-slide-old var(--duration-view) cubic-bezier(0.4, 0, 1, 1) both;
-  mix-blend-mode: normal;
-}
-html[data-vt="slide"]::view-transition-new(swap-panel) {
-  animation: none;
-  mix-blend-mode: normal;
 }
 
 /* Public pages (lib/motion/public-motion.ts): each [data-slide] piece arrives

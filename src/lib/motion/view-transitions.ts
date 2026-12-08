@@ -12,15 +12,14 @@ import { arriveStill, leavePublicPage } from "./public-motion";
  *
  * Kinds: "page" (one of the five pages to another), "push"/"pop" (a detail
  * page such as a member's money page, and back), "swap" (sub-tabs, Segmented),
- * "day" (previous/next day or month), "step" (sign-up steps), "slide" (the
- * landing page's phones). The public pages' own comings and goings are in
- * public-motion.ts.
+ * "day" (previous/next day or month), "step" (sign-up steps). The public
+ * pages' own comings and goings are in public-motion.ts.
  *
  * Browser back/forward (popstate, a "traverse") never animates: on iOS the
  * system swipe-back already animates the page, and a second animation would
  * play on top of it.
  */
-export type VtKind = "page" | "push" | "pop" | "swap" | "day" | "step" | "slide";
+export type VtKind = "page" | "push" | "pop" | "swap" | "day" | "step";
 
 export interface VtOptions {
   kind: VtKind;

@@ -1,29 +1,34 @@
-import { useRef, useState } from "react";
-
-import { slide } from "@/lib/motion/public-motion";
-import { swapView } from "@/lib/motion/view-transitions";
+import { useState } from "react";
 
 /** How far above its place a phone starts: less on a small screen, where it would cover the buttons over it. */
 export const PHONE_DROP = "clamp(80px, 15vw, 220px)";
 
+export interface Swap<T extends string> {
+  shown: T;
+  /** The one before, kept underneath until `shown` has faded in over it. */
+  was: T | null;
+  show: (next: T) => void;
+  settle: () => void;
+}
+
 /**
- * What a phone on the page shows. Picking something else sends the phone up
- * and away while the next one comes down. `slot` goes on the element that
- * stays, `phone` on the one inside it that is replaced.
+ * What a phone on the page shows. The phone stays where it is; `FadeSwap` fades
+ * its screen to the next one. Not a view transition: those redraw the whole
+ * page, and what is below the phone can be seen to blink.
  */
-export function usePhoneSwap<T extends string>(first: T) {
-  const slot = useRef<HTMLDivElement>(null);
-  const [{ shown, moved }, setState] = useState({ shown: first, moved: false });
-  const show = (next: T) => {
-    if (next === shown) return;
-    swapView(() => setState({ shown: next, moved: true }), { kind: "slide", panel: slot.current });
-  };
+export function usePhoneSwap<T extends string>(first: T): Swap<T> {
+  const [{ shown, was }, setState] = useState<{ shown: T; was: T | null }>({
+    shown: first,
+    was: null,
+  });
   return {
     shown,
-    show,
-    slot: { ref: slot },
-    // The first phone arrives with the page; only the ones after it arrive by themselves.
-    phone: moved ? { ...slide(0, PHONE_DROP), "data-seen": "in" } : {},
-    moved,
+    was,
+    show: (next) => {
+      if (next === shown) return;
+      const fades = !!window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches;
+      setState({ shown: next, was: fades ? shown : null });
+    },
+    settle: () => setState((s) => (s.was === null ? s : { ...s, was: null })),
   };
 }
