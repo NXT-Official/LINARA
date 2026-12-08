@@ -7,8 +7,8 @@
     "time": {
       "clock": "{h}:{mm} {period}",
       "hour": "{h} {period}",
-      "am": "a. m.",
-      "pm": "p. m."
+      "am": "a.\u00a0m.",
+      "pm": "p.\u00a0m."
     },
     "primary": "Principal",
     "close": "Cerrar",
@@ -122,7 +122,7 @@
       "previewOther": "Agua, por favor",
       "previewMember": "Ben",
       "previewRole": "Conductor",
-      "previewNext": "Siguiente: recoger en la escuela, 3:30 p. m."
+      "previewNext": "Siguiente: recoger en la escuela, 3:30 p.\u00a0m."
     }
   }
 }

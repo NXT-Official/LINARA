@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { useT } from "@/lib/i18n/locale-context";
+import { shownTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 import { Icon, type IconName, Mark, Marked } from "./landing-ui";
@@ -171,7 +172,7 @@ function Tag({
 }
 
 function Time({ at }: { at: string }) {
-  return <span className="w-11 shrink-0 text-ln-muted">{at}</span>;
+  return <span className="w-13 shrink-0 whitespace-nowrap text-ln-muted">{shownTime(at)}</span>;
 }
 
 function Rule() {

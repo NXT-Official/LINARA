@@ -1,5 +1,6 @@
 import { useT } from "@/lib/i18n/locale-context";
 import { fade, fromRight } from "@/lib/motion/public-motion";
+import { shownTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 import { useCycle } from "../use-cycle";
@@ -50,7 +51,9 @@ export function DayWalkthrough() {
                   {i + 1}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className="text-[13px] font-bold text-ln-rust-ink">{step.time}</span>
+                  <span className="text-[13px] font-bold text-ln-rust-ink">
+                    {shownTime(step.time)}
+                  </span>
                   <span className="text-[20px] font-extrabold">
                     {t(`landing.walk.${step.key}Title`)}
                   </span>
@@ -71,7 +74,7 @@ export function DayWalkthrough() {
             className="absolute -top-20 -right-20 size-[260px] rounded-full bg-white/6"
           />
           <span className="relative text-[13px] font-bold tracking-[.08em] text-ln-mint-line">
-            {t("landing.walk.everyoneSees", { time: now.time })}
+            {t("landing.walk.everyoneSees", { time: shownTime(now.time) })}
           </span>
           <div
             key={now.key}

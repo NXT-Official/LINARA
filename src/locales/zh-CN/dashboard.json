@@ -136,7 +136,7 @@
     "offShiftAutoOff": "下班自动设为没空",
     "overnight1100Pm": "深夜 · 晚上 11:00",
     "quietHoursHardOff": "免打扰时段强制关闭",
-    "restDaySun10Am": "休息日 · 周日 10:00 AM",
+    "restDaySun10Am": "休息日 · 周日 上午10:00",
     "offByDefaultAllDay": "全天默认没空",
     "simulateOnline": "模拟在线",
     "simulateOffline": "模拟离线",

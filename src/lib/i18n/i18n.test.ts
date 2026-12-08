@@ -119,6 +119,13 @@ describe("messages", () => {
     expect(leftovers).toEqual([]);
   });
 
+  it("times are written the language's own way where it doesn't use AM and PM", () => {
+    for (const code of ["es", "zh-CN", "ja"] as const) {
+      const english = Object.entries(MESSAGES[code]).filter(([, v]) => /\d ?[AP]M\b/i.test(v));
+      expect([code, english]).toEqual([code, []]);
+    }
+  });
+
   it("no language is just a copy of the English", () => {
     for (const l of LOCALES.filter((x) => x.code !== "en")) {
       const same = keys.filter((k) => MESSAGES[l.code][k] === MESSAGES.en[k]).length;

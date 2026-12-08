@@ -29,6 +29,13 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 
+// Outside a page there is no cookie to read; times follow it, text follows the provider.
+const cookie = vi.hoisted(() => ({ locale: "en" }));
+vi.mock("@/lib/i18n/locale-cookie", async (original) => ({
+  ...(await original<typeof import("@/lib/i18n/locale-cookie")>()),
+  readLocale: () => cookie.locale,
+}));
+
 const realLocation = window.location;
 const assign = vi.fn();
 
@@ -44,6 +51,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  cookie.locale = "en";
   vi.useRealTimers();
   Object.defineProperty(window, "location", { configurable: true, value: realLocation });
 });
@@ -392,4 +400,34 @@ describe("every language", () => {
       expect(container.textContent).not.toMatch(/\*\*|==|__|\{\w+\}|landing\.\w+/);
     },
   );
+});
+
+describe("times", () => {
+  it.each(["es", "zh-CN", "ja"] as const)("no English time anywhere: %s", async (locale) => {
+    const { LocaleProvider } = await import("@/lib/i18n/locale-context");
+    cookie.locale = locale;
+    const { container } = render(
+      <LocaleProvider initial={locale}>
+        <LandingPage />
+      </LocaleProvider>,
+    );
+    const found = new Set<string>();
+    const look = () => {
+      for (const e of container.querySelectorAll("*")) {
+        const own = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent);
+        for (const text of [own.join(""), e.getAttribute("aria-label") ?? ""])
+          if (/\d ?[AP]M\b/i.test(text)) found.add(text);
+      }
+    };
+    look();
+    // Every phone screen, walkthrough step and message, not just the ones showing first.
+    const count = container.querySelectorAll("button").length;
+    expect(count).toBeGreaterThan(15);
+    for (let i = 0; i < count; i++) {
+      const button = container.querySelectorAll("button")[i];
+      if (button && button.type !== "submit") fireEvent.click(button);
+      look();
+    }
+    expect([...found]).toEqual([]);
+  });
 });

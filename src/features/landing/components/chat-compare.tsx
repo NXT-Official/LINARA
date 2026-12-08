@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { useT } from "@/lib/i18n/locale-context";
 import { fade, fromLeft, fromRight } from "@/lib/motion/public-motion";
+import { shownTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 import { Band, Eyebrow, Icon, type IconName, Mark, Marked, Title } from "./landing-ui";
@@ -197,7 +198,7 @@ export function ChatCompare() {
                     aria-pressed={on}
                     aria-label={t("landing.chat.label", {
                       who: m.who ?? t("landing.chat.you"),
-                      time: m.time,
+                      time: shownTime(m.time),
                       text,
                     })}
                     onClick={() => setPicked(i)}

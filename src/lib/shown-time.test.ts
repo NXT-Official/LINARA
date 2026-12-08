@@ -29,10 +29,11 @@ const writeLocale = (locale: Locale) => {
 
 afterEach(() => writeLocale("en"));
 
+// Spanish keeps "a. m." on one line with a no-break space.
 const CASES = [
   ["en", "6:30 AM", "12:00 PM", "7 AM"],
   ["fil", "6:30 AM", "12:00 PM", "7 AM"],
-  ["es", "6:30 a. m.", "12:00 p. m.", "7 a. m."],
+  ["es", "6:30 a.\u00a0m.", "12:00 p.\u00a0m.", "7 a.\u00a0m."],
   ["zh-CN", "上午6:30", "下午12:00", "上午7点"],
   ["ja", "午前6:30", "午後12:00", "午前7時"],
 ] as const;
