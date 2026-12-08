@@ -313,6 +313,10 @@ html[data-footer] body {
 .ln-fade {
   animation: ln-fade 350ms ease;
 }
+/* The next moment of the day comes in from the right, the way the marks under it move on. */
+.ln-next {
+  animation: ln-in-right 400ms var(--spring-standard);
+}
 /* The landing page's phones and the cards beside them change in place
    (components/fade-swap.tsx): the new one fades in over the old one, which
    stays solid underneath, so there is no empty moment. */
@@ -1171,6 +1175,7 @@ html[data-vt="pop"]::view-transition-old(page) {
     transition-duration: 0.01ms;
   }
   .ln-fade,
+  .ln-next,
   .ln-bubble-left,
   .ln-bubble-right,
   .ln-uncover > *,

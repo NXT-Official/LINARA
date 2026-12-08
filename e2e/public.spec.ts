@@ -81,6 +81,72 @@ test.describe("signed out", () => {
     await expect.poll(behind).toEqual(light);
   });
 
+  // Marketing, 2026-12-08: coming from above, they covered the words over them.
+  test("the phones and the 'what everyone sees' card come in from the right, level", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await settle(page);
+    const pieces = {
+      "hero phone": page.locator("#top [data-slide]:has(> [role=img])"),
+      "small-screen phone": page.locator("#top [data-slide]:has(> img[src*=phone-today])"),
+      "features phone": page.locator("#features [data-slide]:has(> [role=img])"),
+      "walk card": page.getByTestId("walk-card"),
+    };
+    for (const [name, piece] of Object.entries(pieces)) {
+      await expect(piece, name).toHaveCount(1);
+      if (!(await piece.isVisible())) continue;
+      await piece.scrollIntoViewIfNeeded();
+      await expect(piece, name).not.toHaveAttribute("data-seen", "wait");
+      // Where its first frame is, next to where it ends up.
+      const start = await piece.evaluate((el: HTMLElement) => {
+        el.style.animation = "none";
+        const end = el.getBoundingClientRect();
+        el.style.animation = "";
+        const [arrival] = el.getAnimations();
+        arrival.pause();
+        arrival.currentTime = 0;
+        const from = el.getBoundingClientRect();
+        arrival.finish();
+        return { right: from.left - end.left, down: from.top - end.top };
+      });
+      expect(start.right, name).toBeGreaterThan(30);
+      expect(Math.abs(start.down), name).toBeLessThan(1);
+    }
+  });
+
+  test("a closed feature's title is level with its icon; the open one starts at the top", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await settle(page);
+    const tabs = page.getByRole("group", { name: "Linara features" }).getByRole("button");
+    await expect(tabs).toHaveCount(6);
+    for (const open of [0, 3, 5]) {
+      await tabs.nth(open).click();
+      const gaps = await tabs.evaluateAll((buttons) =>
+        buttons.map((b) => {
+          const middle = (e: Element) => {
+            const r = e.getBoundingClientRect();
+            return r.top + r.height / 2;
+          };
+          const [icon, text] = b.children;
+          return {
+            open: b.getAttribute("aria-pressed") === "true",
+            toIcon: Math.abs(middle(text.children[0]) - middle(icon)),
+            toCard: Math.abs(middle(text.children[0]) - middle(b)),
+            tops: Math.abs(text.getBoundingClientRect().top - icon.getBoundingClientRect().top),
+          };
+        }),
+      );
+      expect(gaps.map((g) => g.open)).toEqual(gaps.map((_, i) => i === open));
+      for (const g of gaps) {
+        if (g.open) expect(g.tops).toBeLessThan(1);
+        else expect(Math.max(g.toIcon, g.toCard)).toBeLessThan(1);
+      }
+    }
+  });
+
   test("an unknown page says so", async ({ page }) => {
     await page.goto("/no-such-page");
     await expect(page.getByText(/not found|404/i).first()).toBeVisible();

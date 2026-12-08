@@ -1,11 +1,11 @@
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
-import { fade, fromBelow, fromLeft, fromRight, grow, slide } from "@/lib/motion/public-motion";
+import { fade, fromBelow, fromLeft, fromRight, grow } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { PLACEHOLDERS } from "../landing.constants";
 import { useCycle } from "../use-cycle";
-import { PHONE_DROP, type Swap, usePhoneSwap } from "../use-phone-swap";
+import { type Swap, usePhoneSwap } from "../use-phone-swap";
 import { FadeSwap } from "./fade-swap";
 import { Icon, IconTile, Marked } from "./landing-ui";
 import { type Side, TodayPhone } from "./phone-screens";
@@ -144,7 +144,7 @@ function PhoneFan() {
         <img src="/landing/phone-pantry.webp" alt="" loading="lazy" />
       </div>
       <div
-        {...slide(4, 110)}
+        {...fromRight(4)}
         className={cn(
           body,
           "left-[28.4%] z-1 h-full w-[43.2%] rounded-[28px] shadow-[0_30px_50px_-20px_rgb(20_30_24/.65)] [&>img]:rounded-[22px]",
@@ -239,7 +239,7 @@ function HeroPhone() {
           {t("landing.hero.forMembers")}
         </button>
       </div>
-      <div {...slide(3, PHONE_DROP)} className="relative flex w-full justify-center lg:w-auto">
+      <div {...fromRight(3)} className="relative flex w-full justify-center lg:w-auto">
         <FloatingCard side="left" swap={swap} />
         <FloatingCard side="right" swap={swap} />
         <TodayPhone swap={swap} />

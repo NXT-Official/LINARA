@@ -1,9 +1,9 @@
 import { useT } from "@/lib/i18n/locale-context";
-import { fade, fromLeft, grow, slide } from "@/lib/motion/public-motion";
+import { fade, fromLeft, fromRight, grow } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { PLACEHOLDERS } from "../landing.constants";
-import { PHONE_DROP, usePhoneSwap } from "../use-phone-swap";
+import { usePhoneSwap } from "../use-phone-swap";
 import { Band, Eyebrow, Icon, type IconName, IconTile, Marked, Title } from "./landing-ui";
 import { FeaturePhone, type FeatureScreen } from "./phone-screens";
 
@@ -57,10 +57,10 @@ export function Features() {
                 aria-pressed={on}
                 onClick={() => swap.show(tab.screen)}
                 className={cn(
-                  "flex w-full items-start gap-4 rounded-[20px] border-[1.5px] px-5 py-[18px] text-left transition-colors duration-200",
+                  "flex w-full gap-4 rounded-[20px] border-[1.5px] px-5 py-[18px] text-left transition-colors duration-200",
                   on
-                    ? "border-ln-green bg-ln-mint-pale"
-                    : "border-ln-line bg-white hover:border-ln-box",
+                    ? "items-start border-ln-green bg-ln-mint-pale"
+                    : "items-center border-ln-line bg-white hover:border-ln-box",
                 )}
               >
                 <span
@@ -91,10 +91,7 @@ export function Features() {
             aria-hidden="true"
             className="absolute size-[380px] rounded-full bg-ln-cream lg:size-[min(520px,40vw)]"
           />
-          <div
-            {...slide(2, PHONE_DROP)}
-            className="relative z-2 flex w-full justify-center lg:w-auto"
-          >
+          <div {...fromRight(2)} className="relative z-2 flex w-full justify-center lg:w-auto">
             <FeaturePhone swap={swap} />
           </div>
         </div>

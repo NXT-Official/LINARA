@@ -79,7 +79,7 @@ export function DayWalkthrough() {
           <div
             key={now.key}
             data-testid="walk-card"
-            className="ln-fade relative flex flex-col gap-3.5 rounded-[22px] bg-white p-[22px] shadow-[0_30px_60px_-30px_rgb(0_0_0/.5)]"
+            className="ln-next relative flex flex-col gap-3.5 rounded-[22px] bg-white p-[22px] shadow-[0_30px_60px_-30px_rgb(0_0_0/.5)]"
           >
             <div className="flex items-center gap-3">
               <IconTile name={now.icon} tone="cream" className="size-[42px] rounded-[12px]" />

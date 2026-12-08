@@ -1,8 +1,5 @@
 import { useState } from "react";
 
-/** How far above its place a phone starts: less on a small screen, where it would cover the buttons over it. */
-export const PHONE_DROP = "clamp(80px, 15vw, 220px)";
-
 export interface Swap<T extends string> {
   shown: T;
   /** The one before, kept underneath until `shown` has faded in over it. */
