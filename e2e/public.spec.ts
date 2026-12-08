@@ -47,6 +47,40 @@ test.describe("signed out", () => {
     });
   }
 
+  // A phone shows this when the page is pulled past its end, and under Safari's address bar.
+  test("behind the page is the footer's colour at the end, and the page's at the top", async ({
+    page,
+  }) => {
+    const behind = () =>
+      page.evaluate(() =>
+        [document.documentElement, document.body].map((e) => getComputedStyle(e).backgroundColor),
+      );
+    const scrollTo = (end: boolean) =>
+      page.evaluate(
+        (e) =>
+          window.scrollTo({
+            top: e ? document.documentElement.scrollHeight : 0,
+            behavior: "instant",
+          }),
+        end,
+      );
+    await page.goto("/");
+    await settle(page);
+    const light = await behind();
+    const footer = page.locator("footer > div");
+    const dark = await footer.evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(light).not.toContain(dark);
+    await scrollTo(true);
+    await expect.poll(behind).toEqual([dark, dark]);
+    await scrollTo(false);
+    await expect.poll(behind).toEqual(light);
+    await scrollTo(true);
+    await expect.poll(behind).toEqual([dark, dark]);
+    await footer.getByRole("link", { name: "Privacy Policy" }).first().click();
+    await expect(page).toHaveURL(/\/privacy/);
+    await expect.poll(behind).toEqual(light);
+  });
+
   test("an unknown page says so", async ({ page }) => {
     await page.goto("/no-such-page");
     await expect(page.getByText(/not found|404/i).first()).toBeVisible();

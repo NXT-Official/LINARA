@@ -277,6 +277,11 @@
     scroll-behavior: smooth;
   }
 }
+/* Behind the page while its footer is on screen (components/site-footer.tsx). */
+html[data-footer],
+html[data-footer] body {
+  background-color: var(--color-ln-ink);
+}
 .ln-btn {
   transition:
     transform 150ms ease,

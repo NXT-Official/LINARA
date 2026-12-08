@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 
 import { LanguageMenu } from "@/components/shared/language-menu";
 import { useT } from "@/lib/i18n/locale-context";
@@ -13,8 +14,30 @@ const heading = "font-extrabold tracking-normal text-white";
 const link = "hover:text-white";
 const social = "flex size-10 items-center justify-center rounded-full bg-white/8 text-white";
 
+/**
+ * A phone shows what is behind the page when it is pulled past its end, and
+ * under Safari's address bar. That is the footer's colour while the footer is
+ * on screen (styles.css), and the page's own at the top.
+ */
+function useFooterBehind(footer: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    if (!footer.current || typeof IntersectionObserver === "undefined") return;
+    const html = document.documentElement;
+    const observer = new IntersectionObserver((entries) => {
+      html.toggleAttribute("data-footer", entries[entries.length - 1].isIntersecting);
+    });
+    observer.observe(footer.current);
+    return () => {
+      observer.disconnect();
+      html.removeAttribute("data-footer");
+    };
+  }, [footer]);
+}
+
 export function SiteFooter() {
   const t = useT();
+  const footer = useRef<HTMLElement>(null);
+  useFooterBehind(footer);
   const terms = (
     <Link to="/terms" className={link}>
       {t("landing.footer.terms")}
@@ -37,7 +60,7 @@ export function SiteFooter() {
   );
   const column = "flex flex-col items-start gap-3";
   return (
-    <footer {...plain()} className="ln-uncover">
+    <footer ref={footer} {...plain()} className="ln-uncover">
       <div className="bg-ln-ink px-5 pt-12 pb-8 text-ln-mint-line lg:px-12 lg:pt-16 lg:pb-10">
         <div className="mx-auto flex max-w-[720px] flex-col gap-12 lg:max-w-[1240px]">
           <div className="flex flex-col gap-12 lg:flex-row lg:justify-between">
