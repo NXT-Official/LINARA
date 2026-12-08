@@ -4,6 +4,12 @@
       "current": "Wika: {language}",
       "label": "Wika"
     },
+    "time": {
+      "clock": "{h}:{mm} {period}",
+      "hour": "{h} {period}",
+      "am": "AM",
+      "pm": "PM"
+    },
     "primary": "Pangunahin (Primary)",
     "close": "Isara",
     "manager": "Manager",

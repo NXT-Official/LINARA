@@ -16,6 +16,7 @@ import { timeSpan } from "../task.utils";
 import { CommentBadge } from "./comment-badge";
 import { RepeatMark, StatusTag, UnassignedPill, type PlannerDrag } from "./planner-day-column";
 import type { DayItem } from "./planner-items";
+import { shownTime } from "@/lib/time";
 
 /**
  * The desktop day blocks (hm-13, hm-15, hm-17): a task, an event or a routine's
@@ -194,7 +195,7 @@ export function AppointmentBlock({
         onOpen={onOpen}
         className={cn(BLOCK, "bg-apricot-tint hover:bg-apricot-tint active:bg-apricot-tint")}
       >
-        <TopRow time={a.time}>
+        <TopRow time={shownTime(a.time)}>
           <span className="text-chip font-bold text-apricot-deep">{t("tasks.planEventChip")}</span>
         </TopRow>
         <span className="min-w-0 text-body font-bold text-foreground [overflow-wrap:anywhere]">
@@ -228,7 +229,7 @@ export function GhostBlock({
   return (
     <li className="min-w-0 opacity-70" title={t("tasks.fromARoutineItBecomes")}>
       <div className={cn(BLOCK, "bg-background")}>
-        <TopRow time={routine.time}>
+        <TopRow time={shownTime(routine.time)}>
           {!hideWho &&
             (helper ? (
               <Avatar

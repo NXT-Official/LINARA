@@ -9,6 +9,7 @@ import type { Task } from "../task.types";
 import { byStart, statusChip, taskWhen } from "../task.utils";
 import { CommentBadge } from "./comment-badge";
 import { RoutineCheck } from "./routine-row";
+import { shownTime } from "@/lib/time";
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2";
@@ -60,16 +61,15 @@ export function TodayTaskRows({
         const when = taskWhen(task, nowTs);
         // "Thu 7:30 PM" -> the day on its own line over the time, so a task
         // carried over from another day still fits the narrow time column.
+        const time = shownTime(task.time);
         const day =
-          task.time && when.endsWith(task.time)
-            ? when.slice(0, -task.time.length).replace(/,?\s*$/, "")
-            : "";
+          time && when.endsWith(time) ? when.slice(0, -time.length).replace(/,?\s*$/, "") : "";
         const helper = task.helperId ? helpers.find((h) => h.id === task.helperId) : undefined;
         const body = (
           <>
             <span className="w-[4.25rem] shrink-0 text-small leading-tight text-muted-ink">
               {day && <span className="block truncate">{day}</span>}
-              <span className="block truncate">{task.time}</span>
+              <span className="block truncate">{time}</span>
             </span>
             <RoutineCheck done={done} label={task.title} />
             {showMembers &&
@@ -163,7 +163,7 @@ export function LaneTaskRow({
 }) {
   const t = useT();
   const done = task.status === "done";
-  const parts = splitWhen(when, task.time);
+  const parts = splitWhen(when, shownTime(task.time));
   const body = (
     <>
       <span className="w-[60px] shrink-0 text-small leading-tight text-muted-ink lg:w-[84px]">

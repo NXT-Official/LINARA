@@ -4,6 +4,12 @@
       "current": "语言：{language}",
       "label": "语言"
     },
+    "time": {
+      "clock": "{period}{h}:{mm}",
+      "hour": "{period}{h}点",
+      "am": "上午",
+      "pm": "下午"
+    },
     "primary": "主管理员",
     "close": "关闭",
     "manager": "管理员",

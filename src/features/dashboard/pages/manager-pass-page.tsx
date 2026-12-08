@@ -17,14 +17,7 @@ import type { MemberDay } from "@/features/tasks/components/helper-lane";
 import type { HelperSchedule } from "@/features/shifts/shift.types";
 import { isRestDay } from "@/features/shifts/shift.utils";
 import { PAY_HR_ENABLED } from "@/lib/pay-hr";
-import {
-  formatDisplayTime,
-  parseHM,
-  parseISODate,
-  startOfDayIso,
-  toISODate,
-  weekdayOf,
-} from "@/lib/time";
+import { shownHM, parseISODate, startOfDayIso, toISODate, weekdayOf } from "@/lib/time";
 
 import { useAppStores } from "../app-store-context";
 import { EndDayModal } from "../components/end-day-modal";
@@ -32,7 +25,7 @@ import { ManagerPassTab, NewTaskButton, type PassMode } from "../components/mana
 import { StaleDayNotice } from "../components/stale-day";
 
 /** "7 AM": whole hours drop their minutes, as drawn. */
-const shortTime = (hm: string) => formatDisplayTime(parseHM(hm)).replace(":00", "");
+const shortTime = (hm: string) => shownHM(hm, true);
 const shiftHours = (schedule: HelperSchedule | undefined) =>
   schedule ? `${shortTime(schedule.shiftStart)} – ${shortTime(schedule.shiftEnd)}` : null;
 

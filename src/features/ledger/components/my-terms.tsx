@@ -5,6 +5,7 @@ import { ReviewRow } from "@/components/shared/detail-row";
 import type { Helper, Invite } from "@/features/people/people.types";
 import { LegalContributionSplitCard } from "@/features/people/components/legal-contribution-split-card";
 import { useT } from "@/lib/i18n/locale-context";
+import { shownTime, weekdayFullName } from "@/lib/time";
 
 export function MyTerms({ helper, invite }: { helper: Helper; invite: Invite | null }) {
   const t = useT();
@@ -49,8 +50,8 @@ export function MyTerms({ helper, invite }: { helper: Helper; invite: Invite | n
             <ReviewRow label={t("ledger.pangalan")} value={invite?.name ?? helper.name} />
             <ReviewRow label={t("ledger.roleStation")} value={role} />
             <ReviewRow label={t("ledger.employment")} value={employment} />
-            <ReviewRow label={t("ledger.shift")} value={shift} />
-            <ReviewRow label={t("ledger.restDay")} value={restDay} />
+            <ReviewRow label={t("ledger.shift")} value={shownTime(shift)} />
+            <ReviewRow label={t("ledger.restDay")} value={weekdayFullName(restDay)} />
             <ReviewRow label={t("ledger.monthlyWage")} value={wage} />
             {invite?.phone && <ReviewRow label={t("ledger.contactOnFile")} value={invite.phone} />}
           </div>

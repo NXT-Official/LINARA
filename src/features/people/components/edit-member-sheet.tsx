@@ -34,6 +34,7 @@ import { LegalContributionSplitCard } from "./legal-contribution-split-card";
 import { PANTRY_ROLE_LABEL } from "./pantry-role-picker";
 import { RenewCodeButton, SheetSelect } from "./people-ui";
 import { flagFieldLabel, inviteExpiry, inviteExpiryText } from "./people-ui.utils";
+import { shownTime, weekdayFullName } from "@/lib/time";
 
 /** The status line under a member's name: a tick and "Account has been set-up", or "Invited". */
 export function MemberStatusLine({
@@ -228,8 +229,9 @@ export function EditMemberSheet({
   };
 
   const facts =
-    [inv.shift, t("people.restLabel", { day: inv.restDay })].join(" · ") +
-    t("people.wageLabel", { amount: (inv.wagePHP || 0).toLocaleString() });
+    [shownTime(inv.shift), t("people.restLabel", { day: weekdayFullName(inv.restDay) })].join(
+      " · ",
+    ) + t("people.wageLabel", { amount: (inv.wagePHP || 0).toLocaleString() });
 
   // Cancel invite (pending) or Remove from household (claimed). On a phone it sits under the
   // station field, centred; on desktop it is the dialog's last row, bottom right. Rendered

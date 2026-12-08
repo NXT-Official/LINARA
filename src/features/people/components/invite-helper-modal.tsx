@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { TeamLabelFields } from "@/features/teams/components/team-label-fields";
-import { householdNow, toISODate } from "@/lib/time";
+import { householdNow, toISODate, weekdayFullName } from "@/lib/time";
 
 import type { Employment, Invite, Station } from "../people.types";
 import { REGIONAL_MINIMUM_WAGE, WEEKLY_REST_DAY_NAMES } from "../people.constants";
@@ -172,7 +172,7 @@ export function InviteHelperModal({
               >
                 {WEEKLY_REST_DAY_NAMES.map((day) => (
                   <option key={day} value={day}>
-                    {day}
+                    {weekdayFullName(day)}
                   </option>
                 ))}
               </select>

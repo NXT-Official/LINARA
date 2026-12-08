@@ -12,6 +12,7 @@ import { findHelper } from "@/features/people/people.utils";
 import type { Task } from "../task.types";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+import { shownTime } from "@/lib/time";
 
 /** Remote-admin suggestions awaiting an on-site manager's approval onto the board. */
 export function SuggestionsInbox({
@@ -64,7 +65,7 @@ export function SuggestionsInbox({
                           <Avatar initials={helper.initials} colorKey={helper.id} />
                           <span className="font-semibold text-foreground">{helper.short}</span>
                           <span>·</span>
-                          <span>{task.time}</span>
+                          <span>{shownTime(task.time)}</span>
                         </div>
                         {task.note && (
                           <p className="mt-1.5 break-words text-small text-muted-ink">

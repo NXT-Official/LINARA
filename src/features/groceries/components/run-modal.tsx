@@ -35,6 +35,7 @@ import { PoolPicker } from "./pool-picker";
 import { ReceiptSlot } from "./receipt-slot";
 import { RunStatusPill } from "./run-status-pill";
 import { useT } from "@/lib/i18n/locale-context";
+import { shownTime } from "@/lib/time";
 
 const FIELD =
   "flex h-11 w-full rounded-field border-[1.5px] border-neutral-tint bg-white px-3 text-item text-foreground focus-visible:border-header-green focus-visible:outline-none";
@@ -458,7 +459,7 @@ export function RunModal({
               )}
               {taskOptions.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.time} · {t.title}
+                  {shownTime(t.time)} · {t.title}
                 </option>
               ))}
             </select>

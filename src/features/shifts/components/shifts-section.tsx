@@ -18,7 +18,7 @@ import { StaffScopeBar } from "@/features/teams/components/staff-scope-bar";
 import { useStaffScope } from "@/features/teams/hooks/use-staff-scope";
 import { useTeamView } from "@/features/teams/hooks/use-team-view";
 import { groupByTeam } from "@/features/teams/teams.utils";
-import { fmtHM12 } from "@/lib/time";
+import { shownHM } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 import type { ScheduleStore } from "../hooks/use-schedules";
@@ -47,7 +47,7 @@ function weekDays(): { rest: number; narrow: string; long: string }[] {
 const ROW_GRID =
   "flex items-center gap-3 px-3 py-3 lg:grid lg:grid-cols-[2.5rem_minmax(0,1.3fr)_minmax(0,1fr)_auto_minmax(0,1fr)_1rem] lg:gap-x-5 lg:px-5 lg:py-4";
 
-const hoursOf = (s: HelperSchedule) => `${fmtHM12(s.shiftStart)} – ${fmtHM12(s.shiftEnd)}`;
+const hoursOf = (s: HelperSchedule) => `${shownHM(s.shiftStart)} – ${shownHM(s.shiftEnd)}`;
 
 /** One shift window + one rest day per helper, matching helper_profiles. */
 export function ShiftsSection({

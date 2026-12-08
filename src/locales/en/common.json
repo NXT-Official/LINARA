@@ -4,6 +4,12 @@
       "current": "Language: {language}",
       "label": "Language"
     },
+    "time": {
+      "clock": "{h}:{mm} {period}",
+      "hour": "{h} {period}",
+      "am": "AM",
+      "pm": "PM"
+    },
     "primary": "Primary",
     "close": "Close",
     "manager": "Manager",

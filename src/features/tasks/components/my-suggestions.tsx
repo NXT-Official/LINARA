@@ -11,6 +11,7 @@ import { findHelper } from "@/features/people/people.utils";
 import type { Task } from "../task.types";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+import { shownTime } from "@/lib/time";
 
 /** A remote admin's own pending suggestions, with the option to withdraw one. */
 export function MySuggestions({
@@ -53,7 +54,7 @@ export function MySuggestions({
                     {task.title}
                   </h3>
                   <div className="mt-0.5 text-small text-muted-ink">
-                    {richText(t("tasks.for"), { short: helper.short, time: task.time })}
+                    {richText(t("tasks.for"), { short: helper.short, time: shownTime(task.time) })}
                   </div>
                 </div>
                 <Button

@@ -9,6 +9,7 @@ import { LabelChips } from "@/features/teams/components/label-chip";
 import { EditTeamLabelsModal } from "@/features/teams/components/edit-team-labels-modal";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+import { shownTime, weekdayFullName } from "@/lib/time";
 
 /**
  * Staff employed by another household of the family who also work here. They
@@ -53,7 +54,10 @@ export function SharedStaffSection({ canEdit }: { canEdit: boolean }) {
                       : t("sharing.employedBy", { house: h.sharedFrom ?? "" })}
                   </div>
                   <div className="mt-0.5 text-small text-muted-ink">
-                    {richText(t("sharing.rest"), { shift: h.shift, restDay: h.restDay })}
+                    {richText(t("sharing.rest"), {
+                      shift: shownTime(h.shift),
+                      restDay: weekdayFullName(h.restDay),
+                    })}
                   </div>
                   {teams.labelsOf(h.id).length > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-1.5">

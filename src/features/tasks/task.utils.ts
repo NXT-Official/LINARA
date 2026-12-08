@@ -4,7 +4,8 @@ import { currentT } from "@/lib/i18n/current-t";
 import type { HelperSchedule } from "@/features/shifts/shift.types";
 import { approvedTimeOffAt, type TimeOff } from "@/features/shifts/time-off";
 import {
-  formatDisplayTime,
+  shownMinutes,
+  shownTime,
   fromHouseholdClock,
   isoToDisplayTime,
   parseHM,
@@ -128,15 +129,16 @@ export const DURATION_OPTIONS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480];
 export function durationLabel(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
+  const t = currentT();
+  if (h === 0) return t("tasks.lengthMinutes", { m });
+  return m === 0 ? t("tasks.lengthHours", { h }) : t("tasks.lengthHoursMinutes", { h, m });
 }
 
 /** "2:00 PM – 3:30 PM" for a task with a length; just its time without one. */
 export function timeSpan(t: Pick<Task, "time" | "durationMinutes">): string {
-  if (!t.durationMinutes) return t.time;
+  if (!t.durationMinutes) return shownTime(t.time);
   const end = (parseTimeToMinutes(t.time) + t.durationMinutes) % (24 * 60);
-  return `${t.time} – ${formatDisplayTime(end)}`;
+  return `${shownTime(t.time)} – ${shownMinutes(end)}`;
 }
 
 export function taskWhen(t: Task, nowTs: number): string {
@@ -153,11 +155,12 @@ export function taskWhen(t: Task, nowTs: number): string {
       new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) /
       86_400_000,
   );
-  if (dayDiff === 1) return currentT()("tasks.tomorrowAt", { time: t.time });
-  if (dayDiff === -1) return currentT()("tasks.yesterdayAt", { time: t.time });
+  const time = shownTime(t.time);
+  if (dayDiff === 1) return currentT()("tasks.tomorrowAt", { time });
+  if (dayDiff === -1) return currentT()("tasks.yesterdayAt", { time });
   const date = start.toLocaleDateString(dateLocale(), { month: "short", day: "numeric" });
-  if (Math.abs(dayDiff) < 7) return `${weekdayName(weekdayOf(start))} ${date}, ${t.time}`;
-  return `${date}, ${t.time}`;
+  if (Math.abs(dayDiff) < 7) return `${weekdayName(weekdayOf(start))} ${date}, ${time}`;
+  return `${date}, ${time}`;
 }
 
 /**
@@ -186,7 +189,7 @@ export function isLaterThanToday(t: Task, nowTs: number): boolean {
 export function movedFromLabel(oldIso: string, newIso: string): string {
   const before = toHouseholdClock(oldIso);
   const after = toHouseholdClock(newIso);
-  const time = isoToDisplayTime(oldIso);
+  const time = shownTime(isoToDisplayTime(oldIso));
   if (toISODate(before) === toISODate(after)) return time;
   const days = Math.abs(after.getTime() - before.getTime()) / 86_400_000;
   if (days < 6.5) return `${weekdayName(weekdayOf(before))} ${time}`;

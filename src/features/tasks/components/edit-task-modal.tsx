@@ -30,6 +30,7 @@ import {
   parseISODate,
   toISODate,
   WEEKDAYS,
+  shownTime,
   weekdayOf,
   type Weekday,
 } from "@/lib/time";
@@ -315,7 +316,7 @@ export function EditTaskModal({
               ],
               [
                 t("tasks.termWhen"),
-                `${parseISODate(date).toLocaleDateString(intl, { weekday: "short", month: "short", day: "numeric" })} · ${task.time}`,
+                `${parseISODate(date).toLocaleDateString(intl, { weekday: "short", month: "short", day: "numeric" })} · ${shownTime(task.time)}`,
               ],
               ...(task.note ? [[t("tasks.termHouseNote"), task.note]] : []),
             ].map(([term, value]) => (

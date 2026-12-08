@@ -4,6 +4,12 @@
       "current": "言語：{language}",
       "label": "言語"
     },
+    "time": {
+      "clock": "{period}{h}:{mm}",
+      "hour": "{period}{h}時",
+      "am": "午前",
+      "pm": "午後"
+    },
     "primary": "主管理者",
     "close": "閉じる",
     "manager": "管理者",

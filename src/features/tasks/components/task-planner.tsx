@@ -330,11 +330,15 @@ export function TaskPlanner({
   }, [routines, days, todayIso, tasks, activeHelpers, timeOff, matchesWho, showGhosts]);
 
   /** Why a task's time is one its helper has off, if it is. */
-  const offLabel = (t: Task): string | null => {
+  const offReason = (t: Task): "time off" | "off shift" | null => {
     const day = taskDayIso(t);
     if (!t.helperId || !day) return null;
     if (approvedTimeOffAt(timeOff, t.helperId, day, parseTimeToMinutes(t.time))) return "time off";
     return isOutsideShift(t, scheduleFor(t.helperId)) ? "off shift" : null;
+  };
+  const offLabel = (task: Task): string | null => {
+    const reason = offReason(task);
+    return reason && t(reason === "time off" ? "tasks.tagTimeOff" : "tasks.tagOffShift");
   };
 
   // ----- Moving a task to another day, or (by person) to someone else -----
@@ -351,7 +355,7 @@ export function TaskPlanner({
       return;
     }
     const assignee = helperId ? findHelper(helperId, helpers) : null;
-    const off = offLabel({ ...task, helperId, scheduledStart: startIso });
+    const off = offReason({ ...task, helperId, scheduledStart: startIso });
     const name = assignee ? assignee.short : t("tasks.unassigned");
     const day = dayName(dayIso, intlLocale);
     const moved = !handedOver

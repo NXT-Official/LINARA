@@ -15,6 +15,7 @@ import { CommentBadge } from "./comment-badge";
 import { dayItems, type DayItem } from "./planner-items";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+import { shownTime } from "@/lib/time";
 
 /** Drag-and-drop wiring the planner hands each day and each task. */
 export type PlannerDrag = {
@@ -272,7 +273,7 @@ export function RoutineGhostRow({
       title={t("tasks.fromARoutineItBecomes")}
     >
       <span className="w-16 shrink-0 pt-0.5 text-small tabular-nums text-muted-ink">
-        {routine.time}
+        {shownTime(routine.time)}
       </span>
       <span className="min-w-0 flex-1">
         <span className="break-words text-item font-medium text-muted-ink">{routine.title}</span>
@@ -312,7 +313,9 @@ export function PlannerAppointmentRow({
   const t = useT();
   const body = (
     <>
-      <span className="w-16 shrink-0 pt-0.5 text-small tabular-nums text-muted-ink">{a.time}</span>
+      <span className="w-16 shrink-0 pt-0.5 text-small tabular-nums text-muted-ink">
+        {shownTime(a.time)}
+      </span>
       <span className="min-w-0 flex-1">
         <span className="block break-words text-item font-medium text-foreground">{a.title}</span>
         {prepTitles.length > 0 && (

@@ -21,6 +21,7 @@ import {
   parseTimeToMinutes,
   toHouseholdClock,
   toISODate,
+  shownTime,
 } from "@/lib/time";
 import { AI_ENABLED } from "@/lib/ai";
 import { parseSchedulerFn } from "../appointment.actions";
@@ -258,10 +259,10 @@ export function AppointmentsSection({
                               a.date === todayIso
                                 ? t("tasks.today")
                                 : formatAppointmentDate(a.date),
-                            time: a.time,
+                            time: shownTime(a.time),
                             place: a.location,
                           })
-                        : `${a.date === todayIso ? t("tasks.today") : formatAppointmentDate(a.date)} · ${a.time}`}
+                        : `${a.date === todayIso ? t("tasks.today") : formatAppointmentDate(a.date)} · ${shownTime(a.time)}`}
                     </span>
                     {preps.length > 0 && (
                       <span className="mt-1.5 inline-block max-w-full break-words rounded-field bg-sage-tint/60 px-2.5 py-1 text-body text-header-green">
@@ -300,7 +301,7 @@ export function AppointmentsSection({
             return {
               id: p.id,
               title: p.title,
-              meta: `${formatAppointmentDate(p.scheduledDate ?? editing.date)} · ${p.time} · ${helper.short} · ${p.station}`,
+              meta: `${formatAppointmentDate(p.scheduledDate ?? editing.date)} · ${shownTime(p.time)} · ${helper.short} · ${p.station}`,
               helperId: p.helperId,
               initials: helper.initials,
             };
