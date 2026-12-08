@@ -115,6 +115,57 @@ test.describe("signed out", () => {
     }
   });
 
+  // It used to lie over the date, and over a member's shift hours.
+  test("the card left of the hero phone covers no words, in any language or width", async ({
+    page,
+    context,
+    baseURL,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "The card is on a computer only.");
+    test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const covered: string[] = [];
+    for (const locale of ["en", "fil", "es", "ja", "zh-CN"]) {
+      await context.addCookies([{ name: "linara_locale", value: locale, url: baseURL! }]);
+      await page.goto("/");
+      await settle(page);
+      const views = page.locator("#top [role=group] button");
+      for (const width of [1024, 1279, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const view of [0, 1]) {
+          await views.nth(view).click();
+          await expect(page.locator("#top .ln-swap-card")).toHaveCount(2);
+          const words = await page.evaluate(() => {
+            const hero = document.getElementById("top")!;
+            const card = hero.querySelector(".ln-swap-card")!.getBoundingClientRect();
+            if (!card.width) return ["(no card)"];
+            const under: string[] = [];
+            const texts = document.createTreeWalker(hero, NodeFilter.SHOW_TEXT);
+            while (texts.nextNode()) {
+              const text = texts.currentNode as Text;
+              if (!text.data.trim() || text.parentElement!.closest(".ln-swap-card")) continue;
+              const range = document.createRange();
+              range.selectNodeContents(text);
+              const hit = [...range.getClientRects()].some(
+                (r) =>
+                  r.width > 0 &&
+                  r.left < card.right &&
+                  r.right > card.left &&
+                  r.top < card.bottom &&
+                  r.bottom > card.top,
+              );
+              if (hit) under.push(text.data);
+            }
+            return under;
+          });
+          covered.push(...words.map((w) => `${locale} ${width} view ${view}: ${w}`));
+        }
+      }
+    }
+    expect(covered).toEqual([]);
+  });
+
   test("a closed feature's title is level with its icon; the open one starts at the top", async ({
     page,
   }) => {

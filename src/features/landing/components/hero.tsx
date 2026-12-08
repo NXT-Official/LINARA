@@ -172,11 +172,12 @@ function FloatingCard({ side, swap }: { side: "left" | "right"; swap: Swap<Side>
   const t = useT();
   return (
     <div
-      {...(side === "left" ? fromLeft(7) : fromRight(9))}
+      {...(side === "left" ? grow(7) : fromRight(9))}
       className={cn(
         "absolute z-3 hidden lg:grid",
         side === "left"
-          ? "top-[120px] left-[clamp(-150px,calc((1024px-100vw)*.35-40px),-40px)] w-[252px] items-start"
+          ? // Clear of every word: under the phone, or with room beside it, on its edge next to Quick request.
+            "top-[636px] left-0 w-[252px] items-start xl:top-[276px] xl:-left-[232px]"
           : "right-[clamp(-120px,calc((1024px-100vw)*.4-10px),-10px)] bottom-[120px] w-[242px] items-end",
       )}
     >
