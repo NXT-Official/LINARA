@@ -41,6 +41,37 @@ let leaving = 0;
 /** At this size a disc fills the box it fitted into, corners and all (a little over the square root of 2). */
 const FILLS = 1.42;
 
+/** The glide starts once frames have come on time for this long (not a count: screens differ), or at the latest. */
+const STEADY_MS = 60;
+const STEADY_MAX_MS = 600;
+
+/**
+ * Runs `go` once the browser is drawing steadily. Some stop for a quarter of a
+ * second when a new page opens, and would skip most of the glide. Returns a stop.
+ */
+function whenSteady(go: () => void): () => void {
+  let frame = 0;
+  let last = -1;
+  let since = 0;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    window.clearTimeout(timer);
+  };
+  const start = () => {
+    stop();
+    go();
+  };
+  const timer = window.setTimeout(start, STEADY_MAX_MS);
+  const look = (now: number) => {
+    if (last < 0 || now - last > 40) since = now;
+    last = now;
+    if (now - since >= STEADY_MS) start();
+    else frame = requestAnimationFrame(look);
+  };
+  frame = requestAnimationFrame(look);
+  return stop;
+}
+
 /** Where the green was when the last page went, for the page it is handed to. */
 let carry: { to: PublicPage; box: DOMRect; round: boolean; at: number } | null = null;
 /** Older than this, the next page did not come from that change. */
@@ -189,6 +220,13 @@ function glideGreen(root: HTMLElement, from: NonNullable<typeof carry>): (() => 
       GLIDE,
     ),
   ];
+  // The rest of the page waits with it (styles.css).
+  root.dataset.carry = "wait";
+  for (const a of running) a.pause();
+  const stopWaiting = whenSteady(() => {
+    root.dataset.carry = "";
+    for (const a of running) a.play();
+  });
   // Stopped early, the green stays on hand: React may mount the same page again (StrictMode).
   let stopped = false;
   const done = () => {
@@ -202,6 +240,7 @@ function glideGreen(root: HTMLElement, from: NonNullable<typeof carry>): (() => 
   });
   return () => {
     stopped = true;
+    stopWaiting();
     for (const a of running) a.cancel();
     done();
   };

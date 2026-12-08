@@ -136,7 +136,13 @@ describe("leaving a public page", () => {
 describe("the green carries over", () => {
   const DISC = { left: 700, top: -200, width: 800, height: 800 };
   const PANEL = { left: 0, top: 0, width: 640, height: 900 };
-  type Call = { el: HTMLElement; frames: Keyframe[]; end: () => void; cancel: () => void };
+  type Call = {
+    el: HTMLElement;
+    frames: Keyframe[];
+    end: () => void;
+    cancel: () => void;
+    paused: boolean;
+  };
   let calls: Call[] = [];
   let rects: Record<string, typeof DISC>;
 
@@ -174,8 +180,11 @@ describe("the green carries over", () => {
         fail = () => reject(new DOMException("cancelled", "AbortError"));
       });
       const cancel = vi.fn(() => fail());
-      calls.push({ el: this, frames, end, cancel });
-      return { finished, cancel } as unknown as Animation;
+      const call: Call = { el: this, frames, end, cancel, paused: false };
+      calls.push(call);
+      const pause = () => (call.paused = true);
+      const play = () => (call.paused = false);
+      return { finished, cancel, pause, play } as unknown as Animation;
     } as unknown as Element["animate"];
   });
   afterEach(() => {
@@ -241,6 +250,56 @@ describe("the green carries over", () => {
     await flush();
     expect(document.querySelectorAll("[data-carry-layer]")).toHaveLength(1);
     expect(root().hasAttribute("data-carry")).toBe(true);
+  });
+
+  describe("a browser that stops drawing as the page opens", () => {
+    let tick: (at: number) => void;
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      let next: FrameRequestCallback | null = null;
+      vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+        next = cb;
+        return 1;
+      });
+      vi.stubGlobal("cancelAnimationFrame", () => (next = null));
+      tick = (at) => {
+        const cb = next;
+        next = null;
+        cb?.(at);
+      };
+    });
+
+    it("the green waits it out with the rest of the page, then goes", async () => {
+      await go("landing", "/", "/login", "auth");
+      for (const at of [0, 17, 300, 317]) tick(at);
+      expect(glide()!.paused).toBe(true);
+      expect(root().dataset.carry).toBe("wait");
+      for (const at of [334, 351, 368]) tick(at);
+      expect(calls.every((c) => !c.paused)).toBe(true);
+      expect(root().dataset.carry).toBe("");
+    });
+
+    it("waits as long on a fast screen, where three frames are over in 17ms", async () => {
+      await go("landing", "/", "/login", "auth");
+      for (const at of [0, 5.5, 11, 16.5, 22, 306]) tick(at);
+      expect(glide()!.paused).toBe(true);
+      for (let at = 311.5; at < 380; at += 5.5) tick(at);
+      expect(glide()!.paused).toBe(false);
+    });
+
+    it("never draws steadily: it goes all the same", async () => {
+      await go("landing", "/", "/login", "auth");
+      expect(glide()!.paused).toBe(true);
+      vi.advanceTimersByTime(600);
+      expect(glide()!.paused).toBe(false);
+      expect(root().dataset.carry).toBe("");
+    });
+
+    it("the page goes while waiting: no timer is left", async () => {
+      await go("landing", "/", "/login", "auth");
+      cleanup();
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 
   it("the page goes mid-glide: the animation is cancelled, nothing is left behind", async () => {

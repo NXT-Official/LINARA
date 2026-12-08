@@ -1050,6 +1050,9 @@ html[data-vt="slide"]::view-transition-new(swap-panel) {
   position: relative;
   isolation: isolate;
 }
+[data-carry="wait"] [data-slide] {
+  animation-play-state: paused;
+}
 [data-carry] [data-green] {
   background-color: transparent;
 }
