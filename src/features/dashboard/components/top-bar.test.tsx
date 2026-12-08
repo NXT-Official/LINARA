@@ -119,7 +119,7 @@ describe("TopBar", () => {
     await renderAt("/manager/pass");
     const pill = screen.getByRole("button", { name: /^Household: My Household/ });
     expect(within(pill).getByText("My Household")).toBeTruthy();
-    expect(within(pill).getByText("Primary Manager")).toBeTruthy();
+    expect(within(pill).getByText("Main manager")).toBeTruthy();
     expect(screen.queryByText("Tuesday, 1 December")).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Today");
     expect(screen.getByRole("button", { name: "About Today" })).toBeTruthy();

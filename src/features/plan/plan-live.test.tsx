@@ -377,7 +377,7 @@ describe("Your plan, live", () => {
     render(<MyPlanPage />);
     expect(screen.queryByRole("button", { name: "Change plan" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Buy add-ons" })).toBeNull();
-    expect(screen.getByText("Only the household's primary manager buys add-ons.")).toBeTruthy();
+    expect(screen.getByText("Only the household's main manager buys add-ons.")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Payments" })).toBeNull();
   });
 

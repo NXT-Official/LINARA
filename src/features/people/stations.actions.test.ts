@@ -91,7 +91,7 @@ describe("setHelperEmploymentFn", () => {
     "refuses %j and writes nothing",
     async (role) => {
       db.profile = { household_id: "h1", user_type: role };
-      await expect(call("live-out")).rejects.toThrow(/Only the primary manager or a co-manager/);
+      await expect(call("live-out")).rejects.toThrow(/Only the main manager or a co-manager/);
       expect(db.updates).toEqual([]);
     },
   );
