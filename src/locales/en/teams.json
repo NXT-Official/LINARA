@@ -79,7 +79,7 @@
     "renameItem": "Rename {name}",
     "removeItem": "Remove {name}",
     "editItem": "Edit {name}",
-    "errOnlyPrimary": "Only the main manager or a co-manager can change teams and labels",
+    "errOnlyPrimary": "Only the primary manager or a co-manager can change teams and labels",
     "errTeamExists": "There's already a team with that name",
     "errLabelExists": "There's already a label with that name",
     "errUnknownColour": "Unknown colour",

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { cleanup, render } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -128,6 +129,171 @@ describe("leaving a public page", () => {
     expect(leavePublicPage("/signup", "/signup/", commit)).toBeNull();
     expect(root().dataset.leave).toBeUndefined();
     expect(commit).not.toHaveBeenCalled();
+  });
+});
+
+/** The green, between the home page's disc and the sign-in panel. */
+describe("the green carries over", () => {
+  const DISC = { left: 700, top: -200, width: 800, height: 800 };
+  const PANEL = { left: 0, top: 0, width: 640, height: 900 };
+  type Call = { el: HTMLElement; frames: Keyframe[]; end: () => void; cancel: () => void };
+  let calls: Call[] = [];
+  let rects: Record<string, typeof DISC>;
+
+  function Green({ page }: { page: PublicPage }) {
+    return (
+      <div {...usePublicMotion(page)}>
+        <header data-green="" data-testid={page} {...slide(0, undefined, "panel")}>
+          <p {...slide(1)} />
+        </header>
+      </div>
+    );
+  }
+  const layer = () => document.querySelector<HTMLElement>("[data-carry-layer]");
+  const glide = () => calls.find((c) => String(c.frames[0].transform).includes("translate("));
+
+  beforeEach(() => {
+    calls = [];
+    rects = { landing: DISC, auth: PANEL };
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const r = rects[(this as HTMLElement).dataset.testid ?? ""] ?? {
+        left: 0,
+        top: 0,
+        width: 0,
+        height: 0,
+      };
+      return { ...r, right: r.left + r.width, bottom: r.top + r.height } as DOMRect;
+    });
+    Element.prototype.animate = function (this: HTMLElement, frames: Keyframe[]) {
+      let end = () => {};
+      let fail = () => {};
+      const finished = new Promise<void>((resolve, reject) => {
+        end = resolve;
+        fail = () => reject(new DOMException("cancelled", "AbortError"));
+      });
+      const cancel = vi.fn(() => fail());
+      calls.push({ el: this, frames, end, cancel });
+      return { finished, cancel } as unknown as Animation;
+    } as unknown as Element["animate"];
+  });
+  afterEach(() => {
+    delete (Element.prototype as Partial<Element>).animate;
+  });
+
+  const go = async (from: PublicPage, a: string, b: string, to: PublicPage) => {
+    const old = render(<Green page={from} />);
+    let held: boolean | undefined;
+    await leavePublicPage(a, b, async () => {
+      held = root().hasAttribute("data-hold");
+      old.unmount();
+      render(<Green page={to} />);
+    });
+    return held;
+  };
+
+  it.each([
+    ["landing", "/", "/login", "auth", "translate(700px, -200px) scale(1.25, 0.8888888888888888)"],
+    ["auth", "/signup", "/", "landing", "translate(-700px, 200px) scale(0.8, 1.125)"],
+  ] as const)(
+    "%s: stays while the rest leaves, then glides from where it was",
+    async (from, a, b, to, start) => {
+      expect(await go(from, a, b, to)).toBe(true);
+      expect(root().hasAttribute("data-carry")).toBe(true);
+      expect(glide()!.frames.map((f) => f.transform)).toEqual([start, "none"]);
+      // The disc fills its box on the sign-in side, and only there.
+      const disc = calls.find((c) => c.el.parentElement === glide()!.el)!;
+      const shapes = ["scale(1)", "scale(1.42)"];
+      expect(disc.frames.map((f) => f.transform)).toEqual(
+        to === "auth" ? shapes : shapes.reverse(),
+      );
+      for (const c of calls) c.end();
+      await flush();
+      expect(layer()).toBeNull();
+      expect(root().hasAttribute("data-carry")).toBe(false);
+    },
+  );
+
+  it("scrolled past it: a green disc rises while the page leaves, and carries on from there", async () => {
+    rects.landing = { ...DISC, top: -3000 };
+    render(<Green page="landing" />);
+    const { end } = exitAnimation();
+    const left = leavePublicPage("/", "/login", async () => {})!;
+    await flush();
+    const rise = root().querySelector("[data-rise-layer]");
+    expect(rise).not.toBeNull();
+    expect(calls[0].el).toBe(rise);
+    end();
+    await left;
+  });
+
+  it("still glides when React mounts the page twice (StrictMode), with one copy", async () => {
+    const old = render(<Green page="landing" />);
+    await leavePublicPage("/", "/login", async () => {
+      old.unmount();
+      render(
+        <StrictMode>
+          <Green page="auth" />
+        </StrictMode>,
+      );
+    });
+    await flush();
+    expect(document.querySelectorAll("[data-carry-layer]")).toHaveLength(1);
+    expect(root().hasAttribute("data-carry")).toBe(true);
+  });
+
+  it("the page goes mid-glide: the animation is cancelled, nothing is left behind", async () => {
+    await go("landing", "/", "/login", "auth");
+    const g = glide()!;
+    cleanup();
+    expect(g.cancel).toHaveBeenCalled();
+    await flush();
+    expect(layer()).toBeNull();
+  });
+
+  it("the change fails: the green is let go, and does not glide later", async () => {
+    rects.landing = { ...DISC, top: -3000 };
+    render(<Green page="landing" />);
+    await expect(
+      leavePublicPage("/", "/login", async () => {
+        throw new Error("no chunk");
+      }),
+    ).rejects.toThrow("no chunk");
+    expect(root().hasAttribute("data-hold")).toBe(false);
+    expect(document.querySelector("[data-rise-layer]")).toBeNull();
+    cleanup();
+    render(<Green page="auth" />);
+    expect(glide()).toBeUndefined();
+  });
+
+  it("Back before the new page drew: no glide", async () => {
+    render(<Green page="landing" />);
+    await leavePublicPage("/", "/login", async () => {});
+    cleanup();
+    arriveStill();
+    render(<Green page="auth" />);
+    expect(glide()).toBeUndefined();
+  });
+
+  it.each([
+    ["sign-in to sign-up", "auth", "/login", "/signup", "auth"],
+    ["the terms", "landing", "/", "/terms", "reading"],
+    ["into the app", "auth", "/login", "/manager/pass", "reading"],
+  ] as const)("not for %s", async (_, from, a, b, to) => {
+    expect(await go(from, a, b, to)).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it("not with reduced motion, nor in a browser that can't", async () => {
+    window.matchMedia = (() => ({ matches: true })) as unknown as typeof window.matchMedia;
+    expect(await go("landing", "/", "/login", "auth")).toBe(false);
+    expect(calls).toEqual([]);
+    cleanup();
+    delete (window as Partial<Window>).matchMedia;
+    delete (Element.prototype as Partial<Element>).animate;
+    expect(await go("landing", "/", "/login", "auth")).toBe(false);
+    expect(layer()).toBeNull();
   });
 });
 

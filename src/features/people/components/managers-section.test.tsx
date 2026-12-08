@@ -82,10 +82,10 @@ describe("ManagersSection", () => {
 
   it("asks before handing over primary, then hands it over", async () => {
     render(<ManagersSection />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Make main manager" })[0]);
-    const prompt = screen.getByText(/Make Nora the main manager\? You'll become a co-manager/);
+    fireEvent.click(screen.getAllByRole("button", { name: "Make primary manager" })[0]);
+    const prompt = screen.getByText(/Make Nora the primary manager\? You'll become a co-manager/);
     expect(session.setManagerRole).not.toHaveBeenCalled();
-    fireEvent.click(within(prompt).getByRole("button", { name: /Make main manager/ }));
+    fireEvent.click(within(prompt).getByRole("button", { name: /Make primary manager/ }));
     await waitFor(() =>
       expect(session.setManagerRole).toHaveBeenCalledWith("u-nora", "primary_manager"),
     );

@@ -1030,11 +1030,57 @@ html[data-vt="slide"]::view-transition-new(swap-panel) {
 :where([data-arrive="still"]) [data-slide]:not([data-seen="in"]) {
   animation: none;
 }
+/* The green is on its way: the rest waits until it has passed. */
+:where([data-after="green"]) [data-slide]:where(:not([data-seen])) {
+  animation-delay: calc(var(--slide-i) * 50ms + 200ms);
+}
 [data-leave] [data-slide] {
   animation: slide-out 220ms cubic-bezier(0.4, 0, 1, 1) calc(var(--slide-i) * 15ms) both;
 }
 [data-leave="card"] [data-slide]:not([data-slide="card"]) {
   animation: none;
+}
+/* Home page to sign-in and back: the green stays while the rest leaves, then a
+   copy of it, behind the page's content, glides to its new place. */
+[data-hold] [data-green][data-slide],
+[data-carried][data-slide]:not([data-leave] *) {
+  animation: none;
+}
+[data-carry] {
+  position: relative;
+  isolation: isolate;
+}
+[data-carry] [data-green] {
+  background-color: transparent;
+}
+[data-carry-layer] {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+}
+[data-carry-layer] > div {
+  position: absolute;
+  overflow: hidden;
+  transform-origin: 0 0;
+}
+[data-carry-layer] span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--header-green);
+}
+[data-rise-layer] {
+  position: fixed;
+  z-index: 40;
+  top: calc(50vh - min(45vw, 310px));
+  left: calc(50vw - min(45vw, 310px));
+  width: min(90vw, 620px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--header-green);
+  pointer-events: none;
 }
 /* Below the screen, not reached yet; or jumped past. */
 [data-slide]:is([data-seen="wait"], [data-seen="past"]) {

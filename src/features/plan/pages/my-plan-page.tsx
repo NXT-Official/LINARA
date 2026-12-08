@@ -2,7 +2,7 @@ import { Check, Info, Loader2, Lock, Minus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { PageColumns } from "@/components/shared/desktop-layout";
+import { PageColumns, Stack } from "@/components/shared/desktop-layout";
 import { Modal } from "@/components/shared/modal";
 import { HelpTip } from "@/components/shared/help-tip";
 import { useIsDesktop } from "@/components/shared/use-is-desktop";
@@ -989,6 +989,8 @@ function LoadedPlanPage({
   // "Test mode" chip stays in view. Notes about who pays and the preview stay.
   const desktop = useIsDesktop();
   const tuckIntro = desktop && live && testMode && paymentsOpen;
+  // Desktop: under the plans, filling the right column. Phone: the last card.
+  const history = !inApp && owner ? <PaymentHistory payments={payments} live={live} /> : null;
 
   return (
     <>
@@ -996,7 +998,7 @@ function LoadedPlanPage({
         <ReturnNotice paymentId={paymentId} result={paymentResult} onDismiss={onPaymentSeen} />
       ) : null}
 
-      <PageColumns className="lg:grid-rows-[auto_auto_1fr]">
+      <PageColumns className="lg:grid-rows-[auto_auto_auto_1fr]">
         <Card
           role="region"
           aria-labelledby="plan-heading"
@@ -1136,14 +1138,16 @@ function LoadedPlanPage({
           ) : null}
         </Card>
 
-        <PlanCards
-          className="lg:col-span-5 lg:col-start-8 lg:row-span-3 lg:row-start-1"
-          sub={sub}
-          canBuy={canBuy}
-          owner={owner}
-          confirming={confirming}
-          onChoose={(planId) => setChanging({ planId })}
-        />
+        <Stack className="lg:col-span-5 lg:col-start-8 lg:row-span-4 lg:row-start-1 lg:gap-6">
+          <PlanCards
+            sub={sub}
+            canBuy={canBuy}
+            owner={owner}
+            confirming={confirming}
+            onChoose={(planId) => setChanging({ planId })}
+          />
+          {desktop ? history : null}
+        </Stack>
 
         <section
           className={cn(card, "lg:col-span-7 lg:col-start-1 lg:row-start-2")}
@@ -1206,11 +1210,7 @@ function LoadedPlanPage({
           />
         </div>
 
-        {!inApp && owner ? (
-          <div className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-4">
-            <PaymentHistory payments={payments} live={live} />
-          </div>
-        ) : null}
+        {desktop ? null : history}
 
         {live ? null : (
           <section
@@ -1281,11 +1281,17 @@ function IncludedSection({ sub, className }: { sub: MySubscription; className: s
         {t("plan.featuresOnPlan", { onPlan, total: FEATURES.length })}
       </p>
       {open && (
-        <ul id="features-list" className="mt-3 divide-y divide-border">
+        <ul
+          id="features-list"
+          className="mt-3 divide-y divide-border xl:grid xl:grid-cols-2 xl:gap-x-6 xl:divide-y-0"
+        >
           {FEATURES.map((f) => {
             const has = hasFeature(sub, f.key);
             return (
-              <li key={f.key} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
+              <li
+                key={f.key}
+                className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0 xl:border-t xl:border-border xl:py-2.5 xl:first:pt-2.5 xl:last:pb-2.5 xl:nth-[-n+2]:border-t-0"
+              >
                 {has ? (
                   <Check className="mt-0.5 size-4 shrink-0 text-header-green" aria-hidden />
                 ) : (

@@ -4,8 +4,9 @@ import { RESOURCES } from "./resources";
 
 /**
  * The wording rules from the Presko Haven reference ("Roles and wording"):
- * manager and member (never admin, helper, kasambahay), household (never
- * family), Free / Pro / Premium (never Normal), Today (never the Pass),
+ * manager and member (never admin, helper, kasambahay), Primary Manager
+ * (never main manager: marketing, 2026-12-08), household (never family),
+ * Free / Pro / Premium (never Normal), Today (never the Pass),
  * "Sign in" (never "Log in"), British spelling, English that is English (no
  * Filipino feature names), and no em dashes in UI copy.
  *
@@ -38,7 +39,10 @@ const BANNED: Rule[] = [
   { name: "organiser", re: /\borgani[sz]ers?\b/i },
   { name: "employer", re: /\bemployers?\b/i },
   { name: "family", re: /\bfamil(y|ies)\b/i },
-  { name: "primary manager", re: /\bprimary managers?\b|\bprimary or co\b|\bmake primary\b/i },
+  {
+    name: "main manager",
+    re: /\bmain managers?\b|\bprimary or co\b|\bmake primary\b(?! manager)/i,
+  },
   { name: "Normal", re: /\bNormal\b/ },
   { name: "Pass", re: /\bPass\b/ },
   { name: "utos", re: /\butos\b/i },
@@ -86,6 +90,14 @@ describe("en wording rules", () => {
       ([, o]) => o.length > 0,
     );
     expect(bad.map(([k, o, v]) => `${k} [${o.join(", ")}]: ${v}`)).toEqual([]);
+  });
+
+  it("the role is Primary Manager everywhere, the landing page and Filipino included", () => {
+    expect(EN["people.roleLabelPrimary"]).toBe("Primary Manager");
+    for (const locale of ["en", "fil"] as const) {
+      const all = Object.entries(flatten(RESOURCES[locale].translation));
+      expect(all.filter(([, v]) => /\bmain managers?\b/i.test(v))).toEqual([]);
+    }
   });
 
   it("every allow-list entry still names a real key that still needs it", () => {

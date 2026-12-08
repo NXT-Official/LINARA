@@ -9,7 +9,7 @@ import { useLocale, useT } from "@/lib/i18n/locale-context";
 import { LOCALES, parseLocale } from "@/lib/i18n/locales";
 import { richText } from "@/lib/i18n/rich-text";
 import { inMobileApp } from "@/lib/mobile-app";
-import { slide, usePublicMotion } from "@/lib/motion/public-motion";
+import { fade, slide, usePublicMotion } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
 import { AuthPreview } from "./auth-preview";
@@ -283,6 +283,7 @@ export function AuthFrame({
           then the sample cards at the foot. */}
       <header
         {...panel}
+        data-green={split ? "" : undefined}
         className={cn(
           "overflow-hidden rounded-b-[24px] bg-header-green text-white",
           split
@@ -300,20 +301,24 @@ export function AuthFrame({
         >
           {/* Drawn artwork (hm-02): one large circle with a thin outline top right, a smaller one bottom left. */}
           <span
+            {...fade(2)}
             aria-hidden
             className="pointer-events-none absolute -right-[83px] -top-[104px] size-[266px] rounded-full border border-white/30 bg-white/[0.08] lg:hidden"
           />
           <span
+            {...fade(2)}
             aria-hidden
             className="pointer-events-none absolute -left-[51px] top-[123px] size-[146px] rounded-full bg-white/[0.08] lg:hidden"
           />
           {split && (
             <>
               <span
+                {...fade(2)}
                 aria-hidden
                 className="pointer-events-none absolute -top-[180px] right-[-34.4%] hidden aspect-square w-[87.5%] rounded-full bg-white/[0.08] lg:block"
               />
               <span
+                {...fade(2)}
                 aria-hidden
                 className="pointer-events-none absolute -bottom-[140px] left-[-18.75%] hidden aspect-square w-[46.9%] rounded-full bg-white/[0.08] lg:block"
               />
@@ -357,7 +362,7 @@ export function AuthFrame({
       <div
         className={cn(
           column,
-          "flex min-h-[calc(100dvh-235px)] flex-col bg-background lg:min-h-0",
+          "flex min-h-[calc(100dvh-235px)] flex-col lg:min-h-0",
           split && "lg:col-start-2 lg:row-start-1 lg:min-h-dvh lg:max-w-none lg:px-10",
         )}
       >

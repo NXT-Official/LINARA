@@ -358,6 +358,6 @@
     "errPhotoPath": "That photo can't be added to this task.",
     "errPhotosNotReady": "Task photos aren't available yet. Try again later.",
     "errPhotoUpload": "Couldn't upload the photo: {reason}",
-    "errPhotoCantDelete": "That photo can't be deleted. It may already be gone, or only the person who added it, a main manager or a co-manager can delete it."
+    "errPhotoCantDelete": "That photo can't be deleted. It may already be gone, or only the person who added it, a primary manager or a co-manager can delete it."
   }
 }

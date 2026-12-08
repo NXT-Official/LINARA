@@ -6,7 +6,7 @@
     "cancel": "Cancel",
     "sending": "Sending {kindLabel}",
     "overridesSOffStatusFlagged": "Overrides {helperName}'s Off status. Flagged, logged, and counted as rest owed.",
-    "reachingOffHoursIsReserved": "Reaching {helperName} off-hours is reserved for on-site managers (Main manager or Co-manager). As a remote manager you can queue this for {helperName2}'s next shift.",
+    "reachingOffHoursIsReserved": "Reaching {helperName} off-hours is reserved for on-site managers (Primary Manager or Co-manager). As a remote manager you can queue this for {helperName2}'s next shift.",
     "until": "· until {value}",
     "letItWait": "Let it wait",
     "queueForNextShift": "Queue for next shift",

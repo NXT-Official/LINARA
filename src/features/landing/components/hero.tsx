@@ -287,6 +287,7 @@ export function Hero() {
       {/* The green circle the phone stands in front of. */}
       <div
         {...grow()}
+        data-green=""
         aria-hidden="true"
         className="absolute -right-[200px] -bottom-10 size-[620px] rounded-full bg-ln-green lg:top-[-260px] lg:right-auto lg:bottom-auto lg:left-[calc(50%+clamp(20px,(100vw-1024px)*.24+20px,80px))] lg:size-[max(820px,50vw+100px)]"
       />
