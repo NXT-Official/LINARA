@@ -5,6 +5,7 @@ import { renderErrorPage } from "./lib/error-page";
 import { NONCE_HEADER, guardRequestBody, guardServerFnResponse } from "./lib/request-guard";
 import { newNonce, withSecurityHeaders, type HeaderOptions } from "./lib/security-headers";
 import { signedOutRedirect } from "./lib/signed-in-cookie";
+import { readTawkConfig } from "./lib/support-chat/tawk";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -82,6 +83,9 @@ function headerOptions(nonce: string, nonceReachedRenderer: boolean): HeaderOpti
     supabaseUrl: process.env.SUPABASE_URL,
     dev: process.env.NODE_ENV !== "production",
     scriptMode: reportOnly ? "report-only" : "enforce",
+    // The Tawk.to chat's hosts, only when this deployment has its two ids.
+    supportChat:
+      readTawkConfig(process.env.VITE_TAWK_PROPERTY_ID, process.env.VITE_TAWK_WIDGET_ID) !== null,
   };
 }
 

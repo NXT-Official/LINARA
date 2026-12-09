@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils";
 
 import { screenInfoFor } from "../nav.constants";
 import { TopBar } from "./top-bar";
+import { SupportChat } from "@/features/support/components/support-chat";
+import { useAppStores } from "../app-store-context";
 
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : () => {};
 
@@ -52,6 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const info = screenInfoFor(pathname);
   const shape = info?.shape;
+  const { session } = useAppStores();
   const overlap = info?.overlap;
   const fallback = useMemo<HeaderFallback>(
     () => (shape ? { shape, overlap } : null),
@@ -62,6 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Desktop: the fixed 240px side menu (TopBar renders it) takes the left; header and well share the rest. */}
       <div className="min-h-screen bg-background lg:flex lg:flex-col lg:bg-header-green lg:pl-60">
         <TopBar />
+        <SupportChat token={session.status === "authed" ? session.token : null} />
         {/* Desktop: the pale page curves into the green at its top left corner. */}
         <div className="lg:flex-1 lg:rounded-tl-[32px] lg:bg-background">
           <Well>{children}</Well>

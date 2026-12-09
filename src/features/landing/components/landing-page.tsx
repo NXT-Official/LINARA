@@ -12,6 +12,7 @@ import { SiteFooter } from "./site-footer";
 import { SiteNav } from "./site-nav";
 import { TaskDemo } from "./task-demo";
 import { TwoSides } from "./two-sides";
+import { SupportChat } from "@/features/support/components/support-chat";
 
 /**
  * The public home page, built from marketing's landing document of 2026-12-07
@@ -26,6 +27,7 @@ export function LandingPage() {
       className="landing min-h-screen overflow-x-clip bg-ln-page font-sans leading-[1.26] text-ln-ink antialiased"
     >
       <SiteNav />
+      <SupportChat />
       <main>
         <Hero />
         <ChatCompare />

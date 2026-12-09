@@ -108,3 +108,42 @@ describe("the policy", () => {
     expect(h["X-Frame-Options"]).toBe("DENY");
   });
 });
+
+describe("support chat (Tawk.to)", () => {
+  const off = cspDirectives(prod);
+  const on = cspDirectives({ ...prod, supportChat: true });
+  const report = securityHeaders({ ...prod, supportChat: true, scriptMode: "report-only" });
+
+  it("allows no Tawk host while the chat is not set up", () => {
+    expect(JSON.stringify(off)).not.toContain("tawk.to");
+    expect(off["frame-src"]).toEqual(["'none'"]);
+  });
+
+  it("allows Tawk's script, sockets, frames, images, styles, fonts and sounds when set up", () => {
+    expect(on["script-src"]).toContain("https://*.tawk.to");
+    expect(on["script-src"]).toContain("'nonce-NONCE123'");
+    expect(on["connect-src"]).toEqual(
+      expect.arrayContaining(["https://*.tawk.to", "wss://*.tawk.to"]),
+    );
+    expect(on["frame-src"]).toEqual(["https://*.tawk.to"]);
+    for (const d of ["img-src", "style-src", "font-src", "media-src"]) {
+      expect(on[d]).toContain("https://*.tawk.to");
+    }
+  });
+
+  it("keeps everything else as strict as before", () => {
+    expect(on["frame-ancestors"]).toEqual(["'none'"]);
+    expect(on["default-src"]).toEqual(["'self'"]);
+    expect(on["object-src"]).toEqual(["'none'"]);
+    expect(on["script-src"]).not.toContain("'unsafe-inline'");
+    expect(on["script-src"]).not.toContain("'unsafe-eval'");
+  });
+
+  it("still lets the widget load when scripts are only reported", () => {
+    expect(report["Content-Security-Policy-Report-Only"]).toContain("https://*.tawk.to");
+    // The enforced fallback script-src must not block the widget either.
+    expect(report["Content-Security-Policy"]).toContain(
+      "script-src 'self' 'unsafe-inline' https://*.tawk.to",
+    );
+  });
+});
