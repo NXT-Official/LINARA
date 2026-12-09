@@ -21,6 +21,12 @@ type TawkAttrs = { name?: string; email?: string; hash?: string };
 type TawkApi = {
   visitor?: TawkAttrs;
   setAttributes?: (attrs: TawkAttrs, done?: (error?: unknown) => void) => void;
+  // Added by Tawk once its script has started; until then only the hooks below exist.
+  showWidget?: () => void;
+  hideWidget?: () => void;
+  maximize?: () => void;
+  onLoad?: () => void;
+  onChatMinimized?: () => void;
 };
 export type TawkWindow = Window & { Tawk_API?: TawkApi; Tawk_LoadStart?: Date };
 
@@ -74,6 +80,10 @@ export function loadTawk(
 
   const api: TawkApi = w.Tawk_API ?? {};
   if (Object.keys(v).length > 0) api.visitor = v;
+  api.onLoad = () => applyWanted(api);
+  api.onChatMinimized = () => {
+    if (!wanted.bubble) api.hideWidget?.();
+  };
   w.Tawk_API = api;
   w.Tawk_LoadStart = new Date();
 
@@ -87,4 +97,60 @@ export function loadTawk(
   if (nonce) s.nonce = nonce;
   doc.head.appendChild(s);
   return true;
+}
+
+/**
+ * Where the chat shows. The bubble is for the landing page only; on manager
+ * screens the chat opens from "Chat with support" in the account sheet and
+ * hides again when closed. One Tawk script serves the whole app, so these say
+ * what the current page wants and apply it now, or on load if Tawk is still
+ * starting.
+ */
+const wanted = { bubble: true, open: false };
+
+function applyWanted(api: TawkApi) {
+  if (typeof api.hideWidget !== "function") return; // still loading: onLoad applies it
+  if (wanted.open) {
+    wanted.open = false;
+    api.showWidget?.();
+    api.maximize?.();
+    return;
+  }
+  if (wanted.bubble) api.showWidget?.();
+  else api.hideWidget();
+}
+
+/** Landing page: the bubble shows. */
+export function showChatBubble(win: Window, doc: Document, config: TawkConfig | null) {
+  if (!config) return;
+  wanted.bubble = true;
+  loadTawk(win, doc, config);
+  applyWanted((win as TawkWindow).Tawk_API!);
+}
+
+/** Manager screens: no bubble. Loads nothing if the chat isn't on the page. */
+export function hideChatBubble(win: Window) {
+  wanted.bubble = false;
+  const api = (win as TawkWindow).Tawk_API;
+  if (api) applyWanted(api);
+}
+
+/** "Chat with support": opens the chat window, naming the manager when signed. */
+export function openSupportChat(
+  win: Window,
+  doc: Document,
+  config: TawkConfig | null,
+  visitor?: TawkVisitor,
+) {
+  if (!config) return;
+  wanted.bubble = false;
+  wanted.open = true;
+  loadTawk(win, doc, config, visitor);
+  applyWanted((win as TawkWindow).Tawk_API!);
+}
+
+/** Tests only: forget what earlier pages wanted. */
+export function resetChatForTests() {
+  wanted.bubble = true;
+  wanted.open = false;
 }

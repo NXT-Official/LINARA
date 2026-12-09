@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, FileText, Globe, LogOut } from "lucide-react";
+import { ChevronRight, FileText, Globe, LogOut, MessageCircle } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
 import { BottomSheet } from "@/components/shared/bottom-sheet";
@@ -8,6 +8,7 @@ import { Modal } from "@/components/shared/modal";
 import { Button } from "@/components/ui/button";
 import { planById } from "@/features/plan/plan.logic";
 import { usePlan } from "@/features/plan/plan.store";
+import { openManagerSupportChat, supportChatAvailable } from "@/features/support/open-support-chat";
 import { useT } from "@/lib/i18n/locale-context";
 
 import { accountInitials, emailFromToken } from "../account.utils";
@@ -47,7 +48,7 @@ export function AccountButton() {
   const showPlan = live ? owner : session.adminType === "primary";
   // The confirm opens after the sheet has closed and returned focus to the
   // header button, so the dialog remembers that button as its return target.
-  const pendingAction = useRef<"logout" | null>(null);
+  const pendingAction = useRef<"logout" | "chat" | null>(null);
 
   const name = session.currentAdmin?.name?.trim() ?? "";
   const email = emailFromToken(session.token);
@@ -85,6 +86,8 @@ export function AccountButton() {
         }}
         onClosed={() => {
           if (pendingAction.current === "logout") setConfirmingLogOut(true);
+          // The chat opens once the sheet is gone, so the dialog doesn't leave it inert.
+          if (pendingAction.current === "chat") void openManagerSupportChat(session.token);
           pendingAction.current = null;
         }}
         closeLabel={t("dashboard.close")}
@@ -158,6 +161,20 @@ export function AccountButton() {
               </div>
             )}
           </div>
+
+          {supportChatAvailable() && (
+            <button
+              type="button"
+              className={ROW}
+              onClick={() => {
+                pendingAction.current = "chat";
+                setOpen(false);
+              }}
+            >
+              <MessageCircle className="h-5 w-5 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{t("dashboard.accountChatSupport")}</span>
+            </button>
+          )}
 
           <button
             type="button"

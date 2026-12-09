@@ -1,12 +1,21 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 
-import { loadTawk, readTawkConfig, type TawkWindow } from "./tawk";
+import {
+  hideChatBubble,
+  loadTawk,
+  openSupportChat,
+  readTawkConfig,
+  resetChatForTests,
+  showChatBubble,
+  type TawkWindow,
+} from "./tawk";
 
 const P = "6745a1b2c3d4e5f6a7b8c9d0";
 const W = "1ie2abcd3";
 
 afterEach(() => {
+  resetChatForTests();
   document.head.innerHTML = "";
   document.body.innerHTML = "";
   delete (window as TawkWindow).Tawk_API;
@@ -110,6 +119,114 @@ describe("loadTawk", () => {
 
   it("does nothing without a config", () => {
     expect(loadTawk(window, document, null)).toBe(false);
+    expect(scripts()).toHaveLength(0);
+  });
+});
+
+/** Stands in for what Tawk adds to Tawk_API once its script has started. */
+function finishLoading() {
+  const api = (window as TawkWindow).Tawk_API!;
+  const calls: string[] = [];
+  api.showWidget = () => calls.push("show");
+  api.hideWidget = () => calls.push("hide");
+  api.maximize = () => calls.push("maximize");
+  api.setAttributes = () => calls.push("attrs");
+  api.onLoad?.();
+  return calls;
+}
+
+describe("where the chat shows", () => {
+  const config = readTawkConfig(P, W)!;
+  const scripts = () => document.querySelectorAll("script[data-linara-chat]");
+
+  it("shows the bubble on the landing page", () => {
+    showChatBubble(window, document, config);
+    expect(scripts()).toHaveLength(1);
+    expect(finishLoading()).toEqual(["show"]);
+  });
+
+  it("hides a landing-page bubble once a manager screen opens", () => {
+    showChatBubble(window, document, config);
+    const calls = finishLoading();
+    hideChatBubble(window);
+    expect(calls.at(-1)).toBe("hide");
+  });
+
+  it("hides it even when the manager screen opens before Tawk finishes loading", () => {
+    showChatBubble(window, document, config);
+    hideChatBubble(window);
+    expect(finishLoading()).toEqual(["hide"]);
+  });
+
+  it("shows it again on going back to the landing page", () => {
+    showChatBubble(window, document, config);
+    const calls = finishLoading();
+    hideChatBubble(window);
+    showChatBubble(window, document, config);
+    expect(calls.at(-1)).toBe("show");
+    expect(scripts()).toHaveLength(1);
+  });
+
+  it("adds nothing on a manager screen until the button is tapped", () => {
+    hideChatBubble(window);
+    expect(scripts()).toHaveLength(0);
+  });
+
+  it("opens the chat window from the button, naming the manager, before Tawk has loaded", () => {
+    openSupportChat(window, document, config, {
+      name: "Ana",
+      email: "ana@example.com",
+      hash: "h1",
+    });
+    expect((window as TawkWindow).Tawk_API?.visitor).toEqual({
+      name: "Ana",
+      email: "ana@example.com",
+      hash: "h1",
+    });
+    expect(finishLoading()).toEqual(["show", "maximize"]);
+  });
+
+  it("opens it the same way when Tawk is already loaded", () => {
+    showChatBubble(window, document, config);
+    const calls = finishLoading();
+    hideChatBubble(window);
+    calls.length = 0;
+    openSupportChat(window, document, config, {
+      name: "Ana",
+      email: "ana@example.com",
+      hash: "h1",
+    });
+    expect(calls).toEqual(["attrs", "show", "maximize"]);
+    expect(scripts()).toHaveLength(1);
+  });
+
+  it("hides the bubble again when the manager closes the chat window", () => {
+    openSupportChat(window, document, config);
+    const calls = finishLoading();
+    (window as TawkWindow).Tawk_API!.onChatMinimized?.();
+    expect(calls.at(-1)).toBe("hide");
+  });
+
+  it("leaves the landing bubble up when the chat window there is closed", () => {
+    showChatBubble(window, document, config);
+    const calls = finishLoading();
+    (window as TawkWindow).Tawk_API!.onChatMinimized?.();
+    expect(calls).toEqual(["show"]);
+  });
+
+  it("opens the window once, not again on a later load or a second tap", () => {
+    openSupportChat(window, document, config);
+    const calls = finishLoading();
+    (window as TawkWindow).Tawk_API!.onLoad?.();
+    expect(calls.filter((c) => c === "maximize")).toHaveLength(1);
+    openSupportChat(window, document, config);
+    expect(calls.filter((c) => c === "maximize")).toHaveLength(2);
+    expect(scripts()).toHaveLength(1);
+  });
+
+  it("does nothing without a config", () => {
+    showChatBubble(window, document, null);
+    openSupportChat(window, document, null);
     expect(scripts()).toHaveLength(0);
   });
 });

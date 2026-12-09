@@ -31,6 +31,13 @@ vi.mock("@/features/plan/plan.store", async (orig) => {
   };
 });
 
+let chatAvailable = true;
+const openChat = vi.fn();
+vi.mock("@/features/support/open-support-chat", () => ({
+  supportChatAvailable: () => chatAvailable,
+  openManagerSupportChat: (token: string | null) => openChat(token),
+}));
+
 import { mockMatchMedia } from "@/test/match-media";
 
 import { AccountButton } from "./account-sheet";
@@ -72,6 +79,7 @@ async function setup(sessionOver: Record<string, unknown> = {}) {
 beforeEach(() => {
   owner = true;
   live = true;
+  chatAvailable = true;
 });
 afterEach(() => {
   cleanup();
@@ -129,6 +137,39 @@ describe("AccountButton and sheet", () => {
     expect(within(sheet).getByRole("link", { name: "Terms of service" }).getAttribute("href")).toBe(
       "/terms",
     );
+  });
+
+  it("opens the support chat for the signed-in manager, after the sheet has closed", async () => {
+    const { sheet } = await setup();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Chat with support" }));
+    expect(openChat).not.toHaveBeenCalled(); // the sheet closes first; the chat opens after
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(openChat).toHaveBeenCalledTimes(1));
+    expect(openChat).toHaveBeenCalledWith(token("hal.rosa@gmail.com"));
+    expect(router.state.location.pathname).toBe("/");
+  });
+
+  it("opens the chat once on a double tap", async () => {
+    const { sheet } = await setup();
+    const row = within(sheet).getByRole("button", { name: "Chat with support" });
+    fireEvent.click(row);
+    fireEvent.click(row);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(openChat).toHaveBeenCalled());
+    expect(openChat).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not open the chat on a later close after a log out tap was cancelled", async () => {
+    const { sheet } = await setup();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Log out" }));
+    await screen.findByRole("dialog", { name: "Log out" });
+    expect(openChat).not.toHaveBeenCalled();
+  });
+
+  it("has no chat row when the build has no support chat", async () => {
+    chatAvailable = false;
+    const { sheet } = await setup();
+    expect(within(sheet).queryByRole("button", { name: "Chat with support" })).toBeNull();
   });
 
   it("asks before logging out, and Cancel stays signed in", async () => {

@@ -64,6 +64,8 @@ export type HeaderOptions = {
 /** Where the Tawk.to widget loads from: its embed script, then its app, sockets and assets. */
 const TAWK = "https://*.tawk.to";
 const TAWK_WS = "wss://*.tawk.to";
+/** The chat window pulls in its emoji library (script and images) from this one CDN folder. */
+const TAWK_EMOJI = "https://cdn.jsdelivr.net/emojione/";
 
 /** Origins to allow for the Supabase project: https for requests and images, wss for realtime. */
 export function supabaseOrigins(
@@ -104,9 +106,9 @@ export function cspDirectives(opts: HeaderOptions = {}): Record<string, string[]
   if (dev) connect.push("ws://localhost:*", "ws://127.0.0.1:*", "http://localhost:*");
   const chat = supportChat ? [TAWK] : [];
   if (supportChat) {
-    script.push(TAWK);
+    script.push(TAWK, TAWK_EMOJI);
     connect.push(TAWK, TAWK_WS);
-    img.push(TAWK);
+    img.push(TAWK, TAWK_EMOJI);
   }
 
   const directives: Record<string, string[]> = {
@@ -145,7 +147,11 @@ const serialize = (directives: Record<string, string[]>): string =>
 export function contentSecurityPolicy(opts: HeaderOptions = {}): string {
   const directives = cspDirectives(opts);
   if (opts.scriptMode === "report-only") {
-    directives["script-src"] = ["'self'", "'unsafe-inline'", ...(opts.supportChat ? [TAWK] : [])];
+    directives["script-src"] = [
+      "'self'",
+      "'unsafe-inline'",
+      ...(opts.supportChat ? [TAWK, TAWK_EMOJI] : []),
+    ];
   }
   return serialize(directives);
 }

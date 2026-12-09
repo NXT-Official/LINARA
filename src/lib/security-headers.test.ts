@@ -131,6 +131,16 @@ describe("support chat (Tawk.to)", () => {
     }
   });
 
+  it("allows Tawk's emoji library from its CDN folder only, not the whole CDN", () => {
+    const EMOJI = "https://cdn.jsdelivr.net/emojione/";
+    expect(on["script-src"]).toContain(EMOJI);
+    expect(on["img-src"]).toContain(EMOJI);
+    expect(JSON.stringify(on)).not.toContain('"https://cdn.jsdelivr.net"');
+    expect(JSON.stringify(on)).not.toContain('"https://cdn.jsdelivr.net/"');
+    expect(JSON.stringify(off)).not.toContain("jsdelivr");
+    expect(report["Content-Security-Policy"]).toContain(EMOJI);
+  });
+
   it("keeps everything else as strict as before", () => {
     expect(on["frame-ancestors"]).toEqual(["'none'"]);
     expect(on["default-src"]).toEqual(["'self'"]);
