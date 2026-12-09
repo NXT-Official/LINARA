@@ -18,7 +18,10 @@ export type TawkConfig = { propertyId: string; widgetId: string; embedUrl: strin
 export type TawkVisitor = { name?: string | null; email?: string | null; hash?: string | null };
 
 type TawkAttrs = { name?: string; email?: string; hash?: string };
-type TawkApi = {
+/** Tawk calls these when its script has started and when its chat window closes. */
+export type TawkHooks = { onLoad?: () => void; onChatMinimized?: () => void };
+
+export type TawkApi = {
   visitor?: TawkAttrs;
   setAttributes?: (attrs: TawkAttrs, done?: (error?: unknown) => void) => void;
   // Added by Tawk once its script has started; until then only the hooks below exist.
@@ -61,6 +64,7 @@ export function loadTawk(
   doc: Document,
   config: TawkConfig | null,
   visitor?: TawkVisitor,
+  hooks?: TawkHooks,
 ): boolean {
   if (!config) return false;
   const w = win as TawkWindow;
@@ -80,10 +84,9 @@ export function loadTawk(
 
   const api: TawkApi = w.Tawk_API ?? {};
   if (Object.keys(v).length > 0) api.visitor = v;
-  api.onLoad = () => applyWanted(api);
-  api.onChatMinimized = () => {
-    if (!wanted.bubble) api.hideWidget?.();
-  };
+  // Tawk reads these once, when its script starts.
+  if (hooks?.onLoad) api.onLoad = hooks.onLoad;
+  if (hooks?.onChatMinimized) api.onChatMinimized = hooks.onChatMinimized;
   w.Tawk_API = api;
   w.Tawk_LoadStart = new Date();
 
@@ -108,6 +111,20 @@ export function loadTawk(
  */
 const wanted = { bubble: true, open: false };
 
+/** For Tawk on the page itself (desktop): show, hide or open as `wanted` says. */
+function pageHooks(win: Window): TawkHooks {
+  const api = () => (win as TawkWindow).Tawk_API;
+  return {
+    onLoad: () => {
+      const a = api();
+      if (a) applyWanted(a);
+    },
+    onChatMinimized: () => {
+      if (!wanted.bubble) api()?.hideWidget?.();
+    },
+  };
+}
+
 function applyWanted(api: TawkApi) {
   if (typeof api.hideWidget !== "function") return; // still loading: onLoad applies it
   if (wanted.open) {
@@ -124,7 +141,7 @@ function applyWanted(api: TawkApi) {
 export function showChatBubble(win: Window, doc: Document, config: TawkConfig | null) {
   if (!config) return;
   wanted.bubble = true;
-  loadTawk(win, doc, config);
+  loadTawk(win, doc, config, undefined, pageHooks(win));
   applyWanted((win as TawkWindow).Tawk_API!);
 }
 
@@ -145,8 +162,21 @@ export function openSupportChat(
   if (!config) return;
   wanted.bubble = false;
   wanted.open = true;
-  loadTawk(win, doc, config, visitor);
+  loadTawk(win, doc, config, visitor, pageHooks(win));
   applyWanted((win as TawkWindow).Tawk_API!);
+}
+
+/**
+ * Phones and older iPads. Tawk on the page itself goes full screen there and
+ * locks the page behind it (position: fixed on <body>), so phones get
+ * Linara's own chat window instead (chat-panel.ts), with Tawk inside a frame.
+ * Desktops keep Tawk's small window. Phone browsers are told apart by the
+ * usual user-agent signs, the ones Tawk's full-screen mode was seen to follow.
+ */
+export function isPhoneBrowser(
+  userAgent: string = typeof navigator === "undefined" ? "" : navigator.userAgent,
+): boolean {
+  return /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(userAgent);
 }
 
 /** Tests only: forget what earlier pages wanted. */

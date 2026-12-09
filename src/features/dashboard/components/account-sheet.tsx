@@ -87,7 +87,8 @@ export function AccountButton() {
         onClosed={() => {
           if (pendingAction.current === "logout") setConfirmingLogOut(true);
           // The chat opens once the sheet is gone, so the dialog doesn't leave it inert.
-          if (pendingAction.current === "chat") void openManagerSupportChat(session.token);
+          if (pendingAction.current === "chat")
+            void openManagerSupportChat(session.token, t("dashboard.accountChatSupport"));
           pendingAction.current = null;
         }}
         closeLabel={t("dashboard.close")}

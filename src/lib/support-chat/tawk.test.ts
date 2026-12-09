@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   hideChatBubble,
+  isPhoneBrowser,
   loadTawk,
   openSupportChat,
   readTawkConfig,
@@ -228,5 +229,43 @@ describe("where the chat shows", () => {
     showChatBubble(window, document, null);
     openSupportChat(window, document, null);
     expect(scripts()).toHaveLength(0);
+  });
+});
+
+describe("isPhoneBrowser", () => {
+  // Phones get Linara's own chat panel: Tawk on the page itself goes full screen there.
+  it.each([
+    [
+      "Android Chrome",
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36",
+    ],
+    [
+      "the Android app's web view",
+      "Mozilla/5.0 (Linux; Android 13; SM-A135F; wv) AppleWebKit/537.36 Version/4.0 Chrome/120.0 Mobile Safari/537.36",
+    ],
+    [
+      "iPhone Safari",
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1",
+    ],
+    [
+      "an older iPad",
+      "Mozilla/5.0 (iPad; CPU OS 12_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148",
+    ],
+  ])("says yes for %s", (_name, ua) => {
+    expect(isPhoneBrowser(ua)).toBe(true);
+  });
+
+  it.each([
+    [
+      "Windows Chrome",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+    ],
+    [
+      "Mac Safari",
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.1 Safari/605.1.15",
+    ],
+    ["nothing at all", ""],
+  ])("says no for %s", (_name, ua) => {
+    expect(isPhoneBrowser(ua)).toBe(false);
   });
 });

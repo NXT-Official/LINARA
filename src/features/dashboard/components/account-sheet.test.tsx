@@ -35,7 +35,7 @@ let chatAvailable = true;
 const openChat = vi.fn();
 vi.mock("@/features/support/open-support-chat", () => ({
   supportChatAvailable: () => chatAvailable,
-  openManagerSupportChat: (token: string | null) => openChat(token),
+  openManagerSupportChat: (token: string | null, label: string) => openChat(token, label),
 }));
 
 import { mockMatchMedia } from "@/test/match-media";
@@ -145,7 +145,7 @@ describe("AccountButton and sheet", () => {
     expect(openChat).not.toHaveBeenCalled(); // the sheet closes first; the chat opens after
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(openChat).toHaveBeenCalledTimes(1));
-    expect(openChat).toHaveBeenCalledWith(token("hal.rosa@gmail.com"));
+    expect(openChat).toHaveBeenCalledWith(token("hal.rosa@gmail.com"), "Chat with support");
     expect(router.state.location.pathname).toBe("/");
   });
 

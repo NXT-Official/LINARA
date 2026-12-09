@@ -1,4 +1,10 @@
-import { buildTawkConfig, openSupportChat, type TawkVisitor } from "@/lib/support-chat/tawk";
+import { openChatPanel } from "@/lib/support-chat/chat-panel";
+import {
+  buildTawkConfig,
+  isPhoneBrowser,
+  openSupportChat,
+  type TawkVisitor,
+} from "@/lib/support-chat/tawk";
 
 /** The build has Tawk ids, so "Chat with support" has somewhere to go. */
 export function supportChatAvailable(): boolean {
@@ -6,11 +12,13 @@ export function supportChatAvailable(): boolean {
 }
 
 /**
- * "Chat with support" in the account sheet: opens the chat window with the
- * signed-in manager named to the support team (name, email and the server's
- * secure-mode signature). If that lookup fails the chat still opens, anonymous.
+ * "Chat with support" in the account sheet: opens the chat with the signed-in
+ * manager named to the support team (name, email and the server's
+ * secure-mode signature). If that lookup fails the chat still opens,
+ * anonymous. On a desktop it is Tawk's own small window; on a phone,
+ * Linara's chat window with Tawk inside (chat-panel.ts).
  */
-export async function openManagerSupportChat(token: string | null): Promise<void> {
+export async function openManagerSupportChat(token: string | null, label: string): Promise<void> {
   const config = buildTawkConfig();
   if (!config) return;
   let visitor: TawkVisitor | undefined;
@@ -23,5 +31,6 @@ export async function openManagerSupportChat(token: string | null): Promise<void
       visitor = undefined;
     }
   }
-  openSupportChat(window, document, config, visitor);
+  if (isPhoneBrowser()) openChatPanel(window, document, config, visitor, label);
+  else openSupportChat(window, document, config, visitor);
 }
