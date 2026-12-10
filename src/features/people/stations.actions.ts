@@ -188,6 +188,33 @@ export const setHelperStationFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/**
+ * Her extra role tags (helper_profiles.extra_stations, add-extra-stations.sql):
+ * a visual tag only, so nothing about tasks or pay changes. The database keeps
+ * each one to the household's own stations, drops repeats and her main
+ * station, and refuses more than 4.
+ */
+export const setHelperExtraStationsFn = createServerFn({ method: "POST" })
+  .validator(
+    input<{ token: string; helperId: string; extraStations: Station[] }>({
+      token: R.token,
+      helperId: R.id,
+      extraStations: R.extraStations,
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { client, householdId } = await requireEditor(data.token, context);
+    const { data: rows, error } = await client
+      .from("helper_profiles")
+      .update({ extra_stations: data.extraStations })
+      .eq("id", data.helperId)
+      .eq("household_id", householdId)
+      .select("id");
+    if (error) throw stationError(error);
+    if (!rows?.length) throw new Error(currentT()("people.errChangeStation"));
+    return { ok: true };
+  });
+
 const EMPLOYMENTS: readonly Employment[] = ["live-in", "live-out"];
 
 /** Only the two stored values pass; anything else is refused before the database sees it. */

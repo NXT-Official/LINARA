@@ -132,6 +132,11 @@ export function PeopleSection({
         stations.available ? (station) => stations.setHelperStation(inv.id, station) : undefined
       }
       onAddStation={stations.available ? (name) => stations.create(name) : undefined}
+      onSetExtraStations={
+        stations.available && inv.extraStations !== undefined
+          ? (extras) => stations.setHelperExtraStations(inv.id, extras)
+          : undefined
+      }
       onSetEmployment={(employment) => stations.setHelperEmployment(inv.id, employment)}
       onRenewInvite={canInvite && onRenewInvite ? () => onRenewInvite(inv.id) : undefined}
     />

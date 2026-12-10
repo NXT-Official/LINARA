@@ -27,7 +27,7 @@ import { richText } from "@/lib/i18n/rich-text";
 import { PAY_HR_ENABLED } from "@/lib/pay-hr";
 import { cn } from "@/lib/utils";
 
-import { REGIONAL_MINIMUM_WAGE } from "../people.constants";
+import { REGIONAL_MINIMUM_WAGE, stationTone } from "../people.constants";
 import type { Employment, Invite, Station } from "../people.types";
 import { initialsOf } from "../people.utils";
 import { LegalContributionSplitCard } from "./legal-contribution-split-card";
@@ -35,6 +35,9 @@ import { PANTRY_ROLE_LABEL } from "./pantry-role-picker";
 import { RenewCodeButton, SheetSelect } from "./people-ui";
 import { flagFieldLabel, inviteExpiry, inviteExpiryText } from "./people-ui.utils";
 import { shownTime, weekdayFullName } from "@/lib/time";
+
+/** Matches LIMITS.extraStations and the database's cap (add-extra-stations.sql). */
+const MAX_EXTRA_STATIONS = 4;
 
 /** The status line under a member's name: a tick and "Account has been set-up", or "Invited". */
 export function MemberStatusLine({
@@ -115,6 +118,7 @@ export function EditMemberSheet({
   stations,
   onSetStation,
   onAddStation,
+  onSetExtraStations,
   onSetEmployment,
   teamName,
   labels,
@@ -135,6 +139,8 @@ export function EditMemberSheet({
   onSetStation?: (station: Station) => Promise<void>;
   /** Absent until add-household-stations.sql is applied, and for roles that cannot edit stations. */
   onAddStation?: (name: string) => Promise<void>;
+  /** Her extra role tags. Absent until add-extra-stations.sql is applied, and for roles that cannot edit stations. */
+  onSetExtraStations?: (extraStations: Station[]) => Promise<void>;
   /** Where she lives. Absent for roles that cannot edit it. */
   onSetEmployment?: (employment: Employment) => Promise<void>;
   teamName: string | null;
@@ -159,6 +165,7 @@ export function EditMemberSheet({
   const expiry = inv.status === "pending" ? inviteExpiry(inv.expiresAt) : null;
   const lapsed = expiry?.kind === "expired";
   const [draft, setDraft] = useState<Station>(inv.station);
+  const [draftExtras, setDraftExtras] = useState<Station[]>(inv.extraStations ?? []);
   const [draftLives, setDraftLives] = useState<Employment>(inv.employment);
   const [confirmingLives, setConfirmingLives] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
@@ -169,16 +176,19 @@ export function EditMemberSheet({
   // What to open once the sheet is gone.
   const next = useRef<(() => void) | null>(null);
 
+  const extrasKey = (inv.extraStations ?? []).join("\u0000");
   useEffect(() => {
     if (open) {
       setDraft(inv.station);
+      setDraftExtras(inv.extraStations ?? []);
       setDraftLives(inv.employment);
       setConfirmingLives(false);
       setConfirmingCancel(false);
       setSaveError(null);
       setShowContributions(false);
     }
-  }, [open, inv.station, inv.employment]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- extrasKey stands for inv.extraStations, so a refetch with the same tags doesn't wipe a draft
+  }, [open, inv.station, inv.employment, extrasKey]);
 
   const then = (fn: () => void) => () => {
     next.current = fn;
@@ -190,12 +200,27 @@ export function EditMemberSheet({
   const stationOptions = stations.includes(inv.station) ? stations : [inv.station, ...stations];
   const stationChanged = canEditStation && draft !== inv.station;
   const livesChanged = canEditLives && draftLives !== inv.employment;
+  // Extra role tags: a visual tag only. The main station is never one of them.
+  const canEditExtras =
+    canEditStation && Boolean(onSetExtraStations) && inv.extraStations !== undefined;
+  const extraOptions = stationOptions.filter((name) => name !== draft);
+  const chosenExtras = draftExtras.filter((name) => name !== draft);
+  const extrasChanged =
+    canEditExtras &&
+    (chosenExtras.length !== (inv.extraStations ?? []).length ||
+      chosenExtras.some((name) => !(inv.extraStations ?? []).includes(name)));
+  const toggleExtra = (name: Station) =>
+    setDraftExtras((prev) => {
+      const current = prev.filter((x) => x !== draft);
+      if (current.includes(name)) return current.filter((x) => x !== name);
+      return current.length >= MAX_EXTRA_STATIONS ? current : [...current, name];
+    });
 
   // Save. A change to where an accepted member lives is one of the terms she
   // reviewed, so it asks first (she sees it in her app); an invite's terms
   // are just edited. Station first, then where she lives, one at a time.
   const save = async (confirmed = false) => {
-    if (saveInFlight.current || (!stationChanged && !livesChanged)) return;
+    if (saveInFlight.current || (!stationChanged && !livesChanged && !extrasChanged)) return;
     if (livesChanged && isActive && !confirmed) {
       setConfirmingLives(true);
       return;
@@ -208,6 +233,9 @@ export function EditMemberSheet({
       if (stationChanged && onSetStation) {
         await onSetStation(draft);
         toast.success(t("people.isOnStationNow", { name: displayName, station: draft }));
+      }
+      if (extrasChanged && onSetExtraStations) {
+        await onSetExtraStations(chosenExtras);
       }
       if (livesChanged && onSetEmployment) {
         try {
@@ -317,7 +345,9 @@ export function EditMemberSheet({
           type="button"
           variant="ghost"
           className="px-2 font-bold"
-          disabled={saving || confirmingLives || (!stationChanged && !livesChanged)}
+          disabled={
+            saving || confirmingLives || (!stationChanged && !livesChanged && !extrasChanged)
+          }
           onClick={() => void save()}
         >
           {saving && <Loader2 className="animate-spin motion-reduce:animate-none" />}
@@ -361,6 +391,42 @@ export function EditMemberSheet({
           <option value="live-out">{t("people.liveOut")}</option>
         </SheetSelect>
       </div>
+
+      {canEditExtras && (
+        <fieldset className="mt-3 min-w-0" disabled={saving}>
+          <legend className="text-small font-bold text-muted-ink">
+            {t("people.extraStations")}
+          </legend>
+          <p className="mt-0.5 text-small text-muted-ink">{t("people.extraStationsHint")}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {extraOptions.map((name) => {
+              const on = chosenExtras.includes(name);
+              const full = !on && chosenExtras.length >= MAX_EXTRA_STATIONS;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={full}
+                  onClick={() => toggleExtra(name)}
+                  className={cn(
+                    "inline-flex min-h-9 max-w-full cursor-pointer items-center gap-1 rounded-full border px-3 text-small font-semibold transition-[background-color,transform,opacity] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+                    on
+                      ? `border-transparent ${stationTone(name)}`
+                      : "border-neutral-tint bg-background text-foreground hover:bg-grey-chip",
+                  )}
+                >
+                  {on && <Check aria-hidden className="size-3.5 shrink-0" />}
+                  <span className="min-w-0 truncate">{name}</span>
+                </button>
+              );
+            })}
+          </div>
+          {chosenExtras.length >= MAX_EXTRA_STATIONS && (
+            <p className="mt-1.5 text-small text-muted-ink">{t("people.extraStationsFull")}</p>
+          )}
+        </fieldset>
+      )}
 
       {confirmingLives && (
         <div

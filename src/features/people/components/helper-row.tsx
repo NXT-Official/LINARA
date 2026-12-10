@@ -7,9 +7,10 @@ import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import type { Label } from "@/features/teams/teams.types";
 import { useIntlLocale, useT } from "@/lib/i18n/locale-context";
+import { cn } from "@/lib/utils";
 import { richText } from "@/lib/i18n/rich-text";
 
-import { REGIONAL_MINIMUM_WAGE } from "../people.constants";
+import { REGIONAL_MINIMUM_WAGE, stationTone } from "../people.constants";
 import type { Employment, Invite, PantryRole, Station } from "../people.types";
 import { initialsOf } from "../people.utils";
 import { inviteExpiry } from "./people-ui.utils";
@@ -43,6 +44,7 @@ export function HelperRow({
   stations = [],
   onSetStation,
   onAddStation,
+  onSetExtraStations,
   onSetEmployment,
   onRenewInvite,
 }: {
@@ -70,6 +72,8 @@ export function HelperRow({
   onSetStation?: (station: Station) => Promise<void>;
   /** Absent until add-household-stations.sql is applied. */
   onAddStation?: (name: string) => Promise<void>;
+  /** Absent until add-extra-stations.sql is applied, and for roles that cannot edit stations. */
+  onSetExtraStations?: (extraStations: Station[]) => Promise<void>;
   /** Where they live; absent for roles that cannot edit it. */
   onSetEmployment?: (employment: Employment) => Promise<void>;
   /** A new code for an invite that ran out; absent for roles that cannot, or before the SQL is applied. */
@@ -99,6 +103,7 @@ export function HelperRow({
     ...(belowMinimum ? [t("people.belowMinimum")] : []),
   ];
   const hasChips = notes.length > 0;
+  const extraStations = inv.extraStations ?? [];
 
   return (
     <div className="flex items-center gap-1">
@@ -133,6 +138,22 @@ export function HelperRow({
                 : undefined
             }
           />
+          {extraStations.length > 0 && (
+            <span data-testid="extra-stations" className="mt-1 flex flex-wrap gap-1">
+              <span className="sr-only">{t("people.extraStations")}</span>
+              {extraStations.map((name) => (
+                <span
+                  key={name}
+                  className={cn(
+                    "max-w-full truncate rounded-full px-1.5 py-px text-[10px] font-semibold leading-[1.5] lg:text-[0.6875rem]",
+                    stationTone(name),
+                  )}
+                >
+                  {name}
+                </span>
+              ))}
+            </span>
+          )}
         </span>
         {!isActive && !desktop && (
           <span className="shrink-0 whitespace-nowrap">
@@ -164,6 +185,7 @@ export function HelperRow({
         stations={stations}
         onSetStation={onSetStation}
         onAddStation={onAddStation}
+        onSetExtraStations={onSetExtraStations}
         onSetEmployment={onSetEmployment}
         teamName={teamName}
         labels={labels}

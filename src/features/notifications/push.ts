@@ -24,6 +24,11 @@ import {
  * them to an open app, and a buzz for every task is the surveillance feel the
  * brand avoids.
  *
+ * Task reminders are the one exception, asked for by the client (2026-12-10):
+ * "coming up" and "starting now", with the task after it, sent by the database
+ * every minute while she is on shift (supabase/add-task-reminders.sql). They
+ * never go out after hours.
+ *
  * A push that fails never fails the write: the item is already saved and she
  * will see it in the app.
  *

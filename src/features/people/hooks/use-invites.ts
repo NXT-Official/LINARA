@@ -64,6 +64,8 @@ export interface HelperProfileRow {
   pantry_role?: PantryRole;
   /** add-teams-and-labels.sql: her team, if any. */
   team_id?: string | null;
+  /** add-extra-stations.sql: extra role tags. The key is missing until the SQL is applied. */
+  extra_stations?: string[] | null;
   created_at: string;
 }
 
@@ -98,6 +100,7 @@ function toInvite(row: HelperProfileRow, flags: InviteFlag[] = []): Invite {
     noticeNote: row.notice_note ?? undefined,
     pantryRole: row.pantry_role,
     teamId: row.team_id ?? null,
+    extraStations: "extra_stations" in row ? (row.extra_stations ?? []) : undefined,
     expiresAt:
       "invite_expires_at" in row
         ? row.status === "PENDING_CLAIM"

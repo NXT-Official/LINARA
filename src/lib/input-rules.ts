@@ -45,6 +45,8 @@ export const LIMITS = {
   unit: 40,
   /** household_stations.name CHECK. */
   station: 30,
+  /** Extra role tags on one person (add-extra-stations.sql). */
+  extraStations: 4,
   /** household_teams.name CHECK, household_places.name CHECK. */
   team: 40,
   place: 40,
@@ -140,6 +142,9 @@ export const R = {
     legacyCeiling: LIMITS.legacyCeiling,
   }),
   station: text("name", { max: LIMITS.station, collapse: true }),
+  extraStations: list(text("name", { max: LIMITS.station, collapse: true }), {
+    max: LIMITS.extraStations,
+  }),
   code: text("code", { max: 24 }),
   quickRequest: text("request", { max: LIMITS.quickRequest, lines: true }),
   quickRequestPrompt: text("prompt", { max: LIMITS.quickRequest, lines: true }),

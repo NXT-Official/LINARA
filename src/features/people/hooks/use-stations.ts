@@ -8,6 +8,7 @@ import {
   listStationsFn,
   renameStationFn,
   setHelperEmploymentFn,
+  setHelperExtraStationsFn,
   setHelperStationFn,
   type StationsSnapshot,
 } from "../stations.actions";
@@ -74,6 +75,11 @@ export function useStations({
     await Promise.all([refresh(), onRosterChange()]);
   };
 
+  const setHelperExtraStations = async (helperId: string, extraStations: Station[]) => {
+    await setHelperExtraStationsFn({ data: { token: need(), helperId, extraStations } });
+    await onRosterChange();
+  };
+
   const setHelperEmployment = async (helperId: string, employment: Employment) => {
     await setHelperEmploymentFn({ data: { token: need(), helperId, employment } });
     await onRosterChange();
@@ -91,6 +97,7 @@ export function useStations({
     rename,
     remove,
     setHelperStation,
+    setHelperExtraStations,
     setHelperEmployment,
   };
 }
