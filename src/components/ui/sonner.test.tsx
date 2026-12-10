@@ -60,4 +60,17 @@ describe("Toaster", () => {
     expect(toaster).not.toBeNull();
     expect(toaster!.getAttribute("style") ?? "").toContain("font-family: var(--app-font-sans)");
   });
+
+  it("gives the close button a white cross on the dark bubble, not sonner's near-black", async () => {
+    // Found on the dev link: rgb(23,23,23) on rgb(30,43,32), invisible. Sonner
+    // draws the cross in --gray12 and its hover in --gray2, set on the toaster.
+    render(<Toaster closeButton />);
+    act(() => {
+      toast.error("Fill in the email and password first.");
+    });
+    await shown("Fill in the email and password first.");
+    const style = document.querySelector("[data-sonner-toaster]")!.getAttribute("style") ?? "";
+    expect(style).toContain("--gray12: #ffffff");
+    expect(style).toMatch(/--gray2: #[0-9a-f]{6}/i);
+  });
 });

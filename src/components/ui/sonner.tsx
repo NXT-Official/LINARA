@@ -27,6 +27,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-text": "#ffffff",
           "--normal-border": "var(--foreground)",
           "--border-radius": "12px",
+          // The close button's cross, outline and hover come from sonner's
+          // greys: on the dark bubble the cross was near-black and invisible.
+          "--gray12": "#ffffff",
+          "--gray4": "rgb(255 255 255 / 0.25)",
+          "--gray2": "#2f3d32",
+          "--gray5": "rgb(255 255 255 / 0.4)",
           fontFamily: "var(--app-font-sans)",
         } as React.CSSProperties
       }
