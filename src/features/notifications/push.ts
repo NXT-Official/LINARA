@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { renderPush, type PushMessage } from "./push.messages";
 import {
   deadFromReceipts,
   receiptIdsToCheck,
@@ -35,10 +36,16 @@ import {
  * Phones Expo reports as gone (DeviceNotRegistered) are deleted, from this
  * send's tickets or the previous send's receipts, so a reinstall or a new
  * phone doesn't leave a dead token behind forever.
+ *
+ * Each phone gets the push in its own app language (owner decision,
+ * 2026-12-10; supabase/add-push-locale.sql): callers pass what to say
+ * (push.messages.ts), not text, and a phone that hasn't told us its language
+ * gets Filipino, as every push did before.
  */
+export type { PushMessage };
+
 export type HelperPush = {
-  title: string;
-  body: string;
+  message: PushMessage;
   /** Mobile route to open on tap. */
   url: "/today" | "/week";
   urgent?: boolean;
@@ -98,6 +105,7 @@ export async function pushToHelper(
       await fetchReceipts(receiptIdsToCheck(tokens, Date.now())).catch(() => ({})),
     );
     const sendTo = tokens.map((t) => t.token).filter((t) => !deadBefore.includes(t));
+    const localeOf = new Map(tokens.map((t) => [t.token, t.locale]));
 
     let tickets: ExpoTicket[] = [];
     if (sendTo.length > 0) {
@@ -107,8 +115,7 @@ export async function pushToHelper(
         body: JSON.stringify(
           sendTo.map((to) => ({
             to,
-            title: push.title,
-            body: push.body,
+            ...renderPush(push.message, localeOf.get(to) ?? "fil"),
             data: { url: push.url },
             sound: "default",
             priority: push.urgent ? "high" : "default",

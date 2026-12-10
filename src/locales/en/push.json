@@ -1,0 +1,15 @@
+{
+  "push": {
+    "newTask": "New task",
+    "newTaskFrom": "New task from {name}",
+    "emergencyTask": "Emergency task",
+    "emergencyTaskFrom": "Emergency task from {name}",
+    "taskCancelled": "Task cancelled",
+    "taskMoved": "Task moved",
+    "taskMovedBody": "{task}: the time changed.",
+    "scheduleMoved": "Your schedule changed",
+    "scheduleMovedBody": "{appointment} was moved, so your task times moved too. Check Today.",
+    "requestFrom": "Quick request from {name}",
+    "emergencyFrom": "Emergency from {name}"
+  }
+}

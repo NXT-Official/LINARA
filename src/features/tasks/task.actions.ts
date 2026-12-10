@@ -708,10 +708,12 @@ export const insertTicketFn = createServerFn({ method: "POST" })
     // Overridden or emergency task for a helper who is off: the manager chose to
     // reach her. A queued, waiting or suggested task stays silent.
     if (helperId && isAfterHours && !queuedForShift && !queued && !suggested) {
-      const from = scope.fullName ? ` mula kay ${scope.fullName}` : "";
       await pushToHelper(authedClient, helperId, {
-        title: emergency ? `Emergency task${from}` : `Bagong task${from}`,
-        body: title,
+        message: {
+          kind: emergency ? "emergencyTask" : "newTask",
+          task: title,
+          from: scope.fullName,
+        },
         url: "/today",
         urgent: true,
       });
@@ -1109,22 +1111,19 @@ export const updateTicketFn = createServerFn({ method: "POST" })
         .single();
       if (cancelled?.helper_id) {
         await pushToHelper(authedClient, cancelled.helper_id as string, {
-          title: "Kinansela ang task",
-          body: cancelled.title as string,
+          message: { kind: "taskCancelled", task: cancelled.title as string },
           url: "/week",
         });
       }
     }
 
     if (change && notifyHelper && change.helperId && (change.moved || change.handedOver)) {
-      const from = change.movedBy ? ` mula kay ${change.movedBy}` : "";
-      await pushToHelper(
-        authedClient,
-        change.helperId,
-        change.handedOver
-          ? { title: `Bagong task${from}`, body: change.title, url: "/week" }
-          : { title: "Inilipat ang task", body: `${change.title}: binago ang oras.`, url: "/week" },
-      );
+      await pushToHelper(authedClient, change.helperId, {
+        message: change.handedOver
+          ? { kind: "newTask", task: change.title, from: change.movedBy }
+          : { kind: "taskMoved", task: change.title },
+        url: "/week",
+      });
     }
 
     return { ticketId };

@@ -1,0 +1,15 @@
+{
+  "push": {
+    "newTask": "Nueva tarea",
+    "newTaskFrom": "Nueva tarea de {name}",
+    "emergencyTask": "Tarea urgente",
+    "emergencyTaskFrom": "Tarea urgente de {name}",
+    "taskCancelled": "Tarea cancelada",
+    "taskMoved": "Tarea cambiada de hora",
+    "taskMovedBody": "{task}: cambió la hora.",
+    "scheduleMoved": "Tu horario cambió",
+    "scheduleMovedBody": "Se movió {appointment}, así que también cambió la hora de tus tareas. Míralo en Hoy.",
+    "requestFrom": "Petición rápida de {name}",
+    "emergencyFrom": "Urgencia de {name}"
+  }
+}

@@ -139,6 +139,15 @@ const [migration, schedulePart] = source.split("-- @schedule");
 await db.exec(migration);
 await db.exec(migration);
 console.log("migration applied twice");
+// --with-push-locale: every check below runs again on add-push-locale.sql's
+// task_reminders_due/send_task_reminders, which must keep all of this as is
+// (phones with no language get exactly this Filipino).
+if (process.argv.includes("--with-push-locale")) {
+  const locale = readFileSync(`${REPO}/add-push-locale.sql`, "utf8");
+  await db.exec(locale);
+  await db.exec(locale);
+  console.log("add-push-locale.sql applied twice on top");
+}
 
 // Ids.
 const H = "10000000-0000-0000-0000-000000000001"; // Reyes, Manila

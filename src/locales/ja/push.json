@@ -1,0 +1,15 @@
+{
+  "push": {
+    "newTask": "新しいタスク",
+    "newTaskFrom": "{name}さんから新しいタスク",
+    "emergencyTask": "緊急タスク",
+    "emergencyTaskFrom": "{name}さんから緊急タスク",
+    "taskCancelled": "タスクが取り消されました",
+    "taskMoved": "タスクの時間が変わりました",
+    "taskMovedBody": "{task}：時間が変わりました。",
+    "scheduleMoved": "予定が変わりました",
+    "scheduleMovedBody": "{appointment}が移動したため、タスクの時間も変わりました。「今日」で確認してください。",
+    "requestFrom": "{name}さんからクイックリクエスト",
+    "emergencyFrom": "{name}さんから緊急の連絡"
+  }
+}

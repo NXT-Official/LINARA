@@ -1,0 +1,15 @@
+{
+  "push": {
+    "newTask": "Bagong task",
+    "newTaskFrom": "Bagong task mula kay {name}",
+    "emergencyTask": "Emergency task",
+    "emergencyTaskFrom": "Emergency task mula kay {name}",
+    "taskCancelled": "Kinansela ang task",
+    "taskMoved": "Inilipat ang task",
+    "taskMovedBody": "{task}: binago ang oras.",
+    "scheduleMoved": "May binago sa schedule mo",
+    "scheduleMovedBody": "Inilipat ang {appointment}, kaya gumalaw din ang oras ng task mo. Tingnan sa Today.",
+    "requestFrom": "Utos mula kay {name}",
+    "emergencyFrom": "Emergency mula kay {name}"
+  }
+}

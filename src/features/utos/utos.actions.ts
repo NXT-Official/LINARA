@@ -99,8 +99,7 @@ export const insertUtoFn = createServerFn({ method: "POST" })
     // wait"): the one case an off-shift helper is meant to be reached.
     if (afterHours && !waiting) {
       await pushToHelper(authedClient, helperId, {
-        title: emergency ? `Emergency mula kay ${senderName}` : `Utos mula kay ${senderName}`,
-        body: content,
+        message: { kind: emergency ? "emergencyRequest" : "request", content, from: senderName },
         url: "/today",
         urgent: true,
       });
