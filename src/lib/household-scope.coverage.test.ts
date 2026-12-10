@@ -377,6 +377,7 @@ const OVERRIDES: Record<string, Record<string, unknown>> = {
   initiatePayoutFn: { kind: "regular" },
   setGroceryRunStatusFn: { status: "done" },
   setGroceryBudgetFn: { teamId: null },
+  setHelperExtraStationsFn: { extraStations: ["Driver"] },
 };
 
 /**
@@ -462,6 +463,7 @@ const WRITES = [
   "renameStationFn",
   "deleteStationFn",
   "setHelperStationFn",
+  "setHelperExtraStationsFn",
   "setHelperEmploymentFn",
   // sharing and places
   "setHelperHouseholdFn",
@@ -836,6 +838,7 @@ describe("an edit or delete by id that changes no row is an error, not a success
     "renameStationFn",
     "deleteStationFn",
     "setHelperStationFn",
+    "setHelperExtraStationsFn",
     "setHelperEmploymentFn",
     "updatePlaceFn",
     "deleteGroceryRunFn",
