@@ -1,12 +1,15 @@
 import { AlertCircle, CheckCircle2, Info, TriangleAlert } from "lucide-react";
 import { Toaster as Sonner } from "sonner";
 
-type ToasterProps = React.ComponentProps<typeof Sonner>;
+/** No rich colours: sonner's stock red and blue failed AA contrast (audit HEAD-01). */
+type ToasterProps = Omit<React.ComponentProps<typeof Sonner>, "richColors">;
 
 /**
  * Presko Haven toasts: the dark bubble of the help tooltips (foreground fill,
  * white words, 12px radius). Success and error are told apart by their icon
  * (a tick, an exclamation) and by the message itself, never by colour alone.
+ * Sonner's injected CSS outranks the app's classes, so rich colours stay off
+ * and the app's font is set inline, over sonner's system font stack.
  */
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
@@ -24,6 +27,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-text": "#ffffff",
           "--normal-border": "var(--foreground)",
           "--border-radius": "12px",
+          fontFamily: "var(--app-font-sans)",
         } as React.CSSProperties
       }
       toastOptions={{
@@ -40,6 +44,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         },
       }}
       {...props}
+      richColors={false}
     />
   );
 };

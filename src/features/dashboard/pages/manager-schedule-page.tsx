@@ -209,7 +209,7 @@ export function ManagerSchedulePage({
             isRemote
               ? undefined
               : (task, scheduledStartIso, helperId) =>
-                  editTask(task.id, {
+                  editTask(task, {
                     title: task.title,
                     note: task.note,
                     scheduledStartIso,
@@ -302,7 +302,7 @@ export function ManagerSchedulePage({
           myUserId={session.userId}
           onClose={() => setEditing(null)}
           onSave={(edit) => {
-            void editTask(editing.id, edit);
+            void editTask(editing, edit);
             setEditing(null);
           }}
           onCancelTask={() => {

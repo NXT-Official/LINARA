@@ -268,6 +268,7 @@
     "errSaveStandard": "无法保存家庭标准",
     "errCreateTask": "无法创建任务",
     "errFinishedTask": "已完成的任务不能更改。",
+    "errChangedElsewhere": "你打开此任务期间，它已在别处被更改。你的更改未保存。现在显示的是最新版本。",
     "errBoardStatus": "无法加载当日状态",
     "errManagersOnlyOpenBoard": "禁止：只有管理员可以开启或关闭当日",
     "errManagersOnlyAdvance": "禁止：只有管理员可以推进到下一天",

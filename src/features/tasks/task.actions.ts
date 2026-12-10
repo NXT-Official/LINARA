@@ -1,7 +1,7 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 
-import { placeColumns } from "@/features/sharing/sharing.utils";
+import { placeColumns, placeFromColumns, placeKey } from "@/features/sharing/sharing.utils";
 import type { PlaceRef } from "@/features/sharing/sharing.types";
 import { createAuthedClient } from "@/lib/supabase";
 import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
@@ -62,6 +62,33 @@ const TICKET_PATCH = obj<TicketPatch>({
   to: optional(R.nullablePlaceRef),
   durationMinutes: optional(nullable(R.duration)),
   recurrence: optional(list(R.recurrenceItem, { max: 8 })),
+});
+
+/**
+ * Text as the client read it from the row, for an edit's `expected`: compared
+ * with the row exactly, so never trimmed or rewritten. Bounded like any text
+ * an older row may hold (the legacy ceiling, at most two UTF-16 units each).
+ */
+const AS_READ: Rule<string> = described(
+  (v, field) => {
+    if (typeof v !== "string" || v.length > LIMITS.legacyCeiling * 2 || v.includes("\u0000")) {
+      throw new AppError("INVALID_INPUT", currentT()("common.validation.badRequest"), { field });
+    }
+    return v;
+  },
+  { kind: "custom", sample: "Water the plants" },
+);
+
+/** What each field an edit changes was when the client read it (TicketExpected). */
+const TICKET_EXPECTED = obj<TicketExpected>({
+  title: optional(AS_READ),
+  notes: optional(nullable(AS_READ)),
+  scheduledStartIso: optional(R.nullableWhen),
+  helperId: optional(R.idOrNull),
+  from: optional(R.nullablePlaceRef),
+  to: optional(R.nullablePlaceRef),
+  durationMinutes: optional(nullable(R.duration)),
+  recurrence: optional(nullable(list(R.recurrenceItem, { max: 8 }))),
 });
 
 export interface HouseStandardSOP {
@@ -869,6 +896,83 @@ export interface TicketPatch {
   recurrence?: string[];
 }
 
+/**
+ * What each field an edit changes was when the client read it, sent with the
+ * patch (editTask): the server refuses a field someone else has changed since,
+ * unless it already holds the new value (audit EXP-01). A key the patch does
+ * not change is ignored.
+ */
+export interface TicketExpected {
+  title?: string;
+  notes?: string | null;
+  scheduledStartIso?: string | null;
+  helperId?: string | null;
+  from?: PlaceRef | null;
+  to?: PlaceRef | null;
+  durationMinutes?: number | null;
+  recurrence?: string[] | null;
+}
+
+/** The row columns behind each field an edit's `expected` can name. */
+const EXPECTED_COLUMNS: Record<keyof TicketExpected, string> = {
+  title: "title",
+  notes: "notes",
+  scheduledStartIso: "scheduled_start",
+  helperId: "helper_id",
+  from: "from_household_id, from_place_id",
+  to: "to_household_id, to_place_id",
+  durationMinutes: "duration_minutes",
+  recurrence: "recurrence",
+};
+const EXPECTED_KEYS = Object.keys(EXPECTED_COLUMNS) as (keyof TicketExpected)[];
+
+/** The row's value of an edit field, in the shape the client sends it. */
+function asStored(key: keyof TicketExpected, row: Record<string, unknown>): unknown {
+  if (key === "from" || key === "to") {
+    return (
+      placeFromColumns(
+        row[`${key}_household_id`] as string | null,
+        row[`${key}_place_id`] as string | null,
+      ) ?? null
+    );
+  }
+  return row[EXPECTED_COLUMNS[key]] ?? null;
+}
+
+/** Do two values of one edit field mean the same (a time as an instant, a trip end as its place)? */
+function sameValue(key: keyof TicketExpected, a: unknown, b: unknown): boolean {
+  if (key === "scheduledStartIso") {
+    const at = (v: unknown) => (typeof v === "string" ? Date.parse(v) : null);
+    return at(a) === at(b);
+  }
+  if (key === "from" || key === "to") {
+    return (
+      placeKey((a ?? undefined) as PlaceRef | undefined) ===
+      placeKey((b ?? undefined) as PlaceRef | undefined)
+    );
+  }
+  if (key === "recurrence") {
+    const list = (v: unknown) => (Array.isArray(v) ? v.join(",") : "");
+    return list(a) === list(b);
+  }
+  return (a ?? null) === (b ?? null);
+}
+
+/**
+ * Has someone else changed this field since the client read it? Yes when the
+ * row holds neither what the client read nor what it saves now (the same
+ * change made twice is no conflict).
+ */
+function staleField(
+  key: keyof TicketExpected,
+  row: Record<string, unknown>,
+  patch: TicketPatch,
+  expected: TicketExpected,
+): boolean {
+  const now = asStored(key, row);
+  return !sameValue(key, now, expected[key]) && !sameValue(key, now, patch[key]);
+}
+
 /** The columns for a trip's ends that were given (undefined: leave them). */
 function tripColumns(
   from: PlaceRef | null | undefined,
@@ -896,17 +1000,20 @@ export const updateTicketFn = createServerFn({ method: "POST" })
       token: string;
       ticketId: string;
       patch: TicketPatch;
+      /** What the fields the patch changes were when this screen read them; older tabs send none. */
+      expected?: TicketExpected;
       /** Whoever has the task after this is reachable now (statusFor != off), so a move may ping her. */
       notifyHelper?: boolean;
     }>({
       token: R.token,
       ticketId: R.id,
       patch: TICKET_PATCH,
+      expected: optional(TICKET_EXPECTED),
       notifyHelper: R.optionalBool,
     }),
   )
   .handler(async ({ data, context }) => {
-    const { token, ticketId, patch, notifyHelper } = data;
+    const { token, ticketId, patch, expected, notifyHelper } = data;
 
     const dbPatch: Record<string, unknown> = {};
     if (patch.status !== undefined) dbPatch.status = patch.status;
@@ -940,14 +1047,24 @@ export const updateTicketFn = createServerFn({ method: "POST" })
       patch.scheduledStartIso !== undefined ||
       patch.durationMinutes !== undefined ||
       patch.recurrence !== undefined;
-    if (editsRecord && patch.status === undefined) {
-      const { data: current } = await authedClient
+    // The fields this edit says it changed from something (older tabs send none).
+    const checked = EXPECTED_KEYS.filter(
+      (k) => expected?.[k] !== undefined && patch[k] !== undefined,
+    );
+    if ((editsRecord && patch.status === undefined) || checked.length > 0) {
+      const { data: current } = (await authedClient
         .from("tickets")
-        .select("status")
+        .select(["status", ...checked.map((k) => EXPECTED_COLUMNS[k])].join(", "))
         .eq("id", ticketId)
-        .single();
-      if (current?.status === "done") {
+        .single()) as { data: Record<string, unknown> | null };
+      if (editsRecord && patch.status === undefined && current?.status === "done") {
         throw new Error(currentT()("tasks.errFinishedTask"));
+      }
+      // Saved from a screen that read the task before someone else changed it
+      // (a stale tab, a second manager): refused, rather than putting the old
+      // value back over theirs without a word (audit EXP-01).
+      if (current && expected && checked.some((k) => staleField(k, current, patch, expected))) {
+        throw new AppError("CONFLICT", currentT()("tasks.errChangedElsewhere"));
       }
     }
 

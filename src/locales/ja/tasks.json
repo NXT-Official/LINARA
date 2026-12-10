@@ -268,6 +268,7 @@
     "errSaveStandard": "ハウススタンダードを保存できませんでした",
     "errCreateTask": "タスクを作成できませんでした",
     "errFinishedTask": "完了したタスクは変更できません。",
+    "errChangedElsewhere": "このタスクは、開いている間に別の場所で変更されました。変更は保存されていません。最新の内容を表示しています。",
     "errBoardStatus": "一日の状態を読み込めませんでした",
     "errManagersOnlyOpenBoard": "禁止：一日を開閉できるのは管理者のみです",
     "errManagersOnlyAdvance": "禁止：次の日へ進められるのは管理者のみです",

@@ -32,8 +32,8 @@ export type RoutineEditing = {
   scheduleFor: (helperId: string) => HelperSchedule | undefined;
   timeOff: TimeOff[];
   myUserId: string | null;
-  /** Saves an edit of the series' newest task. Resolves false when it failed. */
-  onSave: (taskId: string, edit: TaskEdit) => Promise<boolean>;
+  /** Saves an edit of the series' newest task, as read (useTaskBoard.editTask). Resolves false when it failed. */
+  onSave: (task: Task, edit: TaskEdit) => Promise<boolean>;
   /** Stops the series repeating. Resolves false when it didn't stop. */
   onStop: (routineId: string) => Promise<boolean>;
   /** Puts a cancelled newest task back on the board. */
@@ -195,7 +195,7 @@ export function RoutinesView({
       error={saveError}
       onClose={closeEditor}
       onSave={(edit) =>
-        void guarded(() => editor.onSave(editing.task.id, edit), t("tasks.hindiNaSaveAngPagbabago"))
+        void guarded(() => editor.onSave(editing.task, edit), t("tasks.hindiNaSaveAngPagbabago"))
       }
       onStopRepeating={() =>
         void guarded(() => editor.onStop(editing.routine.id), t("tasks.itSStillRepeatingTry"))

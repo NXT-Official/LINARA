@@ -304,7 +304,7 @@ export function ManagerPassPage({
           myUserId={session.userId}
           onClose={() => setEditing(null)}
           onSave={(edit) => {
-            void editTask(editing.id, edit);
+            void editTask(editing, edit);
             setEditing(null);
           }}
           onCancelTask={() => {

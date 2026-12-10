@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import type { Helper } from "@/features/people/people.types";
 import { findHelper } from "@/features/people/people.utils";
 import type { PlaceRef } from "@/features/sharing/sharing.types";
-import { placeFromColumns } from "@/features/sharing/sharing.utils";
+import { placeFromColumns, placeKey } from "@/features/sharing/sharing.utils";
 import type { TimeOff } from "@/features/shifts/time-off";
 import {
   combineDateAndTime,
@@ -18,6 +18,7 @@ import {
   toHouseholdClock,
   toISODate,
 } from "@/lib/time";
+import { appErrorCodeOf } from "@/lib/app-error";
 import { isHouseholdChangePending } from "@/lib/household-scope";
 import { addToQueue } from "@/lib/offline-queue";
 
@@ -34,6 +35,8 @@ import {
   spawnRoutineTasksFn,
   stopRepeatFn,
   updateTicketFn,
+  type TicketExpected,
+  type TicketPatch,
   type TicketRow,
 } from "../task.actions";
 import { firstRoutineDay, routinesDueOn, routinesFromTickets } from "../routine.utils";
@@ -142,6 +145,75 @@ export function toTask(row: TicketRow, helpers: Helper[]): Task {
  * midnight rollover, and by an hourly job; until that SQL is applied, this
  * hook makes them itself.
  */
+/** What the Edit dialog and the planner's drag give `editTask`. */
+type TaskEditInput = {
+  title: string;
+  note?: string;
+  scheduledStartIso: string;
+  helperId: string | null;
+  /** A trip's ends; null clears one, absent leaves it. */
+  from?: PlaceRef | null;
+  to?: PlaceRef | null;
+  /** How long; null clears it, absent leaves it. */
+  durationMinutes?: number | null;
+  /** A routine's pattern, when its edit changed it. */
+  recurrence?: Exclude<Recurrence, "none">;
+};
+
+/** Same minute? The dialog and the planner give whole minutes; a row may hold seconds. */
+function sameMinute(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return !a && !b;
+  return Math.floor(Date.parse(a) / 60_000) === Math.floor(Date.parse(b) / 60_000);
+}
+
+/** The fields `edit` changes on `task`, and what each was (audit EXP-01). */
+function editChanges(
+  task: Task,
+  edit: TaskEditInput,
+): { patch: TicketPatch; expected: TicketExpected } {
+  const patch: TicketPatch = {};
+  const expected: TicketExpected = {};
+  if (edit.title !== task.title) {
+    patch.title = edit.title;
+    expected.title = task.title;
+  }
+  if ((edit.note ?? null) !== (task.note ?? null)) {
+    patch.notes = edit.note ?? null;
+    expected.notes = task.note ?? null;
+  }
+  if (!sameMinute(edit.scheduledStartIso, task.scheduledStart)) {
+    patch.scheduledStartIso = edit.scheduledStartIso;
+    expected.scheduledStartIso = task.scheduledStart ?? null;
+  }
+  if (edit.helperId !== task.helperId) {
+    patch.helperId = edit.helperId;
+    expected.helperId = task.helperId;
+  }
+  for (const end of ["from", "to"] as const) {
+    const next = edit[end];
+    if (next !== undefined && placeKey(next ?? undefined) !== placeKey(task[end])) {
+      patch[end] = next;
+      expected[end] = task[end] ?? null;
+    }
+  }
+  if (
+    edit.durationMinutes !== undefined &&
+    edit.durationMinutes !== (task.durationMinutes ?? null)
+  ) {
+    patch.durationMinutes = edit.durationMinutes;
+    expected.durationMinutes = task.durationMinutes ?? null;
+  }
+  if (edit.recurrence) {
+    const next = encodeRecurrence(edit.recurrence) ?? [];
+    const was = encodeRecurrence(task.recurrence);
+    if (next.join(",") !== (was ?? []).join(",")) {
+      patch.recurrence = next;
+      expected.recurrence = was;
+    }
+  }
+  return { patch, expected };
+}
+
 export function useTaskBoard({
   nowTs,
   helpers,
@@ -519,40 +591,20 @@ export function useTaskBoard({
   };
 
   /** Changes a task's title, note, start and assignee -- the manager's Edit, and
-   * the planner's drag to another day. Resolves false when the save failed. */
-  const editTask = (
-    id: string,
-    edit: {
-      title: string;
-      note?: string;
-      scheduledStartIso: string;
-      helperId: string | null;
-      /** A trip's ends; null clears one, absent leaves it. */
-      from?: PlaceRef | null;
-      to?: PlaceRef | null;
-      /** How long; null clears it, absent leaves it. */
-      durationMinutes?: number | null;
-      /** A routine's pattern, when its edit changed it. */
-      recurrence?: Exclude<Recurrence, "none">;
-    },
-  ): Promise<boolean> => {
+   * the planner's drag to another day. Only what the edit changed is sent, each
+   * with the value `task` (the screen's copy) had, so a save from a stale
+   * screen can't put back a field someone else changed since (audit EXP-01).
+   * Resolves false when the save failed or was refused for that. */
+  const editTask = (task: Task, edit: TaskEditInput): Promise<boolean> => {
     if (!token) return Promise.resolve(false);
+    const { patch, expected } = editChanges(task, edit);
+    if (Object.keys(patch).length === 0) return Promise.resolve(true);
     return updateTicketFn({
       data: {
         token,
-        ticketId: id,
-        patch: {
-          title: edit.title,
-          notes: edit.note ?? null,
-          scheduledStartIso: edit.scheduledStartIso,
-          helperId: edit.helperId,
-          from: edit.from,
-          to: edit.to,
-          durationMinutes: edit.durationMinutes,
-          recurrence: edit.recurrence
-            ? (encodeRecurrence(edit.recurrence) ?? undefined)
-            : undefined,
-        },
+        ticketId: task.id,
+        patch,
+        expected,
         notifyHelper: !!edit.helperId && !!isReachable?.(edit.helperId),
       },
     })
@@ -560,7 +612,13 @@ export function useTaskBoard({
         await refresh();
         return true;
       })
-      .catch((err) => {
+      .catch(async (err) => {
+        if (appErrorCodeOf(err) === "CONFLICT") {
+          // Someone else's change won: say so, and show it.
+          toast.error(t("tasks.errChangedElsewhere"));
+          await refresh().catch((e) => console.error("[useTaskBoard] Reload failed:", e));
+          return false;
+        }
         console.error("[useTaskBoard] Failed to edit task:", err);
         toast.error(t("tasks.hindiNaSaveAngPagbabago"));
         return false;

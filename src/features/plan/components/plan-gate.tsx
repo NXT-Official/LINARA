@@ -3,6 +3,7 @@ import { Check, Lock } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AlertStrip } from "@/components/shared/alert-strip";
+import { ScreenHeaderRouteTitle } from "@/components/shared/screen-header";
 import { Bar, SkeletonRegion } from "@/components/shared/skeletons";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -74,6 +75,9 @@ export function PlanGate({
       // Desktop (marketing's prototype): a centred 560px card, not the width of the page.
       className="flex flex-col items-center px-4 py-6 text-center lg:mx-auto lg:mt-7 lg:w-full lg:max-w-[35rem] lg:px-11 lg:py-10"
     >
+      {/* Renders nothing: the header keeps the route title, with no tab
+          placeholders, and the card sits below it (hm-31, audit PHC-01). */}
+      <ScreenHeaderRouteTitle overlap={false} />
       <span
         aria-hidden
         className="grid size-14 shrink-0 place-items-center rounded-[14px] bg-apricot-tint text-apricot-deep lg:size-[60px] lg:rounded-[18px]"

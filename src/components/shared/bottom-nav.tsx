@@ -48,8 +48,12 @@ export function BottomNav({ items }: { items: BottomNavItem[] }) {
           <Link
             key={to}
             to={to}
-            className="group relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 pb-2 pt-2 text-chip font-medium text-muted-ink outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
-            activeProps={{ className: "font-bold text-header-green hover:text-header-green" }}
+            className="group relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 pb-2 pt-2 text-chip outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green"
+            // Colour and weight live only in these two: TanStack adds them to
+            // the classes above, and a muted class left there wins in the
+            // built CSS, so the current tab looked idle (audit PHA-01).
+            activeProps={{ className: "font-bold text-header-green" }}
+            inactiveProps={{ className: "font-medium text-muted-ink hover:text-foreground" }}
           >
             {({ isActive }) => (
               <>

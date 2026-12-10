@@ -144,7 +144,7 @@ function RootComponent() {
         {/* Every toast.* call in the app renders here -- none showed before this
           was mounted. Top-centre so it never collides with the bottom nav;
           sonner's own layer sits above modals. */}
-        <Toaster position="top-center" richColors closeButton />
+        <Toaster position="top-center" closeButton />
       </QueryClientProvider>
     </LocaleProvider>
   );

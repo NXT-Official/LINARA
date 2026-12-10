@@ -268,6 +268,7 @@
     "errSaveStandard": "No se pudo guardar el estándar del hogar",
     "errCreateTask": "No se pudo crear la tarea",
     "errFinishedTask": "Una tarea terminada no se puede cambiar.",
+    "errChangedElsewhere": "Esta tarea se cambió en otro lugar mientras la tenías abierta. Tu cambio no se guardó. Ahora se muestra la versión más reciente.",
     "errBoardStatus": "No se pudo cargar el estado del día",
     "errManagersOnlyOpenBoard": "Prohibido: solo los administradores pueden abrir o cerrar el día",
     "errManagersOnlyAdvance": "Prohibido: solo los administradores pueden iniciar el día siguiente",

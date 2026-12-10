@@ -268,6 +268,7 @@
     "errSaveStandard": "Hindi na-save ang House Standard",
     "errCreateTask": "Hindi nagawa ang gawain",
     "errFinishedTask": "Hindi na mababago ang natapos na gawain.",
+    "errChangedElsewhere": "Binago ang task na ito sa ibang lugar habang bukas mo ito. Hindi na-save ang pagbabago mo. Ipinapakita na ang pinakabagong bersyon.",
     "errBoardStatus": "Hindi ma-load ang katayuan ng araw",
     "errManagersOnlyOpenBoard": "Ipinagbabawal: mga manager lang ang makapagbubukas o makapagsasara ng araw",
     "errManagersOnlyAdvance": "Ipinagbabawal: mga manager lang ang makapagsisimula ng susunod na araw",

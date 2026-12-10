@@ -9,6 +9,8 @@
  * - AUTH_REQUIRED: the token is missing, malformed, expired or refused.
  * - INVALID_INPUT: a field failed validation; `field` names it for the form.
  * - REQUEST_TOO_LARGE: the request body is over the limit.
+ * - CONFLICT: the row changed since the client read it (an edit from a stale
+ *   screen); the message says so, and the client reloads.
  *
  * HouseholdChangedError (household-scope.ts) is the one other error that
  * crosses as itself, with its own serialization adapter.
@@ -23,6 +25,7 @@ export const APP_ERROR_CODES = [
   "AUTH_REQUIRED",
   "INVALID_INPUT",
   "REQUEST_TOO_LARGE",
+  "CONFLICT",
 ] as const;
 export type AppErrorCode = (typeof APP_ERROR_CODES)[number];
 

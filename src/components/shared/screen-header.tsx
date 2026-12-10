@@ -31,6 +31,7 @@ import { HelpTip } from "./help-tip";
  *   <ScreenHeaderTabs ... />                          sub-tabs (hm-13, hm-26)
  *   <ScreenHeaderDay ... />                           Today (hm-09)
  *   <ScreenHeaderDetail ... />                        member detail (hm-33)
+ *   <ScreenHeaderRouteTitle />                        the route title, said on purpose
  *
  * Title, Day and Detail each stand in for the title row; render at most one of
  * them. Tabs go under a Title. A page that renders none gets the route title
@@ -202,6 +203,18 @@ function useClaim(claim: Claim) {
     () => register(id, { title, tabs, overlap }),
     [register, id, title, tabs, overlap],
   );
+}
+
+/**
+ * For a page that, once settled, has no header piece of its own, such as a
+ * plan's lock card in place of a screen with sub-tabs (hm-31). Renders
+ * nothing; it ends the route's loading shape, so the header shows the route
+ * title and its "?" instead of placeholders for tabs that never come (audit
+ * PHC-01).
+ */
+export function ScreenHeaderRouteTitle({ overlap }: { overlap?: boolean }) {
+  useClaim({ title: false, tabs: false, overlap });
+  return null;
 }
 
 /**

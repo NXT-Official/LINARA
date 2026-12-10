@@ -360,7 +360,7 @@ describe("RoutinesView, editing a routine", () => {
     expect((within(dialog).getByLabelText("Title") as HTMLInputElement).value).toBe("Newest title");
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(e.onSave).toHaveBeenCalled());
-    expect(vi.mocked(e.onSave).mock.calls[0][0]).toBe("t3");
+    expect(vi.mocked(e.onSave).mock.calls[0][0].id).toBe("t3");
     expect(listRepeating).toHaveBeenCalledWith({
       data: { token: "tok", sinceIso: expect.any(String) },
     });
@@ -394,8 +394,8 @@ describe("RoutinesView, editing a routine", () => {
           onAdd={vi.fn()}
           onRemove={vi.fn()}
           editor={editor({
-            onSave: async (id, e) => {
-              seen.push([id, e]);
+            onSave: async (task, e) => {
+              seen.push([task.id, e]);
               setRoutines((rs) =>
                 rs.map((r) => ({
                   ...r,
