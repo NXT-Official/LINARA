@@ -554,7 +554,9 @@ export function usePlan(): PlanState {
   return useSyncExternalStore(
     subscribe,
     () => state,
-    () => state,
+    // The server never knows whose plan it is: its render (and hydration)
+    // shows none, never the sample's Premium.
+    () => UNKNOWN_STATE,
   );
 }
 
@@ -813,3 +815,20 @@ export function resetPlan() {
   state = SAMPLE_STATE;
   emit();
 }
+
+/**
+ * A page load with a manager signed in (e.g. back from the payment page)
+ * starts on that account's remembered plan, or on no plan, until the read
+ * lands: never on the sample's Premium. Same keys as use-session.ts.
+ */
+function startingAccount(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    if (!window.localStorage.getItem("linara_manager_token")) return null;
+    return window.localStorage.getItem("linara_manager_user_id");
+  } catch {
+    return null;
+  }
+}
+const firstAccount = startingAccount();
+if (firstAccount) beginLoad(firstAccount);
