@@ -76,8 +76,9 @@ let db = await fresh();
 const seed = async (email) => {
   const [u] = (await db.query("INSERT INTO auth.users (email) VALUES ($1) RETURNING id", [email]))
     .rows;
-  const [s] = (await db.query("INSERT INTO auth.sessions (user_id) VALUES ($1) RETURNING id", [u.id]))
-    .rows;
+  const [s] = (
+    await db.query("INSERT INTO auth.sessions (user_id) VALUES ($1) RETURNING id", [u.id])
+  ).rows;
   await db.query("INSERT INTO auth.refresh_tokens (session_id, token) VALUES ($1, 'r')", [s.id]);
   return u.id;
 };
@@ -127,7 +128,10 @@ let r = await asAuth(
   "INSERT INTO auth.users (email, invited_at) VALUES ('invited.test@gmail.com', now())",
 );
 check("invite of a test email is refused", /Test accounts/.test(r.error ?? ""), r);
-r = await asAuth(db, "INSERT INTO auth.users (email) VALUES ('juan.cruz@gmail.com') RETURNING banned_until");
+r = await asAuth(
+  db,
+  "INSERT INTO auth.users (email) VALUES ('juan.cruz@gmail.com') RETURNING banned_until",
+);
 check("real sign-up goes through, not banned", r.rows?.[0]?.banned_until === null, r);
 r = await asAuth(db, "INSERT INTO auth.users (phone) VALUES ('+639170000000')");
 check("phone-only sign-up goes through", !r.error, r);
@@ -140,7 +144,11 @@ check("real account can change to another real email", !r.error, r);
 
 // Lifting the ban doesn't stick.
 r = await asAuth(db, "UPDATE auth.users SET banned_until = NULL WHERE id = $1", [qaOwner]);
-check("unban of a test account is undone", !r.error && iso((await user(qaOwner)).banned_until) === BAN, [r, await user(qaOwner)]);
+check(
+  "unban of a test account is undone",
+  !r.error && iso((await user(qaOwner)).banned_until) === BAN,
+  [r, await user(qaOwner)],
+);
 r = await asAuth(db, "UPDATE auth.users SET last_sign_in_at = now() WHERE id = $1", [real]);
 check("normal writes to real accounts still work", !r.error, r);
 
@@ -152,7 +160,11 @@ const trg = (
   )
 ).rows[0].n;
 check("second run: one trigger", trg === 1, trg);
-check("second run: real account still not banned", (await user(contest)).banned_until === null, await user(contest));
+check(
+  "second run: real account still not banned",
+  (await user(contest)).banned_until === null,
+  await user(contest),
+);
 
 // Switch off: new test sign-ups allowed again, nothing else changes.
 await db.query("UPDATE public.app_switches SET enabled = false WHERE key = 'block_test_accounts'");
@@ -171,8 +183,12 @@ await db.close();
 // ---- Development: the file refuses and changes nothing.
 db = await fresh();
 await db.exec(DEV_FILE);
-await db.query("UPDATE public.app_switches SET enabled = true WHERE key = 'auto_confirm_test_emails'");
-const devTest = (await db.query("INSERT INTO auth.users (email) VALUES ('dev.test@gmail.com') RETURNING id")).rows[0].id;
+await db.query(
+  "UPDATE public.app_switches SET enabled = true WHERE key = 'auto_confirm_test_emails'",
+);
+const devTest = (
+  await db.query("INSERT INTO auth.users (email) VALUES ('dev.test@gmail.com') RETURNING id")
+).rows[0].id;
 let refused = null;
 try {
   await db.exec(MIGRATION);
@@ -180,9 +196,12 @@ try {
   refused = e.message;
 }
 check("refuses to run on development", /development database/.test(refused ?? ""), refused);
-const devUser = (await db.query("SELECT banned_until FROM auth.users WHERE id = $1", [devTest])).rows[0];
+const devUser = (await db.query("SELECT banned_until FROM auth.users WHERE id = $1", [devTest]))
+  .rows[0];
 check("development test account is not banned", devUser.banned_until === null, devUser);
-const blockRow = (await db.query("SELECT 1 FROM public.app_switches WHERE key = 'block_test_accounts'")).rows;
+const blockRow = (
+  await db.query("SELECT 1 FROM public.app_switches WHERE key = 'block_test_accounts'")
+).rows;
 check("development gets no block switch", blockRow.length === 0, blockRow);
 await db.close();
 
@@ -204,7 +223,11 @@ try {
 } catch (e) {
   devAgain = e.message;
 }
-check("the dev file now refuses to run there", /development database only/.test(devAgain ?? ""), devAgain);
+check(
+  "the dev file now refuses to run there",
+  /development database only/.test(devAgain ?? ""),
+  devAgain,
+);
 await db.close();
 
 if (failures) {

@@ -70,7 +70,9 @@ const setSwitch = (on) =>
   q("UPDATE public.app_switches SET enabled = $1 WHERE key = 'auto_confirm_test_emails'", [on]);
 
 // 1. The file adds the switch, off.
-const sw = await q("SELECT enabled FROM public.app_switches WHERE key = 'auto_confirm_test_emails'");
+const sw = await q(
+  "SELECT enabled FROM public.app_switches WHERE key = 'auto_confirm_test_emails'",
+);
 check("switch row exists and starts off", sw.length === 1 && sw[0].enabled === false, sw);
 
 // 2. Switch off: nothing is confirmed, test or not.
@@ -132,7 +134,11 @@ check(
 const [real] = await q("SELECT id FROM auth.users WHERE email = 'maria.santos@gmail.com'");
 await q("UPDATE auth.users SET email = 'maria.test@gmail.com' WHERE id = $1", [real.id]);
 const [after] = await q("SELECT email_confirmed_at FROM auth.users WHERE id = $1", [real.id]);
-check("changing an email to a test one does not confirm it", after.email_confirmed_at === null, after);
+check(
+  "changing an email to a test one does not confirm it",
+  after.email_confirmed_at === null,
+  after,
+);
 
 // 8. Switch off again: back to normal.
 await setSwitch(false);
@@ -142,7 +148,9 @@ check("switch off again: test email needs the link", r.email_ok === false, r);
 // 9. Running the file twice keeps the switch as it was and one trigger.
 await setSwitch(true);
 await db.exec(MIGRATION);
-const sw2 = await q("SELECT enabled FROM public.app_switches WHERE key = 'auto_confirm_test_emails'");
+const sw2 = await q(
+  "SELECT enabled FROM public.app_switches WHERE key = 'auto_confirm_test_emails'",
+);
 check("second run leaves the switch on", sw2[0]?.enabled === true, sw2);
 const trg = await q(
   "SELECT count(*)::int AS n FROM pg_trigger WHERE tgrelid = 'auth.users'::regclass AND NOT tgisinternal",
@@ -168,7 +176,11 @@ try {
 } catch (e) {
   refused = e.message;
 }
-check("file refuses to run where test accounts are blocked", /development database only/.test(refused ?? ""), refused);
+check(
+  "file refuses to run where test accounts are blocked",
+  /development database only/.test(refused ?? ""),
+  refused,
+);
 
 if (failures) {
   console.log(`\n${failures} FAILED`);
