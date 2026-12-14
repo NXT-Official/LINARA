@@ -133,6 +133,7 @@
     "theHelperCap": "メンバー",
     "isAtElsewhere": "{name}さんは{time}に{place}にいます。",
     "repeatNone": "なし",
+    "repeatFirstDay": "最初は{day}です。",
     "repeatDaily": "毎日",
     "repeatWeekdays": "曜日を指定",
     "sendLive": "今すぐ送る",

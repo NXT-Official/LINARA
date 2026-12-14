@@ -1,3 +1,6 @@
+import { toast } from "sonner";
+
+import { currentT } from "@/lib/i18n/current-t";
 import { openChatPanel } from "@/lib/support-chat/chat-panel";
 import {
   buildTawkConfig,
@@ -9,6 +12,11 @@ import {
 /** The build has Tawk ids, so "Chat with support" has somewhere to go. */
 export function supportChatAvailable(): boolean {
   return buildTawkConfig() !== null;
+}
+
+/** The chat was asked for and won't open (an ad blocker, the connection): say so. */
+export function sayChatFailed(): void {
+  toast.error(currentT()("common.chatDidntOpen"));
 }
 
 /**
@@ -31,6 +39,6 @@ export async function openManagerSupportChat(token: string | null, label: string
       visitor = undefined;
     }
   }
-  if (isPhoneBrowser()) openChatPanel(window, document, config, visitor, label);
-  else openSupportChat(window, document, config, visitor);
+  if (isPhoneBrowser()) openChatPanel(window, document, config, visitor, label, sayChatFailed);
+  else openSupportChat(window, document, config, visitor, sayChatFailed);
 }

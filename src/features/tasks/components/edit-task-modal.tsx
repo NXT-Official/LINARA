@@ -169,10 +169,10 @@ export function EditTaskModal({
 
   // Errors show once Save is pressed, then follow the typing.
   const [tried, setTried] = useState(false);
-  const errors = tried ? taskFormErrors({ title, date, time }) : {};
+  const errors = tried ? taskFormErrors({ title, date, time, note }, task) : {};
   const submit = () => {
     setTried(true);
-    if (Object.keys(taskFormErrors({ title, date, time })).length > 0 || noDays) return;
+    if (Object.keys(taskFormErrors({ title, date, time, note }, task)).length > 0 || noDays) return;
     onSave({
       title: title.trim(),
       note: note.trim() || undefined,
@@ -417,9 +417,10 @@ export function EditTaskModal({
                 })}
               </AlertStrip>
             )}
-            <Field label={t("tasks.houseStandardNoteOptional")}>
+            <Field label={t("tasks.houseStandardNoteOptional")} error={errors.note}>
               <Textarea
                 value={note}
+                aria-invalid={!!errors.note}
                 onChange={(e) => setNote(e.target.value)}
                 rows={2}
                 className="resize-none"

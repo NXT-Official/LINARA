@@ -278,7 +278,8 @@ export function RoutineGhostRow({
       <span className="min-w-0 flex-1">
         <span className="break-words text-item font-medium text-muted-ink">{routine.title}</span>
         <RepeatMark />
-        {!ghost.helperId && (
+        {/* Nobody's routine has nobody to be off. */}
+        {!ghost.helperId && routine.helperId && (
           <span className="mt-0.5 block text-small text-muted-ink">
             {richText(t("tasks.isOffThen"), {
               short: findHelper(routine.helperId, helpers).short,

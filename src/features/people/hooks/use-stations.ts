@@ -67,7 +67,8 @@ export function useStations({
 
   const remove = async (stationId: string) => {
     await deleteStationFn({ data: { token: need(), stationId } });
-    await refresh();
+    // The database also takes it off everyone's extra tags.
+    await Promise.all([refresh(), onRosterChange()]);
   };
 
   const setHelperStation = async (helperId: string, station: Station) => {

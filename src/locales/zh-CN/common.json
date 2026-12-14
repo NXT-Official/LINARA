@@ -10,8 +10,9 @@
       "am": "上午",
       "pm": "下午"
     },
-    "primary": "主管理员",
+    "primary": "主导航",
     "close": "关闭",
+    "chatDidntOpen": "无法打开聊天。可能是广告拦截器或网络连接的问题。请为本网站关闭广告拦截器，然后重试。",
     "chatWithSupport": "联系客服",
     "manager": "管理员",
     "saved": "已保存。",

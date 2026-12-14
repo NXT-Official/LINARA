@@ -9,7 +9,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
@@ -135,9 +135,12 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient, locale } = Route.useRouteContext();
+  const router = useRouter();
+  // The tab's title comes from the routes' `head`, which only runs on a load.
+  const retitle = useCallback(() => void router.invalidate(), [router]);
 
   return (
-    <LocaleProvider initial={locale}>
+    <LocaleProvider initial={locale} onChange={retitle}>
       <QueryClientProvider client={queryClient}>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />

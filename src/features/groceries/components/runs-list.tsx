@@ -3,7 +3,6 @@ import { useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { LearnMore } from "@/components/shared/help-tip";
-import { StatusChip } from "@/components/shared/status-chip";
 import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { useAppStores } from "@/features/dashboard/app-store-context";
@@ -211,13 +210,7 @@ export function RunRow({ run, onOpen }: { run: GroceryRun; onOpen: () => void })
     <MarketRunRow
       tone={ready ? "apricot" : "neutral"}
       title={day}
-      pill={
-        ready ? (
-          <StatusChip status="onit">{t("groceries.inProgress")}</StatusChip>
-        ) : (
-          <RunStatusPill status={run.status} />
-        )
-      }
+      pill={<RunStatusPill status={run.status} started={p.bought > 0} />}
       sub={sub}
       count={
         ready

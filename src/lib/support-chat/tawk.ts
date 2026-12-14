@@ -19,7 +19,12 @@ export type TawkVisitor = { name?: string | null; email?: string | null; hash?: 
 
 type TawkAttrs = { name?: string; email?: string; hash?: string };
 /** Tawk calls these when its script has started and when its chat window closes. */
-export type TawkHooks = { onLoad?: () => void; onChatMinimized?: () => void };
+export type TawkHooks = {
+  onLoad?: () => void;
+  onChatMinimized?: () => void;
+  /** The script never arrived: an ad blocker, or the connection. It is off the page again. */
+  onBlocked?: () => void;
+};
 
 export type TawkApi = {
   visitor?: TawkAttrs;
@@ -98,6 +103,11 @@ export function loadTawk(
   s.setAttribute(MARK, "");
   const nonce = (doc.querySelector("script[nonce]") as HTMLScriptElement | null)?.nonce;
   if (nonce) s.nonce = nonce;
+  s.onerror = () => {
+    // Off the page, so the next try loads it afresh instead of finding a dead one.
+    s.remove();
+    hooks?.onBlocked?.();
+  };
   doc.head.appendChild(s);
   return true;
 }
@@ -109,7 +119,22 @@ export function loadTawk(
  * what the current page wants and apply it now, or on load if Tawk is still
  * starting.
  */
-const wanted = { bubble: true, open: false };
+const wanted: { bubble: boolean; open: boolean; onFail?: () => void } = {
+  bubble: true,
+  open: false,
+};
+
+/** How long a chat someone asked for may take to start before they are told. */
+export const CHAT_START_MS = 15_000;
+let startTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** The chat someone asked for won't open: say so once, and don't pop it up later. */
+function failOpen() {
+  clearTimeout(startTimer);
+  if (!wanted.open) return;
+  wanted.open = false;
+  wanted.onFail?.();
+}
 
 /** For Tawk on the page itself (desktop): show, hide or open as `wanted` says. */
 function pageHooks(win: Window): TawkHooks {
@@ -122,6 +147,7 @@ function pageHooks(win: Window): TawkHooks {
     onChatMinimized: () => {
       if (!wanted.bubble) api()?.hideWidget?.();
     },
+    onBlocked: failOpen,
   };
 }
 
@@ -129,6 +155,7 @@ function applyWanted(api: TawkApi) {
   if (typeof api.hideWidget !== "function") return; // still loading: onLoad applies it
   if (wanted.open) {
     wanted.open = false;
+    clearTimeout(startTimer);
     api.showWidget?.();
     api.maximize?.();
     return;
@@ -152,16 +179,23 @@ export function hideChatBubble(win: Window) {
   if (api) applyWanted(api);
 }
 
-/** "Chat with support": opens the chat window, naming the manager when signed. */
+/**
+ * "Chat with support": opens the chat window, naming the manager when signed.
+ * `onFail` runs once if the chat is blocked or doesn't start in time.
+ */
 export function openSupportChat(
   win: Window,
   doc: Document,
   config: TawkConfig | null,
   visitor?: TawkVisitor,
+  onFail?: () => void,
 ) {
   if (!config) return;
   wanted.bubble = false;
   wanted.open = true;
+  wanted.onFail = onFail;
+  clearTimeout(startTimer);
+  startTimer = setTimeout(failOpen, CHAT_START_MS);
   loadTawk(win, doc, config, visitor, pageHooks(win));
   applyWanted((win as TawkWindow).Tawk_API!);
 }
@@ -183,4 +217,6 @@ export function isPhoneBrowser(
 export function resetChatForTests() {
   wanted.bubble = true;
   wanted.open = false;
+  wanted.onFail = undefined;
+  clearTimeout(startTimer);
 }

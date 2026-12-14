@@ -286,9 +286,10 @@ export function ManagerSchedulePage({
           scheduleFor={schedules.scheduleFor}
           timeOff={timeOff.list}
           onClose={() => setAddingOn(null)}
-          onAdd={(t, opts) => {
-            gate.addTask(t, opts);
-            setAddingOn(null);
+          onAdd={async (t, opts) => {
+            const saved = await gate.addTask(t, opts);
+            if (saved) setAddingOn(null);
+            return saved;
           }}
         />
       )}

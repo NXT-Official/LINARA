@@ -1,6 +1,6 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Modal, ModalBody, modalFormClass } from "@/components/shared/modal";
 import { AlertStrip } from "@/components/shared/alert-strip";
@@ -29,10 +29,11 @@ import {
 } from "@/lib/time";
 
 import type { Recurrence, Task } from "../task.types";
+import { firstDayFrom } from "../routine.utils";
 import { defaultTaskTime, taskFormErrors } from "../task.utils";
 import { DurationField } from "./duration-field";
 import { FIELD_CLASS, RepeatPicker } from "./task-form-parts";
-import { useT } from "@/lib/i18n/locale-context";
+import { useIntlLocale, useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
 export function NewTaskModal({
@@ -47,7 +48,11 @@ export function NewTaskModal({
 }: {
   activeHelpers: Helper[];
   onClose: () => void;
-  onAdd: (t: Omit<Task, "id" | "status" | "station">, opts?: { sendLive?: boolean }) => void;
+  /** Resolves false when it wasn't saved: the form then stays open with what was typed. */
+  onAdd: (
+    t: Omit<Task, "id" | "status" | "station">,
+    opts?: { sendLive?: boolean },
+  ) => void | boolean | Promise<boolean | void>;
   isRemote?: boolean;
   /** YYYY-MM-DD the form opens on: the board's day, or the planner day tapped. */
   defaultDate: string;
@@ -59,6 +64,7 @@ export function NewTaskModal({
   timeOff?: TimeOff[];
 }) {
   const t = useT();
+  const intlLocale = useIntlLocale();
   const [title, setTitle] = useState("");
   // "" = Unassigned: a task can wait on the board until someone is picked.
   const [helperId, setHelperId] = useState(defaultHelperId ?? activeHelpers[0]?.id ?? "");
@@ -73,59 +79,84 @@ export function NewTaskModal({
   const [trip, setTrip] = useState<{ from?: PlaceRef; to?: PlaceRef }>({});
   // Errors show once Save is pressed, then follow the typing.
   const [tried, setTried] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  // A ref, not state: a second tap in the same frame must see the first.
+  const busy = useRef(false);
+
+  const recurrence: Recurrence =
+    repeatKind === "daily"
+      ? "daily"
+      : repeatKind === "weekdays" && days.length > 0
+        ? WEEKDAYS.filter((d) => days.includes(d)) // keep canonical order
+        : "none";
+  const noDays = repeatKind === "weekdays" && days.length === 0;
+  // The first task goes on a day it repeats on, never on an unchosen one.
+  const startDate = date && recurrence !== "none" ? firstDayFrom(recurrence, date) : date;
 
   // Planning never bypasses her boundaries silently, same as Edit.
   const schedule = helperId ? scheduleFor?.(helperId) : undefined;
   const now = householdNow();
   const todayIso = toISODate(now);
   const time =
-    pickedTime ?? defaultTaskTime(date, todayIso, now.getHours() * 60 + now.getMinutes(), schedule);
-  const errors = tried ? taskFormErrors({ title, date, time }) : {};
+    pickedTime ??
+    defaultTaskTime(startDate, todayIso, now.getHours() * 60 + now.getMinutes(), schedule);
+  const errors = tried ? taskFormErrors({ title, date, time, note }) : {};
   const assignee = activeHelpers.find((h) => h.id === helperId);
   const outsideShift =
-    schedule && date && time
-      ? !isMinuteInShift(parseHM(time), weekdayOf(parseISODate(date)), schedule)
+    schedule && startDate && time
+      ? !isMinuteInShift(parseHM(time), weekdayOf(parseISODate(startDate)), schedule)
       : false;
   // Booked at another of the family's houses around then (O41).
   const elsewhere = useBusyElsewhere().busyOverlap(
     helperId,
-    date,
+    startDate,
     time ? parseHM(time) : -1,
     duration,
   );
   const inTimeOff =
-    !!helperId && !!date && !!time && !!approvedTimeOffAt(timeOff, helperId, date, parseHM(time));
+    !!helperId &&
+    !!startDate &&
+    !!time &&
+    !!approvedTimeOffAt(timeOff, helperId, startDate, parseHM(time));
 
   const toggleDay = (d: Weekday) => {
     setDays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]));
   };
 
-  const submit = () => {
+  const submit = async () => {
+    if (busy.current) return;
     setTried(true);
-    if (Object.keys(taskFormErrors({ title, date, time })).length > 0) return;
+    if (Object.keys(taskFormErrors({ title, date, time, note })).length > 0 || noDays) return;
     const [h, m] = time.split(":").map(Number);
     const suffix = h >= 12 ? "PM" : "AM";
     const hr = ((h + 11) % 12) + 1;
-    const recurrence: Recurrence =
-      repeatKind === "daily"
-        ? "daily"
-        : repeatKind === "weekdays" && days.length > 0
-          ? WEEKDAYS.filter((d) => days.includes(d)) // keep canonical order
-          : "none";
-    onAdd(
-      {
-        title: title.trim(),
-        helperId: helperId || null,
-        time: `${hr}:${String(m).padStart(2, "0")} ${suffix}`,
-        note: note.trim() || undefined,
-        recurrence,
-        scheduledDate: date,
-        durationMinutes: duration ?? undefined,
-        from: trip.from,
-        to: trip.to,
-      },
-      { sendLive: isRemote ? sendLive : undefined },
-    );
+    busy.current = true;
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      const saved = await onAdd(
+        {
+          title: title.trim(),
+          helperId: helperId || null,
+          time: `${hr}:${String(m).padStart(2, "0")} ${suffix}`,
+          note: note.trim() || undefined,
+          recurrence,
+          scheduledDate: startDate,
+          durationMinutes: duration ?? undefined,
+          from: trip.from,
+          to: trip.to,
+        },
+        { sendLive: isRemote ? sendLive : undefined },
+      );
+      setSaveFailed(saved === false);
+    } catch (err) {
+      console.error("[NewTaskModal] Failed to add the task:", err);
+      setSaveFailed(true);
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
   };
 
   const heading = isRemote ? t("tasks.suggestATask") : t("tasks.newTask");
@@ -159,7 +190,7 @@ export function NewTaskModal({
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          submit();
+          void submit();
         }}
       >
         <ModalBody>
@@ -224,16 +255,20 @@ export function NewTaskModal({
                 })}
               </AlertStrip>
             )}
-            <Field label={t("tasks.houseStandardNoteOptional")}>
+            <Field label={t("tasks.houseStandardNoteOptional")} error={errors.note}>
               <Textarea
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 rows={2}
                 placeholder={t("tasks.eGWarmWaterOnly")}
+                aria-invalid={!!errors.note}
                 className="resize-none"
               />
             </Field>
-            <Field label={t("tasks.repeat")}>
+            <Field
+              label={t("tasks.repeat")}
+              error={tried && noDays ? t("tasks.pickDay") : undefined}
+            >
               <RepeatPicker
                 options={[
                   { key: "none", label: t("tasks.repeatNone") },
@@ -247,6 +282,17 @@ export function NewTaskModal({
                 onToggleDay={toggleDay}
               />
             </Field>
+            {startDate !== date && (
+              <p role="status" className="text-small text-muted-ink">
+                {t("tasks.repeatFirstDay", {
+                  day: parseISODate(startDate).toLocaleDateString(intlLocale, {
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric",
+                  }),
+                })}
+              </p>
+            )}
           </div>
           {isRemote && (
             <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-2.5 rounded-field bg-background p-3">
@@ -268,11 +314,16 @@ export function NewTaskModal({
             </label>
           )}
         </ModalBody>
+        {saveFailed && (
+          <p role="alert" className="mt-3 text-small font-semibold text-destructive">
+            {t("tasks.hindiNaSaveAngBagong")}
+          </p>
+        )}
         <div className="mt-5 flex items-center justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             {t("tasks.cancel")}
           </Button>
-          <Button type="submit">
+          <Button type="submit" disabled={saving}>
             {isRemote
               ? sendLive
                 ? t("tasks.sendLive")

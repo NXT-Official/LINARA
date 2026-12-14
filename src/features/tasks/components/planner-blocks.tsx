@@ -247,7 +247,8 @@ export function GhostBlock({
           {routine.title}
           <RepeatMark />
         </span>
-        {!ghost.helperId && (
+        {/* Nobody's routine has nobody to be off. */}
+        {!ghost.helperId && routine.helperId && (
           <span className="mt-0.5 block text-small text-muted-ink">
             {richText(t("tasks.isOffThen"), {
               short: findHelper(routine.helperId, helpers).short,

@@ -133,6 +133,7 @@
     "theHelperCap": "该成员",
     "isAtElsewhere": "{name} {time}在 {place}。",
     "repeatNone": "不重复",
+    "repeatFirstDay": "第一次是 {day}。",
     "repeatDaily": "每天",
     "repeatWeekdays": "指定星期",
     "sendLive": "立即发送",

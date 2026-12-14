@@ -1,4 +1,10 @@
-import { loadTawk, type TawkConfig, type TawkVisitor, type TawkWindow } from "./tawk";
+import {
+  CHAT_START_MS,
+  loadTawk,
+  type TawkConfig,
+  type TawkVisitor,
+  type TawkWindow,
+} from "./tawk";
 
 /**
  * Linara's own chat window for phones, with Tawk running inside a frame.
@@ -35,23 +41,35 @@ type Panel = {
   visitor?: TawkVisitor;
   returnFocus: HTMLElement | null;
   hideTimer?: number;
+  /** Tawk is running inside the frame. */
+  started?: boolean;
+  startTimer?: number;
+  onFail?: () => void;
   onKey: (e: KeyboardEvent) => void;
 };
 
 let panel: Panel | null = null;
 
-/** Opens the chat window (building it the first time), with Tawk's chat open inside. */
+/**
+ * Opens the chat window (building it the first time), with Tawk's chat open inside.
+ * If the chat is blocked or doesn't start in time, the empty window closes and
+ * `onFail` says so.
+ */
 export function openChatPanel(
   win: Window,
   doc: Document,
   config: TawkConfig | null,
   visitor: TawkVisitor | undefined,
   label: string,
+  onFail?: () => void,
 ): void {
   if (!config) return;
   const p = panel ?? (panel = build(win, doc, config, label));
   p.config = config;
   if (visitor) p.visitor = visitor;
+  p.onFail = onFail;
+  win.clearTimeout(p.startTimer);
+  if (!p.started) p.startTimer = win.setTimeout(() => failOpen(p), CHAT_START_MS);
 
   const active = doc.activeElement;
   p.returnFocus = active instanceof HTMLElement && !p.root.contains(active) ? active : null;
@@ -72,6 +90,14 @@ export function openChatPanel(
   const api = (p.frame.contentWindow as TawkWindow | null)?.Tawk_API;
   if (typeof api?.maximize === "function") api.maximize();
   p.frame.focus();
+}
+
+/** Only while it is open: someone who already closed it isn't waiting for it. */
+function failOpen(p: Panel) {
+  p.win.clearTimeout(p.startTimer);
+  if (p.started || p.root.dataset.state !== "open") return;
+  closeChatPanel(p.doc);
+  p.onFail?.();
 }
 
 /** Slides the window away, then hides it. The chat inside keeps running. */
@@ -144,7 +170,12 @@ function startTawk(p: Panel) {
     fdoc.head.appendChild(meta);
   }
   loadTawk(fwin, fdoc, p.config, p.visitor, {
-    onLoad: () => fwin.Tawk_API?.maximize?.(),
+    onLoad: () => {
+      p.started = true;
+      p.win.clearTimeout(p.startTimer);
+      fwin.Tawk_API?.maximize?.();
+    },
+    onBlocked: () => failOpen(p),
     onChatMinimized: () => closeChatPanel(p.doc),
   });
 }
@@ -154,6 +185,7 @@ export function resetChatPanelForTests(): void {
   if (panel) {
     panel.doc.removeEventListener("keydown", panel.onKey);
     if (panel.hideTimer !== undefined) panel.win.clearTimeout(panel.hideTimer);
+    panel.win.clearTimeout(panel.startTimer);
   }
   panel = null;
 }

@@ -12,6 +12,7 @@
     },
     "primary": "Primary",
     "close": "Close",
+    "chatDidntOpen": "The chat couldn't open. An ad blocker or your connection may be stopping it. Turn the blocker off for this site, then try again.",
     "chatWithSupport": "Chat with support",
     "manager": "Manager",
     "saved": "Saved.",

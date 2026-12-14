@@ -433,40 +433,48 @@ export function useTaskBoard({
    * device clock that set the flag was wrong. */
   const dismissRollover = () => setRolloverNeededFor(null);
 
-  const addTask = (task: Omit<Task, "id" | "status" | "station">, flags: AddTaskFlags = {}) => {
+  /** Resolves false when it wasn't saved, so the form can keep what was typed. */
+  const addTask = async (
+    task: Omit<Task, "id" | "status" | "station">,
+    flags: AddTaskFlags = {},
+  ): Promise<boolean> => {
     if (!token) {
       toast.error(t("tasks.hindiKaNakaSignIn"));
-      return;
+      return false;
     }
     // A task can be planned for a later day (the planner, or New task's
     // Date). A closed board only holds back tonight's new tasks, not those.
     const dateIso = task.scheduledDate ?? toISODate(simDate);
     const shouldQueue = (boardClosed && dateIso <= toISODate(simDate)) || !!flags.queuedForShift;
-    insertTicketFn({
-      data: {
-        token,
-        title: task.title,
-        notes: task.note,
-        helperId: task.helperId,
-        scheduledStartIso: combineDateAndTime(dateIso, task.time),
-        photoEvidenceUrl: task.photo,
-        isAfterHours: !!flags.afterHours,
-        emergency: !!flags.emergency,
-        suggested: !!flags.suggested,
-        queued: shouldQueue,
-        queuedForShift: !!flags.queuedForShift,
-        recurrence: encodeRecurrence(task.recurrence),
-        routineId: task.routineId,
-        from: task.from,
-        to: task.to,
-        durationMinutes: task.durationMinutes,
-      },
-    })
-      .then(() => refresh())
-      .catch((err) => {
-        console.error("[useTaskBoard] Failed to add task:", err);
-        toast.error(t("tasks.hindiNaSaveAngBagong"));
+    try {
+      await insertTicketFn({
+        data: {
+          token,
+          title: task.title,
+          notes: task.note,
+          helperId: task.helperId,
+          scheduledStartIso: combineDateAndTime(dateIso, task.time),
+          photoEvidenceUrl: task.photo,
+          isAfterHours: !!flags.afterHours,
+          emergency: !!flags.emergency,
+          suggested: !!flags.suggested,
+          queued: shouldQueue,
+          queuedForShift: !!flags.queuedForShift,
+          recurrence: encodeRecurrence(task.recurrence),
+          routineId: task.routineId,
+          from: task.from,
+          to: task.to,
+          durationMinutes: task.durationMinutes,
+        },
       });
+    } catch (err) {
+      console.error("[useTaskBoard] Failed to add task:", err);
+      toast.error(t("tasks.hindiNaSaveAngBagong"));
+      return false;
+    }
+    // Saved. A board that won't reload isn't a lost task: adding it again would double it.
+    await refresh().catch((err) => console.error("[useTaskBoard] Reload failed:", err));
+    return true;
   };
 
   /** Resolves true once saved (or queued while offline), false when it wasn't. */

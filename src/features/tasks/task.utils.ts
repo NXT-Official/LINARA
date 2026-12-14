@@ -196,17 +196,30 @@ export function movedFromLabel(oldIso: string, newIso: string): string {
   return `${before.toLocaleDateString(dateLocale(), { month: "short", day: "numeric" })}, ${time}`;
 }
 
+/** Match LIMITS.title and LIMITS.note (lib/input-rules.ts), which the server checks. */
+export const MAX_TITLE = 120;
+export const MAX_NOTE = 500;
+
 /**
  * What's missing from a new or edited task, per field; empty when it can be
  * saved. Shown under each field once Save is pressed (QA, 2026-10-02: an
  * empty title just left the dialog sitting there).
  */
-export function taskFormErrors(form: {
-  title: string;
-  date: string;
-  time: string;
-}): Partial<Record<"title" | "date" | "time", string>> {
-  const errors: Partial<Record<"title" | "date" | "time", string>> = {};
+export function taskFormErrors(
+  form: { title: string; date: string; time: string; note?: string },
+  /** An edit's text as it was: left alone it isn't sent, so it isn't measured either. */
+  before: { title?: string; note?: string } = {},
+): Partial<Record<"title" | "date" | "time" | "note", string>> {
+  const errors: Partial<Record<"title" | "date" | "time" | "note", string>> = {};
+  const tooLong = (key: "title" | "note", max: number) => {
+    const text = (form[key] ?? "").trim();
+    // Characters as the server counts them: an emoji is one.
+    if (text === (before[key] ?? "").trim() || [...text].length <= max) return;
+    const t = currentT();
+    errors[key] = t("common.validation.tooLong", { field: t(`common.fields.${key}`), max });
+  };
+  tooLong("title", MAX_TITLE);
+  tooLong("note", MAX_NOTE);
   if (!form.title.trim()) errors.title = currentT()("tasks.giveTaskName");
   if (!form.date) errors.date = currentT()("tasks.pickDay");
   if (!form.time) errors.time = currentT()("tasks.pickTime");

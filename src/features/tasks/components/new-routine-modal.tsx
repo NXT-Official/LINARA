@@ -17,6 +17,7 @@ import { RepeatPicker } from "./task-form-parts";
 import { generateSopFn, insertHouseSopFn, type HouseStandardSOP } from "../task.actions";
 
 import type { Recurrence, Routine } from "../task.types";
+import { taskFormErrors } from "../task.utils";
 import { useT } from "@/lib/i18n/locale-context";
 
 export function NewRoutineModal({
@@ -115,8 +116,13 @@ export function NewRoutineModal({
     setDays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]));
   };
 
+  // Too long shows while typing: Save stays off until it fits.
+  const tooLong = title.trim() ? taskFormErrors({ title, note, date: "set", time: "set" }) : {};
   const canSubmit =
-    title.trim().length > 0 && !!helperId && (repeatKind === "daily" || days.length > 0);
+    title.trim().length > 0 &&
+    !!helperId &&
+    (repeatKind === "daily" || days.length > 0) &&
+    Object.keys(tooLong).length === 0;
 
   const submit = () => {
     if (!canSubmit) return;
@@ -158,9 +164,10 @@ export function NewRoutineModal({
       </div>
       <ModalBody>
         <div className="mt-4 space-y-3">
-          <Field label={t("tasks.title")}>
+          <Field label={t("tasks.title")} error={tooLong.title}>
             <Input
               value={title}
+              aria-invalid={!!tooLong.title}
               onChange={(e) => {
                 setTitle(e.target.value);
                 setGeneratedSop(null);
@@ -212,6 +219,7 @@ export function NewRoutineModal({
             </div>
             <Textarea
               id={noteId}
+              aria-invalid={!!tooLong.note}
               value={note}
               onChange={(e) => {
                 setNote(e.target.value);
@@ -222,6 +230,11 @@ export function NewRoutineModal({
               placeholder={t("tasks.eGDeepWaterThe")}
               className="resize-none"
             />
+            {tooLong.note && (
+              <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
+                {tooLong.note}
+              </p>
+            )}
             {generatedSop && (
               <div className="mt-2 flex items-center justify-between gap-2 rounded-field bg-sage-tint px-3 py-2">
                 <p className="min-w-0 text-small text-muted-ink">

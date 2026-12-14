@@ -133,6 +133,7 @@
     "theHelperCap": "El miembro",
     "isAtElsewhere": "{name} está en {place} {time}.",
     "repeatNone": "Ninguna",
+    "repeatFirstDay": "La primera será el {day}.",
     "repeatDaily": "Todos los días",
     "repeatWeekdays": "Días específicos",
     "sendLive": "Enviar en vivo",

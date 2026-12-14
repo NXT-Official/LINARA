@@ -1,4 +1,5 @@
 import { StatusChip, type ChipStatus } from "@/components/shared/status-chip";
+import { useT } from "@/lib/i18n/locale-context";
 
 import type { RunStatus } from "../grocery.types";
 import { RUN_STATUS_LABEL } from "../grocery.utils";
@@ -12,7 +13,22 @@ const CHIP: Record<RunStatus, ChipStatus> = {
   cancelled: "todo",
 };
 
-/** Where a run is. A status, so a chip (DESIGN.md: chips mean status). */
-export function RunStatusPill({ status }: { status: RunStatus }) {
-  return <StatusChip status={CHIP[status]}>{RUN_STATUS_LABEL[status]}</StatusChip>;
+/**
+ * Where a run is. A status, so a chip (DESIGN.md: chips mean status). A ready
+ * run reads "In progress" once something on it is bought, the same in the list
+ * and on the run itself.
+ */
+export function RunStatusPill({
+  status,
+  started = false,
+}: {
+  status: RunStatus;
+  started?: boolean;
+}) {
+  const t = useT();
+  return (
+    <StatusChip status={CHIP[status]}>
+      {status === "ready" && started ? t("groceries.inProgress") : RUN_STATUS_LABEL[status]}
+    </StatusChip>
+  );
 }

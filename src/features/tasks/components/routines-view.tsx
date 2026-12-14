@@ -195,7 +195,11 @@ export function RoutinesView({
       error={saveError}
       onClose={closeEditor}
       onSave={(edit) =>
-        void guarded(() => editor.onSave(editing.task, edit), t("tasks.hindiNaSaveAngPagbabago"))
+        void guarded(async () => {
+          const saved = await editor.onSave(editing.task, edit);
+          if (saved) toast.success(t("common.saved"));
+          return saved;
+        }, t("tasks.hindiNaSaveAngPagbabago"))
       }
       onStopRepeating={() =>
         void guarded(() => editor.onStop(editing.routine.id), t("tasks.itSStillRepeatingTry"))

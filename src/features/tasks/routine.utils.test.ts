@@ -5,6 +5,7 @@ import type { TimeOff } from "@/features/shifts/time-off";
 import { setHouseholdTimeZone } from "@/lib/time";
 
 import {
+  firstDayFrom,
   firstRoutineDay,
   occurrenceId,
   routinesDueOn,
@@ -218,5 +219,21 @@ describe("occurrenceId", () => {
     expect(await occurrenceId("t1", "2026-10-06")).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
+  });
+});
+
+describe("firstDayFrom", () => {
+  // Wednesday 2026-10-07.
+  it.each([
+    ["a chosen day stays", ["Wed"], "2026-10-07"],
+    ["the next chosen day", ["Tue", "Fri"], "2026-10-09"],
+    ["the day before is six days on", ["Tue"], "2026-10-13"],
+    ["every day stays", "daily", "2026-10-07"],
+  ] as const)("%s", (_l, pattern, want) => {
+    expect(firstDayFrom(pattern === "daily" ? pattern : [...pattern], "2026-10-07")).toBe(want);
+  });
+
+  it("crosses a year", () => {
+    expect(firstDayFrom(["Sat"], "2026-12-31")).toBe("2027-01-02");
   });
 });

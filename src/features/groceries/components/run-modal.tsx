@@ -27,6 +27,7 @@ import {
   expectedChange,
   fmtPeso,
   reconcile,
+  shortDate,
   spentOn,
   unpricedCount,
 } from "../grocery.utils";
@@ -35,7 +36,15 @@ import { PoolPicker } from "./pool-picker";
 import { ReceiptSlot } from "./receipt-slot";
 import { RunStatusPill } from "./run-status-pill";
 import { useT } from "@/lib/i18n/locale-context";
-import { shownTime } from "@/lib/time";
+import { taskDayIso } from "@/features/tasks/planner.utils";
+import type { Task } from "@/features/tasks/task.types";
+import { householdNow, shownTime, toISODate } from "@/lib/time";
+
+/** The day of a task that isn't today's: a repeating one is listed once per day it is on. */
+function taskDay(task: Task): string | null {
+  const day = taskDayIso(task);
+  return day && day !== toISODate(householdNow()) ? shortDate(day) : null;
+}
 
 const FIELD =
   "flex h-11 w-full rounded-field border-[1.5px] border-neutral-tint bg-white px-3 text-item text-foreground focus-visible:border-header-green focus-visible:outline-none";
@@ -459,7 +468,7 @@ export function RunModal({
               )}
               {taskOptions.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {shownTime(t.time)} · {t.title}
+                  {[taskDay(t), shownTime(t.time), t.title].filter(Boolean).join(" · ")}
                 </option>
               ))}
             </select>
@@ -587,7 +596,7 @@ export function RunModal({
             <h3 className="min-w-0 break-words text-card-title font-semibold text-foreground">
               {run ? run.title : t("groceries.newRun")}
             </h3>
-            {run && <RunStatusPill status={status} />}
+            {run && <RunStatusPill status={status} started={anyBought} />}
           </div>
           <p className="mt-1 text-small text-muted-ink">
             {run

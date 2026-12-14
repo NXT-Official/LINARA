@@ -245,6 +245,8 @@ export function EditMemberSheet({
           throw err;
         }
       }
+      // A new station has its own message above.
+      if (!stationChanged) toast.success(t("common.saved"));
       onOpenChange(false);
     } catch (err) {
       const message = err instanceof Error ? err.message : t("common.couldntSaveThat");

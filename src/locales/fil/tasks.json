@@ -133,6 +133,7 @@
     "theHelperCap": "Ang miyembro",
     "isAtElsewhere": "Nasa {place} si {name} {time}.",
     "repeatNone": "Wala",
+    "repeatFirstDay": "Ang una ay sa {day}.",
     "repeatDaily": "Araw-araw",
     "repeatWeekdays": "Mga partikular na araw",
     "sendLive": "Ipadala agad",

@@ -968,3 +968,42 @@ describe("TaskPlanner on desktop", () => {
     expect(screen.getByText("1 Planned")).toBeTruthy();
   });
 });
+
+// QA 2026-12-14 (E6): "Unassigned is off then" (in Japanese, "Unassigned-san").
+describe.each([
+  ["phone", false],
+  ["desktop", true],
+])("TaskPlanner on a %s, a routine nobody has yet", (_width, desktop) => {
+  const original = window.matchMedia;
+  beforeEach(() => {
+    mockMatchMedia(desktop);
+  });
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+  const routine = (helperId: string | null) => ({
+    id: "r1",
+    title: "Water the garden",
+    helperId,
+    station: "House",
+    time: "9:00 AM",
+    recurrence: "daily" as const,
+    lastDay: "2026-10-01",
+  });
+
+  it("doesn't say Unassigned is off", () => {
+    renderPlanner({ routines: [routine(null)] });
+    expect(screen.getAllByText("Water the garden").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/is off then/)).toBeNull();
+  });
+
+  it("still says so for a member on her rest day", () => {
+    renderPlanner({
+      routines: [routine("h1")],
+      timeOff: [],
+      activeHelpers: [],
+    });
+    expect(screen.getAllByText("Water the garden").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/is off then/).length).toBeGreaterThan(0);
+  });
+});

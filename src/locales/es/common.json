@@ -12,6 +12,7 @@
     },
     "primary": "Principal",
     "close": "Cerrar",
+    "chatDidntOpen": "No se pudo abrir el chat. Puede que lo impida un bloqueador de anuncios o tu conexión. Desactiva el bloqueador para este sitio e inténtalo de nuevo.",
     "chatWithSupport": "Chatear con soporte",
     "manager": "Administrador",
     "saved": "Guardado.",

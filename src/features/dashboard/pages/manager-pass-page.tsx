@@ -288,9 +288,10 @@ export function ManagerPassPage({
           scheduleFor={schedules.scheduleFor}
           timeOff={timeOff.list}
           onClose={() => setOpen(false)}
-          onAdd={(t, opts) => {
-            gate.addTask(t, opts);
-            setOpen(false);
+          onAdd={async (t, opts) => {
+            const saved = await gate.addTask(t, opts);
+            if (saved) setOpen(false);
+            return saved;
           }}
         />
       )}
