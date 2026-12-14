@@ -127,6 +127,7 @@
     "unlimitedLimit": "{what} 無制限",
     "noneOfLimit": "{what}なし",
     "restrictedNoAdd": "プランのお支払いが期限を過ぎているため、お支払いが完了するまで新しく追加することはできません。",
+    "lockedOverdue": "{plan}プランのお支払いが期限を過ぎているため、お支払いが完了するまでロックされています。保存した内容は削除されません。",
     "doesntInclude": "{plan} には {what} が含まれていません。",
     "allowsYouHave": "{plan} の上限は {limit} ですが、現在 {count} あります。",
     "pickedTwice": "同じ項目が重複して選ばれています。",

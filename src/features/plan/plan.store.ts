@@ -440,6 +440,54 @@ const notSample = () => tt()("plan.billingLive");
 /** Not the plain sample preview: live, a remembered plan, or not known yet. Its changes refuse. */
 const frozen = () => state.live || state.remembered || !state.known;
 
+/** Screens a plan locks that a payment started from goes back to, once it has opened them. */
+export const RETURN_PAGES = { pantry: "/manager/pantry" } as const;
+export type ReturnFeature = keyof typeof RETURN_PAGES;
+export const isReturnFeature = (v: unknown): v is ReturnFeature =>
+  typeof v === "string" && Object.hasOwn(RETURN_PAGES, v);
+
+/**
+ * The payment that was started from a locked screen, kept in this tab while
+ * Xendit's page has it. Tied to the payment's id, so another payment never
+ * moves anyone.
+ */
+const RETURN_KEY = "linara_plan_return";
+let payingFrom: ReturnFeature | null = null;
+
+/** Which locked screen Your plan was opened from, if any: the next payment remembers it. */
+export function setPayingFrom(from: ReturnFeature | null) {
+  payingFrom = from;
+}
+
+function rememberReturn(paymentId: string) {
+  try {
+    if (payingFrom) {
+      const saved = JSON.stringify({ paymentId, from: payingFrom });
+      window.sessionStorage.setItem(RETURN_KEY, saved);
+    } else window.sessionStorage.removeItem(RETURN_KEY);
+  } catch {
+    // Blocked storage: they come back to Your plan and open the screen themselves.
+  }
+}
+
+/** The locked screen this payment was started from, or null. */
+export function returnFeatureOf(paymentId: string): ReturnFeature | null {
+  try {
+    const v: unknown = JSON.parse(window.sessionStorage.getItem(RETURN_KEY) ?? "null");
+    return isRecord(v) && v.paymentId === paymentId && isReturnFeature(v.from) ? v.from : null;
+  } catch {
+    return null;
+  }
+}
+
+export function forgetReturn() {
+  try {
+    window.sessionStorage.removeItem(RETURN_KEY);
+  } catch {
+    // Blocked storage: nothing was saved there either.
+  }
+}
+
 export type CheckoutResult = { ok: true; invoiceUrl: string } | { ok: false; message: string };
 
 /**
@@ -471,6 +519,7 @@ export async function checkout(
       },
     });
     if (!res.ok) return res;
+    rememberReturn(res.paymentId);
     window.location.assign(res.invoiceUrl);
     return { ok: true, invoiceUrl: res.invoiceUrl };
   } catch {

@@ -985,6 +985,8 @@ describe("payments closed (production until Xendit is set up)", () => {
     );
     expect(screen.queryByText(/^Upgrade to/)).toBeNull();
     expect(screen.getByText("See your plan")).toBeTruthy();
+    // The lock reads the plan once more as it opens; let that land.
+    await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
   });
 
   it("opening again (BILLING_CHECKOUT=on) brings every way to buy back", async () => {

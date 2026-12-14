@@ -214,7 +214,7 @@ describe("locks and limits", () => {
       </PlanGate>,
     );
     const link = screen.getByRole("link", { name: "Upgrade to Pro" });
-    expect(link.getAttribute("href")).toBe("/manager/plan?upgrade=normal");
+    expect(link.getAttribute("href")).toBe("/manager/plan?upgrade=normal&from=pantry");
   });
 
   it("inside the Android app the lock doesn't sell, it points at the plan", () => {

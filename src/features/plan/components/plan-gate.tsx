@@ -16,10 +16,12 @@ import {
   cheapestPlanWith,
   formatCentavos,
   hasFeature,
+  planById,
   type AddCheck,
 } from "../plan.logic";
+import { useUnlockWhenPaid } from "../hooks/use-plan-recheck";
 import { CATALOG, FEATURES } from "../plan.sample";
-import { usePlan } from "../plan.store";
+import { isReturnFeature, usePlan } from "../plan.store";
 import type { FeatureKey } from "../plan.types";
 import { useListText, useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
@@ -36,6 +38,10 @@ import { richText } from "@/lib/i18n/rich-text";
  * body is the drawn copy: "Available on the Pro and Premium plans" (the plans
  * that have it, from the plan data), the keep-your-data line and a ticked list.
  * Without, the body is the short "included from {plan}" line.
+ *
+ * When the plan does include the feature but its payment is overdue past the
+ * grace days, nothing is sold: the card says the payment is overdue and leads
+ * to paying it. Either way the lock opens by itself once the plan has it.
  */
 export function PlanGate({
   feature,
@@ -49,6 +55,8 @@ export function PlanGate({
   const t = useT();
   const listText = useListText();
   const { subscription, owner, paymentsOpen, known } = usePlan();
+  const unlocked = hasFeature(subscription, feature);
+  useUnlockWhenPaid(known && !unlocked);
   // Not known yet: hold a card where either side will land, rather than flash the wrong one.
   if (!known) {
     return (
@@ -62,13 +70,18 @@ export function PlanGate({
       </SkeletonRegion>
     );
   }
-  if (hasFeature(subscription, feature)) return <>{children}</>;
+  if (unlocked) return <>{children}</>;
   const f = FEATURES.find((x) => x.key === feature);
   const from = cheapestPlanWith(feature);
-  const canUpgrade = !!from && owner && paymentsOpen && !inMobileApp();
+  const canPay = owner && paymentsOpen && !inMobileApp();
+  // Theirs already, only unpaid: effectively Free until it's paid (effectivePlanId).
+  const own = planById(subscription.planId);
+  const overdue = subscription.status === "restricted" && !!own?.features[feature];
+  const canUpgrade = !!from && canPay && !overdue;
+  const back = isReturnFeature(feature) ? { from: feature } : {};
   const name = f?.name ?? t("plan.thisFeature");
   const plans = CATALOG.filter((p) => p.features[feature]).map((p) => p.name);
-  const detailed = !!bullets && bullets.length > 0;
+  const detailed = !overdue && !!bullets && bullets.length > 0;
   return (
     <Card
       role="status"
@@ -85,7 +98,7 @@ export function PlanGate({
         <Lock className="size-6" />
       </span>
       <h2 className="mt-3 max-w-full text-[0.9375rem] font-bold leading-[1.2] tracking-[-0.02em] break-words text-foreground lg:mt-4 lg:text-[1.375rem]">
-        {detailed ? name : t("plan.isntOnYourPlan", { name })}
+        {detailed || overdue ? name : t("plan.isntOnYourPlan", { name })}
       </h2>
       {detailed ? (
         <>
@@ -115,16 +128,24 @@ export function PlanGate({
         </>
       ) : (
         <p className="mt-1 max-w-full text-body break-words text-muted-ink lg:mt-1.5 lg:text-item">
-          {from
-            ? t("plan.includedFromSavedStays", { plan: from.name })
-            : t("plan.anythingSavedStays")}
+          {overdue
+            ? t("plan.lockedOverdue", { plan: own.name })
+            : from
+              ? t("plan.includedFromSavedStays", { plan: from.name })
+              : t("plan.anythingSavedStays")}
         </p>
       )}
       <Link
         to="/manager/plan"
-        search={canUpgrade && from ? { upgrade: from.id } : undefined}
+        search={
+          canUpgrade && from
+            ? { upgrade: from.id, ...back }
+            : overdue && canPay
+              ? { ...back }
+              : undefined
+        }
         className={cn(
-          buttonVariants({ variant: canUpgrade && from ? "default" : "outline" }),
+          buttonVariants({ variant: canUpgrade || (overdue && canPay) ? "default" : "outline" }),
           "mt-5 w-full whitespace-normal text-center lg:mt-7 lg:min-h-[50px] lg:max-w-[21.25rem]",
         )}
       >
@@ -132,7 +153,9 @@ export function PlanGate({
           ? detailed
             ? t("pantry.gateUpgrade")
             : t("plan.upgradeTo", { plan: from.name })
-          : t("plan.seeYourPlan")}
+          : overdue && canPay
+            ? t("plan.payNow")
+            : t("plan.seeYourPlan")}
       </Link>
     </Card>
   );

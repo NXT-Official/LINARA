@@ -1,5 +1,5 @@
 import { Check, Info, Loader2, Lock, Minus, Plus, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { PageColumns, Stack } from "@/components/shared/desktop-layout";
@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { inMobileApp } from "@/lib/mobile-app";
 import { cn } from "@/lib/utils";
 
+import { usePaymentConfirm } from "../hooks/use-plan-recheck";
 import { usePlanUsage } from "../hooks/use-plan-usage";
 import {
   addonFor,
@@ -45,19 +46,22 @@ import {
   cancelPlanLive,
   changeToFree,
   changeToFreeLive,
+  forgetReturn,
   getPlanState,
   isCurrentPlan,
   METHOD_LABEL,
   methodLabel,
   previewStatus,
-  refreshPlan,
   resetPlan,
   resumePlan,
   resumePlanLive,
+  returnFeatureOf,
+  setPayingFrom,
   startTrialLive,
   usePlan,
   type PaymentMethod,
   type PlanPayment,
+  type ReturnFeature,
   type SamplePayment,
 } from "../plan.store";
 import type { Cycle, LimitKey, MySubscription, SubStatus, Usage } from "../plan.types";
@@ -783,16 +787,6 @@ const PREVIEW: { value: SubStatus; label: MessageKey }[] = [
 ];
 
 /**
- * How long to wait for Xendit's callback after coming back from its page:
- * every 2 seconds for the first minute and a half, then every 15 seconds up
- * to 10 minutes (on dev, 2026-10-28, one callback took 2 minutes).
- */
-const CONFIRM_FAST_MS = 2_000;
-const CONFIRM_FAST_FOR_MS = 90_000;
-const CONFIRM_SLOW_MS = 15_000;
-const CONFIRM_GIVE_UP_MS = 10 * 60_000;
-
-/**
  * Back from Xendit's page: the plan changes only once Xendit's callback
  * reaches the database, so this asks again until that payment is settled,
  * and once more whenever the tab comes back. Sent back without paying
@@ -812,37 +806,7 @@ function ReturnNotice({
   const payment = payments.find((p) => p.id === paymentId);
   const status = payment?.status ?? "pending";
   const waiting = live && status === "pending" && result !== "failed";
-  const [phase, setPhase] = useState<"fast" | "slow" | "gave_up">("fast");
-  useEffect(() => {
-    if (!waiting) return;
-    const started = Date.now();
-    let t = 0;
-    const tick = () => {
-      const waited = Date.now() - started;
-      if (waited >= CONFIRM_GIVE_UP_MS) {
-        setPhase("gave_up");
-        return;
-      }
-      const slow = waited >= CONFIRM_FAST_FOR_MS;
-      setPhase(slow ? "slow" : "fast");
-      void refreshPlan();
-      t = window.setTimeout(tick, slow ? CONFIRM_SLOW_MS : CONFIRM_FAST_MS);
-    };
-    t = window.setTimeout(tick, CONFIRM_FAST_MS);
-    return () => window.clearTimeout(t);
-  }, [waiting]);
-  useEffect(() => {
-    if (!waiting) return;
-    const again = () => {
-      if (document.visibilityState !== "hidden") void refreshPlan();
-    };
-    window.addEventListener("focus", again);
-    document.addEventListener("visibilitychange", again);
-    return () => {
-      window.removeEventListener("focus", again);
-      document.removeEventListener("visibilitychange", again);
-    };
-  }, [waiting]);
+  const phase = usePaymentConfirm(waiting);
   if (!live) return null;
   const gaveUp = phase === "gave_up";
   const text =
@@ -907,6 +871,36 @@ export function MyPlanPage(props: MyPlanPageProps = {}) {
   return <LoadedPlanPage {...props} />;
 }
 
+/**
+ * Opened from a locked screen: once the plan has that feature, back to it. Back
+ * from Xendit, only for the payment started there and only once it's confirmed.
+ */
+function useUnlockedReturn({
+  from,
+  paymentId,
+  onUnlocked,
+}: Pick<MyPlanPageProps, "from" | "paymentId" | "onUnlocked">) {
+  const { subscription, payments, live } = usePlan();
+  // Already open on arrival: they came to look at the plan, not to unlock it.
+  const [waitingFor] = useState<ReturnFeature | null>(() => {
+    if (paymentId) return returnFeatureOf(paymentId);
+    return from && !hasFeature(getPlanState().subscription, from) ? from : null;
+  });
+  const gone = useRef(false);
+  useEffect(() => {
+    setPayingFrom(from ?? null);
+    return () => setPayingFrom(null);
+  }, [from]);
+  const settled = !paymentId || payments.some((p) => p.id === paymentId && p.status === "paid");
+  const open = live && settled && !!waitingFor && hasFeature(subscription, waitingFor);
+  useEffect(() => {
+    if (!open || !waitingFor || !onUnlocked || gone.current) return;
+    gone.current = true;
+    forgetReturn();
+    onUnlocked(waitingFor);
+  }, [open, waitingFor, onUnlocked]);
+}
+
 type MyPlanPageProps = {
   /** From a limit message: open the add-on purchase with this one already added. */
   buyAddon?: string;
@@ -919,6 +913,10 @@ type MyPlanPageProps = {
   /** Which way Xendit sent them back. */
   paymentResult?: "paid" | "failed";
   onPaymentSeen?: () => void;
+  /** The locked screen this page was opened from. */
+  from?: ReturnFeature;
+  /** That screen is open now (paid, or a trial started): go back to it. */
+  onUnlocked?: (feature: ReturnFeature) => void;
 };
 
 function LoadedPlanPage({
@@ -929,6 +927,8 @@ function LoadedPlanPage({
   paymentId,
   paymentResult,
   onPaymentSeen,
+  from,
+  onUnlocked,
 }: MyPlanPageProps) {
   const t = useT();
   const listText = useListText();
@@ -953,6 +953,7 @@ function LoadedPlanPage({
   useEffect(() => {
     if (upgradeTo) onUpgradeUsed?.();
   }, [upgradeTo, onUpgradeUsed]);
+  useUnlockedReturn({ from, paymentId, onUnlocked });
   const [payingNow, setPayingNow] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [keeping, setKeeping] = useState(false);

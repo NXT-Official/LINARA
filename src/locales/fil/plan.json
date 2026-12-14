@@ -127,6 +127,7 @@
     "unlimitedLimit": "Walang limitasyong {what}",
     "noneOfLimit": "Walang {what}",
     "restrictedNoAdd": "Lampas na sa takdang araw ang bayad sa iyong plan, kaya walang maidadagdag na bago hangga't hindi pa ito nababayaran.",
+    "lockedOverdue": "Lampas na sa takdang araw ang bayad sa iyong {plan} plan, kaya naka-lock muna ito hangga't hindi pa nababayaran. Walang mabubura sa mga na-save mo.",
     "doesntInclude": "Hindi kasama sa {plan} ang {what}.",
     "allowsYouHave": "Pinapayagan ng {plan} ang {limit}, at mayroon kang {count}.",
     "pickedTwice": "May napili nang dalawang beses.",
