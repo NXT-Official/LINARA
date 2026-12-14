@@ -27,6 +27,7 @@ import { useUtos } from "@/features/utos/hooks/use-utos";
 import { clearAllUtosForHelpersFn } from "@/features/utos/utos.actions";
 import { supabaseClient } from "@/lib/supabase";
 import { getLoadedHousehold, isHouseholdChangePending } from "@/lib/household-scope";
+import { signInLive, watchTables, type LiveTable } from "@/lib/live-changes";
 import { getQueue, removeFromQueue, replayQueue } from "@/lib/offline-queue";
 import { parseISODate, toHouseholdClock, toISODate } from "@/lib/time";
 import { toast } from "sonner";
@@ -151,9 +152,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const isOnline = isPhysicalOnline && !isOfflineSimulated;
 
-  const [_boardChannelStatus, setBoardChannelStatus] = useState<string>("INITIALIZING");
-  const [_utosChannelStatus, setUtosChannelStatus] = useState<string>("INITIALIZING");
-
   const activeHelperIds = useMemo(() => activeHelpers.map((h) => h.id), [activeHelpers]);
   // Read at call time: reachability is worked out below, after the board exists.
   const reachableRef = useRef<string[]>([]);
@@ -248,138 +246,56 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const ledgerRef = useRef(ledger);
   ledgerRef.current = ledger;
 
-  // Bumped to rebuild both channels after one closes unexpectedly. A closed
-  // channel is removed from the socket and can't be subscribed again.
+  // Bumped to rebuild the channels after one closes unexpectedly.
   const [realtimeEpoch, setRealtimeEpoch] = useState(0);
 
+  // Before the channels below, and again whenever the token is renewed.
+  const signedIn = session.status === "authed" && !!session.token;
   useEffect(() => {
-    // Set by this effect's own cleanup. removeChannel() reports CLOSED too, and
-    // treating that as an outage used to resubscribe the removed channel 5s
-    // later -- "tried to join multiple times", plus a stray listener.
-    let disposed = false;
-    // A fresh topic per run: removeChannel() below is async, and channel(name)
-    // hands back any not-yet-removed channel with that name -- already joined,
-    // so a quick re-run would stack a second set of listeners on it and join
-    // it twice.
-    const run = crypto.randomUUID();
-    // CHANNEL_ERROR / TIMED_OUT: the client's own rejoin timer retries, so
-    // calling subscribe() again would double-join. Only an unexpected CLOSED
-    // needs us: rebuild fresh channels.
-    const rebuildIfClosed = (status: string) => {
-      if (status !== "CLOSED" || disposed) return;
-      setTimeout(() => {
-        if (!disposed) setRealtimeEpoch((e) => e + 1);
-      }, 5000);
-    };
+    if (signedIn) signInLive(supabaseClient, session.token);
+  }, [signedIn, session.token]);
 
-    // 1. household-board-channel -- as of Closed Gap C12, tickets is real, so
-    // any change (INSERT/UPDATE/DELETE, from this device or another) just
-    // triggers a refetch, same "refetch on any change" pattern as
-    // quick-utos-channel below rather than hand-applying the payload. This
-    // also replaced the old broadcast-based `board-action` tab-sync channel --
-    // now that writes are real, Postgres Realtime alone covers every case
-    // that broadcast used to (including tab-to-tab), so keeping both would
-    // risk the same edit being applied twice under two different local copies.
-    const boardChannel = supabaseClient.channel(`household-board-channel:${run}`);
-
+  // Any change to these rows, from this device or another, just refetches the
+  // list it belongs to, rather than applying the payload by hand.
+  useEffect(() => {
+    if (!signedIn) return;
+    const reload =
+      (what: string, ...lists: { current: { refresh: () => Promise<unknown> } }[]) =>
+      () => {
+        for (const list of lists) {
+          list.current.refresh().catch((err) => {
+            console.error(`[Realtime] Failed to refresh ${what}:`, err);
+          });
+        }
+      };
+    const tables: LiveTable[] = [];
     // Only the signed-in manager's session carries a real household_id
     // (see use-session.ts -- a helper's own session isn't tracked here).
-    // Without one there's no real household to filter Postgres changes by.
     if (session.householdId) {
-      boardChannel
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "tickets",
-            filter: `household_id=eq.${session.householdId}`,
-          },
-          () => {
-            boardRef.current.refresh().catch((err) => {
-              console.error("[Realtime] Failed to refresh board:", err);
-            });
-            // A task done or undone may have added or removed rest owed.
-            ledgerRef.current.refresh().catch((err) => {
-              console.error("[Realtime] Failed to refresh ledger:", err);
-            });
-          },
-        )
-        // Appointments themselves (Closed Gap C14) -- same "any change ->
-        // refetch" treatment, on the same channel as tickets since both are
-        // filtered by the same household_id.
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "appointments",
-            filter: `household_id=eq.${session.householdId}`,
-          },
-          () => {
-            appointmentsRef.current.refresh().catch((err) => {
-              console.error("[Realtime] Failed to refresh appointments:", err);
-            });
-          },
-        )
-        // Pantry stock (Closed Gap C23) -- same "any change -> refetch"
-        // treatment, on the same channel/filter as tickets/appointments.
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "pantry_items",
-            filter: `household_id=eq.${session.householdId}`,
-          },
-          () => {
-            pantryRef.current.refresh().catch((err) => {
-              console.error("[Realtime] Failed to refresh pantry:", err);
-            });
-          },
-        )
-        .subscribe((status) => {
-          setBoardChannelStatus(status);
-          rebuildIfClosed(status);
-        });
+      const filter = `household_id=eq.${session.householdId}`;
+      tables.push(
+        // A task done or undone may have added or removed rest owed.
+        { table: "tickets", filter, onChange: reload("tasks", boardRef, ledgerRef) },
+        { table: "appointments", filter, onChange: reload("appointments", appointmentsRef) },
+        { table: "pantry_items", filter, onChange: reload("pantry", pantryRef) },
+      );
     }
-
-    // 2. quick-utos-channel -- unlike the board channel, this listener is the
-    // *only* sync path for quick utos (no broadcast fallback, see useUtos's
-    // doc comment), so it covers every change (INSERT/UPDATE/DELETE) and
-    // just triggers a refetch rather than hand-reconstructing the row --
-    // simpler, and avoids the sender's own optimistic copy and the
-    // realtime-delivered copy ever coexisting under different ids.
-    const utosChannel = supabaseClient.channel(`quick-utos-channel:${run}`);
-
     if (utosRecipientId) {
-      utosChannel
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "quick_utos",
-            filter: `recipient_id=eq.${utosRecipientId}`,
-          },
-          () => {
-            utosRef.current.refresh().catch((err) => {
-              console.error("[Realtime] Failed to refresh quick utos:", err);
-            });
-          },
-        )
-        .subscribe((status) => {
-          setUtosChannelStatus(status);
-          rebuildIfClosed(status);
-        });
+      tables.push({
+        table: "quick_utos",
+        filter: `recipient_id=eq.${utosRecipientId}`,
+        onChange: reload("quick utos", utosRef),
+      });
     }
-
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = watchTables(supabaseClient, tables, () => {
+      timer = setTimeout(() => setRealtimeEpoch((e) => e + 1), 5000);
+    });
     return () => {
-      disposed = true;
-      supabaseClient.removeChannel(boardChannel);
-      supabaseClient.removeChannel(utosChannel);
+      clearTimeout(timer);
+      stop();
     };
-  }, [utosRecipientId, session.householdId, realtimeEpoch]);
+  }, [signedIn, utosRecipientId, session.householdId, realtimeEpoch]);
 
   // Background Sync Daemon
   const syncOfflineQueue = async () => {

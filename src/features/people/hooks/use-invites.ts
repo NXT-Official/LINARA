@@ -17,6 +17,7 @@ import {
   updateHelperWageFn,
   type InviteFlagRow,
 } from "../people.actions";
+import { refreshPlan } from "@/features/plan/plan.store";
 import { WEEKLY_REST_DAY_NAMES } from "../people.constants";
 import type { Invite, InviteFlag, PantryRole, Station } from "../people.types";
 import { useT } from "@/lib/i18n/locale-context";
@@ -212,8 +213,10 @@ export function useInvites({ token, ready }: { token: string | null; ready: bool
       flags: [],
     };
     setInvites((prev) => [invite, ...prev]);
-    // The roster rows (helpers, schedules, team) come from the database.
+    // The roster rows (helpers, schedules, team) come from the database, and
+    // so does the plan's count of members (what "Invite" is allowed by).
     refresh().catch(() => {});
+    void refreshPlan();
     return invite;
   };
 
@@ -222,6 +225,7 @@ export function useInvites({ token, ready }: { token: string | null; ready: bool
     setInvites((prev) => prev.filter((i) => i.id !== id));
     try {
       await cancelInviteFn({ data: { token, helperId: id } });
+      void refreshPlan();
     } catch (err) {
       console.error("[useInvites] Failed to cancel invite:", err);
       // Roll back the optimistic removal -- refetch to recover the true state.
@@ -253,6 +257,8 @@ export function useInvites({ token, ready }: { token: string | null; ready: bool
   const endEmployment = async (id: string, lastDay: string, reassignTo: string | null) => {
     if (!token) throw new Error(currentT()("common.errors.notAuthenticated"));
     const result = await endEmploymentFn({ data: { token, helperId: id, lastDay, reassignTo } });
+    // Her place on the plan is free again.
+    void refreshPlan();
     await refresh();
     return result;
   };

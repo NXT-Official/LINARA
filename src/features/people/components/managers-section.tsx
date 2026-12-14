@@ -16,7 +16,7 @@ import { inMobileApp } from "@/lib/mobile-app";
 import { Link } from "@tanstack/react-router";
 import { useCanAdd } from "@/features/plan/hooks/use-can-add";
 import { hasFeature } from "@/features/plan/plan.logic";
-import { usePlan } from "@/features/plan/plan.store";
+import { refreshPlan, usePlan } from "@/features/plan/plan.store";
 
 import {
   createManagerInviteFn,
@@ -78,7 +78,11 @@ export function ManagersSection() {
   const run = (key: string, action: () => Promise<void>, done?: string) => {
     setBusy(key);
     action()
-      .then(() => done && toast.success(done))
+      .then(() => {
+        // The plan's count of co-managers comes from the database: a place may have opened.
+        void refreshPlan();
+        if (done) toast.success(done);
+      })
       .catch((err: Error) => toast.error(err.message))
       .finally(() => {
         setBusy(null);
@@ -313,6 +317,8 @@ export function ManagersSection() {
           onClose={() => {
             setInviting(false);
             refreshInvites();
+            // An open invite takes a co-manager's place.
+            void refreshPlan();
           }}
         />
       )}
