@@ -1,11 +1,14 @@
 import { useT } from "@/lib/i18n/locale-context";
+import { LOCALES, localeLabel } from "@/lib/i18n/locales";
 import { fade, fromLeft, fromRight, grow } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
-import { PLACEHOLDERS } from "../landing.constants";
 import { usePhoneSwap } from "../use-phone-swap";
 import { Band, Eyebrow, Icon, type IconName, IconTile, Marked, Title } from "./landing-ui";
 import { FeaturePhone, type FeatureScreen } from "./phone-screens";
+
+/** Every language the app has, each in its own name. */
+const LANGUAGES = LOCALES.map(({ code }) => localeLabel(code)).join(", ");
 
 const TABS: { screen: FeatureScreen; icon: IconName }[] = [
   { screen: "schedule", icon: "calendar" },
@@ -109,7 +112,7 @@ export function Features() {
               {t(`landing.feat.${key}`)}
             </h3>
             <p className="text-[14px] leading-[1.5] text-ln-body">
-              <Marked text={t(`landing.feat.${key}Body`, { languages: PLACEHOLDERS.languages })} />
+              <Marked text={t(`landing.feat.${key}Body`, { languages: LANGUAGES })} />
             </p>
           </div>
         ))}

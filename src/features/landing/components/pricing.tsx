@@ -5,7 +5,7 @@ import { useT } from "@/lib/i18n/locale-context";
 import { fade, fromBelow } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
-import { PLACEHOLDERS, PRICES } from "../landing.constants";
+import { PRICES } from "../landing.constants";
 import { peso, yearlyDeal } from "../landing.logic";
 import { Band, Eyebrow, Icon, Marked, Title } from "./landing-ui";
 
@@ -135,7 +135,7 @@ export function Pricing() {
                 t("landing.pricing.free1"),
                 t("landing.pricing.free2"),
                 t("landing.pricing.free3"),
-                t("landing.pricing.free4", { limit: PLACEHOLDERS.freeMembers }),
+                t("landing.pricing.free4"),
               ]}
             />
           </div>
@@ -211,8 +211,8 @@ export function Pricing() {
               heading={t("landing.pricing.premiumPlus")}
               items={[
                 t("landing.pricing.premium1"),
-                t("landing.pricing.premium2", { limit: PLACEHOLDERS.premiumMembers }),
-                PLACEHOLDERS.premiumOnlyFeature,
+                t("landing.pricing.premium2"),
+                t("plan.feat.teams_labels.name"),
               ]}
             />
           </div>

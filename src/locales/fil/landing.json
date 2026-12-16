@@ -373,7 +373,7 @@
       "free1": "Today board at mabilis na request",
       "free2": "Schedule, mga event at routine",
       "free3": "Mga shift, rest day at request sa leave",
-      "free4": "Hanggang {limit} member",
+      "free4": "1 member",
       "popular": "Pinakapopular",
       "pro": "Pro",
       "proBody": "Hindi na mauubusan ng kahit ano.",
@@ -388,7 +388,7 @@
       "premiumButton": "Kunin ang Premium",
       "premiumPlus": "Lahat ng nasa Pro, dagdag pa ang:",
       "premium1": "Maraming household",
-      "premium2": "{limit} member at co-manager"
+      "premium2": "Walang limit na member, hanggang 3 co-manager"
     },
     "cta": {
       "title": "Pagkaisahin ang lahat sa iisang pahina.\n==Libreng magsimula.==",

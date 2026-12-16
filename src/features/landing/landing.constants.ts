@@ -1,50 +1,34 @@
 /**
- * What marketing still has to confirm on the landing page. The values are
- * copied as they stand in marketing's document (2026-12-07): anything in
- * [square brackets] is their placeholder and shows on the page that way.
- * Replace every one before the page goes live.
+ * What marketing still has to confirm on the landing page (their document,
+ * 2026-12-07). Null or empty hides that part, so a visitor never reads a
+ * made-up figure, review or address. Fill one in and it shows again.
  */
-export const PLACEHOLDERS = {
-  /** Their hero says 4.5; the reviews section still says [4.X★]. */
-  rating: 4.5,
-  reviewsRating: "[4.X★]",
-  households: "[X,XXX+]",
-  tasksDone: "[XX,XXX]",
-  languages: "[Confirm languages]",
-  freeMembers: "[X]",
-  premiumMembers: "[Unlimited]",
-  premiumOnlyFeature: "[Confirm Premium-only feature]",
-  contactEmailShown: "[hello@linara.app]",
-  contactEmail: "hello@linara.app",
-  city: "[City]",
-  replyTime: "[1 business day]",
-} as const;
+export const PLACEHOLDERS: {
+  rating: number | null;
+  households: string | null;
+  tasksDone: string | null;
+  contactEmail: string | null;
+  city: string | null;
+  replyTime: string | null;
+} = {
+  /** The app's store rating, like 4.5. */
+  rating: null,
+  households: null,
+  tasksDone: null,
+  /** Without it the contact form and the footer's contact links are hidden. */
+  contactEmail: null,
+  city: null,
+  /** How soon we reply, like "1 business day". */
+  replyTime: null,
+};
 
-/** Placeholder cards until marketing has real reviews: drop `placeholder` then. */
-export const REVIEWS = [
-  {
-    role: "manager",
-    placeholder: "PLACEHOLDER: REAL REVIEW",
-    words:
-      "[A manager's words on what changed after leaving the group chat, e.g. fewer reminders, calmer mornings.]",
-    name: "[Name]",
-    city: "[City]",
-  },
-  {
-    role: "member",
-    placeholder: "PLACEHOLDER: REAL REVIEW",
-    words: "[A member's words on knowing their tasks and rest days clearly.]",
-    name: "[Name]",
-    city: "[City]",
-  },
-  {
-    role: "coManager",
-    placeholder: "PLACEHOLDER: REAL REVIEW",
-    words: "[A co-manager or OFW parent on staying on top of home from afar.]",
-    name: "[Name]",
-    city: "[City]",
-  },
-] as const;
+/** Real reviews, in the reader's words. The whole section waits for the first. */
+export const REVIEWS: {
+  role: "manager" | "member" | "coManager";
+  words: string;
+  name: string;
+  city: string;
+}[] = [];
 
 /** The app's store page. Null until it is listed: the buttons open sign-up. */
 export const GOOGLE_PLAY_URL: string | null = null;

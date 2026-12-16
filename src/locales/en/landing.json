@@ -373,7 +373,7 @@
       "free1": "Today board & quick requests",
       "free2": "Schedule, events & routines",
       "free3": "Shifts, rest days & leave requests",
-      "free4": "Up to {limit} members",
+      "free4": "1 member",
       "popular": "Most popular",
       "pro": "Pro",
       "proBody": "Never run out of anything again.",
@@ -388,7 +388,7 @@
       "premiumButton": "Get Premium",
       "premiumPlus": "Everything in Pro, plus:",
       "premium1": "Multiple households",
-      "premium2": "{limit} members & co-managers"
+      "premium2": "Unlimited members, up to 3 co-managers"
     },
     "cta": {
       "title": "Get everyone on the same page.\n==Free to start.==",

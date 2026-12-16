@@ -6,7 +6,7 @@ import { useT } from "@/lib/i18n/locale-context";
 import { plain } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
-import { SOCIALS } from "../landing.constants";
+import { PLACEHOLDERS, SOCIALS } from "../landing.constants";
 import { SocialLogo } from "./brand-logos";
 import { BRAND, Mark, Marked } from "./landing-ui";
 
@@ -53,7 +53,7 @@ export function SiteFooter() {
       {t("landing.footer.faqs")}
     </a>
   );
-  const contact = (
+  const contact = PLACEHOLDERS.contactEmail && (
     <a href="#contact" className={link}>
       {t("landing.footer.contact")}
     </a>

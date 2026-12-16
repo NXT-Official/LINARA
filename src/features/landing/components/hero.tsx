@@ -99,22 +99,36 @@ const divider = "w-px self-stretch bg-ln-field max-[389px]:hidden";
 
 function Proof() {
   const t = useT();
+  const { rating, households } = PLACEHOLDERS;
   return (
     <div {...fade(6)} className="flex flex-col gap-3 pt-1 lg:pt-2">
-      <div className="flex flex-wrap justify-evenly gap-3 lg:flex-nowrap lg:justify-start lg:gap-[clamp(14px,2vw,28px)]">
-        <div className={stat}>
-          <span className="flex items-center gap-1 lg:gap-2">
-            <span className={number}>{PLACEHOLDERS.rating}</span>
-            <Stars rating={PLACEHOLDERS.rating} />
-          </span>
-          <span className={caption}>{t("landing.hero.rating")}</span>
-        </div>
-        <div className={divider} />
-        <div className={stat}>
-          <span className={number}>{PLACEHOLDERS.households}</span>
-          <span className={caption}>{t("landing.hero.households")}</span>
-        </div>
-        <div className={cn(divider, "hidden lg:block")} />
+      <div
+        className={cn(
+          "flex flex-wrap justify-evenly gap-3 lg:flex-nowrap lg:justify-start lg:gap-[clamp(14px,2vw,28px)]",
+          rating === null && households === null && "max-lg:hidden",
+        )}
+      >
+        {rating !== null && (
+          <>
+            <div className={stat}>
+              <span className="flex items-center gap-1 lg:gap-2">
+                <span className={number}>{rating}</span>
+                <Stars rating={rating} />
+              </span>
+              <span className={caption}>{t("landing.hero.rating")}</span>
+            </div>
+            <div className={cn(divider, households === null && "hidden lg:block")} />
+          </>
+        )}
+        {households !== null && (
+          <>
+            <div className={stat}>
+              <span className={number}>{households}</span>
+              <span className={caption}>{t("landing.hero.households")}</span>
+            </div>
+            <div className={cn(divider, "hidden lg:block")} />
+          </>
+        )}
         <div className={cn(stat, "hidden lg:flex")}>
           <span className={number}>{t("landing.hero.free")}</span>
           <span className={caption}>{t("landing.hero.freeForMembers")}</span>

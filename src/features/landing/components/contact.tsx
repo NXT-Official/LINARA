@@ -2,6 +2,7 @@ import { type FormEvent, useRef, useState } from "react";
 
 import { useT } from "@/lib/i18n/locale-context";
 import { fade, fromRight } from "@/lib/motion/public-motion";
+import { cn } from "@/lib/utils";
 
 import { PLACEHOLDERS } from "../landing.constants";
 import { type ContactForm, contactErrors, contactMailto } from "../landing.logic";
@@ -23,7 +24,7 @@ const ERRORS = {
   message: "landing.contact.errMessage",
 } as const;
 
-function ContactUs() {
+function ContactUs({ address }: { address: string }) {
   const t = useT();
   const form = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState<ContactForm>({ name: "", email: "", message: "" });
@@ -40,11 +41,7 @@ function ContactUs() {
       return;
     }
     window.location.assign(
-      contactMailto(
-        PLACEHOLDERS.contactEmail,
-        t("landing.contact.subject", { name: values.name.trim() }),
-        values,
-      ),
+      contactMailto(address, t("landing.contact.subject", { name: values.name.trim() }), values),
     );
   };
 
@@ -60,9 +57,11 @@ function ContactUs() {
       <h3 id="contact-title" className="text-[24px] font-extrabold tracking-normal">
         {t("landing.contact.formTitle")}
       </h3>
-      <p className="-mt-2 text-[15px] text-ln-body">
-        {t("landing.contact.formBody", { replyTime: PLACEHOLDERS.replyTime })}
-      </p>
+      {PLACEHOLDERS.replyTime && (
+        <p className="-mt-2 text-[15px] text-ln-body">
+          {t("landing.contact.formBody", { replyTime: PLACEHOLDERS.replyTime })}
+        </p>
+      )}
       {FIELDS.map(({ name, type, max }) => {
         const wrong = errors.includes(name);
         const props = {
@@ -112,14 +111,20 @@ function ContactUs() {
   );
 }
 
-/** Why Linara exists, how to reach it, and the contact form. */
+/** Why Linara exists and, once there is an address, how to reach it. */
 export function Contact() {
   const t = useT();
+  const { contactEmail, city } = PLACEHOLDERS;
   const line = "flex items-center gap-3 text-[16px] font-bold text-ln-ink";
   return (
     <Band id="contact" className="bg-white">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,562fr)_minmax(0,614fr)] lg:items-start lg:gap-16">
-        <div {...fade()} className="flex min-w-0 flex-col gap-5">
+      <div
+        className={cn(
+          "grid gap-8",
+          contactEmail && "lg:grid-cols-[minmax(0,562fr)_minmax(0,614fr)] lg:items-start lg:gap-16",
+        )}
+      >
+        <div {...fade()} className="flex max-w-[760px] min-w-0 flex-col gap-5">
           <Eyebrow>{t("landing.contact.eyebrow")}</Eyebrow>
           <Title text={t("landing.contact.title")} className="lg:text-[clamp(34px,3.06vw,44px)]" />
           <p className="text-[16px] leading-[1.6] text-ln-body lg:text-[18px]">
@@ -128,18 +133,24 @@ export function Contact() {
           <p className="text-[16px] leading-[1.6] text-ln-body lg:text-[18px]">
             <Marked text={t("landing.contact.body2")} />
           </p>
-          <div className="flex flex-col gap-3.5 pt-2">
-            <a href={`mailto:${PLACEHOLDERS.contactEmail}`} className={line}>
-              <IconTile name="mail" tone="cream" size={18} />
-              {PLACEHOLDERS.contactEmailShown}
-            </a>
-            <span className={line}>
-              <IconTile name="pin" tone="sage" size={18} />
-              {t("landing.contact.place", { city: PLACEHOLDERS.city })}
-            </span>
-          </div>
+          {(contactEmail || city) && (
+            <div className="flex flex-col gap-3.5 pt-2">
+              {contactEmail && (
+                <a href={`mailto:${contactEmail}`} className={line}>
+                  <IconTile name="mail" tone="cream" size={18} />
+                  {contactEmail}
+                </a>
+              )}
+              {city && (
+                <span className={line}>
+                  <IconTile name="pin" tone="sage" size={18} />
+                  {t("landing.contact.place", { city })}
+                </span>
+              )}
+            </div>
+          )}
         </div>
-        <ContactUs />
+        {contactEmail && <ContactUs address={contactEmail} />}
       </div>
     </Band>
   );

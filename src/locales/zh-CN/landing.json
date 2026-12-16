@@ -373,7 +373,7 @@
       "free1": "“今天”页面与快捷请求",
       "free2": "日程、活动与例行任务",
       "free3": "班次、休息日与休假申请",
-      "free4": "最多 {limit} 位成员",
+      "free4": "1 位成员",
       "popular": "最受欢迎",
       "pro": "Pro",
       "proBody": "再也不会缺东西。",
@@ -388,7 +388,7 @@
       "premiumButton": "获取 Premium",
       "premiumPlus": "包含 Pro 全部功能，另有：",
       "premium1": "多个家庭",
-      "premium2": "{limit} 位成员和共同管理员"
+      "premium2": "成员不限，最多 3 位共同管理员"
     },
     "cta": {
       "title": "让大家步调一致。\n==免费开始。==",
