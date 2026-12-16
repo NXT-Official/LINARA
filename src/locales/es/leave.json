@@ -14,7 +14,7 @@
     "firstDay": "Primer día",
     "lastDay": "Último día",
     "noteOptional": "Nota (opcional)",
-    "eGFeverCalledIn": "p. ej., Fiebre, avisó a las 6 AM",
+    "eGFeverCalledIn": "p. ej., Fiebre, avisó a las 6 a.\u00a0m.",
     "recordLeave": "Registrar licencia",
     "aDayIsMonthlyPay": "(un día equivale al sueldo mensual × 12 ÷ {value})",
     "waitingForToConfirm": "Esperando a que {short} confirme.",

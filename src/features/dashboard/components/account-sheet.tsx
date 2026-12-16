@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, FileText, Globe, LogOut } from "lucide-react";
+import { ChevronRight, FileText, Globe, LogOut, MessageCircle } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
 import { BottomSheet } from "@/components/shared/bottom-sheet";
@@ -8,6 +8,7 @@ import { Modal } from "@/components/shared/modal";
 import { Button } from "@/components/ui/button";
 import { planById } from "@/features/plan/plan.logic";
 import { usePlan } from "@/features/plan/plan.store";
+import { openManagerSupportChat, supportChatAvailable } from "@/features/support/open-support-chat";
 import { useT } from "@/lib/i18n/locale-context";
 
 import { accountInitials, emailFromToken } from "../account.utils";
@@ -47,7 +48,7 @@ export function AccountButton() {
   const showPlan = live ? owner : session.adminType === "primary";
   // The confirm opens after the sheet has closed and returned focus to the
   // header button, so the dialog remembers that button as its return target.
-  const pendingAction = useRef<"logout" | null>(null);
+  const pendingAction = useRef<"logout" | "chat" | null>(null);
 
   const name = session.currentAdmin?.name?.trim() ?? "";
   const email = emailFromToken(session.token);
@@ -65,7 +66,7 @@ export function AccountButton() {
       >
         <span
           aria-hidden
-          className="grid h-9 w-9 place-items-center rounded-full bg-apricot-tint text-small font-bold text-apricot-deep transition-[transform,background-color] group-hover:bg-white duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-active:scale-100"
+          className="grid h-9 w-9 place-items-center rounded-full bg-apricot-tint text-small font-bold lg:h-[42px] lg:w-[42px] lg:text-item text-apricot-deep transition-[transform,background-color] group-hover:bg-white duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-active:scale-100"
         >
           {initials}
         </span>
@@ -85,6 +86,9 @@ export function AccountButton() {
         }}
         onClosed={() => {
           if (pendingAction.current === "logout") setConfirmingLogOut(true);
+          // The chat opens once the sheet is gone, so the dialog doesn't leave it inert.
+          if (pendingAction.current === "chat")
+            void openManagerSupportChat(session.token, t("dashboard.accountChatSupport"));
           pendingAction.current = null;
         }}
         closeLabel={t("dashboard.close")}
@@ -159,6 +163,20 @@ export function AccountButton() {
             )}
           </div>
 
+          {supportChatAvailable() && (
+            <button
+              type="button"
+              className={ROW}
+              onClick={() => {
+                pendingAction.current = "chat";
+                setOpen(false);
+              }}
+            >
+              <MessageCircle className="h-5 w-5 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{t("dashboard.accountChatSupport")}</span>
+            </button>
+          )}
+
           <button
             type="button"
             className={ROW}
@@ -187,7 +205,7 @@ export function AccountButton() {
             <h3 className="mt-3 text-[1.125rem] font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
               {t("dashboard.logOut2")}
             </h3>
-            <div className="-mx-3.5 mt-5 text-body leading-[1.6] text-muted-ink [text-wrap:balance]">
+            <div className="-mx-3.5 mt-5 lg:mx-0 text-body leading-[1.6] text-muted-ink [text-wrap:balance]">
               <p>{t("dashboard.logOutAsk")}</p>
               <p>{t("dashboard.youLlNeedYourEmail")}</p>
             </div>

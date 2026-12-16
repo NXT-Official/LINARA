@@ -3,6 +3,10 @@
     "shifts": "Mga shift",
     "oneShiftWindowAndRest": "Isang oras ng shift at araw ng pahinga bawat miyembro. Pindutin ang row para i-edit.",
     "noActiveHelpersYet": "Wala pang aktibong miyembro.",
+    "breakSpan": "pahinga {start}–{end}",
+    "noteOnLeave": "naka-leave",
+    "noteOff": "naka-off {time}",
+    "noteAskedOff": "humingi ng off {time}",
     "shiftStart": "Simula ng shift",
     "shiftEnd": "Tapos ng shift",
     "restDay": "Araw ng pahinga",
@@ -47,6 +51,7 @@
     "noMembersBody": "Mag-imbita ng miyembro mula sa {word} para itakda ang kanilang shift.",
     "noMembersBodyWord": "Mga tao",
     "goToPeople": "Pumunta sa Mga tao",
-    "rowSummary": "I-edit ang shift: {name}, {hours}, day off sa {day}"
+    "rowSummary": "I-edit ang shift: {name}, {hours}, day off sa {day}",
+    "restDayNamed": "Araw ng pahinga: {day}"
   }
 }

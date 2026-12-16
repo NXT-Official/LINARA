@@ -127,6 +127,7 @@
     "unlimitedLimit": "{what} ilimitados",
     "noneOfLimit": "Sin {what}",
     "restrictedNoAdd": "El pago de tu plan está vencido, por lo que no se puede añadir nada nuevo hasta ponerlo al día.",
+    "lockedOverdue": "El pago de tu plan {plan} está vencido, por lo que esto queda bloqueado hasta ponerlo al día. No se borra nada de lo que guardaste.",
     "doesntInclude": "{plan} no incluye {what}.",
     "allowsYouHave": "{plan} permite {limit}, y tienes {count}.",
     "pickedTwice": "Algo fue seleccionado dos veces.",

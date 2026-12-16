@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
 import { StatusChip } from "@/components/shared/status-chip";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { PalengkeChip } from "@/features/groceries/components/palengke-chip";
 import type { Helper } from "@/features/people/people.types";
 import { findHelper } from "@/features/people/people.utils";
@@ -45,6 +46,20 @@ export function BoardTaskCard({
   const helper = findHelper(task.helperId, helpers);
   const isDone = task.status === "done";
   const held = task.status === "blocked";
+  // Desktop: the status sits at the right end, before the member, and is always said.
+  const desktop = useIsDesktop();
+  const chips = (
+    <>
+      {isDoing && <StatusChip status="onit">{t("tasks.doing")}</StatusChip>}
+      {held && <StatusChip status="onhold">{t("tasks.onHold")}</StatusChip>}
+      {late && !held && <StatusChip status="onhold">{t("tasks.late")}</StatusChip>}
+      {desktop && !isDoing && !held && !late && (
+        <StatusChip status={isDone ? "done" : "todo"}>
+          {isDone ? t("tasks.doneLabel") : t("tasks.chipOpen")}
+        </StatusChip>
+      )}
+    </>
+  );
   return (
     <article
       className={
@@ -59,7 +74,7 @@ export function BoardTaskCard({
         </span>
         <div className="min-w-0 flex-1">
           <h4
-            className={`break-words text-[13.5px] font-bold ${isDone ? "text-faint line-through" : "text-foreground"}`}
+            className={`break-words text-[13.5px] font-bold lg:text-item lg:font-semibold ${isDone ? "text-faint line-through" : "text-foreground"}`}
           >
             {onOpen ? (
               <button
@@ -76,12 +91,10 @@ export function BoardTaskCard({
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="min-w-0 truncate text-small tabular-nums text-muted-ink">
               {when}
-              {task.helperId ? `  ${helper.short}` : ""}
+              {task.helperId ? (desktop ? ` · ${helper.short}` : `  ${helper.short}`) : ""}
             </span>
             <TripChip from={task.from} to={task.to} />
-            {isDoing && <StatusChip status="onit">{t("tasks.doing")}</StatusChip>}
-            {held && <StatusChip status="onhold">{t("tasks.onHold")}</StatusChip>}
-            {late && !held && <StatusChip status="onhold">{t("tasks.late")}</StatusChip>}
+            {!desktop && chips}
             <RecurrenceBadge recurrence={task.recurrence} />
             {task.appointmentTitle && (
               <span className="inline-flex items-center gap-1 rounded-full bg-grey-chip px-2 py-0.5 text-small font-medium text-header-green">
@@ -130,12 +143,13 @@ export function BoardTaskCard({
             </div>
           )}
         </div>
+        {desktop && <span className="flex shrink-0 items-center gap-1.5 self-center">{chips}</span>}
         {task.helperId ? (
           <span className="shrink-0 self-center [&>div]:text-[11px]">
             <Avatar size="sm" initials={helper.initials} colorKey={task.helperId} />
           </span>
         ) : (
-          <span className="shrink-0 rounded-full border border-dashed border-ring-track px-2.5 py-1 text-chip font-bold text-muted-ink">
+          <span className="shrink-0 lg:self-center rounded-full border border-dashed border-ring-track px-2.5 py-1 text-chip font-bold text-muted-ink">
             {t("tasks.unassigned")}
           </span>
         )}

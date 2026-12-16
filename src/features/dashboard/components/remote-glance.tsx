@@ -5,6 +5,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import type { Task } from "@/features/tasks/task.types";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+import { shownTime } from "@/lib/time";
 
 /** The OFW view: what got done today, mostly as photos. Read-only by design. */
 export function RemoteGlance({
@@ -68,7 +69,7 @@ export function RemoteGlance({
             {doneToday.slice(0, 4).map((t) => (
               <li key={t.id} className="flex items-center justify-between gap-2 py-2 text-small">
                 <span className="min-w-0 truncate text-foreground">{t.title}</span>
-                <span className="shrink-0 text-muted-ink">{t.time}</span>
+                <span className="shrink-0 text-muted-ink">{shownTime(t.time)}</span>
               </li>
             ))}
           </ul>

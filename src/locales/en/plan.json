@@ -127,6 +127,7 @@
     "unlimitedLimit": "Unlimited {what}",
     "noneOfLimit": "No {what}",
     "restrictedNoAdd": "Your plan's payment is overdue, so nothing new can be added until it's paid.",
+    "lockedOverdue": "Your {plan} plan's payment is overdue, so this is locked until it's paid. Nothing you saved is deleted.",
     "doesntInclude": "{plan} doesn't include {what}.",
     "allowsYouHave": "{plan} allows {limit}, and you have {count}.",
     "pickedTwice": "Something is picked twice.",

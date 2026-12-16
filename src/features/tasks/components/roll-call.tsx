@@ -1,8 +1,10 @@
 import { ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useId, useState } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
 import { ProgressBar } from "@/components/shared/progress-bar";
+import { StatusChip } from "@/components/shared/status-chip";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import type { Helper } from "@/features/people/people.types";
 import { BusyElsewhereNote } from "@/features/sharing/components/busy-elsewhere-note";
 import { useT } from "@/lib/i18n/locale-context";
@@ -29,6 +31,9 @@ const FOCUS =
  * People view (hm-10): one card, one row per member: who, what they are on
  * (or what is next, or that it is their rest day), how far through the day,
  * and a chevron. A row opens to that member's day, in the same card.
+ *
+ * Desktop (marketing's prototype): a card per member, three across. A card
+ * opens that member's day in a full-width panel under its own row of cards.
  */
 export function RollCall({
   helpers,
@@ -56,12 +61,19 @@ export function RollCall({
 }) {
   const t = useT();
   const [openId, setOpenId] = useState<string | null>(null);
+  const desktop = useIsDesktop();
+  const panelId = useId();
 
   return (
     <ul
-      className={`divide-y divide-neutral-tint ${
-        bare ? "" : "overflow-hidden rounded-card bg-card shadow-soft"
-      }`}
+      className={
+        desktop
+          ? // Dense: the cards after an open one fill its row, and its panel takes the next.
+            "grid grid-flow-dense grid-cols-3 gap-[18px]"
+          : `divide-y divide-neutral-tint ${
+              bare ? "" : "overflow-hidden rounded-card bg-card shadow-soft"
+            }`
+      }
     >
       {helpers.map((h) => {
         const s = summaries.get(h.id);
@@ -93,6 +105,84 @@ export function RollCall({
           };
         } else {
           status = { plain: s.total === 0 ? t("tasks.nothingToday") : t("tasks.allDone") };
+        }
+        if (desktop) {
+          const resting = off !== null && s.total === 0;
+          return (
+            <Fragment key={h.id}>
+              <li className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setOpenId(open ? null : h.id)}
+                  aria-expanded={open}
+                  aria-controls={open ? panelId : undefined}
+                  className={`flex h-full w-full flex-col items-center rounded-card border bg-card px-4 py-6 text-center shadow-soft transition-transform duration-small ease-spring hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${open ? "border-header-green" : "border-neutral-tint"}`}
+                >
+                  <span className="shrink-0 [&>div]:size-12 [&>div]:text-[16px]">
+                    <Avatar size="lg" initials={h.initials} colorKey={h.id} />
+                  </span>
+                  <span className="mt-3 max-w-full truncate text-card-title font-semibold text-foreground">
+                    {h.short}
+                  </span>
+                  <span className="mt-0.5 max-w-full truncate text-item text-muted-ink">
+                    {team ? `${team} · ${h.station}` : h.station}
+                  </span>
+                  <span className="mt-2 line-clamp-2 max-w-full text-small text-muted-ink [overflow-wrap:anywhere]">
+                    {resting ? (
+                      t("tasks.laneResting")
+                    ) : "plain" in status ? (
+                      status.plain
+                    ) : (
+                      <>
+                        <span className={late ? `font-semibold ${status.tone}` : undefined}>
+                          {status.label}
+                        </span>{" "}
+                        {status.text}
+                      </>
+                    )}
+                  </span>
+                  <BusyElsewhereNote helperId={h.id} dayIso={toISODate(toHouseholdClock(nowTs))} />
+                  <span className="mt-auto flex min-h-[26px] items-center gap-2 pt-3 text-body font-semibold tabular-nums text-foreground">
+                    {resting ? (
+                      <StatusChip status="todo" size="lg">
+                        {off === "leave" ? t("tasks.laneOnLeave") : t("tasks.laneRestDay")}
+                      </StatusChip>
+                    ) : (
+                      <>
+                        {s.done}/{s.total}
+                        <span className="w-[60px]">
+                          <ProgressBar
+                            tone="green"
+                            value={s.done}
+                            max={s.total}
+                            label={`${s.done}/${s.total}`}
+                          />
+                        </span>
+                      </>
+                    )}
+                  </span>
+                </button>
+              </li>
+              {open && (
+                <li
+                  id={panelId}
+                  aria-label={h.short}
+                  className="col-span-full overflow-hidden rounded-card border border-neutral-tint bg-card shadow-soft"
+                >
+                  <p className="px-5 pb-2 pt-4 text-item font-semibold text-foreground">
+                    {h.short}
+                  </p>
+                  <DayList
+                    summary={s}
+                    later={upcomingFor(h.id)}
+                    nowTs={nowTs}
+                    onOpenTask={onOpenTask}
+                    onOpenPlan={onOpenPlan}
+                  />
+                </li>
+              )}
+            </Fragment>
+          );
         }
         return (
           <li key={h.id}>
@@ -174,7 +264,7 @@ function DayList({
   const t = useT();
   const next = [...later].sort(byStart)[0];
   return (
-    <div className="border-t border-neutral-tint bg-background px-3 py-1">
+    <div className="border-t border-neutral-tint bg-background px-3 py-1 lg:bg-card lg:px-5 lg:py-3">
       {summary.sorted.length === 0 && (
         <p className="py-1.5 text-small text-muted-ink">{t("tasks.noTasksToday")}</p>
       )}

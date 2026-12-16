@@ -4,8 +4,16 @@
       "current": "语言：{language}",
       "label": "语言"
     },
-    "primary": "主管理员",
+    "time": {
+      "clock": "{period}{h}:{mm}",
+      "hour": "{period}{h}点",
+      "am": "上午",
+      "pm": "下午"
+    },
+    "primary": "主导航",
     "close": "关闭",
+    "chatDidntOpen": "无法打开聊天。可能是广告拦截器或网络连接的问题。请为本网站关闭广告拦截器，然后重试。",
+    "chatWithSupport": "联系客服",
     "manager": "管理员",
     "saved": "已保存。",
     "search": "搜索…",
@@ -99,6 +107,24 @@
       "gone": "此照片已在 {days} 天后删除。",
       "errBadRequest": "此请求无效。请刷新页面后重试。",
       "errManagersOnly": "只有管理员可以保存照片。"
+    },
+    "auth": {
+      "back": "返回",
+      "signInHint": "欢迎回来，你的家庭正在等你。",
+      "pitchLine1": "你的家，",
+      "pitchLine2": "尽在一处。",
+      "pitchBody": "任务、日程、食品储藏和家人，全家共享。",
+      "previewRatio": "3/8",
+      "previewDone": "已完成 3/8",
+      "previewCounts": "1 项进行中 · 4 项待办",
+      "previewNeeds": "Lorna 需要你：",
+      "previewNeedsWhat": "洗衣液用完了",
+      "previewQuick": "快速请求",
+      "previewSent": "再来点米",
+      "previewOther": "请给点水",
+      "previewMember": "Ben",
+      "previewRole": "司机",
+      "previewNext": "下一项：接孩子放学，下午 3:30"
     }
   }
 }

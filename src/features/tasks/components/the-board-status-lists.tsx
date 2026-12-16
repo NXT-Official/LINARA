@@ -2,6 +2,9 @@ import { currentT } from "@/lib/i18n/current-t";
 import { useMemo, useState } from "react";
 
 import { FilterPills } from "@/components/shared/filter-pills";
+import { Segmented } from "@/components/shared/segmented";
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
+import { Card } from "@/components/ui/card";
 import type { Helper } from "@/features/people/people.types";
 import { parseTimeToMinutes, toHouseholdClock } from "@/lib/time";
 
@@ -19,13 +22,16 @@ type StatusTab = "todo" | "doing" | "done" | "hold";
  * each, with a 'now' marker in the To do list. "On hold" has its own pill, shown
  * only while something is on hold. Later days' tasks follow under "Coming up"
  * and aren't counted.
+ *
+ * Desktop (marketing's prototype): one card, the status switch on top and the
+ * tasks as ruled rows under it.
  */
 export function TheBoardStatusLists({
   tasks,
   upcoming,
   helpers,
   nowTs,
-  bare = false,
+  bare: bareProp = false,
   onOpenTask,
   onOpenPlan,
 }: {
@@ -40,6 +46,8 @@ export function TheBoardStatusLists({
   bare?: boolean;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
+  const bare = bareProp || desktop;
   const [tab, setTab] = useState<StatusTab>("todo");
   const sorted = useMemo(() => [...tasks].sort(byStart), [tasks]);
   const later = useMemo(() => [...upcoming].sort(byStart), [upcoming]);
@@ -82,14 +90,25 @@ export function TheBoardStatusLists({
     if (nowMarkerIdx === -1) nowMarkerIdx = todo.length; // all overdue → marker at the end
   }
 
-  return (
-    <section className="space-y-2">
-      <FilterPills
-        label={t("tasks.boardStatusFilter")}
-        pills={tabs.map(({ key, label, count }) => ({ key, label, count }))}
-        value={shown}
-        onChange={setTab}
-      />
+  const options = tabs.map(({ key, label, count }) => ({ key, label, count }));
+  const list = (
+    <>
+      {desktop ? (
+        <Segmented
+          label={t("tasks.boardStatusFilter")}
+          options={options}
+          value={shown}
+          onChange={setTab}
+          equal={false}
+        />
+      ) : (
+        <FilterPills
+          label={t("tasks.boardStatusFilter")}
+          pills={options}
+          value={shown}
+          onChange={setTab}
+        />
+      )}
 
       <div className={bare ? "divide-y divide-neutral-tint" : "space-y-2"}>
         {current.list.length === 0 ? (
@@ -149,6 +168,11 @@ export function TheBoardStatusLists({
           </>
         )}
       </div>
-    </section>
+    </>
+  );
+  return desktop && !bareProp ? (
+    <Card className="space-y-2 px-5 py-4">{list}</Card>
+  ) : (
+    <section className="space-y-2">{list}</section>
   );
 }

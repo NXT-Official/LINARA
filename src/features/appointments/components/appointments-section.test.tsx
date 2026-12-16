@@ -164,8 +164,8 @@ describe("AppointmentsSection", () => {
   });
 });
 
-describe("AppointmentsSection empty layout on desktop", () => {
-  const colOf = (el: Element) => el.closest("[class*='lg:col-span']") as HTMLElement;
+describe("AppointmentsSection layout on desktop", () => {
+  const rowOf = (heading: HTMLElement) => heading.closest("h2")!.parentElement!;
 
   it("no events: one column, heading then a full-width EmptyState card with one Add new", () => {
     mockMatchMedia(true);
@@ -173,21 +173,28 @@ describe("AppointmentsSection empty layout on desktop", () => {
     const title = screen.getByRole("heading", { name: "Fixed events" });
     const card = screen.getByRole("heading", { name: "No upcoming events yet" }).parentElement!;
     expect(title.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(colOf(title).className).toContain("lg:col-span-12");
-    expect(colOf(card).className).toContain("lg:col-span-12");
     expect(card.className).toContain("border-dashed");
+    expect(card.className).toContain("lg:min-h-[26rem]");
+    expect(rowOf(title).querySelector("[data-page-actions]")).toBeNull();
     expect(screen.getAllByRole("button", { name: "Add new" })).toHaveLength(1);
     expect(screen.queryByText(/No upcoming appointments/)).toBeNull();
     expect(screen.queryByText("Upcoming")).toBeNull();
   });
 
-  it("with events on desktop it keeps the two columns and the Upcoming label", () => {
+  it("with events: Add new has its place in the heading row, the Upcoming label, cards three across", () => {
     mockMatchMedia(true);
-    setup([appt({})]);
-    expect(colOf(screen.getByRole("heading", { name: "Fixed events" })).className).toContain(
-      "lg:col-span-5",
-    );
+    setup([appt({}), appt({ id: "a2", title: "Dentist" }), appt({ id: "a3", title: "Water" })]);
+    const title = screen.getByRole("heading", { name: "Fixed events" });
+    expect(rowOf(title).querySelectorAll("[data-page-actions]")).toHaveLength(1);
     expect(screen.getByText("Upcoming")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "No upcoming events yet" })).toBeNull();
+    const list = screen.getByText("Dentist").closest("ul")!;
+    expect(list.className).toContain("lg:grid-cols-3");
+    expect(list.querySelectorAll(":scope > li")).toHaveLength(3);
+    // Each event is a card of its own on desktop.
+    for (const li of list.querySelectorAll(":scope > li")) {
+      expect(li.className).toContain("lg:rounded-card");
+    }
+    expect(screen.getAllByRole("button", { name: "Add new" })).toHaveLength(1);
   });
 });

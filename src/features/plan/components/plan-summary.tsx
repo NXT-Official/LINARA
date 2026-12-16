@@ -3,8 +3,8 @@ import { ChevronRight } from "lucide-react";
 
 import { Bar, SkeletonRegion } from "@/components/shared/skeletons";
 
-import { usePlanUsage } from "../hooks/use-plan-usage";
-import { overLimits, planById } from "../plan.logic";
+import { usePlanNote } from "../hooks/use-plan-note";
+import { planById } from "../plan.logic";
 import { usePlan } from "../plan.store";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
@@ -13,7 +13,7 @@ import { richText } from "@/lib/i18n/rich-text";
 export function PlanSummary() {
   const t = useT();
   const { subscription: sub, known } = usePlan();
-  const usage = usePlanUsage();
+  const note = usePlanNote();
   // The real plan isn't known yet: a card of the same height, no name to be wrong.
   if (!known) {
     return (
@@ -27,15 +27,6 @@ export function PlanSummary() {
     );
   }
   const name = planById(sub.planId)?.name ?? t("plan.unknownPlan");
-  const over = overLimits(sub, usage).length > 0;
-  const note =
-    sub.status === "restricted"
-      ? t("plan.summaryOverdue")
-      : sub.status === "past_due"
-        ? t("plan.summaryPastDue")
-        : over
-          ? t("plan.summaryOver")
-          : null;
 
   return (
     <Link

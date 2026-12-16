@@ -3,10 +3,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
-import { SectionHeading } from "@/features/people/components/people-ui";
+import { SectionBody, SectionShell } from "@/features/people/components/people-ui";
 import { PlanGate } from "@/features/plan/components/plan-gate";
 import { cn } from "@/lib/utils";
 
@@ -62,16 +61,15 @@ export function TeamsLabelsSection({ canEdit }: { canEdit: boolean }) {
   const empty = teams.teams.length === 0 && teams.labels.length === 0;
 
   return (
-    <div className="flex flex-col gap-2">
-      <SectionHeading
-        title={t("teams.teamsAndLabels")}
-        sub={t("teams.teamsAndLabelsHelp")}
-        className="pt-4 lg:pt-[6.5px]"
-        reserveSub
-      />
-      {/* Desktop: the same card as Stations and Places (no padding, rows 56px tall with
-          12px sides), so the three list cards read alike. Empty keeps the 16px padding. */}
-      <Card className={cn(!empty && "lg:p-0")}>
+    <SectionShell
+      title={t("teams.teamsAndLabels")}
+      sub={t("teams.teamsAndLabelsHelp")}
+      headingClassName="pt-4"
+      reserveSub
+    >
+      {/* Desktop: the rows keep their 12px sides and 56px height as in Stations and Places;
+          the list reaches 12px past the card's padding so they line up with the heading. */}
+      <SectionBody className={cn(!empty && "lg:p-0")} desktopClassName={cn(!empty && "-mx-3")}>
         {empty && (
           <p className="mt-2 text-body text-muted-ink lg:mt-0">{t("teams.noTeamsOrLabelsYet")}</p>
         )}
@@ -159,7 +157,8 @@ export function TeamsLabelsSection({ canEdit }: { canEdit: boolean }) {
             <div
               className={cn(
                 "mt-3 flex flex-wrap items-center justify-start gap-2 lg:flex-nowrap",
-                !empty && "lg:m-0 lg:border-t lg:border-neutral-tint lg:p-3",
+                !empty &&
+                  "lg:mx-3 lg:mb-0 lg:mt-0 lg:border-t lg:border-neutral-tint lg:px-0 lg:py-3",
               )}
             >
               <Button
@@ -184,8 +183,8 @@ export function TeamsLabelsSection({ canEdit }: { canEdit: boolean }) {
               </Button>
             </div>
           ))}
-      </Card>
-    </div>
+      </SectionBody>
+    </SectionShell>
   );
 }
 

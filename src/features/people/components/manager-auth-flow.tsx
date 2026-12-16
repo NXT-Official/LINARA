@@ -1,6 +1,6 @@
 import { currentT } from "@/lib/i18n/current-t";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { AlertCircle, Home, Loader2, Smartphone, UserRound } from "lucide-react";
+import { AlertCircle, Home, KeyRound, Loader2, Mail, Smartphone, UserRound } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -89,7 +89,9 @@ export function ManagerAuthFlow({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [sending, setLoading] = useState(false);
+  // Once signed in the form stays locked until the app opens.
+  const loading = sending || session.status === "authed";
   const [confirmationPending, setConfirmationPending] = useState(confirmationSent);
   const [inviteCode, setInviteCode] = useState("");
   // Sign-up hit an account the email already had: say so, and offer log in.
@@ -115,6 +117,17 @@ export function ManagerAuthFlow({
     if (target) navigate({ href: target, replace: true });
     else navigate({ to: "/manager/pass", replace: true });
   }, [session.status, navigate, target]);
+
+  // The form someone signed in from stays on screen, so it can slide away when
+  // the app opens (lib/motion/public-motion). Someone already signed in never
+  // had one: they see the spinner.
+  const lastForm = useRef<"anon" | "needs_bootstrap" | null>(null);
+  useEffect(() => {
+    if (session.status === "anon" || session.status === "needs_bootstrap") {
+      lastForm.current = session.status;
+    }
+  }, [session.status]);
+  const form = session.status === "authed" ? lastForm.current : session.status;
 
   // One request at a time even when Enter and a click land before a render.
   // Taken only once the checks pass, so a refused form can be fixed and sent again.
@@ -234,7 +247,7 @@ export function ManagerAuthFlow({
     }
   };
 
-  if (session.status === "loading" || session.status === "authed") {
+  if (form === "loading" || form === null) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background">
         <Loader2 className="h-6 w-6 animate-spin text-header-green" />
@@ -242,7 +255,7 @@ export function ManagerAuthFlow({
     );
   }
 
-  if (session.status === "needs_bootstrap") {
+  if (form === "needs_bootstrap") {
     return (
       <AuthFrame
         title={joining ? t("people.joinAHousehold") : t("people.finishSettingUp")}
@@ -268,6 +281,7 @@ export function ManagerAuthFlow({
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder={t("people.eGBenSantos")}
                   autoComplete="name"
+                  icon={<UserRound />}
                 />
               )}
             </AuthField>
@@ -280,6 +294,7 @@ export function ManagerAuthFlow({
                   onChange={(e) => setHouseholdName(e.target.value)}
                   placeholder={t("people.eGSantosHousehold")}
                   autoComplete="organization"
+                  icon={<Home />}
                 />
               )}
             </AuthField>
@@ -441,6 +456,7 @@ export function ManagerAuthFlow({
             : t("people.makeEmployerAccount")
           : undefined
       }
+      desktopHint={mode === "login" ? t("common.auth.signInHint") : undefined}
       legal
     >
       {confirmationPending && (
@@ -503,6 +519,7 @@ export function ManagerAuthFlow({
                 autoCapitalize="characters"
                 autoComplete="off"
                 spellCheck={false}
+                icon={<KeyRound />}
                 className="font-mono uppercase tracking-widest"
               />
             )}
@@ -521,6 +538,7 @@ export function ManagerAuthFlow({
                 setExistingAccount(false);
               }}
               placeholder={t("people.eGBenGmailCom")}
+              icon={<Mail />}
             />
           )}
         </AuthField>
@@ -538,7 +556,7 @@ export function ManagerAuthFlow({
                 onClick={(e) => {
                   if (openAppScreen("forgot-password")) e.preventDefault();
                 }}
-                className="-my-3 inline-flex min-h-11 items-center rounded-button text-body font-semibold text-header-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+                className="-my-3 inline-flex min-h-11 items-center rounded-button text-body font-semibold text-header-green hover:underline lg:font-medium lg:text-muted-ink lg:hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
               >
                 {t("people.authForgot")}
               </Link>

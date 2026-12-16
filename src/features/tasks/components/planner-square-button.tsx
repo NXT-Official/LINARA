@@ -44,7 +44,7 @@ export function PlannerSquareButton({
           pressedTone
             ? "border-header-green bg-sage-tint text-header-green"
             : "border-neutral-tint bg-card"
-        }`}
+        } ${wide ? "lg:border-apricot" : ""}`}
       >
         {children}
       </span>

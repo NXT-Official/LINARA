@@ -127,6 +127,7 @@
     "unlimitedLimit": "不限{what}",
     "noneOfLimit": "没有{what}",
     "restrictedNoAdd": "您的套餐账单已逾期，结清前无法添加新项目。",
+    "lockedOverdue": "您的{plan}套餐账单已逾期，结清前此功能暂时锁定。您保存的内容不会被删除。",
     "doesntInclude": "{plan} 不包含{what}。",
     "allowsYouHave": "{plan} 上限为 {limit}，您当前已有 {count}。",
     "pickedTwice": "存在重复选择的项目。",

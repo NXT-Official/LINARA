@@ -539,3 +539,37 @@ describe("Enter submits (real forms)", () => {
     });
   });
 });
+
+describe("between signing in and the app", () => {
+  it("keeps the form on screen, locked, so it can slide away and cannot be sent twice", () => {
+    const { rerender, container } = render(<ManagerAuthFlow page="login" />);
+    fill("hal@example.com", "secret-1");
+    h.session = { ...h.session, status: "authed" };
+    rerender(<ManagerAuthFlow page="login" />);
+    expect(container.querySelector('[data-public="auth"]')).toBeTruthy();
+    expect(email().value).toBe("hal@example.com");
+    expect(email().disabled).toBe(true);
+    expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(
+      true,
+    );
+    expect(h.navigate).toHaveBeenCalledWith({ to: "/manager/pass", replace: true });
+  });
+
+  it("keeps the setup form too, not the sign-in form", () => {
+    h.session = { ...h.session, status: "needs_bootstrap", token: "t" };
+    const { rerender } = render(<ManagerAuthFlow page="signup" />);
+    const title = screen.getByRole("heading").textContent;
+    h.session = { ...h.session, status: "authed" };
+    rerender(<ManagerAuthFlow page="signup" />);
+    expect(screen.getByRole("heading").textContent).toBe(title);
+  });
+
+  it("never shows a form to someone already signed in", () => {
+    h.session = { ...h.session, status: "loading" };
+    const { rerender, container } = render(<ManagerAuthFlow page="login" />);
+    expect(container.querySelector("form")).toBeNull();
+    h.session = { ...h.session, status: "authed" };
+    rerender(<ManagerAuthFlow page="login" />);
+    expect(container.querySelector("form")).toBeNull();
+  });
+});

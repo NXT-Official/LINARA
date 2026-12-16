@@ -360,7 +360,7 @@ describe("RoutinesView, editing a routine", () => {
     expect((within(dialog).getByLabelText("Title") as HTMLInputElement).value).toBe("Newest title");
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(e.onSave).toHaveBeenCalled());
-    expect(vi.mocked(e.onSave).mock.calls[0][0]).toBe("t3");
+    expect(vi.mocked(e.onSave).mock.calls[0][0].id).toBe("t3");
     expect(listRepeating).toHaveBeenCalledWith({
       data: { token: "tok", sinceIso: expect.any(String) },
     });
@@ -394,8 +394,8 @@ describe("RoutinesView, editing a routine", () => {
           onAdd={vi.fn()}
           onRemove={vi.fn()}
           editor={editor({
-            onSave: async (id, e) => {
-              seen.push([id, e]);
+            onSave: async (task, e) => {
+              seen.push([task.id, e]);
               setRoutines((rs) =>
                 rs.map((r) => ({
                   ...r,
@@ -607,27 +607,31 @@ describe("RoutinesView, editing a routine", () => {
   });
 });
 
-describe("RoutinesView empty layout on desktop", () => {
-  const colOf = (el: Element) => el.closest("[class*='lg:col-span']") as HTMLElement;
+describe("RoutinesView layout on desktop", () => {
+  const rowOf = (heading: HTMLElement) => heading.closest("h2")!.parentElement!;
 
-  it("empty: heading then a full-width card, both spanning all 12 columns", () => {
+  it("empty: the heading row, then one wide card, and no Add new in the row", () => {
     view([]);
     const title = screen.getByRole("heading", { name: "Routines" });
     const card = screen.getByRole("heading", { name: "No routine tasks yet" }).parentElement!;
-    // Heading comes first in the page order, the card right after it.
+    // Heading comes first in the page order, the card right after it, in the same column.
     expect(title.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    for (const el of [title, card]) {
-      expect(colOf(el).className).toContain("lg:col-span-12");
-      expect(colOf(el).className).not.toMatch(/lg:col-span-(5|7)(?![0-9])/);
-    }
-    expect(colOf(title)).not.toBe(colOf(card));
+    expect(card.className).toContain("border-dashed");
+    expect(card.className).toContain("lg:min-h-[26rem]");
+    expect(rowOf(title).querySelector("[data-page-actions]")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "New routine" })).toHaveLength(1);
   });
 
-  it("with routines it keeps the two-column split", () => {
-    view([routine()]);
-    expect(colOf(screen.getByRole("heading", { name: "Routines" })).className).toContain(
-      "lg:col-span-5",
-    );
-    expect(colOf(screen.getByText("Water the plants")).className).toContain("lg:col-span-7");
+  it("with routines: Add new has its place at the right of the heading row, Daily and Weekly sit side by side", () => {
+    view([routine(), routine({ id: "r2", title: "Change bedsheets", recurrence: ["Fri"] })]);
+    const title = screen.getByRole("heading", { name: "Routines" });
+    const row = rowOf(title);
+    expect(row.querySelectorAll("[data-page-actions]")).toHaveLength(1);
+    expect(row.className).toContain("justify-between");
+    const daily = screen.getByRole("region", { name: "Daily" });
+    const weekly = screen.getByRole("region", { name: "Weekly" });
+    expect(daily.parentElement).toBe(weekly.parentElement);
+    expect(daily.parentElement!.className).toContain("lg:grid-cols-2");
+    expect(screen.getAllByRole("button", { name: "Add new" })).toHaveLength(1);
   });
 });

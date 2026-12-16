@@ -23,6 +23,10 @@ import { useIsDesktop } from "./use-is-desktop";
  *   right- or left-aligned with it. It is the same modal dialog, so every
  *   focus rule is unchanged; only where it sits differs. If the anchor is
  *   missing it is the centred dialog.
+ * - `lg` and up with `sidePanel`: a full-height panel (440px) on the right edge
+ *   that slides in from it (hm-40 "Shift"). Same dialog again: focus trap, Escape,
+ *   backdrop close, `onClosed`. Reduced motion: it fades instead of sliding.
+ *   Below `lg` it is the ordinary bottom sheet.
  *
  * Motion (styles.css "Sheets and dialogs"): CSS transitions driven by
  * `data-motion` (enter, open, exit), so a close half-way through opening
@@ -61,6 +65,8 @@ export interface BottomSheetProps {
   anchorRef?: React.RefObject<HTMLElement | null>;
   /** Which edge of the anchor the popover lines up with. Default "start" (left). */
   anchorAlign?: "start" | "end";
+  /** Desktop only: a full-height 440px panel sliding in from the right edge (see above). Off by default. */
+  sidePanel?: boolean;
 }
 
 type Phase = "enter" | "open" | "exit" | "gone";
@@ -97,6 +103,7 @@ export function BottomSheet({
   onClosed,
   anchorRef,
   anchorAlign = "start",
+  sidePanel = false,
 }: BottomSheetProps) {
   useInertHeader(open);
   const desktop = useIsDesktop();
@@ -141,6 +148,20 @@ export function BottomSheet({
     return () => window.removeEventListener("resize", place);
   }, [mounted, desktop, anchorRef, anchorAlign]);
   const popover = desktop && !!anchorRef && pos !== null;
+  const side = desktop && sidePanel && !popover;
+  // Slides in from, and back out to, the right edge. With reduced motion the stylesheet's
+  // fade stays in charge, so nothing is set here.
+  const slideStyle: React.CSSProperties | undefined =
+    side &&
+    !(
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    )
+      ? {
+          transform: shown === "open" ? "translateX(0)" : "translateX(100%)",
+          opacity: 1,
+        }
+      : undefined;
   const contentRef = React.useRef<HTMLDivElement | null>(null);
   const overlayRef = React.useRef<HTMLDivElement | null>(null);
   // The portal mounts its content a render later: wait for the element itself.
@@ -271,17 +292,19 @@ export function BottomSheet({
                     right: pos.right,
                     maxHeight: `calc(100dvh - ${pos.top}px - 1rem)`,
                   }
-                : undefined
+                : slideStyle
             }
             className={cn(
-              popover
-                ? // Desktop popover under its button: above the (lifted, inert) header it hangs from.
-                  "fixed z-[52] flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-y-auto rounded-[20px] p-4 pt-4 shadow-lift outline-none"
-                : [
-                    "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(85vh,calc(100dvh-var(--app-header-bottom,0px)))] w-full max-w-[30rem] flex-col overflow-y-auto rounded-t-[28px] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lift outline-none",
-                    // Desktop dialog: centred in the space under the header.
-                    "lg:inset-auto lg:left-1/2 lg:top-[calc(50dvh+var(--app-header-bottom,0px)/2)] lg:mx-0 lg:max-h-[calc(100dvh-var(--app-header-bottom,0px)-3rem)] lg:w-[calc(100%-3rem)] lg:overflow-hidden lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[24px] lg:p-5 lg:pb-5",
-                  ],
+              side
+                ? "fixed inset-y-0 right-0 z-[52] flex w-[27.5rem] max-w-full flex-col overflow-hidden rounded-none p-7 shadow-lift outline-none"
+                : popover
+                  ? // Desktop popover under its button: above the (lifted, inert) header it hangs from.
+                    "fixed z-[52] flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-y-auto rounded-[20px] p-4 pt-4 shadow-lift outline-none"
+                  : [
+                      "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(85vh,calc(100dvh-var(--app-header-bottom,0px)))] w-full max-w-[30rem] flex-col overflow-y-auto rounded-t-[28px] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lift outline-none",
+                      // Desktop dialog: centred in the space under the header.
+                      "lg:inset-auto lg:left-1/2 lg:top-[calc(50dvh+var(--app-header-bottom,0px)/2)] lg:mx-0 lg:max-h-[calc(100dvh-var(--app-header-bottom,0px)-3rem)] lg:w-[calc(100%-3rem)] lg:overflow-hidden lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[24px] lg:p-5 lg:pb-5",
+                    ],
               tone === "background"
                 ? "bg-background [--sheet-fill:var(--background)]"
                 : "bg-card [--sheet-fill:var(--card)]",

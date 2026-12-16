@@ -13,6 +13,7 @@ import { richText } from "@/lib/i18n/rich-text";
 import type { Routine, Status } from "../task.types";
 import { recurrenceLabel, statusChip, timeSpan } from "../task.utils";
 import { routinePattern } from "./routine-pattern";
+import { shownTime } from "@/lib/time";
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2";
@@ -107,7 +108,7 @@ export function RoutineRow({
     <div className="py-1.5">
       <div className="flex min-h-11 items-center gap-1">
         <span className="w-[4.25rem] shrink-0 truncate text-small text-muted-ink">
-          {routine.time}
+          {shownTime(routine.time)}
         </span>
         {status && <RoutineCheck done={done} label={routine.title} onToggle={onToggle} />}
         <div className="min-w-0 flex-1 px-1">

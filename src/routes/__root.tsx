@@ -9,7 +9,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
@@ -105,7 +105,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600;7..72,700&family=Nunito+Sans:wght@300;400;500;600;700;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400&display=swap",
       },
     ],
   }),
@@ -135,16 +135,19 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient, locale } = Route.useRouteContext();
+  const router = useRouter();
+  // The tab's title comes from the routes' `head`, which only runs on a load.
+  const retitle = useCallback(() => void router.invalidate(), [router]);
 
   return (
-    <LocaleProvider initial={locale}>
+    <LocaleProvider initial={locale} onChange={retitle}>
       <QueryClientProvider client={queryClient}>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         {/* Every toast.* call in the app renders here -- none showed before this
           was mounted. Top-centre so it never collides with the bottom nav;
           sonner's own layer sits above modals. */}
-        <Toaster position="top-center" richColors closeButton />
+        <Toaster position="top-center" closeButton />
       </QueryClientProvider>
     </LocaleProvider>
   );

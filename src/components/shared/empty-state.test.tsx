@@ -63,9 +63,9 @@ describe("EmptyState", () => {
     render(<EmptyState icon={<svg />} heading="Nothing" body="Add one." />);
     const heading = screen.getByRole("heading", { level: 3 });
     expect(heading.className).toContain("text-[0.9375rem]");
-    expect(heading.className).toContain("lg:text-[1.0625rem]");
+    expect(heading.className).toContain("lg:text-[1.1875rem]");
     const body = screen.getByText("Add one.");
     expect(body.className).toContain("text-body");
-    expect(body.className).toContain("lg:text-[0.8125rem]");
+    expect(body.className).toContain("lg:text-item");
   });
 });

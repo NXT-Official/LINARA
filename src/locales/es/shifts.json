@@ -3,6 +3,10 @@
     "shifts": "Turnos",
     "oneShiftWindowAndRest": "Un horario de turno y un día de descanso por miembro. Toca una fila para editar.",
     "noActiveHelpersYet": "Aún no hay miembros activos.",
+    "breakSpan": "descanso {start}–{end}",
+    "noteOnLeave": "de licencia",
+    "noteOff": "libre {time}",
+    "noteAskedOff": "pidió libre {time}",
     "shiftStart": "Inicio de turno",
     "shiftEnd": "Fin de turno",
     "restDay": "Día de descanso",
@@ -47,6 +51,7 @@
     "noMembersBody": "Invita a un miembro desde {word} para definir su turno.",
     "noMembersBodyWord": "Personas",
     "goToPeople": "Ir a Personas",
-    "rowSummary": "Editar turno: {name}, {hours}, descanso el {day}"
+    "rowSummary": "Editar turno: {name}, {hours}, descanso el {day}",
+    "restDayNamed": "Descanso: {day}"
   }
 }

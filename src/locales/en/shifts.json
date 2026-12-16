@@ -3,6 +3,10 @@
     "shifts": "Shifts",
     "oneShiftWindowAndRest": "One shift window and rest day per member. Tap a row to edit.",
     "noActiveHelpersYet": "No active members yet.",
+    "breakSpan": "break {start}–{end}",
+    "noteOnLeave": "on leave",
+    "noteOff": "off {time}",
+    "noteAskedOff": "asked off {time}",
     "shiftStart": "Shift start",
     "shiftEnd": "Shift end",
     "restDay": "Rest day",
@@ -47,6 +51,7 @@
     "noMembersBody": "Invite a member from {word} to set their shift.",
     "noMembersBodyWord": "People",
     "goToPeople": "Go to People",
-    "rowSummary": "Edit shift: {name}, {hours}, rest day {day}"
+    "rowSummary": "Edit shift: {name}, {hours}, rest day {day}",
+    "restDayNamed": "Rest day: {day}"
   }
 }

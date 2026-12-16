@@ -42,6 +42,10 @@ export type Helper = {
   /** Her team (household_teams), or null. Labels live in the team store. For
    * shared staff, her team in this household. */
   teamId: string | null;
+  /** Extra role tags besides `station` (helper_profiles.extra_stations,
+   * supabase/add-extra-stations.sql). A visual tag only: tasks, pay and
+   * availability follow `station`. */
+  extraStations?: Station[];
   /** Employed by another household of the family (named here) and shared in:
    * she works here, but her pay and record are that household's. */
   sharedFrom?: string;
@@ -114,6 +118,9 @@ export type Invite = {
   pantryRole?: PantryRole;
   /** Her team (add-teams-and-labels.sql); null for none. */
   teamId?: string | null;
+  /** Extra role tags (helper_profiles.extra_stations). Undefined: the database has no
+   * extra_stations yet (add-extra-stations.sql), so the picker is not offered. */
+  extraStations?: Station[];
   /** When an unclaimed code stops working (ISO). null: no expiry. Undefined: the database has no
    * invite_expires_at yet (add-helper-invite-expiry.sql), so nothing about expiry is shown. */
   expiresAt?: string | null;

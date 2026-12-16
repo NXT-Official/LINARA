@@ -35,7 +35,8 @@ export type SendGate = {
   /** Resolves false when nothing was sent and nothing is waiting on a choice (a remote admin
    * while she is off shift). True when it went out or is held for the choice. */
   sendUtos: (content: string) => Promise<boolean | "held">;
-  addTask: (task: TaskDraft, opts?: { sendLive?: boolean }) => void;
+  /** Resolves false when the task wasn't saved. True when it was, or is held for the choice. */
+  addTask: (task: TaskDraft, opts?: { sendLive?: boolean }) => Promise<boolean>;
   cancel: () => void;
   resolve: (choice: "queue" | "override" | "emergency") => void;
 };
@@ -92,7 +93,8 @@ export function useSendGate({
   timeOff?: TimeOff[];
   /** Resolves false when the request was not saved. */
   onSendUtos: (content: string, flags?: SendFlags) => void | boolean | Promise<boolean | void>;
-  onAddTask: (task: TaskDraft, flags?: AddTaskFlags) => void;
+  /** Resolves false when the task was not saved. */
+  onAddTask: (task: TaskDraft, flags?: AddTaskFlags) => void | boolean | Promise<boolean | void>;
 }): SendGate {
   const t = useT();
   const [intent, setIntent] = useState<GateIntent | null>(null);
@@ -201,7 +203,8 @@ export function useSendGate({
     }
   };
 
-  const addTask = (draft: TaskDraft, opts: { sendLive?: boolean } = {}) => {
+  const addTask = async (draft: TaskDraft, opts: { sendLive?: boolean } = {}): Promise<boolean> => {
+    const send = async (flags: AddTaskFlags) => (await onAddTask(stamp(draft), flags)) !== false;
     // Remote admins suggest; "Send live" is urgent, and only while she's on shift.
     if (isRemote) {
       const live =
@@ -213,20 +216,15 @@ export function useSendGate({
             : t("availability.nobodyAssignedSuggestion"),
         );
       }
-      onAddTask(stamp(draft), live ? { emergency: true } : { suggested: true });
-      return;
+      return send(live ? { emergency: true } : { suggested: true });
     }
     // Unassigned: nobody to disturb, so no wall. It reaches someone only when
     // a manager assigns it.
-    if (draft.helperId === null) {
-      onAddTask(stamp(draft), {});
-      return;
-    }
+    if (draft.helperId === null) return send({});
     // Planned for a later day: whether she's off right now doesn't matter.
     // The form warns when the planned time is outside her shift instead.
     if (draft.scheduledDate && draft.scheduledDate > toISODate(toHouseholdClock(nowTs))) {
-      onAddTask(stamp(draft), {});
-      return;
+      return send({});
     }
     const taskStatus = statusOf(draft.helperId);
     if (taskStatus.status === "off") {
@@ -236,9 +234,9 @@ export function useSendGate({
         status: taskStatus,
         helperName: resolveHelperName(draft.helperId),
       });
-    } else {
-      onAddTask(stamp(draft), {});
+      return true;
     }
+    return send({});
   };
 
   const resolve = (choice: "queue" | "override" | "emergency") => {
@@ -251,9 +249,9 @@ export function useSendGate({
       else void onSendUtos(intent.content, { afterHours: true, emergency: true, from: authorName });
     } else {
       const task = stamp(intent.task);
-      if (choice === "queue") onAddTask(task, { queuedForShift: true, afterHours: true });
-      else if (choice === "override") onAddTask(task, { afterHours: true });
-      else onAddTask(task, { afterHours: true, emergency: true });
+      if (choice === "queue") void onAddTask(task, { queuedForShift: true, afterHours: true });
+      else if (choice === "override") void onAddTask(task, { afterHours: true });
+      else void onAddTask(task, { afterHours: true, emergency: true });
     }
     setIntent(null);
   };

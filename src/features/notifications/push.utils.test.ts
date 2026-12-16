@@ -13,10 +13,11 @@ const tok = (token: string, lastTicketId: string | null, hoursAgo: number | null
   token,
   lastTicketId,
   lastSentAt: hoursAgo === null ? null : new Date(NOW - hoursAgo * 3_600_000).toISOString(),
+  locale: "fil",
 });
 
 describe("toStoredTokens", () => {
-  it("reads the old bare-string shape and the new row shape", () => {
+  it("reads the old bare-string shape, the row shape, and rows with a language", () => {
     expect(
       toStoredTokens([
         "ExponentPushToken[a]",
@@ -25,11 +26,20 @@ describe("toStoredTokens", () => {
           last_ticket_id: "t1",
           last_sent_at: "2026-10-01T00:00:00Z",
         },
+        { token: "ExponentPushToken[c]", last_ticket_id: null, last_sent_at: null, locale: "ja" },
+        { token: "ExponentPushToken[d]", locale: "klingon" },
         { nope: 1 },
       ]),
     ).toEqual([
-      { token: "ExponentPushToken[a]", lastTicketId: null, lastSentAt: null },
-      { token: "ExponentPushToken[b]", lastTicketId: "t1", lastSentAt: "2026-10-01T00:00:00Z" },
+      { token: "ExponentPushToken[a]", lastTicketId: null, lastSentAt: null, locale: "fil" },
+      {
+        token: "ExponentPushToken[b]",
+        lastTicketId: "t1",
+        lastSentAt: "2026-10-01T00:00:00Z",
+        locale: "fil",
+      },
+      { token: "ExponentPushToken[c]", lastTicketId: null, lastSentAt: null, locale: "ja" },
+      { token: "ExponentPushToken[d]", lastTicketId: null, lastSentAt: null, locale: "fil" },
     ]);
   });
 });

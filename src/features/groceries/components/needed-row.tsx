@@ -157,7 +157,7 @@ export function NeededRow({
           )}
         </div>
         <div className="flex shrink-0 flex-col items-end">
-          <span className="text-item font-bold tabular-nums text-muted-ink">
+          <span className="text-item font-bold tabular-nums text-muted-ink lg:text-foreground">
             {fmtQty(item.qty, item.unit)}
           </span>
         </div>

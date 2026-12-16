@@ -3,6 +3,10 @@
     "shifts": "班次安排",
     "oneShiftWindowAndRest": "每位成员设有一个班次时段和固定休息日。轻触任一行即可编辑。",
     "noActiveHelpersYet": "暂无在职成员。",
+    "breakSpan": "休息 {start}–{end}",
+    "noteOnLeave": "休假中",
+    "noteOff": "休息 {time}",
+    "noteAskedOff": "申请休息 {time}",
     "shiftStart": "上班时间",
     "shiftEnd": "下班时间",
     "restDay": "休息日",
@@ -47,6 +51,7 @@
     "noMembersBody": "从{word}邀请成员，即可设置他们的班次。",
     "noMembersBodyWord": "人员",
     "goToPeople": "前往人员",
-    "rowSummary": "编辑班次：{name}，{hours}，休息日{day}"
+    "rowSummary": "编辑班次：{name}，{hours}，休息日{day}",
+    "restDayNamed": "休息日：{day}"
   }
 }

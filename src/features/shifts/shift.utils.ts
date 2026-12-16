@@ -1,4 +1,5 @@
-import { fmtHM12, parseHM, type Weekday } from "@/lib/time";
+import { currentT } from "@/lib/i18n/current-t";
+import { parseHM, shownHM, type Weekday } from "@/lib/time";
 import type { HelperSchedule } from "./shift.types";
 
 // weekly_rest_day's convention (0-6, Sunday = 0) vs. @/lib/time's 3-letter,
@@ -22,16 +23,13 @@ export const isRestDay = (weekday: Weekday, schedule: HelperSchedule): boolean =
 export const daysUntilRestDay = (weekday: Weekday, weeklyRestDay: number): number =>
   (weeklyRestDay - WEEKDAY_TO_REST_DAY_INDEX[weekday] + 7) % 7;
 
-/** "6:00 AM" -> "6 AM": the drawn short form, minutes only when there are some. */
-const compactHM12 = (hm: string): string => fmtHM12(hm).replace(":00 ", " ");
-
 /** "6:00 AM – 7:00 PM"; `compact` gives the drawn "6 AM - 7 PM" for tight cells. */
 export const summarizeSchedule = (schedule: HelperSchedule, compact = false): string => {
-  const f = compact ? compactHM12 : fmtHM12;
+  const f = (hm: string) => shownHM(hm, compact);
   const shift = `${f(schedule.shiftStart)}${compact ? " - " : " – "}${f(schedule.shiftEnd)}`;
   const brk =
     schedule.breakStart && schedule.breakEnd
-      ? ` · break ${f(schedule.breakStart)}–${f(schedule.breakEnd)}`
+      ? ` · ${currentT()("shifts.breakSpan", { start: f(schedule.breakStart), end: f(schedule.breakEnd) })}`
       : "";
   return shift + brk;
 };

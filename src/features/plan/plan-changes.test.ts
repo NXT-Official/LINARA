@@ -1,10 +1,24 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { MIN_CHARGE, nextPeriod, planMove } from "./plan.logic";
+import { ADDONS, CATALOG, setCatalog } from "./plan.sample";
 import type { MySubscription } from "./plan.types";
 
 // The same cases as supabase/tests/billing-plan-changes.test.mjs, so the
-// price the dialog shows is the one the database charges.
+// price the dialog shows is the one the database charges. That test runs on
+// the prices add-billing.sql seeds, so these do too.
+const SEEDED: Record<string, { monthly: number; annual: number }> = {
+  normal: { monthly: 19_900, annual: 199_000 },
+  premium: { monthly: 39_900, annual: 399_000 },
+};
+beforeAll(() =>
+  setCatalog({
+    plans: CATALOG.map((p) => ({ ...p, prices: { ...p.prices, ...SEEDED[p.id] } })),
+    addons: [...ADDONS],
+  }),
+);
+afterAll(() => setCatalog(null));
+
 const DAY = 86_400_000;
 const NOW = Date.parse("2026-11-08T00:00:00.000Z");
 const running = (change: Partial<MySubscription> = {}): MySubscription => ({

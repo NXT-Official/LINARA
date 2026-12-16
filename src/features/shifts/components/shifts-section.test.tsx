@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Invite } from "@/features/people/people.types";
+import { mockMatchMedia } from "@/test/match-media";
 
 import type { ScheduleStore } from "../hooks/use-schedules";
 import type { HelperSchedule } from "../shift.types";
@@ -173,5 +174,75 @@ describe("ShiftsSection", () => {
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("Shift must end after it starts")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  });
+});
+
+describe("ShiftsSection on desktop", () => {
+  const original = window.matchMedia;
+  beforeEach(() => {
+    mockMatchMedia(true);
+  });
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+
+  const stayOut = (id: string, name: string) =>
+    ({ ...invite(id, name), employment: "live-out" }) as unknown as Invite;
+
+  it("says each row's rest day in words, with the employment under the name", () => {
+    render(
+      <ShiftsSection
+        schedules={store({ a: sched(0), b: sched(6) })}
+        helpers={[stayOut("a", "Lourdes"), stayOut("b", "Rudy")]}
+      />,
+    );
+    expect(screen.getByText("Rest day: Sunday")).toBeTruthy();
+    expect(screen.getByText("Rest day: Saturday")).toBeTruthy();
+    expect(screen.getAllByText("Stay-out")).toHaveLength(2);
+    // One row each, one set of day chips each: not a second copy for another width.
+    expect(screen.getAllByRole("button", { name: /Edit shift/ })).toHaveLength(2);
+    expect(screen.getAllByText("6:00 AM – 6:00 PM")).toHaveLength(2);
+  });
+
+  it("a member without an employment simply has no second line, and a read-only row still names the rest day", () => {
+    render(
+      <ShiftsSection schedules={store({ a: sched(1) })} helpers={[invite("a", "Rosa")]} readOnly />,
+    );
+    expect(screen.queryByText("Stay-out")).toBeNull();
+    expect(screen.queryByText("On-site")).toBeNull();
+    expect(screen.getByText("Rest day: Monday")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Edit shift/ })).toBeNull();
+  });
+
+  it("opens the editor as a 440px panel from the right edge, and Cancel, Save and Escape still work", async () => {
+    const update = vi.fn(async () => {});
+    render(
+      <ShiftsSection
+        schedules={store({ a: sched(0) }, update as unknown as ScheduleStore["update"])}
+        helpers={[stayOut("a", "Rosa")]}
+      />,
+    );
+    fireEvent.click(editRow("Rosa"));
+    const dialog = screen.getByRole("dialog", { name: "Shift" });
+    expect(dialog.className).toContain("w-[27.5rem]");
+    expect(dialog.className).toContain("right-0");
+    expect(dialog.className).not.toContain("left-1/2");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Wednesday" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(update).toHaveBeenCalledTimes(1);
+    fireEvent.click(editRow("Rosa"));
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Shift" }), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it("an empty household keeps the one wide card and the Go to People button", () => {
+    const onGoToPeople = vi.fn();
+    render(<ShiftsSection schedules={store({})} helpers={[]} onGoToPeople={onGoToPeople} />);
+    const card = screen.getByRole("heading", { name: "No members yet" }).parentElement!;
+    expect(card.className).toContain("lg:min-h-[26rem]");
+    fireEvent.click(screen.getByRole("button", { name: "Go to People" }));
+    expect(onGoToPeople).toHaveBeenCalledTimes(1);
   });
 });

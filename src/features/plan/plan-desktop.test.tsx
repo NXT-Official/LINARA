@@ -97,7 +97,7 @@ describe("Plans for every home, as an accordion on desktop", () => {
     expect(trigger("Free").textContent).toContain("₱0");
     expect(trigger("Pro").textContent).toMatch(/₱199\s*a month/);
     expect(trigger("Pro").textContent).not.toContain("Current plan");
-    expect(trigger("Premium").textContent).toMatch(/₱399\s*a month/);
+    expect(trigger("Premium").textContent).toMatch(/₱349\s*a month/);
     expect(screen.getAllByText("Current plan")).toHaveLength(1);
     // The current plan is marked by its tint and aria-current, not by being open.
     expect(document.querySelectorAll("[aria-current]")).toHaveLength(1);
@@ -267,6 +267,34 @@ describe("Payments on desktop", () => {
     const region = within(screen.getByRole("region", { name: "Payments" }));
     expect(region.getAllByText("Paid")).toHaveLength(5);
     expect(region.queryByRole("button", { name: /Show all/ })).toBeNull();
+  });
+});
+
+describe("Where the cards go", () => {
+  const order = () =>
+    [...document.querySelectorAll("h2[id]")]
+      .map((h) => h.id)
+      .filter((id) => /^(plan|plans|usage|features|addons|payments)-heading$/.test(id));
+
+  it("desktop: payments sit in the same column as the plans, not level with the last card", async () => {
+    await open([pay(1)], true);
+    const payments = screen.getByRole("region", { name: "Payments" });
+    const plans = document.getElementById("plans-heading")!.closest("section")!;
+    expect(payments.parentElement).toBe(plans.parentElement);
+    expect(plans.nextElementSibling).toBe(payments);
+    expect(screen.getAllByRole("region", { name: "Payments" })).toHaveLength(1);
+  });
+
+  it("phone: payments stay after everything else", async () => {
+    await open([pay(1)], false);
+    expect(order().slice(0, 4)).toEqual([
+      "plan-heading",
+      "plans-heading",
+      "usage-heading",
+      "features-heading",
+    ]);
+    expect(order().at(-1)).toBe("payments-heading");
+    expect(screen.getAllByRole("region", { name: "Payments" })).toHaveLength(1);
   });
 });
 

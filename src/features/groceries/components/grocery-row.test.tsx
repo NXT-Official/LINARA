@@ -130,4 +130,13 @@ describe("RunStatusPill", () => {
     render(<RunStatusPill status={s} />);
     expect(status(label)).toBe(chip);
   });
+
+  // QA 2026-12-14 (E2): the list said "In progress" while the run said "Ready to shop".
+  it("a ready run reads In progress once something is bought; a finished one still reads Done", () => {
+    render(<RunStatusPill status="ready" started />);
+    expect(status("In progress")).toBe("onit");
+    cleanup();
+    render(<RunStatusPill status="done" started />);
+    expect(status("Done")).toBe("done");
+  });
 });

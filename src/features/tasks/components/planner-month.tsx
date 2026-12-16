@@ -1,6 +1,6 @@
-import { Col, PageColumns } from "@/components/shared/desktop-layout";
 import { Plus } from "lucide-react";
 
+import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { dateLocale } from "@/lib/i18n/date-locale";
 
 import type { Appointment } from "@/features/appointments/appointment.types";
@@ -9,6 +9,7 @@ import { WEEKDAYS, toISODate, weekdayName } from "@/lib/time";
 
 import type { RoutineGhost } from "../planner.utils";
 import type { Task } from "../task.types";
+import { DayBlocks } from "./planner-blocks";
 import { DayRows, type PlannerDrag } from "./planner-day-column";
 import { dayItems } from "./planner-items";
 import { useT } from "@/lib/i18n/locale-context";
@@ -59,6 +60,7 @@ export function PlannerMonth({
   onAdd: (dayIso: string) => void;
 }) {
   const t = useT();
+  const desktop = useIsDesktop();
   const selected = days.find((d) => toISODate(d) === selectedIso) ?? days[0];
   const selectedItems = dayItems(
     appointmentsByDay.get(selectedIso) ?? [],
@@ -71,15 +73,34 @@ export function PlannerMonth({
     day: "numeric",
   });
   const selectedPast = selectedIso < todayIso;
+  const settledCount = selectedItems.filter(
+    (i) => i.kind === "task" && (i.task.status === "done" || i.task.status === "cancelled"),
+  ).length;
+  const plannedCount = selectedItems.length - settledCount;
+  const legend = (
+    <div
+      className="mt-2 flex items-center gap-4 px-1 text-small text-muted-ink lg:mt-3 lg:px-2"
+      aria-hidden
+    >
+      <span className="flex items-center gap-1.5">
+        <span className="size-1.5 rounded-full bg-header-green" />
+        {t("tasks.planLegendTasks")}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="size-1.5 rounded-full bg-apricot" />
+        {t("tasks.planLegendEvents")}
+      </span>
+    </div>
+  );
 
   return (
-    // Desktop: the calendar on the left, the picked day's rows beside it.
-    <PageColumns className="gap-0 lg:gap-6">
-      <Col span={7} sticky className="gap-0 lg:gap-0">
-        <div className="rounded-card border border-neutral-tint bg-card px-1 py-2 shadow-soft lg:px-3 lg:py-3">
+    // Desktop: the calendar on the left, the picked day's card (340px) beside it.
+    <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_21.25rem] lg:items-start lg:gap-6">
+      <div className="flex min-w-0 flex-col">
+        <div className="rounded-card border border-neutral-tint bg-card px-1 py-2 shadow-soft lg:px-5 lg:py-4">
           <div className="grid grid-cols-7" aria-hidden>
             {WEEKDAYS.map((d) => (
-              <div key={d} className="py-1.5 text-center text-small text-muted-ink">
+              <div key={d} className="py-1.5 text-center text-small text-muted-ink lg:pb-3">
                 {weekdayName(d)}
               </div>
             ))}
@@ -126,7 +147,7 @@ export function PlannerMonth({
                   aria-label={summary}
                   aria-pressed={isSelected}
                   {...(drag && !isPast ? drag.dropTarget(iso) : {})}
-                  className={`group flex min-h-11 min-w-0 flex-col items-center justify-start rounded-field px-0.5 pt-[3px] pb-[3.5px] lg:min-h-20 lg:pt-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green ${
+                  className={`group flex min-h-11 min-w-0 flex-col items-center justify-start rounded-field px-0.5 pt-[3px] pb-[3.5px] lg:min-h-[4.875rem] lg:rounded-none lg:border-t lg:border-neutral-tint lg:pt-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green ${
                     isOver
                       ? "bg-sage-tint ring-2 ring-inset ring-header-green"
                       : "hover:bg-background"
@@ -162,55 +183,72 @@ export function PlannerMonth({
               );
             })}
           </div>
+          {desktop && legend}
         </div>
 
-        <div
-          className="mt-2 flex items-center gap-4 px-1 text-small text-muted-ink lg:mt-3"
-          aria-hidden
+        {!desktop && legend}
+      </div>
+
+      <div className="flex min-w-0 flex-col">
+        <section
+          aria-label={selectedHeading}
+          className="mt-3 lg:mt-0 lg:rounded-card lg:border lg:border-neutral-tint lg:bg-card lg:p-5 lg:shadow-soft"
         >
-          <span className="flex items-center gap-1.5">
-            <span className="size-1.5 rounded-full bg-header-green" />
-            {t("tasks.planLegendTasks")}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="size-1.5 rounded-full bg-apricot" />
-            {t("tasks.planLegendEvents")}
-          </span>
-        </div>
-      </Col>
-
-      <Col span={5} className="gap-0 lg:gap-0">
-        <section aria-label={selectedHeading} className="mt-3 lg:mt-0">
-          <div className="flex items-center gap-2 px-1">
-            <h3 className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 text-card-title font-bold text-foreground">
-              {selectedHeading}
-              {selectedIso === todayIso && (
-                <span className="rounded-full bg-header-green px-2.5 py-1 text-chip font-bold text-white">
-                  {t("tasks.today")}
-                </span>
+          <div className="flex items-center gap-2 px-1 lg:items-start lg:px-0">
+            <div className="min-w-0">
+              <h3 className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 text-card-title font-bold text-foreground lg:min-h-0">
+                {selectedHeading}
+                {selectedIso === todayIso && (
+                  <span className="rounded-full bg-header-green px-2.5 py-1 text-chip font-bold text-white">
+                    {t("tasks.today")}
+                  </span>
+                )}
+              </h3>
+              {selectedItems.length > 0 && (
+                <p className="mt-1 hidden text-body text-muted-ink lg:block lg:lowercase">
+                  {[
+                    plannedCount > 0 ? t("tasks.planCountPlanned", { count: plannedCount }) : null,
+                    settledCount > 0 ? t("tasks.planCountComplete", { count: settledCount }) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </p>
               )}
-            </h3>
+            </div>
             {!selectedPast && (
               <span className="ml-auto">
                 <button
                   type="button"
                   onClick={() => onAdd(selectedIso)}
                   aria-label={t("tasks.addTaskOn", { day: selectedHeading })}
-                  className="group grid size-11 shrink-0 place-items-center rounded-button text-foreground outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
+                  className="group grid size-11 shrink-0 place-items-center rounded-button text-foreground outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 lg:size-8 lg:rounded-full"
                 >
-                  <Plus
-                    className="size-5 transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100"
-                    aria-hidden
-                  />
+                  <span className="grid place-items-center lg:size-7 lg:rounded-full lg:border lg:border-neutral-tint lg:bg-card lg:group-hover:bg-background">
+                    <Plus
+                      className="size-5 transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100 lg:size-3.5"
+                      aria-hidden
+                    />
+                  </span>
                 </button>
               </span>
             )}
           </div>
-          <div className="mt-1 overflow-hidden rounded-card border border-neutral-tint bg-card shadow-soft">
+          <div className="mt-1 overflow-hidden rounded-card border border-neutral-tint bg-card shadow-soft lg:mt-4 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none">
             {selectedItems.length === 0 ? (
-              <p className="px-3 py-3 text-body text-muted-ink">
+              <p className="px-3 py-3 text-body text-muted-ink lg:px-0 lg:py-2">
                 {selectedPast ? t("tasks.nothingWasPlannedShort") : t("tasks.nothingPlannedShort")}
               </p>
+            ) : desktop ? (
+              <DayBlocks
+                items={selectedItems}
+                prepTitles={prepTitles}
+                helpers={helpers}
+                nowTs={nowTs}
+                offLabel={offLabel}
+                drag={drag}
+                onOpenTask={onOpenTask}
+                onOpenAppointment={onOpenAppointment}
+              />
             ) : (
               <DayRows
                 items={selectedItems}
@@ -226,7 +264,7 @@ export function PlannerMonth({
             )}
           </div>
         </section>
-      </Col>
-    </PageColumns>
+      </div>
+    </div>
   );
 }

@@ -3,7 +3,6 @@ import { useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { LearnMore } from "@/components/shared/help-tip";
-import { StatusChip } from "@/components/shared/status-chip";
 import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { useAppStores } from "@/features/dashboard/app-store-context";
@@ -37,12 +36,12 @@ import { richText } from "@/lib/i18n/rich-text";
 export function RunsList({
   onOpen,
   onNew,
-  actionsSlot,
+  learnSlot,
 }: {
   onOpen: (runId: string) => void;
   onNew: () => void;
-  /** Desktop: where "New run" goes (under the budget, left); the phone keeps it under the card. */
-  actionsSlot?: HTMLElement | null;
+  /** Desktop: where "Learn more" goes (right end of the pills row); the phone keeps it on top. */
+  learnSlot?: HTMLElement | null;
 }) {
   const t = useT();
   const desktop = useIsDesktop();
@@ -77,34 +76,44 @@ export function RunsList({
     </Button>
   );
 
+  const learn = (
+    <LearnMore
+      linkLabel={t("groceries.learnMore")}
+      body={richText(t("groceries.runsHelp"), {
+        a: <strong>{t("groceries.runsHelpA")}</strong>,
+        b: <strong>{t("groceries.runsHelpB")}</strong>,
+        c: <strong>{t("groceries.runsHelpC")}</strong>,
+      })}
+    />
+  );
+  const learnInPills = desktop && !!learnSlot;
+
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <LearnMore
-          linkLabel={t("groceries.learnMore")}
-          body={richText(t("groceries.runsHelp"), {
-            a: <strong>{t("groceries.runsHelpA")}</strong>,
-            b: <strong>{t("groceries.runsHelpB")}</strong>,
-            c: <strong>{t("groceries.runsHelpC")}</strong>,
-          })}
-        />
-        {hasTeams && (
-          <select
-            value={team}
-            onChange={(e) => setTeam(e.target.value)}
-            aria-label={t("groceries.showRunsFor")}
-            className="flex h-11 min-w-0 rounded-button border border-neutral-tint bg-white px-3 text-item text-foreground focus-visible:border-header-green focus-visible:outline-none"
-          >
-            <option value="all">{t("groceries.everyTeam")}</option>
-            {teams.teams.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-            <option value="none">{t("groceries.noTeam")}</option>
-          </select>
-        )}
-      </div>
+      <ActionsPortal slot={learnSlot} fallback={null}>
+        {learn}
+      </ActionsPortal>
+      {(!learnInPills || hasTeams) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {!learnInPills && learn}
+          {hasTeams && (
+            <select
+              value={team}
+              onChange={(e) => setTeam(e.target.value)}
+              aria-label={t("groceries.showRunsFor")}
+              className="flex h-11 min-w-0 rounded-button border border-neutral-tint bg-white px-3 text-item text-foreground focus-visible:border-header-green focus-visible:outline-none"
+            >
+              <option value="all">{t("groceries.everyTeam")}</option>
+              {teams.teams.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+              <option value="none">{t("groceries.noTeam")}</option>
+            </select>
+          )}
+        </div>
+      )}
 
       {due.length > 0 && (
         <ul className={ROW_CARD}>
@@ -159,12 +168,7 @@ export function RunsList({
         </div>
       )}
 
-      <ActionsPortal
-        slot={actionsSlot}
-        fallback={<div className="flex justify-center">{newRun}</div>}
-      >
-        {newRun}
-      </ActionsPortal>
+      <div className="flex justify-center lg:justify-start">{newRun}</div>
     </div>
   );
 }
@@ -206,13 +210,7 @@ export function RunRow({ run, onOpen }: { run: GroceryRun; onOpen: () => void })
     <MarketRunRow
       tone={ready ? "apricot" : "neutral"}
       title={day}
-      pill={
-        ready ? (
-          <StatusChip status="onit">{t("groceries.inProgress")}</StatusChip>
-        ) : (
-          <RunStatusPill status={run.status} />
-        )
-      }
+      pill={<RunStatusPill status={run.status} started={p.bought > 0} />}
       sub={sub}
       count={
         ready

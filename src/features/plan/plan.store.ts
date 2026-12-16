@@ -364,7 +364,15 @@ let token: string | null = null;
 let loadSeq = 0;
 
 function applyLive(billing: MyBilling) {
-  setCatalog(billing.catalog);
+  const { catalog, plan: mine } = billing;
+  // Their own plan is charged at the version they're on (billing_quote), so it's
+  // shown at that one too, under the plan's current name.
+  setCatalog({
+    ...catalog,
+    plans: catalog.plans.map((p) =>
+      p.id === mine?.id ? { ...mine, name: p.name, description: p.description } : p,
+    ),
+  });
   state = {
     subscription: billing.subscription,
     selection: billing.selection,
@@ -432,6 +440,54 @@ const notSample = () => tt()("plan.billingLive");
 /** Not the plain sample preview: live, a remembered plan, or not known yet. Its changes refuse. */
 const frozen = () => state.live || state.remembered || !state.known;
 
+/** Screens a plan locks that a payment started from goes back to, once it has opened them. */
+export const RETURN_PAGES = { pantry: "/manager/pantry" } as const;
+export type ReturnFeature = keyof typeof RETURN_PAGES;
+export const isReturnFeature = (v: unknown): v is ReturnFeature =>
+  typeof v === "string" && Object.hasOwn(RETURN_PAGES, v);
+
+/**
+ * The payment that was started from a locked screen, kept in this tab while
+ * Xendit's page has it. Tied to the payment's id, so another payment never
+ * moves anyone.
+ */
+const RETURN_KEY = "linara_plan_return";
+let payingFrom: ReturnFeature | null = null;
+
+/** Which locked screen Your plan was opened from, if any: the next payment remembers it. */
+export function setPayingFrom(from: ReturnFeature | null) {
+  payingFrom = from;
+}
+
+function rememberReturn(paymentId: string) {
+  try {
+    if (payingFrom) {
+      const saved = JSON.stringify({ paymentId, from: payingFrom });
+      window.sessionStorage.setItem(RETURN_KEY, saved);
+    } else window.sessionStorage.removeItem(RETURN_KEY);
+  } catch {
+    // Blocked storage: they come back to Your plan and open the screen themselves.
+  }
+}
+
+/** The locked screen this payment was started from, or null. */
+export function returnFeatureOf(paymentId: string): ReturnFeature | null {
+  try {
+    const v: unknown = JSON.parse(window.sessionStorage.getItem(RETURN_KEY) ?? "null");
+    return isRecord(v) && v.paymentId === paymentId && isReturnFeature(v.from) ? v.from : null;
+  } catch {
+    return null;
+  }
+}
+
+export function forgetReturn() {
+  try {
+    window.sessionStorage.removeItem(RETURN_KEY);
+  } catch {
+    // Blocked storage: nothing was saved there either.
+  }
+}
+
 export type CheckoutResult = { ok: true; invoiceUrl: string } | { ok: false; message: string };
 
 /**
@@ -463,6 +519,7 @@ export async function checkout(
       },
     });
     if (!res.ok) return res;
+    rememberReturn(res.paymentId);
     window.location.assign(res.invoiceUrl);
     return { ok: true, invoiceUrl: res.invoiceUrl };
   } catch {
@@ -546,7 +603,9 @@ export function usePlan(): PlanState {
   return useSyncExternalStore(
     subscribe,
     () => state,
-    () => state,
+    // The server never knows whose plan it is: its render (and hydration)
+    // shows none, never the sample's Premium.
+    () => UNKNOWN_STATE,
   );
 }
 
@@ -805,3 +864,20 @@ export function resetPlan() {
   state = SAMPLE_STATE;
   emit();
 }
+
+/**
+ * A page load with a manager signed in (e.g. back from the payment page)
+ * starts on that account's remembered plan, or on no plan, until the read
+ * lands: never on the sample's Premium. Same keys as use-session.ts.
+ */
+function startingAccount(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    if (!window.localStorage.getItem("linara_manager_token")) return null;
+    return window.localStorage.getItem("linara_manager_user_id");
+  } catch {
+    return null;
+  }
+}
+const firstAccount = startingAccount();
+if (firstAccount) beginLoad(firstAccount);

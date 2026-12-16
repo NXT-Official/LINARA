@@ -16,18 +16,18 @@ export function TodaySkeleton({ canEndDay = false }: { canEndDay?: boolean }) {
     <SkeletonRegion>
       {/* Desktop: summary and the day in the wide left column, the quick card in the 320px
           right one (it spans both rows, so it never changes the left rows' heights). */}
-      <PageColumns className="gap-2.5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-6 lg:gap-y-4">
+      <PageColumns className="gap-2.5 lg:grid-cols-1 lg:gap-[18px] xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-x-[22px] xl:gap-y-6">
         <Card
           aria-hidden
-          className="px-[18px] py-[18px] shadow-raised lg:col-start-1 lg:row-start-1"
+          className="px-[18px] py-[18px] shadow-raised xl:col-start-1 xl:row-start-1 lg:px-5 lg:shadow-soft"
         >
-          <div className="flex items-center gap-2.5 min-[360px]:gap-[17px]">
-            <Skeleton className="size-[58px] shrink-0 rounded-full" />
+          <div className="flex items-center gap-2.5 min-[360px]:gap-[17px] lg:gap-5">
+            <Skeleton className="size-[58px] shrink-0 rounded-full lg:size-[74px]" />
             <div className="min-w-0 flex-1">
-              <p className="text-[14.5px] font-bold leading-[1.25]">
+              <p className="text-[14.5px] font-bold leading-[1.25] lg:text-[1.0625rem]">
                 <SummaryLineBar className="w-40" />
               </p>
-              <ul className="mt-1 text-[11.5px] leading-[19px]">
+              <ul className="mt-1 text-[11.5px] leading-[19px] lg:flex lg:gap-x-4 lg:text-body lg:leading-[22px]">
                 <li>
                   <SummaryLineBar className="w-20" />
                 </li>
@@ -36,17 +36,22 @@ export function TodaySkeleton({ canEndDay = false }: { canEndDay?: boolean }) {
                 </li>
               </ul>
             </div>
-            {canEndDay && <Skeleton className="h-[35px] w-[5.25rem] shrink-0 rounded-button" />}
+            {canEndDay && (
+              <Skeleton className="h-[35px] w-[5.25rem] shrink-0 rounded-button lg:h-11 lg:w-[7.625rem]" />
+            )}
           </div>
         </Card>
         <Card
           aria-hidden
-          className="px-[18px] py-[18px] lg:col-start-2 lg:row-span-2 lg:row-start-1"
+          className="px-[18px] py-[18px] xl:col-start-2 xl:row-span-2 xl:row-start-1 lg:p-5"
         >
           <Skeleton className="h-11 w-full rounded-button" />
         </Card>
-        <div className="flex min-w-0 flex-col gap-2.5 lg:col-start-1 lg:row-start-2 lg:gap-4">
-          <Skeleton aria-hidden className="mt-[9px] h-[46px] w-full rounded-[13px] lg:mt-0" />
+        <div className="flex min-w-0 flex-col gap-2.5 xl:col-start-1 xl:row-start-2 lg:gap-4">
+          <Skeleton
+            aria-hidden
+            className="mt-[9px] h-[46px] w-full rounded-[13px] lg:mt-0 lg:h-10"
+          />
           <DayListSkeleton lanes={2} />
         </div>
       </PageColumns>

@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { LEARN_MORE_TIGHT } from "@/features/pay/learn-more-tight";
 import { formatRequestDate } from "@/features/pay/money-members";
 import type { Helper } from "@/features/people/people.types";
-import { fmtHM12 } from "@/lib/time";
+import { shownHM } from "@/lib/time";
 
 import {
   decideRestOffRequestFn,
@@ -182,7 +182,7 @@ export function RestOffRequests({
                     {formatRequestDate(r.rest_date, locale)} · {fmtHoursMinutes(r.minutes)}
                   </div>
                   <div className="text-[11.5px] tabular-nums text-muted-ink">
-                    {fmtHM12(r.start_time)} – {fmtHM12(r.end_time)}
+                    {shownHM(r.start_time)} – {shownHM(r.end_time)}
                   </div>
                   {r.note ? (
                     <div className="text-[12.5px] text-muted-ink [overflow-wrap:anywhere]">

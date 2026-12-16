@@ -75,6 +75,29 @@ describe("BottomNav", () => {
     expect(idle.querySelector('[data-pill="on"]')).toBeNull();
   });
 
+  it.each(PATHS.slice(0, 5))(
+    "gives the current tab on %s only its own colour and weight, so no idle class can win",
+    async (path) => {
+      // TanStack adds activeProps to the base classes. A muted colour or a medium
+      // weight left in the base wins in the built CSS, and the current tab looks
+      // idle on the phone (audit PHA-01: rgb(85,98,90), weight 500).
+      await renderAt(path, items(LABELS));
+      const links = screen.getAllByRole("link");
+      const current = links.find((l) => l.getAttribute("aria-current") === "page")!;
+      const classes = current.className.split(/\s+/);
+      expect(classes).toEqual(expect.arrayContaining(["font-bold", "text-header-green"]));
+      for (const idleOnly of ["font-medium", "text-muted-ink", "hover:text-foreground"]) {
+        expect(classes, `current tab carries ${idleOnly}`).not.toContain(idleOnly);
+      }
+      for (const idle of links.filter((l) => l !== current)) {
+        const c = idle.className.split(/\s+/);
+        expect(c).toEqual(expect.arrayContaining(["font-medium", "text-muted-ink"]));
+        expect(c).not.toContain("font-bold");
+        expect(c).not.toContain("text-header-green");
+      }
+    },
+  );
+
   it("marks no tab current on a page that is not a tab (Plans)", async () => {
     await renderAt("/manager/plan", items(LABELS));
     expect(screen.getAllByRole("link").filter((l) => l.hasAttribute("aria-current"))).toHaveLength(

@@ -53,7 +53,19 @@ export type HeaderOptions = {
    * everything else is still enforced.
    */
   scriptMode?: "enforce" | "report-only";
+  /**
+   * The Tawk.to support chat is set up (lib/support-chat/tawk.ts): its widget
+   * script, live connection, frames, images, styles, fonts and sounds come
+   * from tawk.to hosts. Off, the policy names no Tawk host at all.
+   */
+  supportChat?: boolean;
 };
+
+/** Where the Tawk.to widget loads from: its embed script, then its app, sockets and assets. */
+const TAWK = "https://*.tawk.to";
+const TAWK_WS = "wss://*.tawk.to";
+/** The chat window pulls in its emoji library (script and images) from this one CDN folder. */
+const TAWK_EMOJI = "https://cdn.jsdelivr.net/emojione/";
 
 /** Origins to allow for the Supabase project: https for requests and images, wss for realtime. */
 export function supabaseOrigins(
@@ -79,7 +91,7 @@ export function newNonce(): string {
 
 /** The CSP as separate directives, name to sources, so a test (and a person) can read them. */
 export function cspDirectives(opts: HeaderOptions = {}): Record<string, string[]> {
-  const { nonce, supabaseUrl, dev = false } = opts;
+  const { nonce, supabaseUrl, dev = false, supportChat = false } = opts;
   const supabase = supabaseOrigins(supabaseUrl);
 
   const script = ["'self'"];
@@ -92,18 +104,24 @@ export function cspDirectives(opts: HeaderOptions = {}): Record<string, string[]
     img.push(supabase.http);
   }
   if (dev) connect.push("ws://localhost:*", "ws://127.0.0.1:*", "http://localhost:*");
+  const chat = supportChat ? [TAWK] : [];
+  if (supportChat) {
+    script.push(TAWK, TAWK_EMOJI);
+    connect.push(TAWK, TAWK_WS);
+    img.push(TAWK, TAWK_EMOJI);
+  }
 
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
     "script-src": script,
-    "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-    "font-src": ["'self'", "https://fonts.gstatic.com"],
+    "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", ...chat],
+    "font-src": ["'self'", "https://fonts.gstatic.com", ...chat],
     "img-src": img,
     "connect-src": connect,
     "manifest-src": ["'self'"],
-    "media-src": ["'self'"],
+    "media-src": ["'self'", ...chat],
     "worker-src": ["'self'", "blob:"],
-    "frame-src": ["'none'"],
+    "frame-src": supportChat ? chat : ["'none'"],
     "frame-ancestors": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],
@@ -128,7 +146,13 @@ const serialize = (directives: Record<string, string[]>): string =>
  */
 export function contentSecurityPolicy(opts: HeaderOptions = {}): string {
   const directives = cspDirectives(opts);
-  if (opts.scriptMode === "report-only") directives["script-src"] = ["'self'", "'unsafe-inline'"];
+  if (opts.scriptMode === "report-only") {
+    directives["script-src"] = [
+      "'self'",
+      "'unsafe-inline'",
+      ...(opts.supportChat ? [TAWK, TAWK_EMOJI] : []),
+    ];
+  }
   return serialize(directives);
 }
 

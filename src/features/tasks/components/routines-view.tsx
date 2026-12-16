@@ -2,10 +2,10 @@ import { Plus, Repeat } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { Col, PageColumns } from "@/components/shared/desktop-layout";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Fab, FAB_CLEARANCE } from "@/components/shared/fab";
 import { HelpTip } from "@/components/shared/help-tip";
+import { PageActions } from "@/components/shared/screen-header";
 import { Button } from "@/components/ui/button";
 import type { Helper } from "@/features/people/people.types";
 import type { HelperSchedule } from "@/features/shifts/shift.types";
@@ -32,8 +32,8 @@ export type RoutineEditing = {
   scheduleFor: (helperId: string) => HelperSchedule | undefined;
   timeOff: TimeOff[];
   myUserId: string | null;
-  /** Saves an edit of the series' newest task. Resolves false when it failed. */
-  onSave: (taskId: string, edit: TaskEdit) => Promise<boolean>;
+  /** Saves an edit of the series' newest task, as read (useTaskBoard.editTask). Resolves false when it failed. */
+  onSave: (task: Task, edit: TaskEdit) => Promise<boolean>;
   /** Stops the series repeating. Resolves false when it didn't stop. */
   onStop: (routineId: string) => Promise<boolean>;
   /** Puts a cancelled newest task back on the board. */
@@ -195,7 +195,11 @@ export function RoutinesView({
       error={saveError}
       onClose={closeEditor}
       onSave={(edit) =>
-        void guarded(() => editor.onSave(editing.task.id, edit), t("tasks.hindiNaSaveAngPagbabago"))
+        void guarded(async () => {
+          const saved = await editor.onSave(editing.task, edit);
+          if (saved) toast.success(t("common.saved"));
+          return saved;
+        }, t("tasks.hindiNaSaveAngPagbabago"))
       }
       onStopRepeating={() =>
         void guarded(() => editor.onStop(editing.routine.id), t("tasks.itSStillRepeatingTry"))
@@ -214,6 +218,7 @@ export function RoutinesView({
   const list =
     routines.length === 0 ? (
       <EmptyState
+        className="lg:min-h-[26rem] lg:justify-center"
         icon={<Repeat />}
         heading={richText(t("tasks.routineEmptyHeading"), {
           word: <span className="text-accent-word">{t("tasks.routineEmptyWord")}</span>,
@@ -227,7 +232,13 @@ export function RoutinesView({
         }
       />
     ) : (
-      <div className="space-y-4">
+      <div
+        className={
+          bare
+            ? "space-y-4"
+            : "space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0"
+        }
+      >
         {groups.map((g) => (
           <section key={g.key} aria-label={g.label} className="space-y-1.5">
             <h3 className="px-1 text-small font-bold uppercase tracking-wider text-faint">
@@ -257,10 +268,12 @@ export function RoutinesView({
   }
 
   return (
-    <PageColumns
-      className={`gap-3 pt-2.5 ${routines.length > 0 ? FAB_CLEARANCE : ""} lg:gap-6 lg:pt-0`}
+    // One column: the heading row (Add new at its right on desktop), then the groups,
+    // Daily and Weekly side by side from lg.
+    <div
+      className={`flex min-w-0 flex-col gap-3 pt-2.5 ${routines.length > 0 ? FAB_CLEARANCE : ""} lg:gap-4 lg:pt-0`}
     >
-      <Col span={routines.length === 0 ? 12 : 5} className="gap-3 lg:gap-4">
+      <div className="flex items-center justify-between gap-3 lg:min-h-11">
         <h2 className="flex min-w-0 items-center gap-2 px-1 text-date-line font-bold leading-[1.1] tracking-[-0.02em] text-foreground">
           <span className="min-w-0 truncate">{t("tasks.routines")}</span>
           <HelpTip
@@ -271,13 +284,12 @@ export function RoutinesView({
             label={t("tasks.aboutSection", { title: t("tasks.routines") })}
           />
         </h2>
-      </Col>
-      <Col span={routines.length === 0 ? 12 : 7} className="gap-3 lg:gap-3">
-        {list}
-      </Col>
+        {routines.length > 0 && <PageActions />}
+      </div>
+      {list}
       {routines.length > 0 && <Fab onClick={() => setOpen(true)}>{t("tasks.routineAddNew")}</Fab>}
       {modal}
       {editModal}
-    </PageColumns>
+    </div>
   );
 }

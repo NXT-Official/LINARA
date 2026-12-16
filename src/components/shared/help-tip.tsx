@@ -176,10 +176,11 @@ export function HelpTip({ title, body, label, tone = "default", className }: Hel
               aria-hidden="true"
               className={cn(
                 CIRCLE_BASE,
-                "text-[10px] group-hover:scale-110 group-active:scale-95",
+                "text-[10px] group-hover:scale-110 group-active:scale-95 lg:h-5 lg:w-5 lg:text-[12px]",
                 tone === "onGreen"
                   ? "bg-white/25 text-white group-hover:bg-white/35"
-                  : "bg-header-green text-white group-hover:bg-header-green-deep",
+                  : // Desktop draws the quiet one: green on the sage tint.
+                    "bg-header-green text-white group-hover:bg-header-green-deep lg:bg-sage-tint lg:text-header-green lg:group-hover:bg-header-green lg:group-hover:text-white",
               )}
             >
               {"?"}
@@ -221,7 +222,7 @@ export function LearnMore({ linkLabel, title, body, label, compact, className }:
       aria-hidden="true"
       className={cn(
         CIRCLE_BASE,
-        "bg-header-green/85 text-white group-hover:scale-110 group-active:scale-95",
+        "bg-header-green/85 text-white group-hover:scale-110 group-active:scale-95 lg:bg-sage-tint lg:text-header-green",
         compact ? "h-[11.5px] w-[11.5px] text-[7px]" : "h-4 w-4 text-[9px]",
       )}
     >
@@ -232,7 +233,9 @@ export function LearnMore({ linkLabel, title, body, label, compact, className }:
     </span>
   );
   const words = (
-    <span className="underline underline-offset-2 group-hover:decoration-2">{linkLabel}</span>
+    <span className="underline underline-offset-2 group-hover:decoration-2 lg:font-semibold lg:no-underline lg:group-hover:underline">
+      {linkLabel}
+    </span>
   );
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
@@ -244,7 +247,7 @@ export function LearnMore({ linkLabel, title, body, label, compact, className }:
           className={cn(
             // 18px line; the 44px hit area is a pseudo-element around it, so it
             // takes no room and the link can sit close under its title.
-            "group relative inline-flex h-[18px] cursor-pointer items-center rounded-[4px] text-[11.5px] leading-none text-header-green",
+            "group relative inline-flex h-[18px] cursor-pointer items-center rounded-[4px] text-[11.5px] leading-none text-header-green lg:text-small lg:leading-none",
             "after:absolute after:inset-x-0 after:-inset-y-[13px] after:content-['']",
             compact ? "gap-[3.5px]" : "gap-1",
             FOCUS,

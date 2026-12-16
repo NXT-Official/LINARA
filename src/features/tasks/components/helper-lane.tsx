@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { useId, useMemo, useState } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
 import { ProgressBar } from "@/components/shared/progress-bar";
@@ -14,7 +15,7 @@ import { memberDoing } from "../member-doing";
 import { taskDayIso } from "../planner.utils";
 import type { Task } from "../task.types";
 import { byStart, taskWhen } from "../task.utils";
-import { LaneTaskRow } from "./today-task-rows";
+import { LaneTaskRow, TaskMark } from "./today-task-rows";
 
 /** Tasks shown in a member's card before "+N more". */
 export const LANE_PREVIEW = 3;
@@ -33,7 +34,7 @@ const FOCUS =
 /** The member's avatar as drawn on Today (37px), resized from the shared one. */
 function LaneAvatar({ initials, colorKey }: { initials: string; colorKey: string }) {
   return (
-    <span className="shrink-0 [&>div]:size-[37px] [&>div]:text-[12px]">
+    <span className="shrink-0 [&>div]:size-[37px] [&>div]:text-[12px] lg:[&>div]:size-[42px] lg:[&>div]:text-[14px]">
       <Avatar size="lg" initials={initials} colorKey={colorKey} />
     </span>
   );
@@ -44,6 +45,9 @@ function LaneAvatar({ initials, colorKey }: { initials: string; colorKey: string
  * through the day, then up to three tasks. "+N more" opens the rest in the
  * same card (and the tasks coming up on later days). A member off for the
  * day, with nothing planned, is a single row with a "Day off" chip.
+ *
+ * Desktop (marketing's prototype): one row per member, who, what they are on
+ * now and next, how far through the day; the row opens their whole day.
  */
 export function HelperLane({
   helper,
@@ -76,6 +80,7 @@ export function HelperLane({
   const t = useT();
   const desktop = useIsDesktop();
   const [open, setOpen] = useState(false);
+  const dayId = useId();
   const summary = useMemo(() => laneSummary(tasks, nowTs), [tasks, nowTs]);
   const { sorted, overdueIds: overdueSet } = summary;
   const later = useMemo(() => [...laterTasks].sort(byStart), [laterTasks]);
@@ -85,13 +90,17 @@ export function HelperLane({
     () => (desktop && !unassigned ? memberDoing(tasks, helper.id) : null),
     [desktop, unassigned, tasks, helper.id],
   );
-  const cardClass = bare ? "" : "rounded-card border border-neutral-tint bg-card p-[14px]";
+  const cardClass = bare
+    ? ""
+    : "rounded-card border border-neutral-tint bg-card p-[14px] lg:px-5 lg:py-4 lg:shadow-soft";
 
   const name = (
     <span
-      className={`block text-[11.5px] leading-[17px] ${unassigned ? "break-words" : "truncate"}`}
+      className={`block text-[11.5px] leading-[17px] lg:text-item lg:leading-5 ${unassigned ? "break-words" : "truncate"}`}
     >
-      <span className="font-bold text-foreground">{helper.short}:</span>{" "}
+      <span className="font-bold text-foreground lg:font-semibold">
+        {desktop ? helper.short : `${helper.short}:`}
+      </span>{" "}
       <span className="font-medium text-muted-ink">
         {unassigned ? t("tasks.onNoOnesPhoneYet") : helper.station}
       </span>
@@ -105,7 +114,7 @@ export function HelperLane({
         <LaneAvatar initials={helper.initials} colorKey={helper.id} />
         <div className="min-w-0 flex-1">
           {name}
-          <span className="block truncate text-[10.5px] leading-[17px] text-muted-ink">
+          <span className="block truncate text-[10.5px] leading-[17px] text-muted-ink lg:text-small">
             {t("tasks.laneResting")}
           </span>
         </div>
@@ -120,6 +129,151 @@ export function HelperLane({
   const hiddenToday = sorted.length - shown.length;
   const more = hiddenToday + later.length;
   const expandable = sorted.length > LANE_PREVIEW || later.length > 0;
+
+  const comingUp = later.length > 0 && (
+    <div className="mt-1 border-t border-neutral-tint pt-1">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-small font-semibold text-muted-ink">{t("tasks.comingUp")}</span>
+        {onOpenPlan && taskDayIso(later[0]) && (
+          <button
+            type="button"
+            onClick={() => onOpenPlan(taskDayIso(later[0])!)}
+            className={`inline-flex min-h-11 shrink-0 items-center rounded-field px-1 text-small font-semibold text-header-green hover:underline ${FOCUS}`}
+          >
+            {t("tasks.seeInThePlanner")}
+          </button>
+        )}
+      </div>
+      <ul>
+        {later.map((task) => (
+          <li key={task.id}>
+            <LaneTaskRow
+              task={task}
+              when={taskWhen(task, nowTs)}
+              onOpen={onOpenTask ? () => onOpenTask(task) : undefined}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  if (desktop && !unassigned) {
+    const main = doing?.now ?? doing?.next ?? null;
+    // Under the main line: what follows it, or when it starts.
+    const follow = doing?.now
+      ? doing.next &&
+        `${t("tasks.laneNextLabel")} ${doing.next.title}${doing.next.time.trim() ? `, ${taskWhen(doing.next, nowTs)}` : ""}`
+      : doing?.next?.time.trim()
+        ? taskWhen(doing.next, nowTs)
+        : null;
+    const hasDay = sorted.length > 0 || later.length > 0;
+    const row = (
+      <>
+        <span className="flex w-[11.25rem] min-w-0 shrink-0 items-center gap-2.5 xl:w-[12.25rem]">
+          <LaneAvatar initials={helper.initials} colorKey={helper.id} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-item">
+              <span className="font-semibold text-foreground">{helper.short}</span>{" "}
+              <span className="text-muted-ink">{helper.station}</span>
+            </span>
+            {day?.hours && (
+              <span className="block truncate text-small text-muted-ink">{day.hours}</span>
+            )}
+          </span>
+        </span>
+        <span className="min-w-0 flex-1">
+          {main ? (
+            <>
+              <span className="flex min-w-0 items-center gap-2 text-item text-foreground">
+                <TaskMark status={main.status} />
+                <span className="min-w-0 truncate">
+                  {t(doing?.now ? "tasks.laneNowLabel" : "tasks.laneNextLabel")}{" "}
+                  <span className="font-semibold">{main.title}</span>
+                </span>
+              </span>
+              {follow && (
+                <span className="block truncate pl-7 text-small text-muted-ink">{follow}</span>
+              )}
+            </>
+          ) : (
+            <span className="block truncate text-body text-muted-ink">
+              {sorted.length === 0
+                ? t("tasks.noTasksToday")
+                : summary.done === sorted.length
+                  ? t("tasks.allDone")
+                  : t("tasks.onHold")}
+            </span>
+          )}
+        </span>
+        {overdueSet.size > 0 && (
+          <StatusChip status="onhold" size="lg">
+            {t("tasks.late")}
+          </StatusChip>
+        )}
+        <span className="flex shrink-0 items-center gap-2 text-body font-semibold tabular-nums text-foreground">
+          {summary.done}/{sorted.length}
+          <span className="w-[60px]">
+            <ProgressBar
+              tone="green"
+              value={summary.done}
+              max={sorted.length}
+              label={t("tasks.of", { doneCount: summary.done, length: sorted.length })}
+            />
+          </span>
+        </span>
+        {hasDay && (
+          <ChevronRight
+            aria-hidden
+            className={`ml-2 size-[18px] shrink-0 text-foreground transition-transform duration-small ease-spring motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
+          />
+        )}
+      </>
+    );
+    return (
+      <section
+        className={bare ? "" : "rounded-card border border-neutral-tint bg-card shadow-soft"}
+      >
+        {hasDay ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={dayId}
+            onClick={() => setOpen((o) => !o)}
+            className="flex w-full items-center gap-4 rounded-card px-5 py-4 text-left transition-colors duration-small hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green motion-reduce:transition-none"
+          >
+            {row}
+          </button>
+        ) : (
+          <div className="flex items-center gap-4 px-5 py-4">{row}</div>
+        )}
+        <div className="px-5 empty:hidden [&>*]:pb-3">
+          <BusyElsewhereNote helperId={helper.id} dayIso={toISODate(toHouseholdClock(nowTs))} />
+        </div>
+        {hasDay && open && (
+          <div id={dayId} className="border-t border-neutral-tint px-5 py-3">
+            {sorted.length > 0 ? (
+              <ul>
+                {sorted.map((task) => (
+                  <li key={task.id}>
+                    <LaneTaskRow
+                      task={task}
+                      when={taskWhen(task, nowTs)}
+                      late={overdueSet.has(task.id)}
+                      onOpen={onOpenTask ? () => onOpenTask(task) : undefined}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="py-1 text-body text-muted-ink">{t("tasks.noTasksToday")}</p>
+            )}
+            {comingUp}
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className={cardClass}>
@@ -157,37 +311,6 @@ export function HelperLane({
         )}
       </div>
 
-      {doing && (doing.now || doing.next) && (
-        <div className="mt-2 min-w-0 text-[12.5px] leading-[17px]">
-          {doing.now ? (
-            <>
-              <p className="truncate text-foreground">
-                <span className="font-bold">{t("tasks.laneNowLabel")}</span> {doing.now.title}
-              </p>
-              {doing.next && (
-                <p className="truncate text-[11px] text-muted-ink">
-                  {t("tasks.laneNextLabel")} {doing.next.title}
-                  {doing.next.time.trim() ? `, ${taskWhen(doing.next, nowTs)}` : ""}
-                </p>
-              )}
-            </>
-          ) : (
-            doing.next && (
-              <>
-                <p className="truncate text-foreground">
-                  <span className="font-bold">{t("tasks.laneNextLabel")}</span> {doing.next.title}
-                </p>
-                {doing.next.time.trim() && (
-                  <p className="truncate text-[11px] text-muted-ink">
-                    {taskWhen(doing.next, nowTs)}
-                  </p>
-                )}
-              </>
-            )
-          )}
-        </div>
-      )}
-
       {sorted.length === 0 && later.length === 0 ? (
         <p className="mt-2 text-[11px] text-muted-ink">{t("tasks.noTasksToday")}</p>
       ) : (
@@ -205,36 +328,10 @@ export function HelperLane({
         </ul>
       )}
 
-      {open && later.length > 0 && (
-        <div className="mt-1 border-t border-neutral-tint pt-1">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="text-small font-semibold text-muted-ink">{t("tasks.comingUp")}</span>
-            {onOpenPlan && taskDayIso(later[0]) && (
-              <button
-                type="button"
-                onClick={() => onOpenPlan(taskDayIso(later[0])!)}
-                className={`inline-flex min-h-11 shrink-0 items-center rounded-field px-1 text-small font-semibold text-header-green hover:underline ${FOCUS}`}
-              >
-                {t("tasks.seeInThePlanner")}
-              </button>
-            )}
-          </div>
-          <ul>
-            {later.map((task) => (
-              <li key={task.id}>
-                <LaneTaskRow
-                  task={task}
-                  when={taskWhen(task, nowTs)}
-                  onOpen={onOpenTask ? () => onOpenTask(task) : undefined}
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {open && comingUp}
 
       {expandable && (
-        <div className="-mb-0.5 flex justify-start pl-[96px]">
+        <div className="-mb-0.5 flex justify-start pl-[96px] lg:pl-[120px]">
           <button
             type="button"
             aria-expanded={open}

@@ -15,6 +15,7 @@ import { CommentBadge } from "./comment-badge";
 import { dayItems, type DayItem } from "./planner-items";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+import { shownTime } from "@/lib/time";
 
 /** Drag-and-drop wiring the planner hands each day and each task. */
 export type PlannerDrag = {
@@ -43,7 +44,7 @@ const FOCUS_INSET =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green";
 
 /** The one status chip a task needs, if any. */
-function StatusTag({ task, nowTs }: { task: Task; nowTs: number }) {
+export function StatusTag({ task, nowTs }: { task: Task; nowTs: number }) {
   const t = useT();
   if (task.suggested) return <StatusChip status="todo">{t("tasks.suggested")}</StatusChip>;
   if (task.status === "done")
@@ -84,7 +85,7 @@ function StatusTag({ task, nowTs }: { task: Task; nowTs: number }) {
 }
 
 /** The dashed "Unassigned" pill that stands where a member's avatar would. */
-function UnassignedPill() {
+export function UnassignedPill() {
   const t = useT();
   return (
     <span className="shrink-0 rounded-full border border-dashed border-ring-track px-2.5 py-1 text-chip font-bold text-muted-ink">
@@ -94,7 +95,7 @@ function UnassignedPill() {
 }
 
 /** The small repeat mark after a title that comes from a routine. */
-function RepeatMark() {
+export function RepeatMark() {
   const t = useT();
   return (
     <Repeat
@@ -123,7 +124,7 @@ export function AddDayButton({ onClick, label }: { onClick: () => void; label: s
       aria-label={label}
       className="group grid size-11 shrink-0 place-items-center rounded-button outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
     >
-      <span className="grid size-8 place-items-center rounded-button bg-grey-chip/70 text-foreground transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:bg-grey-chip group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100">
+      <span className="grid size-8 place-items-center rounded-button bg-grey-chip/70 text-foreground lg:size-7 lg:rounded-full lg:border lg:border-neutral-tint lg:bg-card lg:group-hover:bg-background transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:bg-grey-chip group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100">
         <Plus className="size-4" aria-hidden />
       </span>
     </button>
@@ -272,12 +273,13 @@ export function RoutineGhostRow({
       title={t("tasks.fromARoutineItBecomes")}
     >
       <span className="w-16 shrink-0 pt-0.5 text-small tabular-nums text-muted-ink">
-        {routine.time}
+        {shownTime(routine.time)}
       </span>
       <span className="min-w-0 flex-1">
         <span className="break-words text-item font-medium text-muted-ink">{routine.title}</span>
         <RepeatMark />
-        {!ghost.helperId && (
+        {/* Nobody's routine has nobody to be off. */}
+        {!ghost.helperId && routine.helperId && (
           <span className="mt-0.5 block text-small text-muted-ink">
             {richText(t("tasks.isOffThen"), {
               short: findHelper(routine.helperId, helpers).short,
@@ -312,7 +314,9 @@ export function PlannerAppointmentRow({
   const t = useT();
   const body = (
     <>
-      <span className="w-16 shrink-0 pt-0.5 text-small tabular-nums text-muted-ink">{a.time}</span>
+      <span className="w-16 shrink-0 pt-0.5 text-small tabular-nums text-muted-ink">
+        {shownTime(a.time)}
+      </span>
       <span className="min-w-0 flex-1">
         <span className="block break-words text-item font-medium text-foreground">{a.title}</span>
         {prepTitles.length > 0 && (

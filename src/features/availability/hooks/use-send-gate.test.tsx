@@ -68,23 +68,23 @@ afterEach(() => {
 });
 
 describe("useSendGate for a remote admin (plan.md 1.2)", () => {
-  it("suggests a task by default", () => {
+  it("suggests a task by default", async () => {
     const { result, onAddTask } = gate(true);
-    act(() => result.current.addTask(task(ON) as never));
+    await act(() => result.current.addTask(task(ON) as never));
     expect(onAddTask).toHaveBeenCalledWith(expect.objectContaining({ createdBy: "Lola Fe" }), {
       suggested: true,
     });
   });
 
-  it("sends live as urgent while she's on shift", () => {
+  it("sends live as urgent while she's on shift", async () => {
     const { result, onAddTask } = gate(true);
-    act(() => result.current.addTask(task(ON) as never, { sendLive: true }));
+    await act(() => result.current.addTask(task(ON) as never, { sendLive: true }));
     expect(onAddTask).toHaveBeenCalledWith(expect.anything(), { emergency: true });
   });
 
-  it("never overrides her off-hours: a live send becomes a suggestion, and says so", () => {
+  it("never overrides her off-hours: a live send becomes a suggestion, and says so", async () => {
     const { result, onAddTask } = gate(true);
-    act(() => result.current.addTask(task(OFF) as never, { sendLive: true }));
+    await act(() => result.current.addTask(task(OFF) as never, { sendLive: true }));
     expect(onAddTask).toHaveBeenCalledWith(expect.anything(), { suggested: true });
     expect(toast.info).toHaveBeenCalledWith(expect.stringContaining("Rosa is off shift"));
     expect(result.current.intent).toBeNull();
@@ -108,11 +108,11 @@ describe("useSendGate for a remote admin (plan.md 1.2)", () => {
 });
 
 describe("useSendGate for an on-site manager", () => {
-  it("adds a task live, and stops at the wall for a helper who's off", () => {
+  it("adds a task live, and stops at the wall for a helper who's off", async () => {
     const { result, onAddTask } = gate(false);
-    act(() => result.current.addTask(task(ON) as never));
+    await act(() => result.current.addTask(task(ON) as never));
     expect(onAddTask).toHaveBeenCalledWith(expect.anything(), {});
-    act(() => result.current.addTask(task(OFF) as never));
+    await act(() => result.current.addTask(task(OFF) as never));
     expect(onAddTask).toHaveBeenCalledTimes(1);
     expect(result.current.intent?.kind).toBe("task");
   });
@@ -121,5 +121,29 @@ describe("useSendGate for an on-site manager", () => {
     const { result, onSendUtos } = gate(false, ON);
     await act(() => result.current.sendUtos("Kape po"));
     expect(onSendUtos).toHaveBeenCalledWith("Kape po", { from: "Lola Fe" });
+  });
+});
+
+// QA 2026-12-14 (A6): the form keeps what was typed only if it hears the save failed.
+describe("useSendGate passes on whether a task was saved", () => {
+  it("false when it wasn't, for a task sent straight away", async () => {
+    const { result, onAddTask } = gate(false);
+    onAddTask.mockResolvedValue(false);
+    await act(async () => {
+      expect(await result.current.addTask(task(ON) as never)).toBe(false);
+      expect(await result.current.addTask(task(null) as never)).toBe(false);
+      expect(
+        await result.current.addTask({ ...task(OFF), scheduledDate: "2026-10-09" } as never),
+      ).toBe(false);
+    });
+  });
+
+  it("a task held at the wall is not a failure: nothing was refused", async () => {
+    const { result, onAddTask } = gate(false);
+    await act(async () => {
+      expect(await result.current.addTask(task(OFF) as never)).toBe(true);
+    });
+    expect(onAddTask).not.toHaveBeenCalled();
+    expect(result.current.intent?.kind).toBe("task");
   });
 });

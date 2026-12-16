@@ -1,8 +1,8 @@
 import { Check, Info, Loader2, Lock, Minus, Plus, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { PageColumns } from "@/components/shared/desktop-layout";
+import { PageColumns, Stack } from "@/components/shared/desktop-layout";
 import { Modal } from "@/components/shared/modal";
 import { HelpTip } from "@/components/shared/help-tip";
 import { useIsDesktop } from "@/components/shared/use-is-desktop";
@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { inMobileApp } from "@/lib/mobile-app";
 import { cn } from "@/lib/utils";
 
+import { usePaymentConfirm } from "../hooks/use-plan-recheck";
 import { usePlanUsage } from "../hooks/use-plan-usage";
 import {
   addonFor,
@@ -45,19 +46,22 @@ import {
   cancelPlanLive,
   changeToFree,
   changeToFreeLive,
+  forgetReturn,
   getPlanState,
   isCurrentPlan,
   METHOD_LABEL,
   methodLabel,
   previewStatus,
-  refreshPlan,
   resetPlan,
   resumePlan,
   resumePlanLive,
+  returnFeatureOf,
+  setPayingFrom,
   startTrialLive,
   usePlan,
   type PaymentMethod,
   type PlanPayment,
+  type ReturnFeature,
   type SamplePayment,
 } from "../plan.store";
 import type { Cycle, LimitKey, MySubscription, SubStatus, Usage } from "../plan.types";
@@ -783,16 +787,6 @@ const PREVIEW: { value: SubStatus; label: MessageKey }[] = [
 ];
 
 /**
- * How long to wait for Xendit's callback after coming back from its page:
- * every 2 seconds for the first minute and a half, then every 15 seconds up
- * to 10 minutes (on dev, 2026-10-28, one callback took 2 minutes).
- */
-const CONFIRM_FAST_MS = 2_000;
-const CONFIRM_FAST_FOR_MS = 90_000;
-const CONFIRM_SLOW_MS = 15_000;
-const CONFIRM_GIVE_UP_MS = 10 * 60_000;
-
-/**
  * Back from Xendit's page: the plan changes only once Xendit's callback
  * reaches the database, so this asks again until that payment is settled,
  * and once more whenever the tab comes back. Sent back without paying
@@ -812,37 +806,7 @@ function ReturnNotice({
   const payment = payments.find((p) => p.id === paymentId);
   const status = payment?.status ?? "pending";
   const waiting = live && status === "pending" && result !== "failed";
-  const [phase, setPhase] = useState<"fast" | "slow" | "gave_up">("fast");
-  useEffect(() => {
-    if (!waiting) return;
-    const started = Date.now();
-    let t = 0;
-    const tick = () => {
-      const waited = Date.now() - started;
-      if (waited >= CONFIRM_GIVE_UP_MS) {
-        setPhase("gave_up");
-        return;
-      }
-      const slow = waited >= CONFIRM_FAST_FOR_MS;
-      setPhase(slow ? "slow" : "fast");
-      void refreshPlan();
-      t = window.setTimeout(tick, slow ? CONFIRM_SLOW_MS : CONFIRM_FAST_MS);
-    };
-    t = window.setTimeout(tick, CONFIRM_FAST_MS);
-    return () => window.clearTimeout(t);
-  }, [waiting]);
-  useEffect(() => {
-    if (!waiting) return;
-    const again = () => {
-      if (document.visibilityState !== "hidden") void refreshPlan();
-    };
-    window.addEventListener("focus", again);
-    document.addEventListener("visibilitychange", again);
-    return () => {
-      window.removeEventListener("focus", again);
-      document.removeEventListener("visibilitychange", again);
-    };
-  }, [waiting]);
+  const phase = usePaymentConfirm(waiting);
   if (!live) return null;
   const gaveUp = phase === "gave_up";
   const text =
@@ -907,6 +871,36 @@ export function MyPlanPage(props: MyPlanPageProps = {}) {
   return <LoadedPlanPage {...props} />;
 }
 
+/**
+ * Opened from a locked screen: once the plan has that feature, back to it. Back
+ * from Xendit, only for the payment started there and only once it's confirmed.
+ */
+function useUnlockedReturn({
+  from,
+  paymentId,
+  onUnlocked,
+}: Pick<MyPlanPageProps, "from" | "paymentId" | "onUnlocked">) {
+  const { subscription, payments, live } = usePlan();
+  // Already open on arrival: they came to look at the plan, not to unlock it.
+  const [waitingFor] = useState<ReturnFeature | null>(() => {
+    if (paymentId) return returnFeatureOf(paymentId);
+    return from && !hasFeature(getPlanState().subscription, from) ? from : null;
+  });
+  const gone = useRef(false);
+  useEffect(() => {
+    setPayingFrom(from ?? null);
+    return () => setPayingFrom(null);
+  }, [from]);
+  const settled = !paymentId || payments.some((p) => p.id === paymentId && p.status === "paid");
+  const open = live && settled && !!waitingFor && hasFeature(subscription, waitingFor);
+  useEffect(() => {
+    if (!open || !waitingFor || !onUnlocked || gone.current) return;
+    gone.current = true;
+    forgetReturn();
+    onUnlocked(waitingFor);
+  }, [open, waitingFor, onUnlocked]);
+}
+
 type MyPlanPageProps = {
   /** From a limit message: open the add-on purchase with this one already added. */
   buyAddon?: string;
@@ -919,6 +913,10 @@ type MyPlanPageProps = {
   /** Which way Xendit sent them back. */
   paymentResult?: "paid" | "failed";
   onPaymentSeen?: () => void;
+  /** The locked screen this page was opened from. */
+  from?: ReturnFeature;
+  /** That screen is open now (paid, or a trial started): go back to it. */
+  onUnlocked?: (feature: ReturnFeature) => void;
 };
 
 function LoadedPlanPage({
@@ -929,6 +927,8 @@ function LoadedPlanPage({
   paymentId,
   paymentResult,
   onPaymentSeen,
+  from,
+  onUnlocked,
 }: MyPlanPageProps) {
   const t = useT();
   const listText = useListText();
@@ -953,6 +953,7 @@ function LoadedPlanPage({
   useEffect(() => {
     if (upgradeTo) onUpgradeUsed?.();
   }, [upgradeTo, onUpgradeUsed]);
+  useUnlockedReturn({ from, paymentId, onUnlocked });
   const [payingNow, setPayingNow] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [keeping, setKeeping] = useState(false);
@@ -989,6 +990,8 @@ function LoadedPlanPage({
   // "Test mode" chip stays in view. Notes about who pays and the preview stay.
   const desktop = useIsDesktop();
   const tuckIntro = desktop && live && testMode && paymentsOpen;
+  // Desktop: under the plans, filling the right column. Phone: the last card.
+  const history = !inApp && owner ? <PaymentHistory payments={payments} live={live} /> : null;
 
   return (
     <>
@@ -996,7 +999,7 @@ function LoadedPlanPage({
         <ReturnNotice paymentId={paymentId} result={paymentResult} onDismiss={onPaymentSeen} />
       ) : null}
 
-      <PageColumns className="lg:grid-rows-[auto_auto_1fr]">
+      <PageColumns className="lg:grid-rows-[auto_auto_auto_1fr]">
         <Card
           role="region"
           aria-labelledby="plan-heading"
@@ -1136,14 +1139,16 @@ function LoadedPlanPage({
           ) : null}
         </Card>
 
-        <PlanCards
-          className="lg:col-span-5 lg:col-start-8 lg:row-span-3 lg:row-start-1"
-          sub={sub}
-          canBuy={canBuy}
-          owner={owner}
-          confirming={confirming}
-          onChoose={(planId) => setChanging({ planId })}
-        />
+        <Stack className="lg:col-span-5 lg:col-start-8 lg:row-span-4 lg:row-start-1 lg:gap-6">
+          <PlanCards
+            sub={sub}
+            canBuy={canBuy}
+            owner={owner}
+            confirming={confirming}
+            onChoose={(planId) => setChanging({ planId })}
+          />
+          {desktop ? history : null}
+        </Stack>
 
         <section
           className={cn(card, "lg:col-span-7 lg:col-start-1 lg:row-start-2")}
@@ -1206,11 +1211,7 @@ function LoadedPlanPage({
           />
         </div>
 
-        {!inApp && owner ? (
-          <div className="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-4">
-            <PaymentHistory payments={payments} live={live} />
-          </div>
-        ) : null}
+        {desktop ? null : history}
 
         {live ? null : (
           <section
@@ -1281,11 +1282,17 @@ function IncludedSection({ sub, className }: { sub: MySubscription; className: s
         {t("plan.featuresOnPlan", { onPlan, total: FEATURES.length })}
       </p>
       {open && (
-        <ul id="features-list" className="mt-3 divide-y divide-border">
+        <ul
+          id="features-list"
+          className="mt-3 divide-y divide-border xl:grid xl:grid-cols-2 xl:gap-x-6 xl:divide-y-0"
+        >
           {FEATURES.map((f) => {
             const has = hasFeature(sub, f.key);
             return (
-              <li key={f.key} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
+              <li
+                key={f.key}
+                className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0 xl:border-t xl:border-border xl:py-2.5 xl:first:pt-2.5 xl:last:pb-2.5 xl:nth-[-n+2]:border-t-0"
+              >
                 {has ? (
                   <Check className="mt-0.5 size-4 shrink-0 text-header-green" aria-hidden />
                 ) : (

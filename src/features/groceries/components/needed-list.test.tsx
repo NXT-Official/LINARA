@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppStoreContext } from "@/features/dashboard/app-store-context";
+import { mockMatchMedia } from "@/test/match-media";
 
 import { GroceryContext } from "../grocery-context";
 import type { GroceryContextValue, GroceryItem } from "../grocery.types";
@@ -193,5 +194,80 @@ describe("who added each line (hm-26)", () => {
     show(undefined, 1, [item("1", "Rice", { addedBy: "me", pantryItemId: "p1" })], stores);
     expect(screen.getByText("Running low")).toBeTruthy();
     expect(screen.queryByText("Added by you")).toBeNull();
+  });
+});
+
+describe("desktop (hm-26)", () => {
+  const original = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+
+  function showDesktop(onPlanRun: () => void, toBuyCount: number) {
+    mockMatchMedia(true);
+    const addManual = vi.fn();
+    const slot = document.createElement("div");
+    document.body.appendChild(slot);
+    const ctx = {
+      runsAvailable: true,
+      needed: [],
+      toBuyCount,
+      addManual,
+    } as unknown as GroceryContextValue;
+    render(
+      <AppStoreContext.Provider
+        value={
+          {
+            pantry: { items: [] },
+            session: { userId: null, admins: [] },
+            staffProfiles: [],
+          } as never
+        }
+      >
+        <GroceryContext.Provider value={ctx}>
+          <NeededList onPlanRun={onPlanRun} actionsSlot={slot} />
+        </GroceryContext.Provider>
+      </AppStoreContext.Provider>,
+    );
+    return { addManual, slot };
+  }
+
+  it("has one Add button (a labelled submit), not the in-field plus as well, and it submits", () => {
+    const { addManual } = showDesktop(vi.fn(), 2);
+    const adds = screen.getAllByRole("button", { name: "Add" });
+    expect(adds).toHaveLength(1);
+    expect(adds[0]!.getAttribute("type")).toBe("submit");
+    fireEvent.change(name(), { target: { value: "Bangus" } });
+    fireEvent.click(adds[0]!);
+    expect(addManual).toHaveBeenCalledWith("Bangus", 1, "pcs");
+  });
+
+  it("puts the palengke card with Start shopping in the right column slot, once, with the count", () => {
+    const onPlanRun = vi.fn();
+    const { slot } = showDesktop(onPlanRun, 5);
+    expect(screen.getAllByRole("button", { name: "Start shopping" })).toHaveLength(1);
+    const start = screen.getByRole("button", { name: "Start shopping" });
+    expect(slot.contains(start)).toBe(true);
+    expect(screen.getByText("Ready for the palengke?")).toBeTruthy();
+    expect(screen.getByText("5 items on the list")).toBeTruthy();
+    fireEvent.click(start);
+    expect(onPlanRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("says 1 item in the singular and hides the card with nothing to buy, keeping Add new", () => {
+    const { slot } = showDesktop(vi.fn(), 1);
+    expect(screen.getByText("1 item on the list")).toBeTruthy();
+    cleanup();
+    const zero = showDesktop(vi.fn(), 0);
+    expect(screen.queryByRole("button", { name: "Start shopping" })).toBeNull();
+    expect(screen.queryByText("Ready for the palengke?")).toBeNull();
+    expect(zero.slot.contains(screen.getByRole("button", { name: "Add new" }))).toBe(true);
+    expect(slot).toBeTruthy();
+  });
+
+  it("Add new focuses the name field", () => {
+    showDesktop(vi.fn(), 0);
+    fireEvent.click(screen.getByRole("button", { name: "Add new" }));
+    expect(document.activeElement).toBe(name());
   });
 });

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mockMatchMedia } from "@/test/match-media";
@@ -128,7 +128,8 @@ const task = (id: string, title: string, over: Partial<Task> = {}): Task =>
     ...over,
   }) as Task;
 
-const gridOf = (el: HTMLElement) => el.closest<HTMLElement>('[class*="lg:grid-cols-"]');
+// The page's own grid: 12 columns on the phone layout, 1 then two tracks on desktop.
+const gridOf = (el: HTMLElement) => el.closest<HTMLElement>('[class*="lg:grid-cols-1"]');
 
 describe("Today at desktop width", () => {
   const withDay = (over: Partial<ManagerPassTabProps> = {}) => ({
@@ -147,7 +148,7 @@ describe("Today at desktop width", () => {
     renderTab(withDay());
     // The two columns share one grid whose second track is 20rem (320px).
     const grid = gridOf(quick().parentElement!)!;
-    expect(grid.className).toContain("lg:grid-cols-[minmax(0,1fr)_20rem]");
+    expect(grid.className).toContain("xl:grid-cols-[minmax(0,1fr)_20rem]");
     expect(grid.className).not.toContain("lg:grid-cols-12");
     expect(grid.children).toHaveLength(2);
     const [main, side] = Array.from(grid.children) as HTMLElement[];
@@ -201,13 +202,115 @@ describe("Today at desktop width", () => {
     expect(onViewChange).toHaveBeenCalledWith("roll");
   });
 
-  it("shows the full-width empty state above both columns when there is nothing to show", () => {
+  it("an empty day is one full-width column: summary, the empty card, the spend", () => {
     mockMatchMedia(true);
-    renderTab({ quickUtos: undefined });
+    const onNewTask = vi.fn();
+    renderTab({ quickUtos: undefined, onNewTask });
     const heading = screen.getByRole("heading", { name: "No members yet" });
     expect(screen.queryByRole("radio", { name: "Overview" })).toBeNull();
-    const grid = gridOf(screen.getByRole("button", { name: "New task" }))!;
-    expect(grid.contains(heading)).toBe(false);
+    expect(document.querySelector('[class*="20rem"]')).toBeNull();
+    const after = (a: HTMLElement, b: HTMLElement) =>
+      !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(after(screen.getByText("No tasks yet"), heading)).toBe(true);
+    expect(after(heading, palengke())).toBe(true);
+    // A task can still be planned before anyone has joined.
+    fireEvent.click(screen.getByRole("button", { name: "New task" }));
+    expect(onNewTask).toHaveBeenCalledTimes(1);
+  });
+
+  it("a member's row says what they are on and next, and opens the whole day", () => {
+    mockMatchMedia(true);
+    const onEditTask = vi.fn();
+    const tasks = [
+      task("a", "Laundry", { status: "in_progress" }),
+      task("b", "Dishes", { status: "done" }),
+      task("c", "Water the plants", { time: "11:00 AM" }),
+      task("d", "Fold clothes", { time: "2:00 PM" }),
+      task("e", "Sweep", { time: "3:00 PM" }),
+    ];
+    renderTab(withDay({ active: tasks, onEditTask }));
+    const row = screen.getByRole("button", { name: /Rosa.*Now:.*Laundry.*Next: Water the plants/ });
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Sweep")).toBeNull();
+    fireEvent.click(row);
+    // All of it, with no "+N more" step, and each task still opens.
+    fireEvent.click(screen.getByRole("button", { name: /Sweep/ }));
+    expect(onEditTask).toHaveBeenCalledWith(expect.objectContaining({ id: "e" }));
+    fireEvent.click(row);
+    expect(screen.queryByText("Sweep")).toBeNull();
+  });
+
+  it("a closed row still warns about a late task", () => {
+    mockMatchMedia(true);
+    const late = task("a", "Laundry", { scheduledStart: "2026-10-28T01:00:00Z" });
+    renderTab(withDay({ active: [late] }));
+    expect(
+      within(screen.getByRole("button", { name: /Rosa.*Laundry/ })).getByText("Late"),
+    ).toBeTruthy();
+  });
+
+  it("a member with nothing to open is not a button; a day off says so", () => {
+    mockMatchMedia(true);
+    renderTab(withDay({ active: [], memberDays: { h2: { hours: null, off: "rest" } } }));
+    expect(screen.queryByRole("button", { name: /Rosa|Lita/ })).toBeNull();
+    expect(screen.getByText("No tasks today.")).toBeTruthy();
+    expect(screen.getByText("Day off")).toBeTruthy();
+  });
+
+  it("People is a card per member; one opens at a time, in a panel of its own", () => {
+    mockMatchMedia(true);
+    renderTab(
+      withDay({
+        view: "roll",
+        active: [task("a", "Laundry"), task("b", "Car wash", { helperId: "h2" })],
+      }),
+    );
+    expect(screen.getByRole("heading", { name: "Members today" })).toBeTruthy();
+    const rosaCard = screen.getByRole("button", { name: /Rosa/ });
+    const litaCard = screen.getByRole("button", { name: /Lita/ });
+    fireEvent.click(rosaCard);
+    expect(
+      within(screen.getByRole("listitem", { name: "Rosa" })).getByText("Laundry"),
+    ).toBeTruthy();
+    fireEvent.click(litaCard);
+    expect(screen.queryByRole("listitem", { name: "Rosa" })).toBeNull();
+    expect(
+      within(screen.getByRole("listitem", { name: "Lita" })).getByText("Car wash"),
+    ).toBeTruthy();
+    expect(rosaCard.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("Tasks counts each status, says each task's state once, and is not 'today' on another day", () => {
+    mockMatchMedia(true);
+    const { rerender } = renderTab(withDay({ view: "board" }));
+    expect(screen.getByRole("heading", { name: "Today's tasks" })).toBeTruthy();
+    expect(screen.getByText("2 tasks")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /To do\s*1/ }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    fireEvent.click(screen.getByRole("radio", { name: /Done\s*1/ }));
+    const card = screen.getByRole("button", { name: "Dishes" }).closest("article")!;
+    expect(card.querySelectorAll('[data-status="done"]')).toHaveLength(1);
+    rerender(tab(withDay({ view: "board", isToday: false })));
+    expect(screen.queryByRole("heading", { name: "Today's tasks" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Tasks" })).toBeTruthy();
+  });
+
+  it("This month: over budget is said in words; no budget offers to set one, with no bar", () => {
+    mockMatchMedia(true);
+    const before = grocery.current;
+    try {
+      grocery.current = { spent: 9000, budget: 8000, remaining: -1000, runsAvailable: true };
+      const { unmount } = renderTab(withDay());
+      expect(screen.getByText(/Over by/i).textContent).toContain("1,000");
+      unmount();
+      grocery.current = { spent: 0, budget: 0, remaining: 0, runsAvailable: true };
+      renderTab(withDay());
+      expect(screen.getByRole("link", { name: "Set one" })).toBeTruthy();
+      expect(screen.queryByRole("progressbar", { name: "This month" })).toBeNull();
+    } finally {
+      grocery.current = before;
+    }
   });
 
   it("follows the window: phone order below lg, the two columns from lg, nothing lost either way", () => {

@@ -29,11 +29,11 @@ import { richText } from "@/lib/i18n/rich-text";
  */
 export function RepeatsList({
   onStarted,
-  actionsSlot,
+  learnSlot,
 }: {
   onStarted: (runId: string) => void;
-  /** Desktop: where "Add repeating item" goes (under the budget, left); the phone keeps it under the card. */
-  actionsSlot?: HTMLElement | null;
+  /** Desktop: where "Learn more" goes (right end of the pills row); the phone keeps it on top. */
+  learnSlot?: HTMLElement | null;
 }) {
   const t = useT();
   const desktop = useIsDesktop();
@@ -59,15 +59,21 @@ export function RepeatsList({
     </Button>
   );
 
+  const learn = (
+    <LearnMore
+      linkLabel={t("groceries.learnMore")}
+      body={richText(t("groceries.repeatsHelp"), {
+        a: <strong>{t("groceries.repeatsHelpA")}</strong>,
+        b: <strong>{t("groceries.repeatsHelpB")}</strong>,
+      })}
+    />
+  );
+
   return (
     <div className="space-y-3">
-      <LearnMore
-        linkLabel={t("groceries.learnMore")}
-        body={richText(t("groceries.repeatsHelp"), {
-          a: <strong>{t("groceries.repeatsHelpA")}</strong>,
-          b: <strong>{t("groceries.repeatsHelpB")}</strong>,
-        })}
-      />
+      <ActionsPortal slot={learnSlot} fallback={learn}>
+        {learn}
+      </ActionsPortal>
       {ctx.templates.length === 0 ? (
         desktop ? (
           <EmptyState
@@ -131,12 +137,7 @@ export function RepeatsList({
           })}
         </div>
       )}
-      <ActionsPortal
-        slot={actionsSlot}
-        fallback={<div className="flex justify-center">{addRepeat}</div>}
-      >
-        {addRepeat}
-      </ActionsPortal>
+      <div className="flex justify-center lg:justify-start">{addRepeat}</div>
       {editing && (
         <TemplateModal
           template={editing === "new" ? undefined : editing}

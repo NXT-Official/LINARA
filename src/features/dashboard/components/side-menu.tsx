@@ -3,6 +3,7 @@ import { useRef } from "react";
 
 import { LogoMark } from "@/components/shared/logo";
 import { Button } from "@/components/ui/button";
+import { usePlanNote } from "@/features/plan/hooks/use-plan-note";
 import { planById } from "@/features/plan/plan.logic";
 import { usePlan } from "@/features/plan/plan.store";
 import { useT } from "@/lib/i18n/locale-context";
@@ -82,7 +83,11 @@ export function SideMenu() {
           aria-label={t("common.primary")}
           className="relative flex flex-col gap-1.5"
         >
-          <span ref={pillRef} aria-hidden className="slide-indicator rounded-[12px] bg-white" />
+          <span
+            ref={pillRef}
+            aria-hidden
+            className="slide-indicator rounded-[12px] bg-white before:absolute before:inset-y-3 before:-left-[18px] before:w-1 before:rounded-r-[4px] before:bg-apricot before:content-['']"
+          />
           {MANAGER_NAV.map(({ to, label, Icon }) => (
             <Link
               key={to}
@@ -119,15 +124,29 @@ function PlanBlock() {
   if (!showPlan) return null;
   const planName = planById(subscription.planId)?.name ?? t("plan.unknownPlan");
   return (
-    <div className="mt-auto flex shrink-0 flex-col items-start gap-3 rounded-[14px] bg-white/10 p-4">
+    <div className="mt-auto flex shrink-0 flex-col items-start gap-3 rounded-[14px] border border-white/10 bg-white/10 p-4">
       {live && (
-        <p className="min-w-0 max-w-full truncate text-item font-bold text-white">
-          {t("plan.yourPlan2", { name: planName })}
+        <p className="min-w-0 max-w-full">
+          <span className="block text-small text-white/75">{t("plan.yourPlan")}</span>{" "}
+          <span className="block truncate text-[1rem] font-semibold leading-6 text-white">
+            {planName}
+          </span>
         </p>
       )}
+      {/* Only once the real plan is in: never a warning off the sample one. */}
+      {live && <PlanNote />}
       <Button asChild variant="apricot" size="sm" className="rounded-button px-4">
         <Link to="/manager/plan">{t("dashboard.seePlans")}</Link>
       </Button>
     </div>
   );
+}
+
+function PlanNote() {
+  const note = usePlanNote();
+  return note ? (
+    <p className="max-w-full text-small font-semibold text-apricot [overflow-wrap:anywhere]">
+      {note}
+    </p>
+  ) : null;
 }

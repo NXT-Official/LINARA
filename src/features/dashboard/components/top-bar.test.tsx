@@ -6,7 +6,7 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,8 +26,12 @@ import {
   ScreenHeaderProvider,
   ScreenHeaderTabs,
   ScreenHeaderTitle,
+  type HeaderFallback,
 } from "@/components/shared/screen-header";
+import { PlanGate } from "@/features/plan/components/plan-gate";
+import { changePlan, resetPlan } from "@/features/plan/plan.store";
 
+import { screenInfoFor } from "../nav.constants";
 import { TopBar } from "./top-bar";
 
 window.scrollTo = () => {};
@@ -73,10 +77,10 @@ function baseStore(over: Record<string, unknown> = {}, offline = false): Store {
   };
 }
 
-async function renderWithPage(path: string, page: ReactNode) {
+async function renderWithPage(path: string, page: ReactNode, fallback: HeaderFallback = null) {
   const root = createRootRoute({
     component: () => (
-      <ScreenHeaderProvider>
+      <ScreenHeaderProvider fallback={fallback}>
         <TopBar />
         {page}
       </ScreenHeaderProvider>
@@ -261,6 +265,71 @@ describe("TopBar slot", () => {
     expect((screen.getByRole("banner").firstElementChild as HTMLElement).className).toContain(
       "pb-11",
     );
+  });
+});
+
+describe("TopBar over a page the plan locks (PlanGate, hm-31)", () => {
+  afterEach(() => {
+    act(() => resetPlan());
+  });
+
+  // The fallback AppShell gives the route until its page claims a header piece.
+  const shellFallback = (path: string): HeaderFallback => {
+    const info = screenInfoFor(path);
+    return info?.shape ? { shape: info.shape, overlap: info.overlap } : null;
+  };
+  const placeholderBars = () => screen.getByRole("banner").querySelectorAll("span.h-2\\.5.w-14");
+
+  it("Pantry on Free: the route title and its ?, and no sub-tab placeholders under it (PHC-01)", async () => {
+    act(() => {
+      changePlan("free", "monthly", []);
+    });
+    // Pantry's route shape is "tabs" (its sub-tabs); the locked page draws none.
+    expect(shellFallback("/manager/pantry")?.shape).toBe("tabs");
+    await renderWithPage(
+      "/manager/pantry",
+      <PlanGate feature="pantry">{null}</PlanGate>,
+      shellFallback("/manager/pantry"),
+    );
+    // The lock card is on screen ...
+    expect(screen.getByRole("status")).toBeTruthy();
+    const banner = screen.getByRole("banner");
+    // ... under the route title and its "?", as drawn ...
+    expect(within(banner).getByRole("heading", { level: 1 }).textContent).toBe("Pantry");
+    expect(within(banner).getByRole("button", { name: "About Pantry" })).toBeTruthy();
+    // ... with no grey bars waiting for tabs that never come ...
+    expect(placeholderBars()).toHaveLength(0);
+    // ... and the card below the header, not over it (hm-31).
+    const inner = banner.firstElementChild as HTMLElement;
+    expect(inner.className.split(/\s+/)).toContain("pb-7");
+  });
+
+  it("Pantry on a plan with it: the page's own title and tabs replace the fallback", async () => {
+    act(() => {
+      changePlan("normal", "monthly", []);
+    });
+    await renderWithPage(
+      "/manager/pantry",
+      <PlanGate feature="pantry">
+        <ScreenHeaderTitle title="Pantry from the page" />
+        <ScreenHeaderTabs
+          label="Sections"
+          tabs={[
+            { key: "pantry", label: "Pantry" },
+            { key: "grocery", label: "Grocery list" },
+          ]}
+          value="pantry"
+          onChange={() => {}}
+        />
+      </PlanGate>,
+      shellFallback("/manager/pantry"),
+    );
+    const banner = screen.getByRole("banner");
+    expect(within(banner).getByRole("heading", { level: 1 }).textContent).toBe(
+      "Pantry from the page",
+    );
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(placeholderBars()).toHaveLength(0);
   });
 });
 

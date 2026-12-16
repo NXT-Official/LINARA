@@ -410,8 +410,7 @@ export const rescheduleAppointmentFn = createServerFn({ method: "POST" })
         .filter((id) => reachable.has(id))
         .map((helperId) =>
           pushToHelper(authedClient, helperId, {
-            title: "May binago sa schedule mo",
-            body: `Inilipat ang ${title}, kaya gumalaw din ang oras ng task mo. Tingnan sa Today.`,
+            message: { kind: "scheduleMoved", appointment: title },
             url: "/today",
           }),
         ),

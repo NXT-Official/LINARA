@@ -120,6 +120,16 @@ export function routinesDueOn(
     }));
 }
 
+/** `fromIso` if the pattern repeats on that day, otherwise the next day it does. */
+export function firstDayFrom(recurrence: Exclude<Recurrence, "none">, fromIso: string): string {
+  const from = parseISODate(fromIso);
+  for (let n = 0; n < 7; n++) {
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + n);
+    if (routineMatches({ recurrence }, weekdayOf(d))) return toISODate(d);
+  }
+  return fromIso;
+}
+
 /**
  * The day a new routine's first task goes on: today if it repeats today and
  * its time hasn't passed yet, otherwise the next day it repeats on.

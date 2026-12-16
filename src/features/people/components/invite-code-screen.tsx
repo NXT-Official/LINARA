@@ -7,6 +7,7 @@ import { richText } from "@/lib/i18n/rich-text";
 
 import { InviteCodeBlock, SheetHeader } from "./people-ui";
 import { inviteExpiry, inviteExpiryText } from "./people-ui.utils";
+import { shownTime, weekdayFullName } from "@/lib/time";
 
 export function InviteCodeScreen({ invite, onClose }: { invite: Invite; onClose: () => void }) {
   const t = useT();
@@ -33,8 +34,8 @@ export function InviteCodeScreen({ invite, onClose }: { invite: Invite; onClose:
           <span className="font-semibold text-foreground">{invite.station}</span> ·{" "}
           {invite.employment === "live-in" ? t("people.liveIn") : t("people.liveOut")}
         </div>
-        <div>{richText(t("people.shift"), { shift: invite.shift })}</div>
-        <div>{richText(t("people.restDay2"), { restDay: invite.restDay })}</div>
+        <div>{richText(t("people.shift"), { shift: shownTime(invite.shift) })}</div>
+        <div>{richText(t("people.restDay2"), { restDay: weekdayFullName(invite.restDay) })}</div>
         <div className="tabular-nums">
           {richText(t("people.wageMonth"), { value: invite.wagePHP.toLocaleString() })}
         </div>

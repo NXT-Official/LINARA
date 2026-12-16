@@ -4,8 +4,9 @@ import { RESOURCES } from "./resources";
 
 /**
  * The wording rules from the Presko Haven reference ("Roles and wording"):
- * manager and member (never admin, helper, kasambahay), household (never
- * family), Free / Pro / Premium (never Normal), Today (never the Pass),
+ * manager and member (never admin, helper, kasambahay), Main manager
+ * (never primary manager: ma'am Jo, 2026-12-08), household (never family),
+ * Free / Pro / Premium (never Normal), Today (never the Pass),
  * "Sign in" (never "Log in"), British spelling, English that is English (no
  * Filipino feature names), and no em dashes in UI copy.
  *
@@ -86,6 +87,14 @@ describe("en wording rules", () => {
       ([, o]) => o.length > 0,
     );
     expect(bad.map(([k, o, v]) => `${k} [${o.join(", ")}]: ${v}`)).toEqual([]);
+  });
+
+  it("the role is Main manager everywhere, the landing page and Filipino included", () => {
+    expect(EN["people.roleLabelPrimary"]).toBe("Main manager");
+    for (const locale of ["en", "fil"] as const) {
+      const all = Object.entries(flatten(RESOURCES[locale].translation));
+      expect(all.filter(([, v]) => /\bprimary managers?\b/i.test(v))).toEqual([]);
+    }
   });
 
   it("every allow-list entry still names a real key that still needs it", () => {
