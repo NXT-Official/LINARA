@@ -42,12 +42,13 @@ export function PalengkeChip({
   const chip = (
     <Link
       to="/manager/pantry"
-      className={`inline-flex max-w-full items-center gap-1 rounded-lg border border-terracotta/50 bg-terracotta-soft/60 font-semibold text-accent-foreground transition hover:bg-terracotta-soft ${
-        compact ? "px-1.5 py-0.5 text-xs" : "px-2 py-0.5 text-xs"
+      search={{ tab: "grocery", view: run ? "runs" : undefined }}
+      className={`inline-flex max-w-full items-center gap-1 rounded-full bg-apricot-tint font-semibold text-apricot-deep transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:underline active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:active:scale-100 ${
+        compact ? "px-2 py-0.5 text-chip" : "px-2.5 py-1 text-chip"
       }`}
       title={run ? t("groceries.theGroceryRunOnThis") : t("groceries.groceryList")}
     >
-      <ShoppingBasket className="h-3.5 w-3.5 shrink-0" />
+      <ShoppingBasket aria-hidden className="size-3.5 shrink-0" />
       <span className="truncate">{label}</span>
     </Link>
   );

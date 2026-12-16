@@ -80,24 +80,29 @@ export function useUtos({
     });
   }, [ready, token, toHelperId, refresh]);
 
-  const send = (content: string, flags: SendFlags = {}) => {
-    if (!token || !toHelperId) return;
-    insertUtoFn({
-      data: {
-        token,
-        helperId: toHelperId,
-        senderName: flags.from ?? "Manager",
-        content,
-        afterHours: flags.afterHours,
-        emergency: flags.emergency,
-        waiting: flags.waiting,
-      },
-    })
-      .then(() => refresh())
-      .catch((err) => {
-        console.error("[useUtos] Failed to send quick utos:", err);
-        toast.error(t("utos.hindiNaSendAngUtos"));
+  /** Resolves true once the request is saved, false when it was not (and says so). */
+  const send = async (content: string, flags: SendFlags = {}): Promise<boolean> => {
+    if (!token || !toHelperId) return false;
+    try {
+      await insertUtoFn({
+        data: {
+          token,
+          helperId: toHelperId,
+          senderName: flags.from ?? "Manager",
+          content,
+          afterHours: flags.afterHours,
+          emergency: flags.emergency,
+          waiting: flags.waiting,
+        },
       });
+    } catch (err) {
+      console.error("[useUtos] Failed to send quick utos:", err);
+      toast.error(t("utos.hindiNaSendAngUtos"));
+      return false;
+    }
+    // It is saved; a slow or failed refresh must not read as "not sent".
+    refresh().catch((err) => console.error("[useUtos] Failed to refresh quick utos:", err));
+    return true;
   };
 
   const ack = (id: string, state: "seen" | "done") => {

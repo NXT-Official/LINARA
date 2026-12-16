@@ -33,7 +33,7 @@ test("a new task shows on the Pass and survives a reload", async ({ page }) => {
   await dialog.getByLabel("Assign to").selectOption({ label: "Unassigned (decide later)" });
   // The date stays the day the Pass is showing (today).
   await dialog.getByLabel("Time").fill("23:30");
-  await dialog.getByRole("button", { name: /Add to board|Send/ }).click();
+  await dialog.getByRole("button", { name: /Add to Today|Send/ }).click();
   await expect(dialog).toBeHidden();
 
   const card = page.getByRole("button", { name: title });

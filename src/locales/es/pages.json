@@ -1,8 +1,6 @@
 {
   "pages": {
     "404": "404",
-    "text7xlFontBoldText": "text-7xl font-bold text-foreground",
-    "pantryGroceries": "Despensa y compras",
     "pageNotFound": "Página no encontrada",
     "thePageYouReLooking": "La página que buscas no existe o fue movida.",
     "goHome": "Ir al inicio",
@@ -21,7 +19,7 @@
     "signIn": "Iniciar sesión",
     "titleMoney": "Dinero | Linara",
     "titlePantry": "Despensa | Linara",
-    "titlePass": "El Pase | Linara",
+    "titlePass": "Hoy | Linara",
     "titlePeople": "Personas | Linara",
     "titlePlan": "Tu plan | Linara",
     "titleSchedule": "Horario | Linara",
@@ -29,7 +27,7 @@
     "titlePrivacy": "Política de privacidad | Linara",
     "titleTerms": "Términos del servicio | Linara",
     "siteTitle": "Linara · El hogar, con claridad.",
-    "siteDescription": "Linara ayuda a las familias y a las ayudantes del hogar a coordinar el día con calma y claridad compartida.",
-    "siteOgDescription": "Una app tranquila y compartida para gestionar el hogar con familias y ayudantes."
+    "siteDescription": "Linara ayuda a los hogares y a sus miembros a coordinar el día con calma y claridad compartida.",
+    "siteOgDescription": "Una app tranquila y compartida para gestionar el hogar entre todos sus miembros."
   }
 }

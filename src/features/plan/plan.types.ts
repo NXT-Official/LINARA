@@ -78,6 +78,12 @@ export type MySubscription = {
   periodStart?: string | null;
   /** When the paid or trial period ends; null when nothing renews. */
   periodEnd: string | null;
+  /**
+   * On Free after moving there while late: the renewal date that was missed.
+   * A plan bought now runs from it, as paying late would (fix-billing-loopholes.sql).
+   * Null or missing otherwise, and once a whole cycle has passed since it.
+   */
+  lapsedPeriodEnd?: string | null;
 };
 
 /** What's in use right now, counted from the app's own data. */

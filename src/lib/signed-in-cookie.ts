@@ -1,3 +1,5 @@
+import { safeReturnPath } from "./return-path";
+
 /**
  * A "signed in on this browser" marker the server can read (QA LM-4).
  *
@@ -38,11 +40,17 @@ export function hasSignedInCookie(cookieHeader: string | null): boolean {
  */
 export function signedOutRedirect(request: Request): Response | null {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
-  const { pathname } = new URL(request.url);
+  const { pathname, search } = new URL(request.url);
   if (pathname !== "/manager" && !pathname.startsWith("/manager/")) return null;
   if (hasSignedInCookie(request.headers.get("cookie"))) return null;
+  // The page asked for rides along (F6), so signing in lands there. Today is
+  // where sign-in lands anyway, and anything the allowlist refuses is dropped.
+  const next = pathname === "/manager/pass" ? undefined : safeReturnPath(pathname + search);
   return new Response(null, {
     status: 307,
-    headers: { location: "/login", "cache-control": "no-store" },
+    headers: {
+      location: next ? `/login?next=${encodeURIComponent(next)}` : "/login",
+      "cache-control": "no-store",
+    },
   });
 }

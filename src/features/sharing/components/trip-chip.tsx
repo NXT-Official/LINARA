@@ -22,7 +22,7 @@ export function TripChip({ from, to }: { from?: PlaceRef; to?: PlaceRef }) {
           ? t("sharing.tripTo", { to: b })
           : t("sharing.trip");
   return (
-    <span className="inline-flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+    <span className="inline-flex max-w-full items-center gap-1 text-small font-semibold text-muted-ink">
       <MapPin className="h-3 w-3 shrink-0" aria-hidden />
       <span className="truncate">{text}</span>
     </span>

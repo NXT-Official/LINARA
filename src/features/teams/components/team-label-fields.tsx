@@ -3,6 +3,9 @@ import { Loader2, Plus } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Field } from "@/components/shared/field";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { SELECT_CLASS } from "../teams.constants";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { useT } from "@/lib/i18n/locale-context";
 
@@ -67,10 +70,9 @@ export function TeamLabelFields({
   const toggle = (id: string) =>
     onLabels(labelIds.includes(id) ? labelIds.filter((x) => x !== id) : [...labelIds, id]);
 
-  const input =
-    "min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary";
-  const addBtn =
-    "inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground shadow-soft transition hover:bg-pine-deep disabled:opacity-50";
+  const input = "min-w-0 flex-1";
+  const textBtn =
+    "inline-flex min-h-11 shrink-0 items-center rounded-button px-2 text-body font-medium text-muted-ink transition-colors duration-150 hover:text-foreground motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2";
 
   return (
     <>
@@ -82,7 +84,7 @@ export function TeamLabelFields({
               if (e.target.value === NEW_TEAM) setNewTeam("");
               else onTeam(e.target.value || null);
             }}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+            className={SELECT_CLASS}
           >
             <option value="">{t("teams.noTeam")}</option>
             {teams.teams.map((t) => (
@@ -94,7 +96,7 @@ export function TeamLabelFields({
           </select>
         ) : (
           <div className="flex items-center gap-2">
-            <input
+            <Input
               autoFocus
               value={newTeam}
               onChange={(e) => setNewTeam(e.target.value)}
@@ -109,38 +111,33 @@ export function TeamLabelFields({
               aria-label={t("teams.newTeamSName")}
               className={input}
             />
-            <button
+            <Button
               type="button"
               onClick={addTeam}
               disabled={!newTeam.trim() || busy !== null}
-              className={addBtn}
+              className="shrink-0"
             >
-              {busy === "team" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t("teams.add")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setNewTeam(null)}
-              className="shrink-0 rounded-lg px-2 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
-            >
+              {busy === "team" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+              ) : (
+                t("teams.add")
+              )}
+            </Button>
+            <button type="button" onClick={() => setNewTeam(null)} className={textBtn}>
               {t("teams.cancel")}
             </button>
           </div>
         )}
-        <span className="mt-1 block text-xs text-muted-foreground">
-          {t("teams.thePartOfTheHouse")}
-        </span>
+        <span className="mt-1 block text-small text-muted-ink">{t("teams.thePartOfTheHouse")}</span>
       </Field>
 
       {/* A group, not a Field: a <label> would pass a tap on its hint text
           to the first chip. */}
       <div role="group" aria-labelledby={labelsHeading}>
-        <span
-          id={labelsHeading}
-          className="mb-1.5 block text-xs font-semibold text-muted-foreground"
-        >
+        <span id={labelsHeading} className="mb-1 block text-small font-semibold text-foreground">
           {t("teams.labels")}
         </span>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-x-1.5">
           {teams.labels.map((l) => {
             const on = labelIds.includes(l.id);
             return (
@@ -149,13 +146,17 @@ export function TeamLabelFields({
                 type="button"
                 onClick={() => toggle(l.id)}
                 aria-pressed={on}
-                className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-                  on
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground"
-                }`}
+                className="group inline-flex min-h-11 items-center rounded-full py-[7px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
               >
-                {l.name}
+                <span
+                  className={`inline-flex min-h-[30px] items-center whitespace-nowrap rounded-full px-3.5 text-body font-medium transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-active:scale-95 motion-reduce:transition-none motion-reduce:group-active:scale-100 ${
+                    on
+                      ? "bg-header-green text-white"
+                      : "border border-neutral-tint bg-background text-foreground group-hover:border-header-green"
+                  }`}
+                >
+                  {l.name}
+                </span>
               </button>
             );
           })}
@@ -163,15 +164,15 @@ export function TeamLabelFields({
             <button
               type="button"
               onClick={() => setNewLabel("")}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary hover:bg-primary/5"
+              className="inline-flex min-h-11 items-center gap-1 rounded-button px-2 text-body font-medium text-header-green transition-colors duration-150 hover:bg-grey-chip motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
             >
-              <Plus className="h-3 w-3" /> {t("teams.newLabel")}
+              <Plus className="h-3.5 w-3.5" aria-hidden /> {t("teams.newLabel")}
             </button>
           )}
         </div>
         {newLabel !== null && (
           <div className="mt-2 flex items-center gap-2">
-            <input
+            <Input
               autoFocus
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
@@ -186,29 +187,33 @@ export function TeamLabelFields({
               aria-label={t("teams.newLabelSName")}
               className={input}
             />
-            <button
+            <Button
               type="button"
               onClick={addLabel}
               disabled={!newLabel.trim() || busy !== null}
-              className={addBtn}
+              className="shrink-0"
             >
-              {busy === "label" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t("teams.add")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setNewLabel(null)}
-              className="shrink-0 rounded-lg px-2 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
-            >
+              {busy === "label" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+              ) : (
+                t("teams.add")
+              )}
+            </Button>
+            <button type="button" onClick={() => setNewLabel(null)} className={textBtn}>
               {t("teams.cancel")}
             </button>
           </div>
         )}
-        <span className="mt-1 block text-xs text-muted-foreground">
+        <span className="mt-1 block text-small text-muted-ink">
           {t("teams.anythingElseWorthFilteringBy")}
         </span>
       </div>
 
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="text-small font-semibold text-destructive">
+          {error}
+        </p>
+      )}
     </>
   );
 }

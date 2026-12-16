@@ -1,6 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { Card } from "@/components/ui/card";
 import { useT } from "@/lib/i18n/locale-context";
 
 /**
@@ -30,32 +31,36 @@ export function TeamGroup({
   const t = useT();
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section className="space-y-3">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-left shadow-soft ring-1 ring-border/20 transition hover:bg-secondary/40"
-      >
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 text-muted-foreground transition ${open ? "" : "-rotate-90"}`}
-          aria-hidden
-        />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-baseline gap-2">
-            <span className="truncate font-display text-base text-foreground">{title}</span>
-            <span className="shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">
-              {t("teams.personCount", { count })}
+    <section className="space-y-2">
+      <Card className="p-0">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="flex min-h-11 w-full items-center gap-3 rounded-card px-3 py-2.5 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-background press-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none"
+        >
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-muted-ink transition-transform duration-200 motion-reduce:transition-none ${open ? "" : "-rotate-90"}`}
+            aria-hidden
+          />
+          <span className="min-w-0 flex-1">
+            <span className="flex items-baseline gap-2">
+              <span className="truncate text-card-title font-semibold text-foreground">
+                {title}
+              </span>
+              <span className="shrink-0 text-small text-muted-ink tabular-nums">
+                {t("teams.personCount", { count })}
+              </span>
             </span>
+            {summary && <span className="mt-0.5 block text-small text-muted-ink">{summary}</span>}
           </span>
-          {summary && <span className="mt-0.5 block text-xs text-muted-foreground">{summary}</span>}
-        </span>
-        {attention > 0 && (
-          <span className="shrink-0 rounded-full bg-status-late-soft px-2.5 py-1 text-xs font-semibold text-status-late-ink">
-            {t("teams.needsYouCount", { count: attention })}
-          </span>
-        )}
-      </button>
+          {attention > 0 && (
+            <span className="shrink-0 rounded-full bg-rose-chip px-2.5 py-1 text-chip font-semibold text-rose-ink">
+              {t("teams.needsYouCount", { count: attention })}
+            </span>
+          )}
+        </button>
+      </Card>
       {open && children}
     </section>
   );

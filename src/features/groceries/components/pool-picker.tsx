@@ -2,6 +2,8 @@ import { Search } from "lucide-react";
 import { useState } from "react";
 
 import { matchesQuery } from "@/components/shared/list-filter.utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 import type { GroceryItem } from "../grocery.types";
 import { fmtQty } from "../grocery.utils";
@@ -34,21 +36,19 @@ export function PoolPicker({
   const allShown = shown.length > 0 && shown.every((g) => picked.has(g.id));
 
   if (items.every((g) => g.bought)) {
-    return (
-      <p className="rounded-2xl bg-background/60 p-3 text-xs text-muted-foreground">
-        {t("groceries.nothingIsWaitingInNeeded")}
-      </p>
-    );
+    return <p className="text-body text-muted-ink">{t("groceries.nothingIsWaitingInNeeded")}</p>;
   }
 
   return (
-    <div className="rounded-2xl bg-background/60 p-3">
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-small font-semibold text-muted-ink">
           {richText(t("groceries.fromNeededChosen"), { size: picked.size })}
         </span>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={() => {
             const next = new Set(picked);
             for (const g of shown) {
@@ -57,35 +57,37 @@ export function PoolPicker({
             }
             onPicked(next);
           }}
-          className="rounded-lg px-2 py-1 text-xs font-semibold text-primary hover:bg-primary/5"
         >
           {allShown ? t("groceries.chooseNone") : t("groceries.chooseAll")}
-        </button>
+        </Button>
       </div>
       {items.length > 8 && (
-        <label className="mt-2 flex items-center gap-2 rounded-xl border border-input bg-card px-3 py-2">
-          <Search className="h-3.5 w-3.5 text-muted-foreground" />
-          <input
+        <label className="relative mt-2 block">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-faint"
+          />
+          <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("groceries.findAnItem")}
             aria-label={t("groceries.findAnItemInNeeded")}
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+            className="pl-9"
           />
         </label>
       )}
-      <ul className="mt-2 max-h-56 divide-y divide-border/60 overflow-y-auto">
+      <ul className="mt-2 max-h-56 divide-y divide-neutral-tint overflow-y-auto">
         {shown.map((g) => (
           <li key={g.id}>
-            <label className="flex cursor-pointer items-center gap-2.5 py-2">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 py-2">
               <input
                 type="checkbox"
                 checked={picked.has(g.id)}
                 onChange={() => toggle(g.id)}
-                className="h-4 w-4 accent-primary"
+                className="size-4 accent-header-green"
               />
-              <span className="min-w-0 flex-1 truncate text-sm text-foreground">{g.name}</span>
-              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+              <span className="min-w-0 flex-1 truncate text-item text-foreground">{g.name}</span>
+              <span className="shrink-0 text-small tabular-nums text-muted-ink">
                 {fmtQty(g.qty, g.unit)}
                 {g.id.startsWith("sug-") && t("groceries.commaSuggested")}
               </span>
@@ -93,7 +95,7 @@ export function PoolPicker({
           </li>
         ))}
         {shown.length === 0 && (
-          <li className="py-2 text-xs text-muted-foreground">{t("groceries.nothingMatches")}</li>
+          <li className="py-2 text-small text-muted-ink">{t("groceries.nothingMatches")}</li>
         )}
       </ul>
     </div>

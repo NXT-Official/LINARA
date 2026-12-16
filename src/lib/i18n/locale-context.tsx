@@ -18,13 +18,26 @@ const LocaleContext = createContext<LocaleState>({
  * (routes/__root.tsx), so the first paint is already in that language; a
  * change shows at once and is kept in the cookie.
  */
-export function LocaleProvider({ initial, children }: { initial: Locale; children: ReactNode }) {
+export function LocaleProvider({
+  initial,
+  onChange,
+  children,
+}: {
+  initial: Locale;
+  /** After a change, for what is made outside React: the tab's title (routes' `head`). */
+  onChange?: () => void;
+  children: ReactNode;
+}) {
   const [locale, setLocaleState] = useState(initial);
-  const setLocale = useCallback((next: Locale) => {
-    writeLocale(next);
-    document.documentElement.lang = next;
-    setLocaleState(next);
-  }, []);
+  const setLocale = useCallback(
+    (next: Locale) => {
+      writeLocale(next);
+      document.documentElement.lang = next;
+      setLocaleState(next);
+      onChange?.();
+    },
+    [onChange],
+  );
   const value = useMemo(() => ({ locale, setLocale }), [locale, setLocale]);
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }

@@ -16,8 +16,8 @@ export function RescheduleNotice({ task }: { task: Task }) {
   if (!notice || task.status === "done") return null;
   const from = notice.movedFrom ? t("tasks.movedFromPart", { time: notice.movedFrom }) : "";
   return (
-    <p className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground">
-      <History className="mt-0.5 h-3 w-3 shrink-0 text-terracotta-ink" aria-hidden />
+    <p className="mt-2 flex items-start gap-1.5 text-small leading-snug text-muted-ink">
+      <History className="mt-0.5 h-3 w-3 shrink-0 text-apricot-deep" aria-hidden />
       <span>
         {notice.appointmentTitle
           ? richText(t("tasks.movedWhenAppointmentChanged"), {

@@ -71,18 +71,18 @@ export function statusMeta(s: RosaStatus["status"]) {
   if (s === "on_shift")
     return {
       label: currentT()("availability.statusOnShift"),
-      dot: "bg-status-done",
-      cls: "bg-status-done-soft text-status-done-ink",
+      dot: "bg-header-green",
+      cls: "bg-sage-tint text-header-green",
     };
   if (s === "available")
     return {
       label: currentT()("availability.statusAvailable"),
-      dot: "bg-accent",
-      cls: "bg-terracotta-soft/70 text-accent-foreground",
+      dot: "bg-apricot",
+      cls: "bg-apricot-tint text-apricot-deep",
     };
   return {
     label: currentT()("availability.statusOff"),
-    dot: "bg-muted-foreground/50",
-    cls: "bg-secondary text-muted-foreground",
+    dot: "bg-faint",
+    cls: "bg-grey-chip text-muted-ink",
   };
 }

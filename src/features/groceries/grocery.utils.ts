@@ -2,6 +2,7 @@ import { dateLocale } from "@/lib/i18n/date-locale";
 import { currentT } from "@/lib/i18n/current-t";
 import { weekdayName, type Weekday } from "@/lib/time";
 import type { GroceryItem, GroceryRun, GroceryTemplate, RunStatus } from "./grocery.types";
+import { shortNameOf } from "@/features/people/people.utils";
 
 export const fmtPeso = (n: number) => `₱${Math.round(n).toLocaleString()}`;
 
@@ -143,4 +144,69 @@ export function sortOpenRuns(runs: GroceryRun[]): GroceryRun[] {
       (a.shopOn ?? "9999").localeCompare(b.shopOn ?? "9999") ||
       a.createdAt.localeCompare(b.createdAt),
   );
+}
+
+/** The parts of the Grocery list tab, in the order of its pills; "history" opens from the spend card. */
+export const GROCERY_VIEWS = ["needed", "runs", "repeats", "history"] as const;
+export type GroceryView = (typeof GROCERY_VIEWS)[number];
+
+/** What the Needed add row offers for a unit. Units are stored as typed, so a line's own unit is always kept. */
+export const UNITS = [
+  "pcs",
+  "kg",
+  "g",
+  "L",
+  "ml",
+  "pack",
+  "bundle",
+  "tray",
+  "dozen",
+  "bottle",
+  "can",
+  "box",
+  "gal",
+  "tank",
+];
+
+/** Who can be named on a line: the signed-in manager, and people whose user id and name are already loaded. */
+export type AuthorDirectory = {
+  meId: string | null;
+  people: { userId: string | null | undefined; name: string }[];
+};
+
+/**
+ * Who added a line (hm-26): `{ you: true }` for the signed-in manager,
+ * `{ name }` (first name) for someone the loaded data can name, null when it
+ * is unknown (NULL, an old line, a deleted account) or the id names nobody we
+ * can see. Never guesses.
+ */
+export function resolveAuthor(
+  addedBy: string | null | undefined,
+  dir: AuthorDirectory,
+): { you: true } | { name: string } | null {
+  if (!addedBy) return null;
+  if (dir.meId && addedBy === dir.meId) return { you: true };
+  const person = dir.people.find((p) => p.userId === addedBy);
+  const name = person ? shortNameOf(person.name) : "";
+  return name ? { name } : null;
+}
+
+/**
+ * The largest quantity a line can hold. The column is NUMERIC(6,2), which
+ * stops at 9999.99; 9,999 keeps well inside it, even after rounding to cents.
+ */
+export const MAX_GROCERY_QTY = 9999;
+
+export type GroceryQtyCheck =
+  { ok: true; qty: number } | { ok: false; problem: "number" | "above-zero" | "too-big" };
+
+/** Checks a typed quantity: a number, above zero (one cent or more), up to the maximum. */
+export function checkGroceryQty(raw: string): GroceryQtyCheck {
+  const text = raw.trim();
+  if (text === "") return { ok: false, problem: "number" };
+  const n = Number(text);
+  if (Number.isNaN(n)) return { ok: false, problem: "number" };
+  if (n > MAX_GROCERY_QTY) return { ok: false, problem: "too-big" };
+  if (n < 0.01) return { ok: false, problem: "above-zero" };
+  return { ok: true, qty: n };
 }

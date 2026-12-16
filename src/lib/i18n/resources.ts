@@ -16,6 +16,7 @@ import enPantry from "@/locales/en/pantry.json";
 import enPay from "@/locales/en/pay.json";
 import enPeople from "@/locales/en/people.json";
 import enPlan from "@/locales/en/plan.json";
+import enPush from "@/locales/en/push.json";
 import enSharing from "@/locales/en/sharing.json";
 import enShifts from "@/locales/en/shifts.json";
 import enTasks from "@/locales/en/tasks.json";
@@ -35,6 +36,7 @@ import filPantry from "@/locales/fil/pantry.json";
 import filPay from "@/locales/fil/pay.json";
 import filPeople from "@/locales/fil/people.json";
 import filPlan from "@/locales/fil/plan.json";
+import filPush from "@/locales/fil/push.json";
 import filSharing from "@/locales/fil/sharing.json";
 import filShifts from "@/locales/fil/shifts.json";
 import filTasks from "@/locales/fil/tasks.json";
@@ -54,6 +56,7 @@ import esPantry from "@/locales/es/pantry.json";
 import esPay from "@/locales/es/pay.json";
 import esPeople from "@/locales/es/people.json";
 import esPlan from "@/locales/es/plan.json";
+import esPush from "@/locales/es/push.json";
 import esSharing from "@/locales/es/sharing.json";
 import esShifts from "@/locales/es/shifts.json";
 import esTasks from "@/locales/es/tasks.json";
@@ -73,6 +76,7 @@ import zhPantry from "@/locales/zh-CN/pantry.json";
 import zhPay from "@/locales/zh-CN/pay.json";
 import zhPeople from "@/locales/zh-CN/people.json";
 import zhPlan from "@/locales/zh-CN/plan.json";
+import zhPush from "@/locales/zh-CN/push.json";
 import zhSharing from "@/locales/zh-CN/sharing.json";
 import zhShifts from "@/locales/zh-CN/shifts.json";
 import zhTasks from "@/locales/zh-CN/tasks.json";
@@ -92,6 +96,7 @@ import jaPantry from "@/locales/ja/pantry.json";
 import jaPay from "@/locales/ja/pay.json";
 import jaPeople from "@/locales/ja/people.json";
 import jaPlan from "@/locales/ja/plan.json";
+import jaPush from "@/locales/ja/push.json";
 import jaSharing from "@/locales/ja/sharing.json";
 import jaShifts from "@/locales/ja/shifts.json";
 import jaTasks from "@/locales/ja/tasks.json";
@@ -120,6 +125,7 @@ export const en = {
   ...enPay,
   ...enPeople,
   ...enPlan,
+  ...enPush,
   ...enSharing,
   ...enShifts,
   ...enTasks,
@@ -147,6 +153,7 @@ export const RESOURCES: Record<Locale, { translation: ResourceKey }> = {
       ...filPay,
       ...filPeople,
       ...filPlan,
+      ...filPush,
       ...filSharing,
       ...filShifts,
       ...filTasks,
@@ -170,6 +177,7 @@ export const RESOURCES: Record<Locale, { translation: ResourceKey }> = {
       ...esPay,
       ...esPeople,
       ...esPlan,
+      ...esPush,
       ...esSharing,
       ...esShifts,
       ...esTasks,
@@ -193,6 +201,7 @@ export const RESOURCES: Record<Locale, { translation: ResourceKey }> = {
       ...zhPay,
       ...zhPeople,
       ...zhPlan,
+      ...zhPush,
       ...zhSharing,
       ...zhShifts,
       ...zhTasks,
@@ -216,6 +225,7 @@ export const RESOURCES: Record<Locale, { translation: ResourceKey }> = {
       ...jaPay,
       ...jaPeople,
       ...jaPlan,
+      ...jaPush,
       ...jaSharing,
       ...jaShifts,
       ...jaTasks,

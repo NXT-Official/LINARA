@@ -1,11 +1,17 @@
-import { AlertCircle, Moon, Send } from "lucide-react";
+import { Moon, Send } from "lucide-react";
+import type { ReactNode } from "react";
 
+import { AlertStrip } from "@/components/shared/alert-strip";
 import { Modal } from "@/components/shared/modal";
+import { Button } from "@/components/ui/button";
 
 import type { GateIntent } from "../hooks/use-send-gate";
 import type { RosaStatus } from "../availability.types";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+
+const CHOICE =
+  "flex min-h-11 w-full items-start gap-3 rounded-button border p-3 text-left transition-[background-color,border-color,transform] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 press-row motion-reduce:transition-none";
 
 /** Friction wall before reaching a helper who is Off: wait, override, or emergency. */
 export function AvailabilityGate({
@@ -45,95 +51,99 @@ export function AvailabilityGate({
 
   return (
     <Modal onClose={onCancel}>
-      <div className="flex items-start gap-3">
-        <div
-          className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${hard ? "bg-status-late-soft text-status-late-ink" : "bg-terracotta-soft/70 text-accent-foreground"}`}
-        >
-          <AlertCircle className="h-5 w-5" />
-        </div>
-        <div className="min-w-0">
-          <h3 className="font-display text-lg text-foreground">{headline}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{body}</p>
-        </div>
-      </div>
+      <AlertStrip tone={hard ? "rose" : "apricot"}>
+        <h3 className="text-card-title font-semibold text-foreground">{headline}</h3>
+        <p className="mt-1 text-body text-muted-ink">{body}</p>
+      </AlertStrip>
 
-      <div className="mt-4 rounded-2xl ring-1 ring-border/20 bg-secondary/40 p-3">
-        <div className="text-xs font-semibold text-muted-foreground">
+      <div className="mt-3 rounded-button bg-background p-3">
+        <div className="text-small font-semibold text-muted-ink">
           {richText(t("availability.sending"), { kindLabel: kindLabel })}
         </div>
-        <div className="mt-1 truncate text-sm font-semibold text-foreground">{preview}</div>
+        <div className="mt-1 truncate text-item font-semibold text-foreground">{preview}</div>
       </div>
 
-      <div className="mt-4 space-y-2">
-        <button
+      <div className="mt-3 space-y-2">
+        <GateChoice
+          tone="border-neutral-tint bg-white hover:bg-background"
+          icon={<Moon className="h-4 w-4 text-header-green" />}
+          title={
+            intent.kind === "utos"
+              ? t("availability.letItWait")
+              : t("availability.queueForNextShift")
+          }
           onClick={() => onChoose("queue")}
-          className="flex w-full items-start gap-3 rounded-2xl border border-border bg-background p-3 text-left transition hover:border-primary/40 hover:bg-secondary/60"
         >
-          <Moon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-          <div>
-            <div className="text-sm font-semibold text-foreground">
-              {intent.kind === "utos"
-                ? t("availability.letItWait")
-                : t("availability.queueForNextShift")}
-            </div>
-            <div className="text-xs text-muted-foreground">
-              {intent.kind === "utos"
-                ? t("availability.queueUtos", { name: helperName })
-                : t("availability.queueTask", { name: helperName })}
-            </div>
-          </div>
-        </button>
+          {intent.kind === "utos"
+            ? t("availability.queueUtos", { name: helperName })
+            : t("availability.queueTask", { name: helperName })}
+        </GateChoice>
 
         {canOverride ? (
           <>
-            <button
+            <GateChoice
+              tone="border-apricot bg-apricot-tint hover:bg-apricot-tint/70"
+              icon={<Send className="h-4 w-4 text-apricot-deep" />}
+              title={t("availability.sendAnywayAfterHours")}
               onClick={() => onChoose("override")}
-              className="flex w-full items-start gap-3 rounded-2xl border border-accent/40 bg-terracotta-soft/40 p-3 text-left transition hover:bg-terracotta-soft/60"
             >
-              <Send className="mt-0.5 h-4 w-4 shrink-0 text-terracotta-ink" />
-              <div>
-                <div className="text-sm font-semibold text-foreground">
-                  {t("availability.sendAnywayAfterHours")}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {richText(t("availability.overridesSOffStatusFlagged"), {
-                    helperName: helperName,
-                  })}
-                </div>
-              </div>
-            </button>
-
-            <button
+              {richText(t("availability.overridesSOffStatusFlagged"), { helperName: helperName })}
+            </GateChoice>
+            <GateChoice
+              tone="border-rose-ink/30 bg-rose-chip hover:bg-rose-chip/70"
+              icon={
+                <span className="grid size-4 place-items-center rounded-full bg-rose-ink text-chip font-bold text-white">
+                  {"!"}
+                </span>
+              }
+              title={t("availability.emergency")}
+              titleTone="text-rose-ink"
               onClick={() => onChoose("emergency")}
-              className="flex w-full items-start gap-3 rounded-2xl border border-status-late/40 bg-status-late-soft/60 p-3 text-left transition hover:bg-status-late-soft"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-status-late-ink" />
-              <div>
-                <div className="text-sm font-semibold text-status-late-ink">
-                  {t("availability.emergency")}
-                </div>
-                <div className="text-xs text-status-late-ink">
-                  {t("availability.crossesEvenQuietHoursAlways")}
-                </div>
-              </div>
-            </button>
+              {t("availability.crossesEvenQuietHoursAlways")}
+            </GateChoice>
           </>
         ) : (
-          <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+          <p className="rounded-button border border-dashed border-neutral-tint p-3 text-small text-muted-ink">
             {richText(t("availability.reachingOffHoursIsReserved"), {
               helperName: helperName,
               helperName2: helperName,
             })}
-          </div>
+          </p>
         )}
       </div>
 
-      <button
-        onClick={onCancel}
-        className="mt-3 w-full rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground transition hover:text-foreground"
-      >
+      <Button variant="outline" onClick={onCancel} className="mt-3 w-full">
         {t("availability.cancel")}
-      </button>
+      </Button>
     </Modal>
+  );
+}
+
+function GateChoice({
+  tone,
+  icon,
+  title,
+  titleTone = "text-foreground",
+  onClick,
+  children,
+}: {
+  tone: string;
+  icon: ReactNode;
+  title: string;
+  titleTone?: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button type="button" onClick={onClick} className={`${CHOICE} ${tone}`}>
+      <span className="mt-0.5 shrink-0" aria-hidden>
+        {icon}
+      </span>
+      <span className="min-w-0">
+        <span className={`block text-item font-semibold ${titleTone}`}>{title}</span>
+        <span className="block break-words text-small text-muted-ink">{children}</span>
+      </span>
+    </button>
   );
 }

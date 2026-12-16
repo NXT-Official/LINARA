@@ -57,7 +57,7 @@ const finishProcessing = () =>
 function openNormalCheckout() {
   render(<MyPlanPage />);
   fireEvent.click(screen.getByRole("button", { name: "Change plan" }));
-  fireEvent.click(dialog().getByRole("radio", { name: /Normal/ }));
+  fireEvent.click(dialog().getByRole("radio", { name: /Pro/ }));
   fireEvent.click(dialog().getByRole("button", { name: "Continue to payment" }));
 }
 
@@ -80,7 +80,7 @@ describe("sample payments", () => {
     expect(dialog().getByText("Payment received")).toBeTruthy();
     expect(receiptText()).toMatch(/₱199 by GCash, reference SAMPLE-1001/);
     fireEvent.click(dialog().getByRole("button", { name: "Done" }));
-    expect(screen.getByRole("heading", { name: "Normal" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Pro" })).toBeTruthy();
     const history = within(screen.getByRole("region", { name: "Payments" }));
     expect(history.getByText("₱199")).toBeTruthy();
     expect(history.getByText("Paid")).toBeTruthy();
@@ -158,8 +158,8 @@ describe("sample payments", () => {
     });
     act(() => previewStatus("past_due"));
     render(<MyPlanPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Pay ₱399 now" }));
-    fireEvent.click(dialog().getByRole("button", { name: "Pay ₱399" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pay ₱349 now" }));
+    fireEvent.click(dialog().getByRole("button", { name: "Pay ₱349" }));
     await finishProcessing();
     fireEvent.click(dialog().getByRole("button", { name: "Done" }));
     expect(usePlanState().subscription.status).toBe("active");

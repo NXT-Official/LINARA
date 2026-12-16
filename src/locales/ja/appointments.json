@@ -1,6 +1,6 @@
 {
   "appointments": {
-    "fixedEventsPrepTasksLand": "決まった予定。準備タスクは自動的にボードへ追加されます。",
+    "fixedEventsPrepTasksLand": "決まった予定。準備タスクは自動的にスケジュールへ追加されます。",
     "eGFlightOnFriday": "例：金曜日の朝8時にフライト、12時間前に荷造り",
     "noUpcomingAppointmentsAddOne": "今後の予定はありません。予定を追加すると、準備タスクも自動で組まれます。",
     "edit": "編集",
@@ -34,6 +34,26 @@
     "failedToParseAndSchedule": "読み取りと登録ができませんでした。もう一度お試しください。",
     "hindiNaSaveAngAppointment": "予定を保存できませんでした。",
     "hindiNaDeleteAngAppointment": "予定を削除できませんでした。",
-    "hindiNaRescheduleAngAppointment": "予定を変更できませんでした。"
+    "hindiNaRescheduleAngAppointment": "予定を変更できませんでした。",
+    "aboutAppointments": "予定について",
+    "tabEvents": "予定",
+    "eventsHeading": "固定の予定",
+    "eventsTip": "診察や配達など、日時が決まっている予定とタスクです。準備タスクは自動的にカレンダーの{word}に表示されます。",
+    "eventsTipWord": "「今日」セクション",
+    "eventsUpcoming": "今後の予定",
+    "eventsAddNew": "追加",
+    "eventsEmptyHeading": "{word}はまだありません",
+    "eventsEmptyWord": "今後の予定",
+    "eventsEmptyBody": "フライトや診察などの固定の予定を追加すると、準備タスクが自動で組まれます。",
+    "eventsPrepSummary_one": "準備タスク {count}件 - {names}",
+    "eventsPrepSummary_other": "準備タスク {count}件 - {names}",
+    "location": "場所",
+    "locationPlaceholder": "例：聖ルカ病院、自宅",
+    "locationCount": "{used} / {max}",
+    "locationTooLong": "場所は120文字以内にしてください",
+    "eventWhenWhere": "{day} {time}：{place}",
+    "saveLocation": "場所を保存",
+    "eventSavedLocationNot": "予定は保存されましたが、場所は保存されませんでした。（{message}）場所をもう一度保存するか、閉じて後で追加してください。",
+    "changesSavedLocationNot": "変更は保存されましたが、場所は保存されませんでした。（{message}）場所をもう一度保存するか、閉じて後でもう一度お試しください。"
   }
 }

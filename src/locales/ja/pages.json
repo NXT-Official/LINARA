@@ -1,8 +1,6 @@
 {
   "pages": {
     "404": "404",
-    "text7xlFontBoldText": "text-7xl font-bold text-foreground",
-    "pantryGroceries": "食料庫と買い出し",
     "pageNotFound": "ページが見つかりません",
     "thePageYouReLooking": "お探しのページは存在しないか、移動しました。",
     "goHome": "ホームへ戻る",
@@ -21,7 +19,7 @@
     "signIn": "ログイン",
     "titleMoney": "お金 | Linara",
     "titlePantry": "パントリー | Linara",
-    "titlePass": "ザ・パス | Linara",
+    "titlePass": "今日 | Linara",
     "titlePeople": "メンバー | Linara",
     "titlePlan": "ご利用中のプラン | Linara",
     "titleSchedule": "スケジュール | Linara",
@@ -29,7 +27,7 @@
     "titlePrivacy": "プライバシーポリシー | Linara",
     "titleTerms": "利用規約 | Linara",
     "siteTitle": "Linara · 暮らしを、わかりやすく。",
-    "siteDescription": "Linaraは、家族とヘルパーが落ち着いて同じ見通しで一日を調整できるようにします。",
-    "siteOgDescription": "家族とヘルパーが落ち着いて共有できる、家事管理アプリです。"
+    "siteDescription": "Linaraは、家庭のみんなが落ち着いて同じ見通しで一日を調整できるようにします。",
+    "siteOgDescription": "家庭のみんなが落ち着いて共有できる、家事管理アプリです。"
   }
 }

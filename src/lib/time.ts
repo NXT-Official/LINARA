@@ -136,6 +136,12 @@ export function weekdayName(code: Weekday, style: "short" | "long" = "short"): s
   return fmt.format(new Date(Date.UTC(2024, 0, 1 + WEEKDAYS.indexOf(code))));
 }
 
+/** A stored English day name ("Sunday") in the reader's language; anything else as it is. */
+export function weekdayFullName(stored: string): string {
+  const code = WEEKDAYS.find((c) => stored.startsWith(c));
+  return code ? weekdayName(code, "long") : stored;
+}
+
 /** Read when shown, so it follows a language change. */
 export const WEEKDAY_LONG = Object.fromEntries(
   WEEKDAYS.map((code) => [code, undefined]),
@@ -190,6 +196,31 @@ export const formatDisplayTime = (totalMin: number): string => {
   const hr = ((h24 + 11) % 12) + 1;
   return `${hr}:${String(mm).padStart(2, "0")} ${suf}`;
 };
+
+// ----- Times as shown -----
+// "6:30 AM" above is the stored form: it is parsed back to sort and to save,
+// so it stays English. What a manager reads goes through these.
+
+/** Minutes after midnight in the reader's language; `short` drops ":00" ("7 AM", "午前7時"). */
+export function shownMinutes(totalMin: number, short = false): string {
+  const m = ((totalMin % 1440) + 1440) % 1440;
+  const h24 = Math.floor(m / 60);
+  const mm = m % 60;
+  const t = currentT();
+  const period = t(h24 >= 12 ? "common.time.pm" : "common.time.am");
+  const h = ((h24 + 11) % 12) + 1;
+  return short && mm === 0
+    ? t("common.time.hour", { h, period })
+    : t("common.time.clock", { h, mm: String(mm).padStart(2, "0"), period });
+}
+/** A stored "6:30 AM", or a "7:00 AM – 7:00 PM" range, in the reader's language. */
+export const shownTime = (stored: string): string =>
+  stored.replace(/\b(?:1[0-2]|0?[1-9]):[0-5]\d [AP]M\b/g, (x) =>
+    shownMinutes(parseTimeToMinutes(x)),
+  );
+/** A Postgres TIME ("07:00:00") in the reader's language. */
+export const shownHM = (s: string, short = false): string => shownMinutes(parseHM(s), short);
+
 // Given appointment date+time and a lead offset in minutes, return the scheduled date+time for a prep task.
 export const computePrepSchedule = (
   appDate: string,
@@ -250,23 +281,16 @@ export const displayTimeTo24h = (t: string): string => {
 
 export function formatClock(ts: number) {
   const d = toHouseholdClock(ts);
-  let h = d.getHours();
-  const m = d.getMinutes().toString().padStart(2, "0");
-  const s = h >= 12 ? "PM" : "AM";
-  h = h % 12;
-  if (h === 0) h = 12;
   const wd = weekdayName(WEEKDAY_FROM_DAY[d.getDay()]);
-  return `${wd} ${h}:${m} ${s}`;
+  return `${wd} ${shownMinutes(d.getHours() * 60 + d.getMinutes())}`;
 }
 
 // "6:05 PM" for a timestamp. Used for utos stamps, ledger rows, and availability windows.
 export function formatTimeOfDay(ts: number): string {
   const d = toHouseholdClock(ts);
-  const h = d.getHours() % 12 || 12;
-  const m = d.getMinutes().toString().padStart(2, "0");
-  const suffix = d.getHours() >= 12 ? "PM" : "AM";
-  return `${h}:${m} ${suffix}`;
+  return shownMinutes(d.getHours() * 60 + d.getMinutes());
 }
+import { currentT } from "@/lib/i18n/current-t";
 import { dateLocale } from "@/lib/i18n/date-locale";
 import { intlLocale } from "@/lib/i18n/instance";
 import { readLocale } from "@/lib/i18n/locale-cookie";

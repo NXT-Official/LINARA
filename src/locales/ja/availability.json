@@ -19,7 +19,7 @@
     "statusOnShift": "勤務中",
     "statusAvailable": "対応可能",
     "statusOff": "オフ",
-    "kindUtos": "クイック指示",
+    "kindUtos": "クイックリクエスト",
     "kindTask": "タスク",
     "headQuiet": "{name}の静かな時間帯です。",
     "headTimeOff": "{name}はこの時間は休みです。",
@@ -30,6 +30,6 @@
     "bodyRestDay": "今日は{name}の休日です。これに費やした時間は未消化の休息として記録されます。",
     "bodyOffShift": "{name}は勤務外です。これに費やした時間は未消化の休息として記録されます。",
     "queueUtos": "待機のままになります。通知はありません。{name}が勤務に戻ると表示されます。",
-    "queueTask": "静かに追加されます。{name}の次の勤務時間に、ボードに表示されます。"
+    "queueTask": "静かに追加されます。{name}の次の勤務時間に、タスク一覧に表示されます。"
   }
 }

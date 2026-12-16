@@ -1,6 +1,9 @@
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useState } from "react";
 
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
 import {
   addonChange,
   dayText,
@@ -27,10 +30,8 @@ import type { AddonLine, Cycle, MySubscription } from "../plan.types";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
-const primaryBtn =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-soft transition-colors duration-150 ease-out hover:bg-pine-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:translate-y-0";
-const secondaryBtn =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-card px-4 text-sm font-semibold text-primary transition-colors duration-150 ease-out hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+const primaryBtn = cn(buttonVariants({ variant: "default" }), "whitespace-normal text-center");
+const secondaryBtn = cn(buttonVariants({ variant: "outline" }), "whitespace-normal text-center");
 
 const addonsText = (lines: AddonLine[]) =>
   lines
@@ -82,18 +83,18 @@ function XenditStep({
   };
   return (
     <div>
-      <div className="rounded-2xl bg-secondary/60 px-4 py-3">
-        <p className="text-sm font-semibold text-foreground">{title}</p>
-        {detail ? <p className="text-xs text-muted-foreground">{detail}</p> : null}
+      <div className="rounded-card bg-grey-chip/60 px-4 py-3">
+        <p className="text-item text-foreground">{title}</p>
+        {detail ? <p className="text-small text-muted-ink">{detail}</p> : null}
       </div>
-      <p className="mt-4 text-sm text-muted-foreground">{t("plan.youLlPayOnXendit")}</p>
+      <p className="mt-4 text-body text-muted-ink">{t("plan.youLlPayOnXendit")}</p>
       {testMode ? (
-        <p className="mt-2 text-xs text-muted-foreground">{t("plan.testModeXenditSTest")}</p>
+        <p className="mt-2 text-small text-muted-ink">{t("plan.testModeXenditSTest")}</p>
       ) : null}
       {error ? (
         <p
           role="alert"
-          className="mt-3 rounded-xl bg-status-late-soft px-3 py-2 text-sm text-status-late-ink"
+          className="mt-3 rounded-button bg-rose-chip px-3 py-2 text-body text-rose-ink"
         >
           {error}
         </p>
@@ -172,18 +173,18 @@ function PaymentStep({
 
   return (
     <div>
-      <div className="rounded-2xl bg-secondary/60 px-4 py-3">
-        <p className="text-sm font-semibold text-foreground">{title}</p>
-        {detail ? <p className="text-xs text-muted-foreground">{detail}</p> : null}
+      <div className="rounded-card bg-grey-chip/60 px-4 py-3">
+        <p className="text-item text-foreground">{title}</p>
+        {detail ? <p className="text-small text-muted-ink">{detail}</p> : null}
       </div>
 
       <fieldset className="mt-4" disabled={paying}>
-        <legend className="text-xs font-semibold text-muted-foreground">{t("plan.payWith")}</legend>
-        <div className="mt-1.5 divide-y divide-border rounded-2xl border border-border">
+        <legend className="text-small font-semibold text-muted-ink">{t("plan.payWith")}</legend>
+        <div className="mt-1.5 divide-y divide-border rounded-card border border-border">
           {(Object.keys(METHOD_LABEL) as PaymentMethod[]).map((m) => (
             <label
               key={m}
-              className={`flex min-h-12 cursor-pointer items-start gap-3 px-4 py-2.5 transition-colors first:rounded-t-2xl last:rounded-b-2xl ${method === m ? "bg-secondary/70" : "hover:bg-secondary/40"}`}
+              className={`flex min-h-12 cursor-pointer items-start gap-3 px-4 py-2.5 transition-colors first:rounded-t-2xl last:rounded-b-2xl ${method === m ? "bg-grey-chip" : "hover:bg-grey-chip"}`}
             >
               <input
                 type="radio"
@@ -197,24 +198,20 @@ function PaymentStep({
                 className="mt-1 size-4 accent-primary"
               />
               <span className="min-w-0">
-                <span className="block text-sm font-semibold text-foreground">
-                  {methodLabel(m, t)}
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                  {t(METHOD_LABEL[m].hint)}
-                </span>
+                <span className="block text-item text-foreground">{methodLabel(m, t)}</span>
+                <span className="block text-small text-muted-ink">{t(METHOD_LABEL[m].hint)}</span>
               </span>
             </label>
           ))}
         </div>
       </fieldset>
 
-      <p className="mt-3 text-xs text-muted-foreground">{t("plan.thisIsASamplePayment")}</p>
+      <p className="mt-3 text-small text-muted-ink">{t("plan.thisIsASamplePayment")}</p>
 
       {error ? (
         <p
           role="alert"
-          className="mt-3 rounded-xl bg-status-late-soft px-3 py-2 text-sm text-status-late-ink"
+          className="mt-3 rounded-button bg-rose-chip px-3 py-2 text-body text-rose-ink"
         >
           {error}
         </p>
@@ -320,11 +317,13 @@ export function PaymentDone({ payment, onDone }: { payment: SamplePayment; onDon
   return (
     <div className="text-center">
       <CheckCircle2
-        className="mx-auto size-10 text-status-done-ink duration-200 ease-out animate-in fade-in-0 zoom-in-90 motion-reduce:animate-none"
+        className="mx-auto size-10 text-header-green duration-200 ease-out animate-in fade-in-0 zoom-in-90 motion-reduce:animate-none"
         aria-hidden
       />
-      <p className="mt-3 font-display text-lg text-foreground">{t("plan.paymentReceived")}</p>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-3 text-card-title font-semibold text-foreground">
+        {t("plan.paymentReceived")}
+      </p>
+      <p className="mt-1 text-body text-muted-ink">
         {richText(t("plan.byReferenceASampleNothing"), {
           value: formatCentavos(payment.amount),
           name: methodLabel(payment.method, t),

@@ -24,6 +24,19 @@ const check = (label, ok, detail) => {
     `${ok ? "ok  " : "FAIL"} ${label}${detail !== undefined ? ` -> ${JSON.stringify(detail)}` : ""}`,
   );
 };
+// The clock the database sees. PGlite reads its time from the JS clock, so
+// swapping Date.now for the length of one callback moves Postgres's now() with
+// it; this keeps date-dependent checks (December rules) true in every month.
+const withClock = async (iso, fn) => {
+  const real = Date.now;
+  const at = new Date(iso).getTime();
+  Date.now = () => at;
+  try {
+    return await fn();
+  } finally {
+    Date.now = real;
+  }
+};
 const expectError = async (label, fn, pattern) => {
   try {
     await fn();
@@ -268,16 +281,42 @@ await expectError(
 
 await db.exec(`INSERT INTO payslips (helper_id, cutoff_start, cutoff_end, base_pay, statutory_employee_share, net_pay, payout_channel_code, payout_status)
   VALUES ('${HP_OTHER}', '2026-09-01', '2026-09-15', 3500, 187.5, 3312.5, 'PH_GCASH', 'succeeded')`);
-const rosa13 = await one(`SELECT * FROM thirteenth_month_due($1)`, [HP_OTHER]);
+// Rosa is still employed, so her 13th-month opens on 1 December (Manila). Checked
+// at fixed dates on both sides of it, whatever month the real clock is in.
+const NOV_15 = "2026-11-15T04:00:00Z";
+const NOV_30_LATE = "2026-11-30T15:59:00Z"; // 23:59 in Manila: still November
+const DEC_1_EARLY = "2026-11-30T16:00:00Z"; // 00:00 on 1 December in Manila
+const DEC_15 = "2026-12-15T04:00:00Z";
+const rosa13At = (iso) =>
+  withClock(iso, () => one(`SELECT * FROM thirteenth_month_due($1)`, [HP_OTHER]));
+const rosa13 = await rosa13At(NOV_15);
 check(
   "13th-month isn't payable before December while she's employed",
   rosa13.payable === false && Number(rosa13.amount) > 0,
   rosa13,
 );
+check(
+  "still not payable at 23:59 on 30 November, Manila time",
+  (await rosa13At(NOV_30_LATE)).payable === false,
+);
+check(
+  "13th-month IS payable from the first minute of December",
+  (await rosa13At(DEC_1_EARLY)).payable === true,
+);
+const rosaDec = await rosa13At(DEC_15);
+check(
+  "13th-month is payable in December while she's employed, for the same amount",
+  rosaDec.payable === true && Number(rosaDec.amount) === Number(rosa13.amount),
+  rosaDec,
+);
 await expectError(
   "so it can't be paid early",
   () =>
-    q(`SELECT * FROM initiate_payslip($1, 1, 1, 'PH_GCASH', null, 'thirteenth_month')`, [HP_OTHER]),
+    withClock(NOV_15, () =>
+      q(`SELECT * FROM initiate_payslip($1, 1, 1, 'PH_GCASH', null, 'thirteenth_month')`, [
+        HP_OTHER,
+      ]),
+    ),
   /payable/,
 );
 await expectError(

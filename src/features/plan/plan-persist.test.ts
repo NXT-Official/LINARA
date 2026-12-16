@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /** A fresh copy of the store, as after a page load (switching household reloads the page). */
 async function freshStore() {
@@ -8,6 +8,14 @@ async function freshStore() {
 }
 
 const KEY = (uid: string) => `linara_plan_preview:${uid}`;
+
+// The first import of the store compiles its whole module graph, which can take
+// several seconds when the full suite runs in parallel. Do it once here, under
+// real timers, so no test's own time is spent on it. Each test still gets a
+// fresh copy through freshStore().
+beforeAll(async () => {
+  await import("./plan.store");
+});
 
 beforeEach(() => {
   window.localStorage.clear();

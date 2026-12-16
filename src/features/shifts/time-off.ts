@@ -6,7 +6,8 @@ import { LEAVE_ASKED, LEAVE_ON } from "@/features/leave/leave.constants";
 import type { LeaveKind, LeaveRequest } from "@/features/leave/leave.types";
 import type { RestOffRequestRow } from "@/features/ledger/rest-off.actions";
 import type { SharedTimeOffRow } from "@/features/sharing/sharing.actions";
-import { formatDisplayTime, parseHM, parseISODate, toISODate } from "@/lib/time";
+import { currentT } from "@/lib/i18n/current-t";
+import { parseHM, parseISODate, shownMinutes, toISODate } from "@/lib/time";
 
 export type TimeOff = {
   /** Unique per day: a leave of several days is one entry per day. */
@@ -115,21 +116,22 @@ export const timeOffOn = (list: TimeOff[], dayIso: string): TimeOff[] =>
 
 /** "1:00 PM – 5:00 PM". */
 export const timeOffWindow = (o: TimeOff): string =>
-  `${formatDisplayTime(o.startMin)} – ${formatDisplayTime(o.endMin)}`;
+  `${shownMinutes(o.startMin)} – ${shownMinutes(o.endMin)}`;
 
 /**
  * "Rosa off 1:00 PM – 5:00 PM", "Rosa asked for unpaid leave". Without a name
  * (By person, where the row says whose), it starts with a capital instead.
  */
 export function describeTimeOff(o: TimeOff, name?: string): string {
+  const t = currentT();
   const approved = o.status === "approved";
   const what =
     o.kind === "away"
       ? o.startMin === 0 && o.endMin === 24 * 60
-        ? "on leave"
-        : `off ${timeOffWindow(o)}`
+        ? t("shifts.noteOnLeave")
+        : t("shifts.noteOff", { time: timeOffWindow(o) })
       : o.kind === "rest_off"
-        ? `${approved ? "off" : "asked off"} ${timeOffWindow(o)}`
+        ? t(approved ? "shifts.noteOff" : "shifts.noteAskedOff", { time: timeOffWindow(o) })
         : approved
           ? LEAVE_ON[o.kind]
           : LEAVE_ASKED[o.kind];

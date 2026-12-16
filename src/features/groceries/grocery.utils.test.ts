@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import type { GroceryItem, GroceryRun } from "./grocery.types";
 import {
+  checkGroceryQty,
+  MAX_GROCERY_QTY,
   expectedChange,
   fmtQty,
   monthBounds,
   nextDue,
   progress,
   reconcile,
+  resolveAuthor,
   sortOpenRuns,
   spentOn,
   unpricedCount,
@@ -136,5 +139,76 @@ describe("unpricedCount", () => {
         item({ bought: false }),
       ]),
     ).toBe(1);
+  });
+});
+
+describe("resolveAuthor (who added a line)", () => {
+  const dir = {
+    meId: "me",
+    people: [
+      { userId: "u-lourdes", name: "Lourdes Santos" },
+      { userId: "u-ate", name: "Ate Rosa" },
+      { userId: "u-cjk", name: "田中 太郎" },
+      { userId: "u-long", name: "Bartholomew".repeat(30) + " Cruz" },
+      { userId: "u-blank", name: "   " },
+      { userId: null, name: "No Account" },
+    ],
+  };
+
+  it("is you when the author is the signed-in manager", () => {
+    expect(resolveAuthor("me", dir)).toEqual({ you: true });
+  });
+  it("is you even if someone else shares your name, and the id wins over the list", () => {
+    const both = { ...dir, people: [...dir.people, { userId: "me", name: "Other Name" }] };
+    expect(resolveAuthor("me", both)).toEqual({ you: true });
+  });
+  it("names another member or manager by first name, dropping a title", () => {
+    expect(resolveAuthor("u-lourdes", dir)).toEqual({ name: "Lourdes" });
+    expect(resolveAuthor("u-ate", dir)).toEqual({ name: "Rosa" });
+  });
+  it("names a CJK person by the first word of the name", () => {
+    expect(resolveAuthor("u-cjk", dir)).toEqual({ name: "田中" });
+  });
+  it("keeps a very long first name whole (the row wraps it)", () => {
+    const out = resolveAuthor("u-long", dir) as { name: string };
+    expect(out.name).toBe("Bartholomew".repeat(30));
+  });
+  it("is nothing for NULL, undefined and an empty id", () => {
+    expect(resolveAuthor(null, dir)).toBeNull();
+    expect(resolveAuthor(undefined, dir)).toBeNull();
+    expect(resolveAuthor("", dir)).toBeNull();
+  });
+  it("is nothing for an id no loaded person has (a deleted user, someone not visible)", () => {
+    expect(resolveAuthor("u-gone", dir)).toBeNull();
+  });
+  it("is nothing for a person whose name is blank, and never matches people without an account id", () => {
+    expect(resolveAuthor("u-blank", dir)).toBeNull();
+    expect(resolveAuthor("undefined", dir)).toBeNull();
+    expect(resolveAuthor("null", dir)).toBeNull();
+  });
+  it("is not 'you' when nobody is signed in", () => {
+    expect(resolveAuthor("me", { ...dir, meId: null })).toBeNull();
+  });
+});
+
+describe("checkGroceryQty", () => {
+  it("stays well inside NUMERIC(6,2), which stops at 9999.99", () => {
+    expect(MAX_GROCERY_QTY).toBeLessThan(9999.99);
+    // Rounded to cents by the column, the biggest accepted value still fits.
+    expect(Math.round(MAX_GROCERY_QTY * 100) / 100).toBeLessThanOrEqual(9999.99);
+  });
+
+  it("accepts a number from one cent up to the maximum", () => {
+    expect(checkGroceryQty("0.01")).toEqual({ ok: true, qty: 0.01 });
+    expect(checkGroceryQty("9999")).toEqual({ ok: true, qty: 9999 });
+  });
+
+  it("names each kind of refusal", () => {
+    expect(checkGroceryQty("")).toEqual({ ok: false, problem: "number" });
+    expect(checkGroceryQty("abc")).toEqual({ ok: false, problem: "number" });
+    expect(checkGroceryQty("0")).toEqual({ ok: false, problem: "above-zero" });
+    expect(checkGroceryQty("-1")).toEqual({ ok: false, problem: "above-zero" });
+    expect(checkGroceryQty("0.004")).toEqual({ ok: false, problem: "above-zero" });
+    expect(checkGroceryQty("10000")).toEqual({ ok: false, problem: "too-big" });
   });
 });

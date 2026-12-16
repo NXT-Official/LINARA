@@ -1,7 +1,5 @@
 {
   "legal": {
-    "linaraHome": "Tahanan ng Linara",
-    "linara": "linara",
     "draftUnderLegalReview": "Draft, kasalukuyang sinusuri ng legal.",
     "legal": "Legal",
     "privacy": "Pribasiya",
@@ -44,6 +42,7 @@
     "howLongItSKept": "Gaano katagal ito itinatago",
     "quickUtos": "Quick Utos",
     "employmentRecords": "Mga record sa trabaho",
+    "taskAndReceiptPhotosAreDeleted": "Binubura ang mga litratong idinagdag sa mga gawain pagkalipas ng 7 araw, at ang mga litrato ng resibo pagkalipas ng 2 buwan.",
     "everythingElseIsKeptUntil": "Ang lahat ng iba pa ay itinatago hanggang sa mabura ang account o sambahayan.",
     "deletingYourAccount": "Pagbubura ng iyong account",
     "youCanAskForYour": "Maaari mong hilingin na mabura ang iyong account anumang oras:",

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Input } from "@/components/ui/input";
+
 import type { LeavePolicy } from "../leave.types";
 import { useT } from "@/lib/i18n/locale-context";
 
@@ -13,10 +15,13 @@ export function LeaveRules({
   policy,
   canChange,
   onChange,
+  showTitle = true,
 }: {
   policy: LeavePolicy;
   canChange: boolean;
   onChange: (next: LeavePolicy) => Promise<void>;
+  /** Desktop draws "Leave rules" as a heading above the card, so the card leaves it out. */
+  showTitle?: boolean;
 }) {
   const t = useT();
   const [saving, setSaving] = useState(false);
@@ -45,27 +50,31 @@ export function LeaveRules({
   };
 
   return (
-    <div className="mb-4 rounded-2xl bg-secondary/40 p-3">
-      <div className="text-xs font-semibold text-foreground">{t("leave.leaveRules")}</div>
-      <label className="mt-2 flex cursor-pointer items-start gap-2.5 text-xs text-foreground">
+    <div>
+      {showTitle && (
+        <div className="text-card-title font-bold text-foreground">{t("leave.leaveRules")}</div>
+      )}
+      <label
+        className={`${showTitle ? "mt-2 " : ""}flex min-h-11 cursor-pointer items-start gap-2.5 text-body text-foreground`}
+      >
         <input
           type="checkbox"
           checked={policy.silWaitsFirstYear}
           disabled={!canChange || saving}
           onChange={(e) => void save({ ...policy, silWaitsFirstYear: e.target.checked })}
-          className="mt-0.5 h-4 w-4 accent-primary"
+          className="mt-0.5 h-4 w-4 accent-header-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2"
         />
         <span>
           {t("leave.silStartsAfterFirstYear")}
-          <span className="block text-muted-foreground">
+          <span className="block text-small text-muted-ink">
             {policy.silWaitsFirstYear
               ? t("leave.asRa10361HasIt")
               : t("leave.yourHouseholdGivesItFrom")}
           </span>
         </span>
       </label>
-      <label className="mt-2 flex flex-wrap items-center gap-2 text-xs text-foreground">
-        <input
+      <label className="mt-1 flex flex-wrap items-center gap-2 text-body text-foreground">
+        <Input
           type="number"
           min={5}
           max={30}
@@ -79,10 +88,10 @@ export function LeaveRules({
             if (e.key === "Enter") commitDays();
           }}
           aria-label={t("leave.serviceIncentiveLeaveDaysA")}
-          className="w-16 rounded-lg border border-input bg-background px-2 py-1 text-center text-xs tabular-nums outline-none focus:border-primary disabled:opacity-70"
+          className="w-20 px-2 text-center tabular-nums"
         />
         <span>{t("leave.daysAServiceYear")}</span>
-        <span className="text-muted-foreground">{t("leave.5IsTheLawS")}</span>
+        <span className="text-small text-muted-ink">{t("leave.5IsTheLawS")}</span>
       </label>
     </div>
   );

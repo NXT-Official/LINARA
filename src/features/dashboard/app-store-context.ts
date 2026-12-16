@@ -76,6 +76,8 @@ export type AppStores = {
   staleBoardToday: string | null;
   /** Moves the board to staleBoardToday; false if it failed. */
   catchUpToToday: () => Promise<boolean>;
+  /** The board's day is behind today and is about to move there by itself (autoRolloverPending). */
+  dayRolloverPending: boolean;
 };
 
 export const AppStoreContext = createContext<AppStores | undefined>(undefined);

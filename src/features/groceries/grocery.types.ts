@@ -10,6 +10,8 @@ export type GroceryItem = {
   runId?: string;
   /** When it was ticked bought, for the month it counts against. */
   boughtAt?: string;
+  /** Who put it on the list (user_profiles.id); absent when unknown or before supabase/add-grocery-item-author.sql. */
+  addedBy?: string;
 };
 
 /**
@@ -120,6 +122,8 @@ export type GroceryHistory = {
  * do everything here too.
  */
 export type GroceryContextValue = {
+  /** False until the first load of the list has finished (either way): empty before that is not "nothing". */
+  loaded: boolean;
   /** False until supabase/add-grocery-runs.sql is applied: one list, as before. */
   runsAvailable: boolean;
   /** The pool: not on any run. Unbought, plus anything ticked today (so a mis-tap can be undone), plus pantry-low suggestions. */

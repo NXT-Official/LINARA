@@ -1,4 +1,4 @@
-import { formatDisplayTime } from "@/lib/time";
+import { shownMinutes } from "@/lib/time";
 import type { HelperProfileRow } from "@/features/people/hooks/use-invites";
 
 import type { PlaceRef, SharedHelperRow } from "./sharing.types";
@@ -68,5 +68,14 @@ export const placeFromKey = (key: string): PlaceRef | undefined =>
 /** "2:00 PM", or "2:00 PM – 4:00 PM" when the task elsewhere has a length. */
 export const slotTime = (s: { minute: number; durationMinutes: number | null }): string =>
   s.durationMinutes
-    ? `${formatDisplayTime(s.minute)} – ${formatDisplayTime((s.minute + s.durationMinutes) % 1440)}`
-    : formatDisplayTime(s.minute);
+    ? `${shownMinutes(s.minute)} – ${shownMinutes(s.minute + s.durationMinutes)}`
+    : shownMinutes(s.minute);
+
+export const PLACE_NAME_LIMIT = 40;
+export const PLACE_DETAIL_LIMIT = 80;
+
+/** At most `max` characters, counting an emoji as one (the database counts code points). */
+export const clip = (value: string, max: number): string => {
+  const chars = [...value];
+  return chars.length <= max ? value : chars.slice(0, max).join("");
+};

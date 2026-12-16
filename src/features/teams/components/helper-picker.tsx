@@ -5,14 +5,13 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import type { Helper } from "@/features/people/people.types";
 
 import { useTeamView } from "../hooks/use-team-view";
-import { LARGE_STAFF } from "../teams.constants";
+import { LARGE_STAFF, SELECT_CLASS } from "../teams.constants";
 import { groupByTeam } from "../teams.utils";
 import { useT } from "@/lib/i18n/locale-context";
 
 export type PickerOption = { value: string; label: string };
 
-const FIELD =
-  "w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary";
+const FIELD = SELECT_CLASS;
 
 /**
  * Choose one helper. A small household with no teams gets the plain select it
@@ -239,17 +238,17 @@ function SearchablePicker({
         className={`${className} flex items-center justify-between gap-2 text-left`}
       >
         <span className="min-w-0 truncate">{selectedLabel}</span>
-        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        <ChevronDown className="h-4 w-4 shrink-0 text-muted-ink" aria-hidden />
       </button>
       {open && (
         // Cancels the click's default: inside a <label> (Field), a tap on an
         // option would otherwise be passed on to the button and reopen it.
         <div
           onClick={(e) => e.preventDefault()}
-          className={`absolute top-full z-20 mt-1 w-full min-w-[16rem] ${align === "right" ? "right-0" : "left-0"} overflow-hidden rounded-2xl border border-border bg-card shadow-lift`}
+          className={`absolute top-full z-20 mt-1 w-full min-w-[16rem] ${align === "right" ? "right-0" : "left-0"} overflow-hidden rounded-card border border-neutral-tint bg-card shadow-lift`}
         >
-          <div className="flex items-center gap-2 border-b border-border/60 px-3">
-            <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+          <div className="flex items-center gap-2 border-b border-neutral-tint px-3">
+            <Search className="h-4 w-4 shrink-0 text-muted-ink" aria-hidden />
             <input
               autoFocus
               value={query}
@@ -260,14 +259,12 @@ function SearchablePicker({
               placeholder={t("teams.nameTeamOrLabel")}
               aria-label={t("teams.searchFor", { label: ariaLabel })}
               aria-controls={listId}
-              className="min-w-0 flex-1 bg-transparent py-2.5 text-sm outline-none"
+              className="min-w-0 flex-1 bg-transparent py-2.5 text-item outline-none placeholder:text-faint"
             />
           </div>
           <ul ref={listRef} id={listId} role="listbox" className="max-h-64 overflow-y-auto py-1">
             {options.length === 0 && (
-              <li className="px-3 py-2 text-xs text-muted-foreground">
-                {t("teams.nobodyByThatName")}
-              </li>
+              <li className="px-3 py-2 text-small text-muted-ink">{t("teams.nobodyByThatName")}</li>
             )}
             {rows.map((r) => {
               if (r.kind === "heading") {
@@ -275,7 +272,7 @@ function SearchablePicker({
                   <li
                     key={r.key}
                     role="presentation"
-                    className="px-3 pb-1 pt-2.5 text-xs font-semibold text-muted-foreground"
+                    className="px-3 pb-1 pt-2.5 text-small font-semibold text-muted-ink"
                   >
                     {r.title}
                   </li>
@@ -292,9 +289,9 @@ function SearchablePicker({
                   data-index={i}
                   onMouseEnter={() => setCursor(i)}
                   onClick={() => choose(r.value)}
-                  className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
-                    i === cursor ? "bg-secondary" : ""
-                  } ${selected ? "font-semibold text-primary" : "text-foreground"}`}
+                  className={`flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-item ${
+                    i === cursor ? "bg-grey-chip" : ""
+                  } ${selected ? "font-semibold text-header-green" : "text-foreground"}`}
                 >
                   <span className="min-w-0 flex-1 truncate">{r.label}</span>
                   {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />}

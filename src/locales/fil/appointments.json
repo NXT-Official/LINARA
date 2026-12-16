@@ -1,6 +1,6 @@
 {
   "appointments": {
-    "fixedEventsPrepTasksLand": "Mga nakatakdang lakad at event. Kusang lalabas sa board ang mga prep task.",
+    "fixedEventsPrepTasksLand": "Mga nakatakdang lakad at event. Kusang idadagdag sa Iskedyul ang mga prep task.",
     "eGFlightOnFriday": "hal. Flight sa Biyernes nang 8am, mag-empake ng bag 12h bago",
     "noUpcomingAppointmentsAddOne": "Walang paparating na appointment. Magdagdag ng isa para kusang mai-schedule ang prep nito.",
     "edit": "I-edit",
@@ -34,6 +34,26 @@
     "failedToParseAndSchedule": "Hindi ito nabasa at na-schedule. Subukan ulit.",
     "hindiNaSaveAngAppointment": "Hindi na-save ang appointment.",
     "hindiNaDeleteAngAppointment": "Hindi na-delete ang appointment.",
-    "hindiNaRescheduleAngAppointment": "Hindi na-reschedule ang appointment."
+    "hindiNaRescheduleAngAppointment": "Hindi na-reschedule ang appointment.",
+    "aboutAppointments": "Tungkol sa Mga Appointment",
+    "tabEvents": "Mga event",
+    "eventsHeading": "Mga nakatakdang event",
+    "eventsTip": "Mga event at gawaing nakatakda sa petsa at oras, tulad ng check-up at delivery. Awtomatikong lalabas ang kanilang mga prep task sa {word}.",
+    "eventsTipWord": "Today section ng iyong kalendaryo",
+    "eventsUpcoming": "Paparating",
+    "eventsAddNew": "Magdagdag",
+    "eventsEmptyHeading": "Wala pang {word}",
+    "eventsEmptyWord": "paparating na event",
+    "eventsEmptyBody": "Magdagdag ng nakatakdang event tulad ng flight o check-up at awtomatikong ma-schedule ang mga prep task nito.",
+    "eventsPrepSummary_one": "{count} prep task - {names}",
+    "eventsPrepSummary_other": "{count} prep task - {names}",
+    "location": "Lokasyon",
+    "locationPlaceholder": "hal. St. Luke's o Sa bahay",
+    "locationCount": "{used} sa {max}",
+    "locationTooLong": "Gawing 120 character o mas kaunti ang lokasyon",
+    "eventWhenWhere": "{day} {time}: {place}",
+    "saveLocation": "I-save ang lokasyon",
+    "eventSavedLocationNot": "Na-save ang event, pero hindi ang lokasyon nito. ({message}) I-save ulit ang lokasyon, o isara ito at idagdag mamaya.",
+    "changesSavedLocationNot": "Na-save ang mga pagbabago mo, pero hindi ang lokasyon. ({message}) I-save ulit ang lokasyon, o isara ito at subukan mamaya."
   }
 }

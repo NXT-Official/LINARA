@@ -3,6 +3,10 @@ import { ChevronRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
+import { HelpTip } from "@/components/shared/help-tip";
+import { Segmented } from "@/components/shared/segmented";
+import { StatusChip, type ChipStatus } from "@/components/shared/status-chip";
+import { Card, CardTitle } from "@/components/ui/card";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { fmtPeso } from "@/features/groceries/grocery.utils";
 import { StaffScopeBar } from "@/features/teams/components/staff-scope-bar";
@@ -24,20 +28,19 @@ const STATE_LABEL: Record<PayrollState, string> = lazyMessages({
   paid: "pay.statePaid",
 });
 
-const STATE_TONE: Record<PayrollState, string> = {
-  due: "bg-terracotta-soft/60 text-terracotta-ink",
-  in_flight: "bg-secondary text-pine-deep",
-  needs_review: "bg-destructive/10 text-destructive",
-  paid: "bg-status-done-soft text-status-done-ink",
+const STATE_CHIP: Record<PayrollState, ChipStatus> = {
+  due: "onit",
+  in_flight: "onit",
+  needs_review: "onhold",
+  paid: "done",
 };
 
 /** A paid row whose payment was recorded outside Linara and not yet confirmed. */
 const ACK_LABEL = lazyMessages({ recorded: "pay.ackRecorded", disputed: "pay.ackDisputed" });
-const ACK_TONE = {
-  recorded: "bg-secondary text-pine-deep",
-  disputed: "bg-destructive/10 text-destructive",
-} as const;
-const STATE_FILTERS = ["all", "unpaid"] as const;
+const ACK_CHIP: Record<"recorded" | "disputed", ChipStatus> = {
+  recorded: "onit",
+  disputed: "onhold",
+};
 
 /**
  * Every helper's pay for their current cutoff, on one card (client feedback,
@@ -114,17 +117,21 @@ export function PayrollSummary({
   const total = payroll.rows.reduce((sum, r) => sum + r.netPay, 0);
   const paidCount = payroll.rows.filter((r) => r.state === "paid").length;
 
+  const title = t("pay.payrollHeading", { heading: payroll.loading ? "…" : heading });
+
   return (
-    <section
-      aria-labelledby="payroll-summary-title"
-      className="rounded-3xl bg-card p-5 shadow-soft sm:p-6"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <Card aria-labelledby="payroll-summary-title" role="region">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="payroll-summary-title" className="font-display text-xl text-foreground">
-            {t("pay.payrollHeading", { heading: payroll.loading ? "…" : heading })}
-          </h2>
-          <p className="text-xs text-muted-foreground">
+          <div className="flex items-center gap-1.5">
+            <CardTitle id="payroll-summary-title">{title}</CardTitle>
+            <HelpTip
+              title={title}
+              body={t("pay.helpPayroll")}
+              label={t("dashboard.aboutScreen", { title })}
+            />
+          </div>
+          <p className="mt-0.5 text-small tabular-nums text-muted-ink">
             {payroll.loading
               ? t("pay.checkingThisCutoff")
               : t("pay.paidThisCutoffSummary", {
@@ -134,13 +141,13 @@ export function PayrollSummary({
                 })}
           </p>
         </div>
-        <div className="text-right">
-          <div className="text-xs font-semibold text-muted-foreground">{t("pay.stillToPay")}</div>
-          <div className="font-display text-2xl tabular-nums text-foreground">
+        <div className="shrink-0 text-right">
+          <div className="text-small text-muted-ink">{t("pay.stillToPay")}</div>
+          <div className="text-date-line font-bold tabular-nums text-foreground">
             {payroll.loading ? "—" : fmtPeso(payroll.dueTotal + earlierTotal)}
           </div>
           {!payroll.loading && earlierTotal > 0 && (
-            <div className="text-xs font-semibold text-status-late-ink">
+            <div className="text-small font-semibold tabular-nums text-rose-ink">
               {t("pay.fromEarlierCutoffs", {
                 amount: payroll.dueTotal === 0 ? t("pay.all") : fmtPeso(earlierTotal),
               })}
@@ -150,27 +157,21 @@ export function PayrollSummary({
       </div>
 
       {staff.show && (
-        <div className="mt-3">
+        <div className="mt-2">
           <StaffScopeBar api={staff} shown={rows.length} total={payroll.rows.length} />
         </div>
       )}
       {large && (
-        <div className="mt-3 flex gap-1.5" role="group" aria-label={t("pay.whichPayToShow")}>
-          {STATE_FILTERS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setStateFilter(key)}
-              aria-pressed={stateFilter === key}
-              className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-                stateFilter === key
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {key === "all" ? t("pay.everyone") : t("pay.stillToPay")}
-            </button>
-          ))}
+        <div className="mt-2">
+          <Segmented
+            label={t("pay.whichPayToShow")}
+            options={[
+              { key: "all", label: t("pay.everyone") },
+              { key: "unpaid", label: t("pay.stillToPay") },
+            ]}
+            value={stateFilter}
+            onChange={setStateFilter}
+          />
         </div>
       )}
 
@@ -196,9 +197,9 @@ export function PayrollSummary({
         <PayGroup>{rows.map(payRow)}</PayGroup>
       )}
       {rows.length === 0 && (
-        <p className="py-4 text-center text-sm text-muted-foreground">{t("pay.nobodyToShow")}</p>
+        <p className="py-4 text-center text-body text-muted-ink">{t("pay.nobodyToShow")}</p>
       )}
-    </section>
+    </Card>
   );
 
   function payRow(r: (typeof rows)[number]) {
@@ -211,16 +212,16 @@ export function PayrollSummary({
         type="button"
         onClick={() => onSelect(r.helper.id)}
         aria-current={selected ? "true" : undefined}
-        className={`flex w-full items-center gap-3 py-3 text-left transition hover:bg-secondary/30 ${
-          selected ? "bg-primary/5" : ""
+        className={`-mx-1 flex min-h-11 w-[calc(100%+0.5rem)] items-center gap-3 rounded-field px-1 py-2 text-left transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 press-row motion-reduce:transition-none ${
+          selected ? "bg-sage-tint/50" : ""
         }`}
       >
-        <Avatar initials={r.helper.initials} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-foreground">
+        <Avatar single initials={r.helper.initials} colorKey={r.helper.id} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="block truncate text-item font-semibold text-foreground">
             {r.helper.name}
           </span>
-          <span className="block text-xs text-muted-foreground">
+          <span className="line-clamp-2 break-words text-small text-muted-ink">
             {r.cutoff ? formatCutoffRange(r.cutoff.cutoffStart, r.cutoff.cutoffEnd) : "…"}
             {r.valeDeductions > 0 ? ` · −${fmtPeso(r.valeDeductions)} vale` : ""}
             {r.unpaidLeaveDeduction > 0
@@ -228,22 +229,20 @@ export function PayrollSummary({
               : ""}
           </span>
         </span>
-        <span className="text-right">
-          <span className="block text-sm font-semibold tabular-nums text-foreground">
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          <span className="block text-item font-semibold tabular-nums text-foreground">
             {payroll.loading ? "—" : fmtPeso(r.netPay)}
           </span>
-          <span
-            className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${ack ? ACK_TONE[ack] : STATE_TONE[r.state]}`}
-          >
+          <StatusChip status={ack ? ACK_CHIP[ack] : STATE_CHIP[r.state]}>
             {ack ? ACK_LABEL[ack] : STATE_LABEL[r.state]}
-          </span>
+          </StatusChip>
           {!payroll.loading && owedBefore > 0 && (
-            <span className="block text-xs font-semibold tabular-nums text-status-late-ink">
+            <span className="block text-small font-semibold tabular-nums text-rose-ink">
               {richText(t("pay.earlier"), { value: fmtPeso(owedBefore) })}
             </span>
           )}
         </span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        <ChevronRight className="size-4 shrink-0 text-muted-ink" aria-hidden />
       </button>
     );
   }
@@ -260,16 +259,16 @@ function PayGroup({
   children: ReactNode;
 }) {
   return (
-    <div className="mt-3">
+    <div className="mt-2">
       {title && (
-        <h3 className="flex items-baseline justify-between gap-2 pb-1 text-sm font-semibold text-foreground">
+        <h3 className="flex items-baseline justify-between gap-2 pb-1 text-item font-semibold text-foreground">
           {title}
           {subtitle && (
-            <span className="text-xs font-semibold text-muted-foreground">{subtitle}</span>
+            <span className="text-small font-semibold tabular-nums text-muted-ink">{subtitle}</span>
           )}
         </h3>
       )}
-      <div className="divide-y divide-border/70 border-t border-border/40">{children}</div>
+      <div className="divide-y divide-neutral-tint border-t border-neutral-tint">{children}</div>
     </div>
   );
 }

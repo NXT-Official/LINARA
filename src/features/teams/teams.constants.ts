@@ -17,13 +17,17 @@ export const LABEL_TONES: LabelTone[] = ["sand", "pine", "clay", "sky", "sage", 
 
 /** Tailwind pairs for a label chip. Text is held to 4.5:1 on its own tint. */
 export const labelToneClass: Record<LabelTone, string> = {
-  sand: "bg-secondary text-pine-deep",
-  pine: "bg-primary/10 text-primary",
-  clay: "bg-terracotta-soft/70 text-terracotta-ink",
-  sky: "bg-[oklch(0.92_0.04_240)] text-[oklch(0.35_0.08_240)]",
+  sand: "bg-grey-chip text-foreground",
+  pine: "bg-sage-tint text-header-green",
+  clay: "bg-apricot-tint text-apricot-deep",
+  sky: "bg-soft-blue text-foreground",
   sage: "bg-[oklch(0.92_0.05_140)] text-[oklch(0.35_0.08_140)]",
   plum: "bg-[oklch(0.92_0.04_330)] text-[oklch(0.38_0.09_330)]",
 };
+
+/** A native select, drawn like the Input: white, 1.5px border, 10px radius, 44px tall. */
+export const SELECT_CLASS =
+  "min-h-11 w-full min-w-0 rounded-field border-[1.5px] border-neutral-tint bg-white px-3 py-2 text-item text-foreground outline-none transition-[border-color] duration-200 focus-visible:border-header-green focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 motion-reduce:transition-none disabled:opacity-60";
 
 /** The swatch shown in the tone picker. */
 export const labelToneSwatch: Record<LabelTone, string> = {

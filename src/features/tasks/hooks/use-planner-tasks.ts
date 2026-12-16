@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 
 import type { Helper } from "@/features/people/people.types";
+import { useCachedQuery } from "@/lib/data-cache";
 
 import { listTicketsBetweenFn, type TicketRow } from "../task.actions";
 import type { Task } from "../task.types";
@@ -13,6 +14,11 @@ import { toTask } from "./use-task-board";
  * whenever `boardTasks` changes: after any save, and whenever Realtime brings
  * in someone else's change. `moveLocally` shows a drag's result before the
  * save lands.
+ *
+ * Stale-while-revalidate (lib/data-cache.ts): a week or month seen before in
+ * this household shows its last rows at once while the fresh read runs, and
+ * an identical answer changes nothing. `tasks` is null only when there is
+ * nothing to show yet (the skeleton's cue).
  */
 export function usePlannerTasks({
   token,
@@ -27,55 +33,38 @@ export function usePlannerTasks({
   helpers: Helper[];
   boardTasks: Task[];
 }) {
-  const [rows, setRows] = useState<{ key: string; rows: TicketRow[] } | null>(null);
-  const [reloads, setReloads] = useState(0);
-  const key = `${fromIso}|${toIso}`;
-
-  useEffect(() => {
-    if (!token) return;
-    let cancelled = false;
-    listTicketsBetweenFn({ data: { token, fromIso, toIso } })
-      .then((fetched) => {
-        if (!cancelled) setRows({ key: `${fromIso}|${toIso}`, rows: fetched });
-      })
-      .catch((err) => {
-        console.error("[usePlannerTasks] Failed to load the plan:", err);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [token, fromIso, toIso, boardTasks, reloads]);
-
-  // Rows from a range the planner has since left aren't shown as this one's.
-  const current = rows?.key === key ? rows.rows : null;
+  const query = useCachedQuery<TicketRow[]>(
+    token ? `planner|${fromIso}|${toIso}` : null,
+    () => listTicketsBetweenFn({ data: { token: token!, fromIso, toIso } }),
+    { deps: [token, boardTasks] },
+  );
+  const current = query.data ?? null;
   const tasks = useMemo(
     () => (current ? current.map((row) => toTask(row, helpers)) : null),
     [current, helpers],
   );
 
+  const { mutate, refresh } = query;
   const moveLocally = useCallback(
     (id: string, scheduledStartIso: string, helperId?: string | null) => {
-      setRows((prev) =>
+      mutate((prev) =>
         prev
-          ? {
-              ...prev,
-              rows: prev.rows.map((r) =>
-                r.id === id
-                  ? {
-                      ...r,
-                      scheduled_start: scheduledStartIso,
-                      ...(helperId !== undefined ? { helper_id: helperId } : {}),
-                    }
-                  : r,
-              ),
-            }
+          ? prev.map((r) =>
+              r.id === id
+                ? {
+                    ...r,
+                    scheduled_start: scheduledStartIso,
+                    ...(helperId !== undefined ? { helper_id: helperId } : {}),
+                  }
+                : r,
+            )
           : prev,
       );
     },
-    [],
+    [mutate],
   );
 
-  const reload = useCallback(() => setReloads((n) => n + 1), []);
+  const reload = useCallback(() => void refresh(), [refresh]);
 
   return { tasks, moveLocally, reload };
 }

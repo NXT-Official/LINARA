@@ -1,8 +1,6 @@
 {
   "pages": {
     "404": "404",
-    "text7xlFontBoldText": "text-7xl font-bold text-foreground",
-    "pantryGroceries": "储藏室与日常采购",
     "pageNotFound": "找不到页面",
     "thePageYouReLooking": "你访问的页面不存在或已被移动。",
     "goHome": "返回首页",
@@ -21,7 +19,7 @@
     "signIn": "登录",
     "titleMoney": "资金 | Linara",
     "titlePantry": "储藏室 | Linara",
-    "titlePass": "通行台 | Linara",
+    "titlePass": "今天 | Linara",
     "titlePeople": "人员 | Linara",
     "titlePlan": "您的套餐 | Linara",
     "titleSchedule": "日程 | Linara",
@@ -29,7 +27,7 @@
     "titlePrivacy": "隐私政策 | Linara",
     "titleTerms": "服务条款 | Linara",
     "siteTitle": "Linara · 让家井井有条。",
-    "siteDescription": "Linara 帮助家庭和家政人员从容、清晰地协调每一天。",
-    "siteOgDescription": "一款让家庭与家政人员共同、从容管理家务的应用。"
+    "siteDescription": "Linara 帮助家庭及其成员从容、清晰地协调每一天。",
+    "siteOgDescription": "一款让家庭成员共同、从容管理家务的应用。"
   }
 }

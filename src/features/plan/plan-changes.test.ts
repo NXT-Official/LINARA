@@ -1,10 +1,24 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { MIN_CHARGE, nextPeriod, planMove } from "./plan.logic";
+import { ADDONS, CATALOG, setCatalog } from "./plan.sample";
 import type { MySubscription } from "./plan.types";
 
 // The same cases as supabase/tests/billing-plan-changes.test.mjs, so the
-// price the dialog shows is the one the database charges.
+// price the dialog shows is the one the database charges. That test runs on
+// the prices add-billing.sql seeds, so these do too.
+const SEEDED: Record<string, { monthly: number; annual: number }> = {
+  normal: { monthly: 19_900, annual: 199_000 },
+  premium: { monthly: 39_900, annual: 399_000 },
+};
+beforeAll(() =>
+  setCatalog({
+    plans: CATALOG.map((p) => ({ ...p, prices: { ...p.prices, ...SEEDED[p.id] } })),
+    addons: [...ADDONS],
+  }),
+);
+afterAll(() => setCatalog(null));
+
 const DAY = 86_400_000;
 const NOW = Date.parse("2026-11-08T00:00:00.000Z");
 const running = (change: Partial<MySubscription> = {}): MySubscription => ({
@@ -190,6 +204,41 @@ describe("the period a plan payment pays for", () => {
   it("late on monthly, paying yearly: the year from the old renewal date", () => {
     const owed = running({ status: "past_due", periodEnd: iso("2026-11-05T00:00:00Z") });
     expect(nextPeriod(owed, "annual", NOW).end).toBe(iso("2027-11-05T00:00:00Z"));
+  });
+
+  // fix-billing-loopholes.sql: Move to Free while late, then buy, is paying late.
+  it("moved to Free while late: from the missed renewal date, as paying late", () => {
+    const lapsed = running({
+      planId: "free",
+      periodStart: null,
+      periodEnd: null,
+      lapsedPeriodEnd: iso("2026-11-05T00:00:00Z"),
+    });
+    const late = running({ status: "past_due", periodEnd: iso("2026-11-05T00:00:00Z") });
+    expect(nextPeriod(lapsed, "monthly", NOW)).toEqual(nextPeriod(late, "monthly", NOW));
+    expect(nextPeriod(lapsed, "monthly", NOW)).toEqual({
+      start: iso("2026-11-05T00:00:00Z"),
+      end: iso("2026-12-05T00:00:00Z"),
+    });
+    expect(nextPeriod(lapsed, "annual", NOW).end).toBe(iso("2027-11-05T00:00:00Z"));
+  });
+
+  it("moved to Free while late, from a month's end: Postgres's month ends", () => {
+    const lapsed = running({
+      planId: "free",
+      periodStart: null,
+      periodEnd: null,
+      lapsedPeriodEnd: iso("2026-10-31T16:00:00Z"),
+    });
+    expect(nextPeriod(lapsed, "monthly", Date.parse("2026-12-03T00:00:00Z"))).toEqual({
+      start: iso("2026-11-30T16:00:00Z"),
+      end: iso("2026-12-31T16:00:00Z"),
+    });
+  });
+
+  it("a lapsed date only counts on Free; a running plan ignores it", () => {
+    const paid = running({ lapsedPeriodEnd: iso("2026-11-05T00:00:00Z") });
+    expect(nextPeriod(paid, "monthly", NOW)).toEqual(nextPeriod(running(), "monthly", NOW));
   });
 
   it("in a trial: starts now and runs a cycle past the trial's end", () => {

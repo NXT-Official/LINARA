@@ -12,7 +12,7 @@ export function TermsOfService() {
       <p>
         {richText(t("legal.theseTermsCoverTheLinara"), {
           el1: (
-            <Link to="/privacy" className="font-semibold text-primary underline">
+            <Link to="/privacy" className="font-semibold text-header-green underline">
               {t("legal.privacyPolicy2")}
             </Link>
           ),
@@ -51,7 +51,7 @@ export function TermsOfService() {
       <p>
         {richText(t("legal.whatYouEnterStaysYours"), {
           privacyPolicy: (
-            <Link to="/privacy" hash="delete" className="font-semibold text-primary underline">
+            <Link to="/privacy" hash="delete" className="font-semibold text-header-green underline">
               {t("legal.privacyPolicy2")}
             </Link>
           ),

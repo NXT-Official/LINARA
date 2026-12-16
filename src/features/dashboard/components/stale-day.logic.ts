@@ -13,6 +13,29 @@ export type RolloverDecision =
   | { kind: "roll"; days: number }
   | { kind: "too_far"; today: string; days: number };
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * True from the moment the stored board day is known to be behind the device's
+ * day until the automatic rollover has moved it or given up. A screen that
+ * prints the board's day waits for this, or the first load of a new day shows
+ * yesterday and then jumps (found on the dev link, 3 December 2026).
+ * `settledForDay`: the device day whose attempt ended without moving the
+ * board (device clock wrong, more than two weeks behind, or the call failed).
+ */
+export function autoRolloverPending(state: {
+  boardDateKnown: boolean;
+  canAutoRollover: boolean;
+  deviceTodayIso: string;
+  boardDayIso: string;
+  settledForDay: string | null;
+}): boolean {
+  const { boardDateKnown, canAutoRollover, deviceTodayIso, boardDayIso, settledForDay } = state;
+  if (!boardDateKnown || !canAutoRollover) return false;
+  if (!ISO_DAY.test(deviceTodayIso) || !ISO_DAY.test(boardDayIso)) return false;
+  return deviceTodayIso > boardDayIso && settledForDay !== deviceTodayIso;
+}
+
 /** What to do once the server has said which day it is in the household. */
 export function rolloverDecision(serverTodayIso: string, boardDayIso: string): RolloverDecision {
   if (serverTodayIso <= boardDayIso) return { kind: "device_wrong" };

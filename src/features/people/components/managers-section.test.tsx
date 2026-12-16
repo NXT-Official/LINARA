@@ -4,6 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Admin } from "../people.types";
 import { ManagersSection } from "./managers-section";
+import { revokeManagerInviteFn } from "../household.actions";
+
+// Only the reload is replaced: the plan itself is the real store's.
+const refreshPlan = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("@/features/plan/plan.store", async (original) => ({
+  ...(await original<typeof import("@/features/plan/plan.store")>()),
+  refreshPlan,
+}));
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("../household.actions", () => ({
@@ -68,10 +76,10 @@ describe("ManagersSection", () => {
     expect(screen.getByText("Ben Reyes")).toBeTruthy();
     expect(screen.getByText("Nora Reyes")).toBeTruthy();
     expect(screen.getByText("Lola Fe")).toBeTruthy();
-    expect(screen.getAllByText("Remote admin").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Remote manager").length).toBeGreaterThan(0);
   });
 
-  it("gives the primary manager the controls, and open codes", async () => {
+  it("gives the main manager the controls, and open codes", async () => {
     render(<ManagersSection />);
     expect(screen.getByRole("button", { name: /Invite a manager/ })).toBeTruthy();
     expect(screen.getByLabelText("Nora Reyes's role")).toBeTruthy();
@@ -82,10 +90,10 @@ describe("ManagersSection", () => {
 
   it("asks before handing over primary, then hands it over", async () => {
     render(<ManagersSection />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Make primary" })[0]);
-    const prompt = screen.getByText(/Make Nora the primary manager\? You'll become a co-manager/);
+    fireEvent.click(screen.getAllByRole("button", { name: "Make main manager" })[0]);
+    const prompt = screen.getByText(/Make Nora the main manager\? You'll become a co-manager/);
     expect(session.setManagerRole).not.toHaveBeenCalled();
-    fireEvent.click(within(prompt).getByRole("button", { name: /Make primary/ }));
+    fireEvent.click(within(prompt).getByRole("button", { name: /Make main manager/ }));
     await waitFor(() =>
       expect(session.setManagerRole).toHaveBeenCalledWith("u-nora", "primary_manager"),
     );
@@ -124,5 +132,39 @@ describe("ManagersSection", () => {
     render(<ManagersSection />);
     expect(screen.getByText("Ben Reyes")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Invite a manager/ })).toBeNull();
+  });
+
+  // The plan's count of co-managers comes from the database with the plan: not
+  // read again, "Invite a manager" stayed off after a place opened (E1, 2026-12-13).
+  it("reads the plan's count again once someone is removed, not before", async () => {
+    let saved: () => void = () => {};
+    session.removeManager.mockReturnValueOnce(new Promise<void>((r) => (saved = r)));
+    render(<ManagersSection />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[1]);
+    const prompt = screen.getByText(/Take Lola off this household/);
+    fireEvent.click(within(prompt).getByRole("button", { name: /Remove/ }));
+    await waitFor(() => expect(session.removeManager).toHaveBeenCalled());
+    expect(refreshPlan).not.toHaveBeenCalled();
+    saved();
+    await waitFor(() => expect(refreshPlan).toHaveBeenCalledTimes(1));
+  });
+
+  it("reads it again once an open code is cancelled", async () => {
+    render(<ManagersSection />);
+    await waitFor(() => expect(screen.getByText("K7PQ2MXA")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Cancel code" }));
+    await waitFor(() => expect(revokeManagerInviteFn).toHaveBeenCalled());
+    await waitFor(() => expect(refreshPlan).toHaveBeenCalledTimes(1));
+  });
+
+  it("leaves it alone when the removal is refused", async () => {
+    session.removeManager.mockRejectedValueOnce(new Error("refused"));
+    render(<ManagersSection />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[1]);
+    const prompt = screen.getByText(/Take Lola off this household/);
+    fireEvent.click(within(prompt).getByRole("button", { name: /Remove/ }));
+    await waitFor(() => expect(session.removeManager).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(refreshPlan).not.toHaveBeenCalled();
   });
 });

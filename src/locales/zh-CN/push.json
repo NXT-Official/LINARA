@@ -1,0 +1,15 @@
+{
+  "push": {
+    "newTask": "新任务",
+    "newTaskFrom": "来自{name}的新任务",
+    "emergencyTask": "紧急任务",
+    "emergencyTaskFrom": "来自{name}的紧急任务",
+    "taskCancelled": "任务已取消",
+    "taskMoved": "任务时间已更改",
+    "taskMovedBody": "{task}：时间已更改。",
+    "scheduleMoved": "你的日程有变动",
+    "scheduleMovedBody": "{appointment}已调整，你的任务时间也随之变动。请在“今天”查看。",
+    "requestFrom": "来自{name}的快捷请求",
+    "emergencyFrom": "来自{name}的紧急通知"
+  }
+}

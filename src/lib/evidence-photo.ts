@@ -6,10 +6,11 @@ import { householdTimeZone } from "@/lib/time";
  * (ARCHITECTURE.md 5.1). LINARA_MOBILE uploads each one with a 480px
  * thumbnail beside it (services/media-upload.ts), and the nightly
  * purge-expired-evidence job deletes both after these many days
- * (supabase/add-evidence-photo-retention.sql). Decided 2026-10-03, not yet
- * approved by the client: KNOWN_GAPS.md O28.
+ * (supabase/add-evidence-photo-retention.sql, supabase/add-task-photos.sql).
+ * Task photos: 7 days, approved by the owner on 2026-12-03 (documentation/
+ * specs/task-photos-contract.md). Receipts stay 60 days (KNOWN_GAPS.md O28).
  */
-export const TASK_PHOTO_DAYS = 30;
+export const TASK_PHOTO_DAYS = 7;
 export const RECEIPT_PHOTO_DAYS = 60;
 
 export const HOUSEHOLD_EVIDENCE_BUCKET = "household-evidence";

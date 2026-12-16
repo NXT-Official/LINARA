@@ -1,10 +1,13 @@
 import { dateLocale } from "@/lib/i18n/date-locale";
 import { currentT } from "@/lib/i18n/current-t";
-import { AlertCircle, Info, Loader2, X } from "lucide-react";
+import { AlertCircle, Info, Loader2 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { AlertStrip } from "@/components/shared/alert-strip";
 import { Field } from "@/components/shared/field";
 import { Modal } from "@/components/shared/modal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { HelperPicker } from "@/features/teams/components/helper-picker";
 import { fmtPeso } from "@/features/groceries/grocery.utils";
 import { fmtHoursMinutes } from "@/features/ledger/ledger.utils";
@@ -20,6 +23,7 @@ import { householdNow, toISODate } from "@/lib/time";
 
 import { employmentEndPreviewFn, type EmploymentEndPreview } from "../people.actions";
 import type { Helper } from "../people.types";
+import { SheetHeader } from "./people-ui";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -165,27 +169,15 @@ export function EndEmploymentModal({
 
   return (
     <Modal onClose={onClose} size="lg">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="font-display text-xl text-foreground">
-            {t("people.endEmploymentTitle", { name: helper.short })}
-          </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t("people.recordStays", { name: helper.short })}
-          </p>
-        </div>
-        <button
-          onClick={onClose}
-          aria-label={t("people.close")}
-          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+      <SheetHeader
+        title={t("people.endEmploymentTitle", { name: helper.short })}
+        intro={t("people.recordStays", { name: helper.short })}
+        onClose={onClose}
+      />
 
       <div className="mt-4 space-y-4">
         <Field label={t("people.lastWorkingDay")}>
-          <input
+          <Input
             type="date"
             value={lastDay}
             max={preview?.today}
@@ -194,27 +186,19 @@ export function EndEmploymentModal({
               dayPicked.current = true;
               setLastDay(e.target.value);
             }}
-            className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
           />
         </Field>
 
-        {loadError && (
-          <p className="flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/5 px-3 py-2.5 text-xs text-destructive">
-            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {loadError}
-          </p>
-        )}
+        {loadError && <AlertStrip tone="rose">{loadError}</AlertStrip>}
 
         {!current && !loadError && (
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t("people.checkingPayAndTasks")}
+          <p className="flex items-center gap-2 text-small text-muted-ink">
+            <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />{" "}
+            {t("people.checkingPayAndTasks")}
           </p>
         )}
 
-        {current && blocked && (
-          <p className="flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/5 px-3 py-2.5 text-xs text-destructive">
-            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {blocked}
-          </p>
-        )}
+        {current && blocked && <AlertStrip tone="rose">{blocked}</AlertStrip>}
 
         {current && !blocked && (
           <>
@@ -230,24 +214,24 @@ export function EndEmploymentModal({
                     currentT()("people.moveTo", { name: h.name, station: h.station })
                   }
                 />
-                <span className="mt-1 block text-xs text-muted-foreground">
+                <span className="mt-1 block text-small font-normal text-muted-ink">
                   {t("people.finishedTasksStayOnThe")}
                 </span>
               </Field>
             )}
 
             {PAY_HR_ENABLED && (
-              <div className="rounded-2xl bg-secondary/60 p-3.5">
-                <h4 className="text-sm font-semibold text-foreground">{t("people.finalPay")}</h4>
+              <div className="rounded-field bg-background p-3">
+                <h4 className="text-item font-semibold text-foreground">{t("people.finalPay")}</h4>
                 {current.finalCutoffPaid ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-body text-muted-ink">
                     {t("people.alreadyPaidFor", {
                       range: formatCutoffRange(current.finalCutoffStart, current.finalCutoffEnd),
                     })}
                   </p>
                 ) : (
                   <>
-                    <p className="mt-1 text-sm text-foreground">
+                    <p className="mt-1 text-body text-foreground">
                       {richText(
                         t("people.finalForRange", {
                           range: formatCutoffRange(
@@ -257,13 +241,13 @@ export function EndEmploymentModal({
                         }),
                         {
                           amount: (
-                            <span className="font-semibold tabular-nums">{fmtPeso(finalNet)}</span>
+                            <span className="font-bold tabular-nums">{fmtPeso(finalNet)}</span>
                           ),
                         },
                       )}
                       {share < 1 ? t("people.daysWorkedOfCutoff", { days: daysWorked }) : ""}
                     </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
+                    <p className="mt-0.5 text-small text-muted-ink">
                       {t("people.finalBreakdown", {
                         basic: fmtPeso(components.basePay),
                         contributions: fmtPeso(components.statutoryEmployeeShare),
@@ -287,7 +271,7 @@ export function EndEmploymentModal({
               </div>
             )}
 
-            <ul className="space-y-2 text-xs text-foreground">
+            <ul className="space-y-2 text-body text-foreground">
               {PAY_HR_ENABLED && current.unpaidPeriods > 0 && (
                 <Note tone="warn">
                   {t("people.earlierUnpaid", { count: current.unpaidPeriods })}
@@ -322,34 +306,27 @@ export function EndEmploymentModal({
           </>
         )}
 
-        {error && (
-          <p className="flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/5 px-3 py-2.5 text-xs text-destructive">
-            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {error}
-          </p>
-        )}
+        {error && <AlertStrip tone="rose">{error}</AlertStrip>}
       </div>
 
       <div className="mt-5 flex items-center justify-end gap-2">
-        <button
-          onClick={onClose}
-          disabled={submitting}
-          className="rounded-lg px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-60"
-        >
+        <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
           {t("people.cancel")}
-        </button>
-        <button
+        </Button>
+        <Button
+          type="button"
+          variant="destructive"
           onClick={submit}
           disabled={submitting || !current || Boolean(blocked)}
-          className="flex items-center gap-2 rounded-lg bg-destructive px-4 py-2 text-xs font-semibold text-destructive-foreground shadow-soft transition hover:bg-destructive/90 disabled:opacity-50"
         >
           {submitting ? (
             <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t("people.ending")}
+              <Loader2 className="animate-spin motion-reduce:animate-none" /> {t("people.ending")}
             </>
           ) : (
             t("people.endEmployment")
           )}
-        </button>
+        </Button>
       </div>
     </Modal>
   );
@@ -359,11 +336,11 @@ function Note({ children, tone }: { children: ReactNode; tone?: "warn" }) {
   return (
     <li className="flex items-start gap-2">
       {tone === "warn" ? (
-        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-terracotta-ink" aria-hidden />
+        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-apricot-deep" aria-hidden />
       ) : (
-        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-ink" aria-hidden />
       )}
-      <span>{children}</span>
+      <span className="min-w-0 break-words">{children}</span>
     </li>
   );
 }

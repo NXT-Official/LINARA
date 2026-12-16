@@ -3,6 +3,10 @@ import { ChevronDown, ChevronUp, History } from "lucide-react";
 import { useState } from "react";
 
 import { Avatar } from "@/components/shared/avatar";
+import { ListRow, ListRows } from "@/components/shared/list-row";
+import { StatusChip } from "@/components/shared/status-chip";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import type { ValeRequest } from "@/features/ledger/ledger.types";
 import { MissedPeriodsCard } from "@/features/pay/components/missed-periods-card";
 import { periodEstimate } from "@/features/pay/period-estimate";
@@ -15,6 +19,7 @@ import { PAY_HR_ENABLED } from "@/lib/pay-hr";
 
 import type { Helper, Invite } from "../people.types";
 import { findHelper, initialsOf } from "../people.utils";
+import { SectionTitle } from "./people-ui";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -26,7 +31,7 @@ const shortDate = (ymd: string) =>
   });
 
 /**
- * Helpers who have left (KNOWN_GAPS.md O4 / C60). The household's record of
+ * Members who have left (KNOWN_GAPS.md O4 / C60). The household's record of
  * them stays readable here -- RA 10361 makes keeping it the employer's job --
  * and this is where whatever they're still owed goes out: the final cutoff,
  * any period that closed unpaid, and 13th-month pay, each by GCash/Maya or
@@ -84,12 +89,9 @@ export function PastStaffSection({
   if (pastStaff.length === 0) return null;
 
   return (
-    <section className="rounded-3xl ring-1 ring-border/20 bg-card p-5 shadow-soft sm:p-6">
-      <div className="mb-4">
-        <h2 className="font-display text-xl text-foreground">{t("people.pastStaff")}</h2>
-        <p className="text-xs text-muted-foreground">{t("people.peopleWhoWorkedHereTheir")}</p>
-      </div>
-      <div className="divide-y divide-border/70">
+    <Card>
+      <SectionTitle title={t("people.pastStaff")} tip={t("people.peopleWhoWorkedHereTheir")} />
+      <ListRows>
         {pastStaff.map((inv) => {
           const helper = findHelper(inv.id, helpers);
           const periods = payPeriods.byHelper[inv.id] ?? [];
@@ -102,55 +104,45 @@ export function PastStaffSection({
             .reduce((sum, v) => sum + v.amount, 0);
           const owed = (finalPeriod && !finalPeriod.payslipId ? 1 : 0) + missed.length;
           const isOpen = open === inv.id;
+          const name = inv.claimedName || inv.name;
 
           return (
-            <div key={inv.id} className="py-3.5 first:pt-0 last:pb-0">
-              <div className="flex flex-wrap items-start gap-3">
-                <Avatar initials={initialsOf(inv.claimedName || inv.name)} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-foreground">
-                      {inv.claimedName || inv.name}
-                    </span>
-                    <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-pine-deep">
-                      {inv.station}
-                    </span>
-                    {!PAY_HR_ENABLED ? null : owed > 0 ? (
-                      <span className="rounded-full bg-terracotta/20 px-2 py-0.5 text-xs font-semibold text-accent-foreground">
-                        {t("people.paymentsDue", { count: owed })}
-                      </span>
-                    ) : periods.length > 0 ? (
-                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                        {t("people.paidUp")}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="mt-0.5 text-xs text-muted-foreground">
-                    {t("people.workedRange", {
-                      start: inv.startedOn ? shortDate(inv.startedOn) : "—",
-                      end: inv.endedOn ? shortDate(inv.endedOn) : "—",
-                    })}
-                  </div>
-                </div>
-                {PAY_HR_ENABLED && (
-                  <button
+            <div key={inv.id} className="py-1">
+              <ListRow
+                leading={<Avatar single initials={initialsOf(name)} colorKey={inv.id} size="md" />}
+                title={name}
+                meta={`${inv.station} · ${t("people.workedRange", {
+                  start: inv.startedOn ? shortDate(inv.startedOn) : "—",
+                  end: inv.endedOn ? shortDate(inv.endedOn) : "—",
+                })}`}
+                trailing={<StatusChip status="todo">{t("people.ended")}</StatusChip>}
+              />
+              {PAY_HR_ENABLED && (
+                <div className="flex flex-wrap items-center gap-2 pb-1 pl-11">
+                  {owed > 0 ? (
+                    <StatusChip status="onhold">
+                      {t("people.paymentsDue", { count: owed })}
+                    </StatusChip>
+                  ) : periods.length > 0 ? (
+                    <StatusChip status="done">{t("people.paidUp")}</StatusChip>
+                  ) : null}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-11"
                     onClick={() => setOpen(isOpen ? null : inv.id)}
                     aria-expanded={isOpen}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground hover:border-primary"
                   >
                     {richText(t("people.payAndPayslips"), {
-                      el1: <History className="h-3 w-3" />,
-                      value: isOpen ? (
-                        <ChevronUp className="h-3 w-3" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3" />
-                      ),
+                      el1: <History />,
+                      value: isOpen ? <ChevronUp /> : <ChevronDown />,
                     })}
-                  </button>
-                )}
-              </div>
+                  </Button>
+                </div>
+              )}
               {isOpen && PAY_HR_ENABLED && (
-                <div className="mt-3 space-y-3">
+                <div className="mt-2 space-y-3 pb-2">
                   <PayslipHistory
                     helper={helper}
                     payslips={payslips}
@@ -192,7 +184,7 @@ export function PastStaffSection({
             </div>
           );
         })}
-      </div>
-    </section>
+      </ListRows>
+    </Card>
   );
 }

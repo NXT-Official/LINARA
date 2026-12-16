@@ -4,6 +4,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { createAuthedClient } from "@/lib/supabase";
 
 import type { PayoutChannelCode } from "./pay.types";
+import { R } from "@/lib/input-rules";
+import { input } from "@/lib/input-validation";
 
 /**
  * Where to send her pay when the household pays her directly
@@ -34,7 +36,12 @@ const QR_BUCKET = "household-evidence";
 const SIGNED_URL_SECONDS = 900;
 
 export const getPayoutAccountFn = createServerFn({ method: "POST" })
-  .validator((data: { token: string; helperId: string }) => data)
+  .validator(
+    input<{ token: string; helperId: string }>({
+      token: R.token,
+      helperId: R.id,
+    }),
+  )
   .handler(async ({ data }): Promise<PayoutAccount> => {
     const client = createAuthedClient(data.token);
     const { data: helper, error } = await client

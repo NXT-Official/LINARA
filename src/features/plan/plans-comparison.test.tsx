@@ -8,25 +8,40 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 import { PlansComparison } from "./components/plans-comparison";
+import { CATALOG, setCatalog } from "./plan.sample";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  setCatalog(null);
+});
 
 const table = () => within(screen.getByRole("table", { name: "What each plan includes" }));
 const row = (name: RegExp | string) => table().getByRole("row", { name });
 
 describe("PlansComparison (landing page)", () => {
-  it("lists Free, Normal and Premium side by side", () => {
+  it("lists Free, Pro and Premium side by side", () => {
     render(<PlansComparison />);
     const names = table()
       .getAllByRole("columnheader")
       .slice(1)
       .map((h) => h.querySelector("span")?.textContent);
-    expect(names).toEqual(["Free", "Normal", "Premium"]);
+    expect(names).toEqual(["Free", "Pro", "Premium"]);
   });
 
-  it("never publishes the placeholder prices", () => {
+  it("shows marketing's prices", () => {
     render(<PlansComparison />);
-    expect(screen.queryByText(/₱199|₱399|₱1,990|₱3,990/)).toBeNull();
+    expect(screen.getByText("₱199")).toBeTruthy();
+    expect(screen.getByText("₱349")).toBeTruthy();
+    expect(screen.queryByText("coming soon")).toBeNull();
+  });
+
+  it("never publishes placeholder prices", () => {
+    setCatalog({
+      plans: CATALOG.map((p) => ({ ...p, pricePlaceholder: p.id !== "free" })),
+      addons: [],
+    });
+    render(<PlansComparison />);
+    expect(screen.queryByText(/₱[1-9]/)).toBeNull();
     expect(screen.getAllByText("coming soon")).toHaveLength(2);
     expect(screen.getByText("₱0")).toBeTruthy();
   });
@@ -34,7 +49,7 @@ describe("PlansComparison (landing page)", () => {
   it("compares limits and features from the same catalog the app uses", () => {
     render(<PlansComparison />);
     expect(
-      within(row(/^Kasambahay/))
+      within(row(/^Members/))
         .getAllByRole("cell")
         .map((c) => c.textContent),
     ).toEqual(["1", "3", "Unlimited"]);
@@ -44,7 +59,7 @@ describe("PlansComparison (landing page)", () => {
     ).toEqual(["Not included", "Included", "Included"]);
   });
 
-  it("says a kasambahay's rest, leave and record are on every plan, not a column", () => {
+  it("says a member's rest, leave and record are on every plan, not a column", () => {
     render(<PlansComparison />);
     expect(table().getByText("On every plan")).toBeTruthy();
     expect(

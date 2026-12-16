@@ -1,7 +1,5 @@
 {
   "legal": {
-    "linaraHome": "Linara ホーム",
-    "linara": "linara",
     "draftUnderLegalReview": "法務確認中のドラフトです。",
     "legal": "法的情報",
     "privacy": "プライバシー",
@@ -44,6 +42,7 @@
     "howLongItSKept": "保管期間",
     "quickUtos": "Quick Utos（ちょっとしたお願い）",
     "employmentRecords": "雇用記録",
+    "taskAndReceiptPhotosAreDeleted": "タスクに追加された写真は 7 日後に、レシートの写真は 2 か月後に削除されます。",
     "everythingElseIsKeptUntil": "その他の情報はすべて、アカウントまたはご家庭が削除されるまで保管されます。",
     "deletingYourAccount": "アカウントの削除",
     "youCanAskForYour": "いつでもアカウントの削除を申請できます：",

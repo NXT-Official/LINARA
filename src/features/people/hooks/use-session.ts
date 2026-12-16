@@ -26,6 +26,13 @@ import type {
   ManagerMember,
   ManagerRole,
 } from "../people.types";
+import {
+  HOUSEHOLD_ID_KEY,
+  announceHouseholdChange,
+  enterHousehold as enterHouseholdById,
+  setLoadedHousehold,
+} from "@/lib/household-scope";
+import { freezeDataCache, setCacheUser } from "@/lib/data-cache";
 import { inMobileApp } from "@/lib/mobile-app";
 import { markSignedIn } from "@/lib/signed-in-cookie";
 import { setHouseholdTimeZone } from "@/lib/time";
@@ -35,13 +42,15 @@ import { initialsOf, isDueForRenewal, msUntilRenewal, shortNameOf } from "../peo
 const TOKEN_KEY = "linara_manager_token";
 const REFRESH_KEY = "linara_manager_refresh_token";
 const USER_ID_KEY = "linara_manager_user_id";
-const HOUSEHOLD_ID_KEY = "linara_manager_household_id";
 
 // Offline, or Supabase down: try again after this long.
 const RENEW_RETRY_MS = 60_000;
 // How often an open, visible dashboard checks it's still in the household
 // the account is in (a switch on another device moves the whole account).
 const HOUSEHOLD_CHECK_MS = 120_000;
+// Coming back to the tab fires focus and visibilitychange (and pageshow from
+// the back/forward cache) together: one check for all of them.
+const HOUSEHOLD_CHECK_DEBOUNCE_MS = 1_000;
 
 type Renewal = { status: "ok"; token: string } | { status: "expired" } | { status: "failed" };
 
@@ -109,9 +118,7 @@ function buildAdmin(id: string, fullName: string, userType: string): Admin {
  * different household now, so the whole dashboard loads again for it.
  */
 function enterHousehold(result: ActiveHousehold) {
-  if (result.householdId) window.localStorage.setItem(HOUSEHOLD_ID_KEY, result.householdId);
-  else window.localStorage.removeItem(HOUSEHOLD_ID_KEY);
-  window.location.assign("/manager/pass");
+  enterHouseholdById(result.householdId);
 }
 
 export type Session = {
@@ -120,6 +127,7 @@ export type Session = {
   admins: Admin[];
   currentAdmin: Admin | null;
   adminType: AdminType | null;
+  /** Null until the stored session has been checked (status "loading"): nothing reads with it unchecked. */
   token: string | null;
   userId: string | null;
   householdId: string | null;
@@ -133,6 +141,8 @@ export type Session = {
   households: HouseholdSummary[];
   /** The household you're in, by name (null until the list loads). */
   householdName: string | null;
+  /** The household list has been read once (or failed to): until then the name is unknown. */
+  householdsLoaded?: boolean;
   managers: ManagerMember[];
   refreshManagers: () => Promise<void>;
   /** These reload the dashboard into the household they leave the account in. */
@@ -162,6 +172,8 @@ export function useSession(): Session {
   const [multiManager, setMultiManager] = useState(false);
   const [households, setHouseholds] = useState<HouseholdSummary[]>([]);
   const [managers, setManagers] = useState<ManagerMember[]>([]);
+  // The household list has been read (or failed): the pill can show its name or its fallback.
+  const [householdsLoaded, setHouseholdsLoaded] = useState(false);
   // The newest token, without re-running effects at every renewal.
   const tokenRef = useRef<string | null>(null);
   tokenRef.current = token;
@@ -230,12 +242,16 @@ export function useSession(): Session {
     restore()
       .then(({ profile: result, current }) => {
         setToken(current);
+        setCacheUser(result.userId);
         setUserId(result.userId);
         if (result.status === "needs_bootstrap") {
+          setLoadedHousehold(null);
           setStatus("needs_bootstrap");
           return;
         }
         setHouseholdTimeZone(result.timeZone);
+        // What this tab shows, sent with every write from now on.
+        setLoadedHousehold(result.householdId);
         setHouseholdId(result.householdId);
         setAdmin(buildAdmin(result.userId, result.fullName, result.userType));
         setStatus("authed");
@@ -243,6 +259,8 @@ export function useSession(): Session {
       .catch((err) => {
         console.error("[useSession] Failed to rehydrate manager session:", err);
         clear();
+        setLoadedHousehold(null);
+        setCacheUser(null);
         setToken(null);
         setStatus("anon");
       });
@@ -256,7 +274,9 @@ export function useSession(): Session {
     if (result.status === "helper") {
       return "helper";
     }
+    setCacheUser(result.userId);
     if (result.status === "needs_bootstrap") {
+      setLoadedHousehold(null);
       persist(auth.accessToken, auth.refreshToken, result.userId);
       setToken(auth.accessToken);
       setUserId(result.userId);
@@ -265,6 +285,7 @@ export function useSession(): Session {
     }
     persist(auth.accessToken, auth.refreshToken, result.userId, result.householdId);
     setHouseholdTimeZone(result.timeZone);
+    setLoadedHousehold(result.householdId);
     setToken(auth.accessToken);
     setUserId(result.userId);
     setHouseholdId(result.householdId);
@@ -312,6 +333,7 @@ export function useSession(): Session {
       const result = await finishBootstrapFn({ data: { token, ...data } });
       window.localStorage.setItem(HOUSEHOLD_ID_KEY, result.householdId);
       setHouseholdTimeZone(result.timeZone);
+      setLoadedHousehold(result.householdId);
       setHouseholdId(result.householdId);
       setAdmin(buildAdmin(result.userId, result.fullName, result.userType));
       setStatus("authed");
@@ -321,6 +343,9 @@ export function useSession(): Session {
 
   const logOut = useCallback(() => {
     clear();
+    // Empties the data cache (lib/data-cache.ts) before anything re-renders.
+    setLoadedHousehold(null);
+    setCacheUser(null);
     setHouseholdTimeZone(null);
     setToken(null);
     setUserId(null);
@@ -383,42 +408,81 @@ export function useSession(): Session {
 
   useEffect(() => {
     if (status !== "authed" || !householdId) return;
-    refreshManagers().catch((err) => {
-      console.error("[useSession] Couldn't load households and managers:", err);
-    });
+    refreshManagers()
+      .catch((err) => {
+        console.error("[useSession] Couldn't load households and managers:", err);
+      })
+      .finally(() => setHouseholdsLoaded(true));
   }, [status, householdId, refreshManagers]);
 
   // A switch made in another tab, or on another device (one active
-  // household per account), moves this dashboard too.
+  // household per account), moves this dashboard too. Checked whenever the
+  // tab comes back (focus, visible again, restored from the back/forward
+  // cache) and every two minutes, so a write from a stale screen is rare; the
+  // server refuses the rest (lib/household-scope.ts). Either way the manager
+  // is told before the page reloads.
+  const householdsRef = useRef<HouseholdSummary[]>([]);
+  householdsRef.current = households;
   useEffect(() => {
     if (status !== "authed" || !householdId) return;
-    let lastCheck = Date.now();
+    let lastCheck = 0;
+    let checking = false;
+    const nameOf = async (id: string | null): Promise<string | null> => {
+      if (!id) return null;
+      const known = householdsRef.current.find((h) => h.id === id);
+      if (known) return known.name;
+      const current = tokenRef.current;
+      if (!current) return null;
+      try {
+        const mine = await listMyHouseholdsFn({ data: { token: current } });
+        return mine.households.find((h) => h.id === id)?.name ?? null;
+      } catch {
+        return null;
+      }
+    };
+    const moved = async (now: string | null, go?: () => void) => {
+      announceHouseholdChange({ householdId: now, householdName: await nameOf(now) }, go);
+    };
     const check = async () => {
       const current = tokenRef.current;
       if (!current || document.visibilityState !== "visible") return;
+      if (checking || Date.now() - lastCheck < HOUSEHOLD_CHECK_DEBOUNCE_MS) return;
+      checking = true;
       lastCheck = Date.now();
       try {
         const profile = await getManagerProfileFn({ data: { token: current } });
         const now = profile.status === "authed" ? profile.householdId : null;
-        if (now !== householdId) enterHousehold({ householdId: now, userType: "", timeZone: null });
+        if (now !== householdId) {
+          // Nothing more from this household is kept or shown while the name is looked up.
+          freezeDataCache();
+          await moved(now);
+        }
       } catch {
         // Offline or a stale token: the renewal effect handles that.
+      } finally {
+        checking = false;
       }
     };
     const onVisible = () => {
-      if (Date.now() - lastCheck > 30_000) void check();
+      if (document.visibilityState === "visible") void check();
     };
+    const onFocus = () => void check();
     const onStorage = (e: StorageEvent) => {
       if (e.key === HOUSEHOLD_ID_KEY && e.newValue && e.newValue !== householdId) {
-        window.location.reload();
+        freezeDataCache();
+        void moved(e.newValue, () => window.location.reload());
       }
     };
     const timer = window.setInterval(() => void check(), HOUSEHOLD_CHECK_MS);
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("pageshow", onFocus);
     window.addEventListener("storage", onStorage);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("pageshow", onFocus);
       window.removeEventListener("storage", onStorage);
     };
   }, [status, householdId]);
@@ -466,12 +530,15 @@ export function useSession(): Session {
     admins,
     currentAdmin: admin,
     adminType: admin?.type ?? null,
-    token,
+    // The page renders while the stored session is checked (skeletons, not a
+    // spinner); nothing may read with a token that has not been checked yet.
+    token: status === "loading" ? null : token,
     userId,
     householdId,
     multiManager,
     households,
     householdName: households.find((h) => h.isCurrent)?.name ?? null,
+    householdsLoaded,
     managers,
     refreshManagers,
     switchHousehold,

@@ -5,12 +5,73 @@
  * and checking off grocery runs) during network disruptions.
  */
 
+import { getLoadedHousehold } from "./household-scope";
+
 export interface OfflineQueueItem {
   id: string;
   action: "complete_ticket" | "buy_grocery" | "toggle_bought" | "update_status";
   payload: unknown; // Changed from any to unknown
   binaryPhoto?: string | null;
   timestamp: number;
+  /**
+   * The household the screen showed when the change was made. Absent on
+   * items queued before this was recorded. A change is only ever replayed
+   * into that household (replayQueue).
+   */
+  householdId?: string | null;
+}
+
+/** A new queue item, stamped with the household this tab shows. */
+export function newQueueItem(
+  action: OfflineQueueItem["action"],
+  payload: unknown,
+  binaryPhoto?: string | null,
+): OfflineQueueItem {
+  return {
+    id: `off-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+    action,
+    payload,
+    binaryPhoto: binaryPhoto || null,
+    timestamp: Date.now(),
+    householdId: getLoadedHousehold(),
+  };
+}
+
+/**
+ * Replays queued changes after reconnecting, oldest first. A change made in
+ * another household than this tab shows is dropped, never sent here. Once
+ * the server says the account moved household (`stopped`, the page is about
+ * to reload) the rest are dropped too, so none of them is replayed into the
+ * household the account is in now after the reload. Each item leaves the
+ * queue either way, as before. Only `replayed` counts as done.
+ */
+export async function replayQueue(opts: {
+  items: OfflineQueueItem[];
+  householdId: string | null;
+  replay: (item: OfflineQueueItem) => Promise<boolean>;
+  remove: (id: string) => Promise<void>;
+  stopped: () => boolean;
+}): Promise<{ replayed: number; dropped: number; elsewhere: number }> {
+  let replayed = 0;
+  let dropped = 0;
+  let elsewhere = 0;
+  for (const item of opts.items) {
+    if (opts.stopped()) {
+      await opts.remove(item.id);
+      dropped++;
+      continue;
+    }
+    if (item.householdId && opts.householdId && item.householdId !== opts.householdId) {
+      await opts.remove(item.id);
+      elsewhere++;
+      continue;
+    }
+    const ok = await opts.replay(item);
+    await opts.remove(item.id);
+    if (ok) replayed++;
+    else if (opts.stopped()) dropped++;
+  }
+  return { replayed, dropped, elsewhere };
 }
 
 const DB_NAME = "linara_offline_db";
@@ -50,13 +111,7 @@ export async function addToQueue(
     const transaction = db.transaction(STORE_NAME, "readwrite");
     const store = transaction.objectStore(STORE_NAME);
 
-    const newItem: OfflineQueueItem = {
-      id: `off-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      action,
-      payload,
-      binaryPhoto: binaryPhoto || null,
-      timestamp: Date.now(),
-    };
+    const newItem = newQueueItem(action, payload, binaryPhoto);
 
     const request = store.add(newItem);
     request.onsuccess = () => resolve(newItem);

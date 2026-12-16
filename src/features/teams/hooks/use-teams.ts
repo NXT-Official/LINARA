@@ -38,11 +38,14 @@ export function useTeams({
   onRosterChange: () => Promise<void>;
 }) {
   const [saved, setSnapshot] = useState<TeamsSnapshot>(EMPTY);
+  // The first read has finished (or failed): the screen shows its skeleton until then.
+  const [loaded, setLoaded] = useState(false);
   // Off the plan (Free, Normal) teams are kept in the database but shown
   // nowhere, so every staff view falls back to its plain list; People shows
   // the lock instead (add-teams-plan-guard.sql refuses new ones).
-  const { subscription } = usePlan();
-  const onPlan = hasFeature(subscription, "teams_labels");
+  // Until the plan is known nothing is decided from it: not loaded, no lock, no teams.
+  const { subscription, known } = usePlan();
+  const onPlan = known && hasFeature(subscription, "teams_labels");
   const snapshot = onPlan ? saved : EMPTY;
 
   const refresh = useCallback(async () => {
@@ -52,7 +55,9 @@ export function useTeams({
 
   useEffect(() => {
     if (!ready || !token) return;
-    refresh().catch((err) => console.error("[useTeams] Failed to load teams:", err));
+    refresh()
+      .catch((err) => console.error("[useTeams] Failed to load teams:", err))
+      .finally(() => setLoaded(true));
   }, [ready, token, refresh]);
 
   const labelIdsByHelper = useMemo(() => {
@@ -146,7 +151,9 @@ export function useTeams({
     /** False until add-teams-and-labels.sql is applied, or off the plan; hide teams then. */
     available: snapshot.available,
     /** Set up in the database but not on the household's plan: show the lock. */
-    locked: saved.available && !onPlan,
+    locked: known && saved.available && !onPlan,
+    /** The teams have been read and the plan is known (so the section can't flip). */
+    loaded: loaded && known,
     teams: snapshot.teams,
     labels: snapshot.labels,
     teamById,

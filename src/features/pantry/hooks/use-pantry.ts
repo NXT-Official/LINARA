@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -14,6 +14,8 @@ import { useT } from "@/lib/i18n/locale-context";
 
 export type PantryStore = {
   items: PantryItem[];
+  /** False until the first load has finished (either way): an empty list before that is not "nothing". */
+  loaded: boolean;
   adjust: (id: string, delta: number) => void;
   setQty: (id: string, qty: number) => void;
   add: (item: Omit<PantryItem, "id">) => void;
@@ -35,6 +37,9 @@ function toPantryItem(row: PantryItemRow): PantryItem {
   };
 }
 
+/** One item's stock save: what the server has confirmed, and what the person last saw. */
+type QtySync = { confirmed: number; desired: number; inFlight: boolean };
+
 /**
  * Household stock levels -- real Supabase-backed as of KNOWN_GAPS.md Closed
  * Gap C23. `items` is fetched on mount/token change and refetched after every
@@ -45,37 +50,100 @@ function toPantryItem(row: PantryItemRow): PantryItem {
 export function usePantry({ token, ready }: { token: string | null; ready: boolean }): PantryStore {
   const t = useT();
   const [items, setItems] = useState<PantryItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  // The same list as `items`, readable between renders: several taps can land
+  // before React renders once, and each must build on the one before.
+  const itemsRef = useRef<PantryItem[]>([]);
+  // An item with a count save under way or waiting. One save per item is in
+  // flight at a time; taps meanwhile only move `desired`, and the latest value
+  // goes out after the one in flight (so responses can never land out of order).
+  const sync = useRef(new Map<string, QtySync>());
+  // Bumped by every tap; a refresh that began before a tap must not undo it.
+  const version = useRef(0);
+  const touched = useRef(new Map<string, number>());
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const applyItems = (next: PantryItem[]) => {
+    itemsRef.current = next;
+    if (mounted.current) setItems(next);
+  };
 
   const refresh = useCallback(async () => {
     if (!token) return;
+    const startedAt = version.current;
     const rows = await listPantryItemsFn({ data: { token } });
-    setItems(rows.map(toPantryItem));
+    applyItems(
+      rows.map(toPantryItem).map((fresh) => {
+        const busy = sync.current.has(fresh.id) || (touched.current.get(fresh.id) ?? 0) > startedAt;
+        if (!busy) return fresh;
+        const local = itemsRef.current.find((p) => p.id === fresh.id);
+        return local ? { ...fresh, qty: local.qty } : fresh;
+      }),
+    );
   }, [token]);
 
   useEffect(() => {
     if (!ready || !token) return;
-    refresh().catch((err) => {
-      console.error("[usePantry] Failed to load pantry:", err);
-    });
+    refresh()
+      .catch((err) => {
+        console.error("[usePantry] Failed to load pantry:", err);
+      })
+      .finally(() => setLoaded(true));
   }, [ready, token, refresh]);
+
+  const flush = async (id: string, entry: QtySync, authToken: string) => {
+    entry.inFlight = true;
+    let sentAny = false;
+    try {
+      while (entry.desired !== entry.confirmed) {
+        const sent = entry.desired;
+        await updatePantryItemQtyFn({ data: { token: authToken, itemId: id, qty: sent } });
+        sentAny = true;
+        if (sync.current.get(id) !== entry) return; // the item was removed meanwhile
+        entry.confirmed = sent;
+      }
+    } catch (err) {
+      if (sync.current.get(id) !== entry) return;
+      console.error("[usePantry] Failed to update pantry qty:", err);
+      // Back to the last count the server confirmed, and say so.
+      entry.desired = entry.confirmed;
+      applyItems(itemsRef.current.map((p) => (p.id === id ? { ...p, qty: entry.confirmed } : p)));
+      if (mounted.current) toast.error(t("pantry.hindiNaSaveAngPantry"));
+      sentAny = true;
+    } finally {
+      if (sync.current.get(id) === entry) sync.current.delete(id);
+      entry.inFlight = false;
+    }
+    if (sentAny && mounted.current) refresh().catch(() => {});
+  };
 
   const setQty = (id: string, qty: number) => {
     if (!token) return;
+    const current = itemsRef.current.find((p) => p.id === id);
+    if (!current) return;
     const clamped = Math.max(0, Math.round(qty * 100) / 100);
-    setItems((prev) => prev.map((p) => (p.id === id ? { ...p, qty: clamped } : p)));
-    updatePantryItemQtyFn({ data: { token, itemId: id, qty: clamped } })
-      .then(() => refresh())
-      .catch((err) => {
-        console.error("[usePantry] Failed to update pantry qty:", err);
-        toast.error(t("pantry.hindiNaSaveAngPantry"));
-        refresh().catch(() => {});
-      });
+    let entry = sync.current.get(id);
+    if (entry) {
+      entry.desired = clamped;
+    } else {
+      entry = { confirmed: current.qty, desired: clamped, inFlight: false };
+      sync.current.set(id, entry);
+    }
+    touched.current.set(id, ++version.current);
+    applyItems(itemsRef.current.map((p) => (p.id === id ? { ...p, qty: clamped } : p)));
+    if (!entry.inFlight) void flush(id, entry, token);
   };
 
   const adjust = (id: string, delta: number) => {
-    const current = items.find((p) => p.id === id);
-    if (!current) return;
-    setQty(id, current.qty + delta);
+    const base = sync.current.get(id)?.desired ?? itemsRef.current.find((p) => p.id === id)?.qty;
+    if (base === undefined) return;
+    setQty(id, base + delta);
   };
 
   const add = (item: Omit<PantryItem, "id">) => {
@@ -119,7 +187,8 @@ export function usePantry({ token, ready }: { token: string | null; ready: boole
 
   const remove = (id: string) => {
     if (!token) return;
-    setItems((prev) => prev.filter((p) => p.id !== id));
+    sync.current.delete(id);
+    applyItems(itemsRef.current.filter((p) => p.id !== id));
     deletePantryItemFn({ data: { token, itemId: id } })
       .then(() => refresh())
       .catch((err) => {
@@ -129,5 +198,5 @@ export function usePantry({ token, ready }: { token: string | null; ready: boole
       });
   };
 
-  return { items, adjust, setQty, add, edit, remove, refresh };
+  return { items, loaded, adjust, setQty, add, edit, remove, refresh };
 }

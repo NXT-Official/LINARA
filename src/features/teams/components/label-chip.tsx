@@ -5,7 +5,7 @@ import type { Label } from "../teams.types";
 export function LabelChip({ label }: { label: Label }) {
   return (
     <span
-      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${labelToneClass[label.tone]}`}
+      className={`inline-flex max-w-full shrink-0 items-center truncate rounded-full px-2.5 py-1 text-chip font-semibold ${labelToneClass[label.tone]}`}
     >
       {label.name}
     </span>
@@ -24,7 +24,7 @@ export function LabelChips({ labels, max = 3 }: { labels: Label[]; max?: number 
       ))}
       {more > 0 && (
         <span
-          className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground"
+          className="rounded-full bg-grey-chip px-2.5 py-1 text-chip font-semibold text-muted-ink"
           title={labels
             .slice(max)
             .map((l) => l.name)

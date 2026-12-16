@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { isKnownMissing, markMissing } from "@/lib/optional-rpc";
 import { fmtHM12 } from "@/lib/time";
 
 import {
@@ -10,11 +11,13 @@ import {
   inviteHelperFn,
   listHelperProfilesFn,
   listInviteFlagsFn,
+  renewHelperInviteFn,
   resolveInviteFlagFn,
   updateHelperPantryRoleFn,
   updateHelperWageFn,
   type InviteFlagRow,
 } from "../people.actions";
+import { refreshPlan } from "@/features/plan/plan.store";
 import { WEEKLY_REST_DAY_NAMES } from "../people.constants";
 import type { Invite, InviteFlag, PantryRole, Station } from "../people.types";
 import { useT } from "@/lib/i18n/locale-context";
@@ -35,12 +38,15 @@ export interface HelperProfileRow {
   monthly_rate: number;
   payday_interval: "semi_monthly" | "monthly";
   phone: string | null;
-  /** Explicit per-helper rest/premium default; NULL means "follow employment".
+  /** Explicit per-helper rest/premium default; NULL means "not set" (rest owed, whatever she lives).
    * `effective_resolution` is the generated column that resolves the two --
    * read that one. See supabase/add-helper-default-resolution.sql. */
   default_resolution: "rest_owed" | "premium_pay" | null;
   effective_resolution: "rest_owed" | "premium_pay" | null;
   invite_code: string | null;
+  /** add-helper-invite-expiry.sql: when an unclaimed code stops working. Only meaningful while
+   * PENDING_CLAIM; NULL there means no expiry. The key is missing until the SQL is applied. */
+  invite_expires_at?: string | null;
   status: "PENDING_CLAIM" | "ACTIVE" | "INACTIVE";
   /** Real, per-helper "Available for N hours" opt-in, set from her own
    * device (LINARA_MOBILE) -- see MULTI_HELPER_HANDLING.md. NULL means no
@@ -59,6 +65,8 @@ export interface HelperProfileRow {
   pantry_role?: PantryRole;
   /** add-teams-and-labels.sql: her team, if any. */
   team_id?: string | null;
+  /** add-extra-stations.sql: extra role tags. The key is missing until the SQL is applied. */
+  extra_stations?: string[] | null;
   created_at: string;
 }
 
@@ -93,9 +101,19 @@ function toInvite(row: HelperProfileRow, flags: InviteFlag[] = []): Invite {
     noticeNote: row.notice_note ?? undefined,
     pantryRole: row.pantry_role,
     teamId: row.team_id ?? null,
+    extraStations: "extra_stations" in row ? (row.extra_stations ?? []) : undefined,
+    expiresAt:
+      "invite_expires_at" in row
+        ? row.status === "PENDING_CLAIM"
+          ? (row.invite_expires_at ?? null)
+          : null
+        : undefined,
     flags,
   };
 }
+
+/** Remembered for the browser session once the database says it has no renew function. */
+export const RENEW_KEY = "renew-helper-invite";
 
 /**
  * The invite -> claim lifecycle. Real data once a manager is signed in
@@ -115,6 +133,8 @@ export function useInvites({ token, ready }: { token: string | null; ready: bool
   const [helperProfiles, setHelperProfiles] = useState<HelperProfileRow[]>([]);
   // The roster has been read once: from then on, an empty one is real.
   const [loaded, setLoaded] = useState(false);
+  // False once the database is known to lack renew_helper_invite: Renew is then left out.
+  const [renewAvailable, setRenewAvailable] = useState(() => !isKnownMissing(RENEW_KEY));
 
   const refresh = useCallback(async () => {
     if (!token) return;
@@ -189,11 +209,14 @@ export function useInvites({ token, ready }: { token: string | null; ready: bool
       createdBy: byName,
       status: "pending",
       teamId: data.teamId ?? null,
+      expiresAt: result.expiresAt,
       flags: [],
     };
     setInvites((prev) => [invite, ...prev]);
-    // The roster rows (helpers, schedules, team) come from the database.
+    // The roster rows (helpers, schedules, team) come from the database, and
+    // so does the plan's count of members (what "Invite" is allowed by).
     refresh().catch(() => {});
+    void refreshPlan();
     return invite;
   };
 
@@ -202,11 +225,30 @@ export function useInvites({ token, ready }: { token: string | null; ready: bool
     setInvites((prev) => prev.filter((i) => i.id !== id));
     try {
       await cancelInviteFn({ data: { token, helperId: id } });
+      void refreshPlan();
     } catch (err) {
       console.error("[useInvites] Failed to cancel invite:", err);
       // Roll back the optimistic removal -- refetch to recover the true state.
       refresh().catch(() => {});
     }
+  };
+
+  /** A new code and a fresh expiry for an invite nobody has claimed. Resolves true when it
+   * renewed, false when the database has no such function (nothing changed, nothing shown);
+   * rejects with the database's own message when it refuses. */
+  const renew = async (id: string): Promise<boolean> => {
+    if (!token) throw new Error(currentT()("common.errors.notAuthenticated"));
+    const r = await renewHelperInviteFn({ data: { token, helperId: id } });
+    if (r.status === "unsupported") {
+      markMissing(RENEW_KEY);
+      setRenewAvailable(false);
+      return false;
+    }
+    setInvites((prev) =>
+      prev.map((i) => (i.id === id ? { ...i, code: r.code, expiresAt: r.expiresAt } : i)),
+    );
+    refresh().catch(() => {});
+    return true;
   };
 
   /** Her last day, and where her open tasks go (another active helper, or
@@ -215,6 +257,8 @@ export function useInvites({ token, ready }: { token: string | null; ready: bool
   const endEmployment = async (id: string, lastDay: string, reassignTo: string | null) => {
     if (!token) throw new Error(currentT()("common.errors.notAuthenticated"));
     const result = await endEmploymentFn({ data: { token, helperId: id, lastDay, reassignTo } });
+    // Her place on the plan is free again.
+    void refreshPlan();
     await refresh();
     return result;
   };
@@ -252,6 +296,8 @@ export function useInvites({ token, ready }: { token: string | null; ready: bool
     refresh,
     create,
     cancel,
+    renew,
+    renewAvailable,
     endEmployment,
     updateWage,
     setPantryRole,

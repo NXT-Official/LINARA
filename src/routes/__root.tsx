@@ -9,8 +9,9 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { readLocale } from "@/lib/i18n/locale-cookie";
 import { LocaleProvider } from "@/lib/i18n/locale-context";
@@ -23,14 +24,13 @@ function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className={t("pages.text7xlFontBoldText")}>{t("pages.404")}</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">{t("pages.pageNotFound")}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">{t("pages.thePageYouReLooking")}</p>
+        <h1 className="text-7xl font-bold tracking-[-0.02em] text-header-green">
+          {t("pages.404")}
+        </h1>
+        <h2 className="mt-4 text-screen-title text-foreground">{t("pages.pageNotFound")}</h2>
+        <p className="mt-2 text-body text-muted-ink">{t("pages.thePageYouReLooking")}</p>
         <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
+          <Link to="/" className={buttonVariants()}>
             {t("pages.goHome")}
           </Link>
         </div>
@@ -47,24 +47,18 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          {t("pages.thisPageDidnTLoad")}
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">{t("pages.somethingWentWrongOnOur")}</p>
+        <h1 className="text-screen-title text-foreground">{t("pages.thisPageDidnTLoad")}</h1>
+        <p className="mt-2 text-body text-muted-ink">{t("pages.somethingWentWrongOnOur")}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
+          <Button
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             {t("pages.tryAgain")}
-          </button>
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
+          </Button>
+          <Link to="/" className={buttonVariants({ variant: "outline" })}>
             {t("pages.goHome")}
           </Link>
         </div>
@@ -100,7 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image", content: `${SITE_URL}/og-image.png` },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "theme-color", content: "#1F5A54" },
+      { name: "theme-color", content: "#3D5A45" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -111,7 +105,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600;7..72,700&family=Nunito+Sans:wght@300;400;500;600;700;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400&display=swap",
       },
     ],
   }),
@@ -141,16 +135,19 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient, locale } = Route.useRouteContext();
+  const router = useRouter();
+  // The tab's title comes from the routes' `head`, which only runs on a load.
+  const retitle = useCallback(() => void router.invalidate(), [router]);
 
   return (
-    <LocaleProvider initial={locale}>
+    <LocaleProvider initial={locale} onChange={retitle}>
       <QueryClientProvider client={queryClient}>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         {/* Every toast.* call in the app renders here -- none showed before this
           was mounted. Top-centre so it never collides with the bottom nav;
           sonner's own layer sits above modals. */}
-        <Toaster position="top-center" richColors closeButton />
+        <Toaster position="top-center" closeButton />
       </QueryClientProvider>
     </LocaleProvider>
   );

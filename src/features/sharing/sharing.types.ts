@@ -6,7 +6,12 @@
 export type PlaceRef = { kind: "house"; id: string } | { kind: "place"; id: string };
 
 /** A household's saved place: School, Office, Lola's. */
-export type SavedPlace = { id: string; name: string };
+export type SavedPlace = {
+  id: string;
+  name: string;
+  /** The second line (address, branch); null for none or before supabase/add-place-detail.sql. */
+  detail?: string | null;
+};
 
 /** A household of the same family (run by someone in common). */
 export type FamilyHouse = { id: string; name: string };

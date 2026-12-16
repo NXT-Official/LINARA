@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const inApp = vi.hoisted(() => ({ value: false }));
-// Three kasambahay: Normal's limit, so one more needs an add-on.
+// Three kasambahay: Pro's limit, so one more needs an add-on.
 const staff = vi.hoisted(() =>
   ["k1", "k2", "k3"].map((id) => ({ id, name: id, claimedName: "", status: "active" })),
 );
@@ -60,19 +60,19 @@ function InviteKasambahay() {
 describe("buying add-ons on Your plan", () => {
   it("shows the add-ons with their prices and what you have", () => {
     render(<MyPlanPage />);
-    expect(addons().getByText("Extra kasambahay")).toBeTruthy();
-    expect(addons().getByText(/Adds 1 kasambahay, ₱50 a month/)).toBeTruthy();
+    expect(addons().getByText("Extra member")).toBeTruthy();
+    expect(addons().getByText(/Adds 1 member, ₱50 a month/)).toBeTruthy();
     expect(addons().getAllByText("None")).toHaveLength(2);
     expect(addons().getByRole("button", { name: "Buy add-ons" })).toBeTruthy();
   });
 
-  it("one more kasambahay: ₱50 now, paid through the sample checkout, and the limit goes up", async () => {
+  it("one more member: ₱50 now, paid through the sample checkout, and the limit goes up", async () => {
     render(<MyPlanPage />);
     expect(screen.getByText("3 of 3")).toBeTruthy();
     fireEvent.click(addons().getByRole("button", { name: "Buy add-ons" }));
-    fireEvent.click(dialog().getByRole("button", { name: "More: Extra kasambahay" }));
+    fireEvent.click(dialog().getByRole("button", { name: "More: Extra member" }));
     expect(dialog().getByText("₱50 now, then ₱249 a month with your plan.")).toBeTruthy();
-    expect(dialog().getByText(/your plan allows 1 household and 4 kasambahay/)).toBeTruthy();
+    expect(dialog().getByText(/your plan allows 1 household and 4 members/)).toBeTruthy();
     fireEvent.click(dialog().getByRole("button", { name: "Continue to payment" }));
     fireEvent.click(dialog().getByRole("button", { name: "Pay ₱50" }));
     await act(async () => {
@@ -80,7 +80,7 @@ describe("buying add-ons on Your plan", () => {
     });
     expect(dialog().getByText("Payment received")).toBeTruthy();
     fireEvent.click(dialog().getByRole("button", { name: "Done" }));
-    expect(addons().getByText("1 kasambahay")).toBeTruthy();
+    expect(addons().getByText("1 member")).toBeTruthy();
     expect(screen.getByText("3 of 4")).toBeTruthy();
     expect(getPlanState().subscription.planId).toBe("normal");
     expect(getPlanState().payments[0]).toMatchObject({ kind: "addons", amount: 5_000 });
@@ -181,7 +181,7 @@ describe("buying add-ons on Your plan", () => {
   it("Escape can't close the add-on checkout mid-payment", async () => {
     render(<MyPlanPage />);
     fireEvent.click(addons().getByRole("button", { name: "Buy add-ons" }));
-    fireEvent.click(dialog().getByRole("button", { name: "More: Extra kasambahay" }));
+    fireEvent.click(dialog().getByRole("button", { name: "More: Extra member" }));
     fireEvent.click(dialog().getByRole("button", { name: "Continue to payment" }));
     fireEvent.click(dialog().getByRole("button", { name: "Pay ₱50" }));
     fireEvent.keyDown(document, { key: "Escape" });
@@ -211,7 +211,7 @@ describe("buying add-ons on Your plan", () => {
 });
 
 describe("from a limit message", () => {
-  it("at Normal's kasambahay limit, the notice offers one more as an add-on", () => {
+  it("at Pro's kasambahay limit, the notice offers one more as an add-on", () => {
     render(<InviteKasambahay />);
     const link = screen.getByRole("link", { name: "Add one for ₱50 a month" });
     expect(link.getAttribute("href")).toBe("/manager/plan?addon=extra_kasambahay");

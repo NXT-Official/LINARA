@@ -26,7 +26,7 @@ export function BusyElsewhereNote({ helperId, dayIso }: { helperId: string; dayI
     .join(" · ");
 
   return (
-    <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+    <span className="mt-0.5 flex min-w-0 items-center gap-1 text-small text-muted-ink">
       <MapPin className="h-3 w-3 shrink-0" />
       <span className="truncate">{text}</span>
     </span>

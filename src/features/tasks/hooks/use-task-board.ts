@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import type { Helper } from "@/features/people/people.types";
 import { findHelper } from "@/features/people/people.utils";
 import type { PlaceRef } from "@/features/sharing/sharing.types";
-import { placeFromColumns } from "@/features/sharing/sharing.utils";
+import { placeFromColumns, placeKey } from "@/features/sharing/sharing.utils";
 import type { TimeOff } from "@/features/shifts/time-off";
 import {
   combineDateAndTime,
@@ -18,6 +18,8 @@ import {
   toHouseholdClock,
   toISODate,
 } from "@/lib/time";
+import { appErrorCodeOf } from "@/lib/app-error";
+import { isHouseholdChangePending } from "@/lib/household-scope";
 import { addToQueue } from "@/lib/offline-queue";
 
 import {
@@ -33,12 +35,15 @@ import {
   spawnRoutineTasksFn,
   stopRepeatFn,
   updateTicketFn,
+  type TicketExpected,
+  type TicketPatch,
   type TicketRow,
 } from "../task.actions";
 import { firstRoutineDay, routinesDueOn, routinesFromTickets } from "../routine.utils";
-import type { Routine, Status, Task } from "../task.types";
+import type { Recurrence, Routine, Status, Task } from "../task.types";
 import { decodeRecurrence, encodeRecurrence, movedFromLabel } from "../task.utils";
 import { useT } from "@/lib/i18n/locale-context";
+import { AppError } from "@/lib/app-error";
 
 export type AddTaskFlags = {
   afterHours?: boolean;
@@ -140,6 +145,75 @@ export function toTask(row: TicketRow, helpers: Helper[]): Task {
  * midnight rollover, and by an hourly job; until that SQL is applied, this
  * hook makes them itself.
  */
+/** What the Edit dialog and the planner's drag give `editTask`. */
+type TaskEditInput = {
+  title: string;
+  note?: string;
+  scheduledStartIso: string;
+  helperId: string | null;
+  /** A trip's ends; null clears one, absent leaves it. */
+  from?: PlaceRef | null;
+  to?: PlaceRef | null;
+  /** How long; null clears it, absent leaves it. */
+  durationMinutes?: number | null;
+  /** A routine's pattern, when its edit changed it. */
+  recurrence?: Exclude<Recurrence, "none">;
+};
+
+/** Same minute? The dialog and the planner give whole minutes; a row may hold seconds. */
+function sameMinute(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return !a && !b;
+  return Math.floor(Date.parse(a) / 60_000) === Math.floor(Date.parse(b) / 60_000);
+}
+
+/** The fields `edit` changes on `task`, and what each was (audit EXP-01). */
+function editChanges(
+  task: Task,
+  edit: TaskEditInput,
+): { patch: TicketPatch; expected: TicketExpected } {
+  const patch: TicketPatch = {};
+  const expected: TicketExpected = {};
+  if (edit.title !== task.title) {
+    patch.title = edit.title;
+    expected.title = task.title;
+  }
+  if ((edit.note ?? null) !== (task.note ?? null)) {
+    patch.notes = edit.note ?? null;
+    expected.notes = task.note ?? null;
+  }
+  if (!sameMinute(edit.scheduledStartIso, task.scheduledStart)) {
+    patch.scheduledStartIso = edit.scheduledStartIso;
+    expected.scheduledStartIso = task.scheduledStart ?? null;
+  }
+  if (edit.helperId !== task.helperId) {
+    patch.helperId = edit.helperId;
+    expected.helperId = task.helperId;
+  }
+  for (const end of ["from", "to"] as const) {
+    const next = edit[end];
+    if (next !== undefined && placeKey(next ?? undefined) !== placeKey(task[end])) {
+      patch[end] = next;
+      expected[end] = task[end] ?? null;
+    }
+  }
+  if (
+    edit.durationMinutes !== undefined &&
+    edit.durationMinutes !== (task.durationMinutes ?? null)
+  ) {
+    patch.durationMinutes = edit.durationMinutes;
+    expected.durationMinutes = task.durationMinutes ?? null;
+  }
+  if (edit.recurrence) {
+    const next = encodeRecurrence(edit.recurrence) ?? [];
+    const was = encodeRecurrence(task.recurrence);
+    if (next.join(",") !== (was ?? []).join(",")) {
+      patch.recurrence = next;
+      expected.recurrence = was;
+    }
+  }
+  return { patch, expected };
+}
+
 export function useTaskBoard({
   nowTs,
   helpers,
@@ -179,10 +253,18 @@ export function useTaskBoard({
   const [tasks, setTasks] = useState<Task[]>([]);
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [boardClosed, setBoardClosed] = useState(false);
+  // False until the first load of tasks has finished (either way), so a screen
+  // never says "no tasks" about a board it has not read yet.
+  const [loaded, setLoaded] = useState(false);
   // The board's "today" -- starts as real today, but is corrected to the
   // household's persisted board_date once that loads (see the mount effect
   // below); can be pushed forward via startNewDay.
   const [simDate, setSimDate] = useState<Date>(() => householdNow());
+  // False until the household's stored board date has been read (or the read failed, so
+  // there is nothing more to wait for). `simDate` above is real today until then, so a
+  // screen that prints the date must wait for this, or it shows a day that then jumps to
+  // the stored one. Display only: it changes neither the date the board uses nor the rollover.
+  const [boardDateKnown, setBoardDateKnown] = useState(false);
   // Set when the real device date has moved past simDate -- either the mount
   // fetch found a stale persisted board_date, or a tab has been left open
   // across a real day boundary (see the nowTs effect below). Consumed by
@@ -272,8 +354,9 @@ export function useTaskBoard({
         return made.spawned;
       })().catch((err) => {
         console.error("[useTaskBoard] Failed to make today's repeating tasks:", err);
-        // Let a later load try again.
-        spawning.current.delete(dayIso);
+        // Let a later load try again; not while the page is reloading into
+        // the household the account moved to (no retries from a stale tab).
+        if (!isHouseholdChangePending()) spawning.current.delete(dayIso);
         return 0;
       });
       spawning.current.set(dayIso, run);
@@ -297,9 +380,11 @@ export function useTaskBoard({
 
   useEffect(() => {
     if (!ready || !token) return;
-    refresh().catch((err) => {
-      console.error("[useTaskBoard] Failed to load the board:", err);
-    });
+    refresh()
+      .catch((err) => {
+        console.error("[useTaskBoard] Failed to load the board:", err);
+      })
+      .finally(() => setLoaded(true));
     getBoardClosedFn({ data: { token } })
       .then((res) => {
         setBoardClosed(res.boardClosed);
@@ -321,9 +406,11 @@ export function useTaskBoard({
           });
         }
         setSimDate((prev) => (toISODate(prev) === toISODate(persisted) ? prev : persisted));
+        setBoardDateKnown(true);
       })
       .catch((err) => {
         console.error("[useTaskBoard] Failed to load board-closed state:", err);
+        setBoardDateKnown(true);
       });
   }, [ready, token, refresh]);
 
@@ -346,43 +433,52 @@ export function useTaskBoard({
    * device clock that set the flag was wrong. */
   const dismissRollover = () => setRolloverNeededFor(null);
 
-  const addTask = (task: Omit<Task, "id" | "status" | "station">, flags: AddTaskFlags = {}) => {
+  /** Resolves false when it wasn't saved, so the form can keep what was typed. */
+  const addTask = async (
+    task: Omit<Task, "id" | "status" | "station">,
+    flags: AddTaskFlags = {},
+  ): Promise<boolean> => {
     if (!token) {
       toast.error(t("tasks.hindiKaNakaSignIn"));
-      return;
+      return false;
     }
     // A task can be planned for a later day (the planner, or New task's
     // Date). A closed board only holds back tonight's new tasks, not those.
     const dateIso = task.scheduledDate ?? toISODate(simDate);
     const shouldQueue = (boardClosed && dateIso <= toISODate(simDate)) || !!flags.queuedForShift;
-    insertTicketFn({
-      data: {
-        token,
-        title: task.title,
-        notes: task.note,
-        helperId: task.helperId,
-        scheduledStartIso: combineDateAndTime(dateIso, task.time),
-        photoEvidenceUrl: task.photo,
-        isAfterHours: !!flags.afterHours,
-        emergency: !!flags.emergency,
-        suggested: !!flags.suggested,
-        queued: shouldQueue,
-        queuedForShift: !!flags.queuedForShift,
-        recurrence: encodeRecurrence(task.recurrence),
-        routineId: task.routineId,
-        from: task.from,
-        to: task.to,
-        durationMinutes: task.durationMinutes,
-      },
-    })
-      .then(() => refresh())
-      .catch((err) => {
-        console.error("[useTaskBoard] Failed to add task:", err);
-        toast.error(t("tasks.hindiNaSaveAngBagong"));
+    try {
+      await insertTicketFn({
+        data: {
+          token,
+          title: task.title,
+          notes: task.note,
+          helperId: task.helperId,
+          scheduledStartIso: combineDateAndTime(dateIso, task.time),
+          photoEvidenceUrl: task.photo,
+          isAfterHours: !!flags.afterHours,
+          emergency: !!flags.emergency,
+          suggested: !!flags.suggested,
+          queued: shouldQueue,
+          queuedForShift: !!flags.queuedForShift,
+          recurrence: encodeRecurrence(task.recurrence),
+          routineId: task.routineId,
+          from: task.from,
+          to: task.to,
+          durationMinutes: task.durationMinutes,
+        },
       });
+    } catch (err) {
+      console.error("[useTaskBoard] Failed to add task:", err);
+      toast.error(t("tasks.hindiNaSaveAngBagong"));
+      return false;
+    }
+    // Saved. A board that won't reload isn't a lost task: adding it again would double it.
+    await refresh().catch((err) => console.error("[useTaskBoard] Reload failed:", err));
+    return true;
   };
 
-  const updateStatus = (id: string, status: Status, photo?: string) => {
+  /** Resolves true once saved (or queued while offline), false when it wasn't. */
+  const updateStatus = (id: string, status: Status, photo?: string): Promise<boolean> => {
     if (!isOnline) {
       // Offline mode! Mutate local state immediately and queue the real write
       // for reconnect (see app-store-provider.tsx's syncOfflineQueue).
@@ -428,12 +524,12 @@ export function useTaskBoard({
         .catch((err) => {
           console.error("Failed to add to offline queue:", err);
         });
-      return;
+      return Promise.resolve(true);
     }
 
-    if (!token) return;
+    if (!token) return Promise.resolve(false);
     const cur = tasks.find((t) => t.id === id);
-    if (!cur) return;
+    if (!cur) return Promise.resolve(false);
     let startedAt = cur.startedAt;
     if (status === "in_progress" && cur.status !== "in_progress" && !startedAt) startedAt = nowTs;
     if (status === "done" && cur.status !== "done" && cur.helperId) {
@@ -453,7 +549,7 @@ export function useTaskBoard({
       });
     }
 
-    updateTicketFn({
+    return updateTicketFn({
       data: {
         token,
         ticketId: id,
@@ -466,9 +562,11 @@ export function useTaskBoard({
       },
     })
       .then(() => refresh())
+      .then(() => true)
       .catch((err) => {
         console.error("[useTaskBoard] Failed to update task status:", err);
         toast.error(t("tasks.hindiNaSaveAngStatus"));
+        return false;
       });
   };
 
@@ -501,35 +599,20 @@ export function useTaskBoard({
   };
 
   /** Changes a task's title, note, start and assignee -- the manager's Edit, and
-   * the planner's drag to another day. Resolves false when the save failed. */
-  const editTask = (
-    id: string,
-    edit: {
-      title: string;
-      note?: string;
-      scheduledStartIso: string;
-      helperId: string | null;
-      /** A trip's ends; null clears one, absent leaves it. */
-      from?: PlaceRef | null;
-      to?: PlaceRef | null;
-      /** How long; null clears it, absent leaves it. */
-      durationMinutes?: number | null;
-    },
-  ): Promise<boolean> => {
+   * the planner's drag to another day. Only what the edit changed is sent, each
+   * with the value `task` (the screen's copy) had, so a save from a stale
+   * screen can't put back a field someone else changed since (audit EXP-01).
+   * Resolves false when the save failed or was refused for that. */
+  const editTask = (task: Task, edit: TaskEditInput): Promise<boolean> => {
     if (!token) return Promise.resolve(false);
+    const { patch, expected } = editChanges(task, edit);
+    if (Object.keys(patch).length === 0) return Promise.resolve(true);
     return updateTicketFn({
       data: {
         token,
-        ticketId: id,
-        patch: {
-          title: edit.title,
-          notes: edit.note ?? null,
-          scheduledStartIso: edit.scheduledStartIso,
-          helperId: edit.helperId,
-          from: edit.from,
-          to: edit.to,
-          durationMinutes: edit.durationMinutes,
-        },
+        ticketId: task.id,
+        patch,
+        expected,
         notifyHelper: !!edit.helperId && !!isReachable?.(edit.helperId),
       },
     })
@@ -537,7 +620,13 @@ export function useTaskBoard({
         await refresh();
         return true;
       })
-      .catch((err) => {
+      .catch(async (err) => {
+        if (appErrorCodeOf(err) === "CONFLICT") {
+          // Someone else's change won: say so, and show it.
+          toast.error(t("tasks.errChangedElsewhere"));
+          await refresh().catch((e) => console.error("[useTaskBoard] Reload failed:", e));
+          return false;
+        }
         console.error("[useTaskBoard] Failed to edit task:", err);
         toast.error(t("tasks.hindiNaSaveAngPagbabago"));
         return false;
@@ -571,7 +660,9 @@ export function useTaskBoard({
         return refresh();
       })
       .catch((err: unknown) => {
-        if (err instanceof Error && err.message.includes("tickets_status_check")) {
+        // No "cancelled" status in this database yet (task.actions.ts says so
+        // as a refusal of patch.status): the old way, delete it.
+        if (err instanceof AppError && err.field === "patch.status") {
           return deleteTicketFn({ data: { token, ticketId: id } }).then(() => refresh());
         }
         throw err;
@@ -740,6 +831,8 @@ export function useTaskBoard({
 
   return {
     tasks,
+    loaded,
+    boardDateKnown,
     routines,
     boardClosed,
     simDate,

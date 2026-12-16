@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GroceryContext } from "../grocery-context";
@@ -156,5 +156,29 @@ describe("RunModal send to shop", () => {
   it("sends a run with lines and a team", async () => {
     const { setRunStatus } = openDraft(draft({ teamId: "t1" }), [line({ bought: false })]);
     await waitFor(() => expect(setRunStatus).toHaveBeenCalledWith(expect.anything(), "ready"));
+  });
+});
+
+describe("RunModal double submit", () => {
+  it("saves one draft when Save draft is clicked twice before the page repaints (PC-219)", async () => {
+    const saveRun = vi.fn(() => new Promise<string>(() => {}));
+    const ctx = {
+      runsAvailable: true,
+      needed: [],
+      itemsByRun: new Map(),
+      saveRun,
+    } as unknown as GroceryContextValue;
+    render(
+      <GroceryContext.Provider value={ctx}>
+        <RunModal run={undefined} onClose={vi.fn()} />
+      </GroceryContext.Provider>,
+    );
+    const button = screen.getByRole("button", { name: "Save draft" });
+    // Both clicks land in one batch, before `disabled` reaches the DOM.
+    await act(async () => {
+      button.click();
+      button.click();
+    });
+    expect(saveRun).toHaveBeenCalledTimes(1);
   });
 });
