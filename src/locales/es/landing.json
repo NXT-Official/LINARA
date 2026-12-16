@@ -373,7 +373,7 @@
       "free1": "Tablero de Hoy y pedidos rápidos",
       "free2": "Horario, eventos y rutinas",
       "free3": "Turnos, días de descanso y permisos",
-      "free4": "Hasta {limit} miembros",
+      "free4": "1 miembro",
       "popular": "Más popular",
       "pro": "Pro",
       "proBody": "Que nunca más te falte nada.",
@@ -388,7 +388,7 @@
       "premiumButton": "Obtén Premium",
       "premiumPlus": "Todo lo de Pro, más:",
       "premium1": "Varios hogares",
-      "premium2": "{limit} miembros y coadministradores"
+      "premium2": "Miembros ilimitados, hasta 3 coadministradores"
     },
     "cta": {
       "title": "Pon a todos en la misma página.\n==Empieza gratis.==",

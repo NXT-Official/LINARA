@@ -36,6 +36,9 @@ vi.mock("@/lib/i18n/locale-cookie", async (original) => ({
   readLocale: () => cookie.locale,
 }));
 
+const EMAIL = "hi@example.com";
+const unconfirmed = { ...PLACEHOLDERS };
+
 const realLocation = window.location;
 const assign = vi.fn();
 
@@ -51,6 +54,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  Object.assign(PLACEHOLDERS, unconfirmed);
   cookie.locale = "en";
   vi.useRealTimers();
   Object.defineProperty(window, "location", { configurable: true, value: realLocation });
@@ -337,7 +341,51 @@ describe("questions", () => {
   });
 });
 
+describe("what marketing hasn't confirmed", () => {
+  it.each(LOCALES.map((l) => l.code))("never reaches a visitor (%s)", async (code) => {
+    const { LocaleProvider } = await import("@/lib/i18n/locale-context");
+    const { container } = render(
+      <LocaleProvider initial={code}>
+        <LandingPage />
+      </LocaleProvider>,
+    );
+    // The one bracketed line that belongs: the sample group chat's video.
+    const text = container.textContent!.replaceAll(translate(code, "landing.chat.video"), "");
+    expect(text).not.toMatch(/[[\]]|PLACEHOLDER|4\.5|null|undefined/);
+    expect(container.innerHTML).not.toContain("linara.app");
+    expect(text).not.toContain(translate(code, "landing.hero.rating"));
+    expect(text).not.toContain(translate(code, "landing.proof.eyebrow"));
+  });
+
+  it("leaves no contact form or link while there is no address to reach", () => {
+    const { container } = render(<LandingPage />);
+    expect(screen.queryByRole("button", { name: "Send message" })).toBeNull();
+    expect(screen.queryByLabelText("Message")).toBeNull();
+    expect(container.querySelector('a[href^="mailto:"], a[href="#contact"]')).toBeNull();
+    expect(section("contact")).toBeTruthy();
+  });
+
+  it("the plan cards say what the plans on sale really allow", () => {
+    render(<LandingPage />);
+    const pricing = within(section("pricing"));
+    expect(pricing.getByText("1 member")).toBeTruthy();
+    expect(pricing.getByText("Unlimited members, up to 3 co-managers")).toBeTruthy();
+    expect(pricing.getByText("Teams and labels")).toBeTruthy();
+  });
+
+  it("comes back once the real ones are filled in", () => {
+    Object.assign(PLACEHOLDERS, { rating: 4.2, households: "1,200+", contactEmail: EMAIL });
+    const { container } = render(<LandingPage />);
+    expect(container.textContent).toContain("4.2");
+    expect(container.textContent).toContain("1,200+");
+    expect(container.querySelector(`a[href="mailto:${EMAIL}"]`)?.textContent).toBe(EMAIL);
+    expect(container.querySelectorAll('a[href="#contact"]').length).toBeGreaterThan(0);
+  });
+});
+
 describe("the contact form", () => {
+  beforeEach(() => void Object.assign(PLACEHOLDERS, { contactEmail: EMAIL }));
+
   const fill = (name: string, email: string, message: string) => {
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: name } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });

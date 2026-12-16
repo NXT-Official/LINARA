@@ -5,14 +5,16 @@ import { cn } from "@/lib/utils";
 import { PLACEHOLDERS, REVIEWS } from "../landing.constants";
 import { Band, Eyebrow, Title } from "./landing-ui";
 
-/** Figures and reviews: marketing's placeholders until the real ones arrive. */
+/** Figures and reviews. Nothing at all until there is a real review. */
 export function Reviews() {
   const t = useT();
+  if (!REVIEWS.length) return null;
+  const { rating, households, tasksDone } = PLACEHOLDERS;
   const figures = [
-    [PLACEHOLDERS.reviewsRating, t("landing.hero.rating")],
-    [PLACEHOLDERS.households, t("landing.hero.households")],
-    [PLACEHOLDERS.tasksDone, t("landing.proof.tasksDone")],
-  ];
+    [rating === null ? null : `${rating}★`, t("landing.hero.rating")],
+    [households, t("landing.hero.households")],
+    [tasksDone, t("landing.proof.tasksDone")],
+  ].filter(([figure]) => figure !== null);
   return (
     <Band>
       <div {...fade()} className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
@@ -34,18 +36,10 @@ export function Reviews() {
       <div className="mt-9 grid gap-4 lg:mt-12 lg:grid-cols-3 lg:gap-5">
         {REVIEWS.map((review, i) => (
           <figure
-            key={review.role}
+            key={i}
             {...fromRight(i * 2 + 1)}
-            className={cn(
-              "ln-card flex flex-col gap-[18px] rounded-[24px] border bg-white p-7",
-              review.placeholder ? "border-dashed border-[#d9c3a8]" : "border-ln-line",
-            )}
+            className="ln-card flex flex-col gap-[18px] rounded-[24px] border border-ln-line bg-white p-7"
           >
-            {review.placeholder && (
-              <span className="self-start rounded-[6px] bg-ln-cream px-[9px] py-[5px] text-[11px] font-extrabold tracking-[.06em] text-ln-brown">
-                {review.placeholder}
-              </span>
-            )}
             <blockquote className="text-[17px] leading-[1.55] text-ln-soft">
               {`"${review.words}"`}
             </blockquote>
