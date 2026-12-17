@@ -98,6 +98,11 @@ export function PrivacyPolicy() {
           })}
         </li>
         <li>
+          {richText(t("legal.runsTheSupportChat"), {
+            strong: <strong>{t("legal.tawk")}</strong>,
+          })}
+        </li>
+        <li>
           {richText(t("legal.writingHouseProceduresTurningA2"), {
             strong: <strong>{t("legal.aiFeatures")}</strong>,
           })}

@@ -11,6 +11,11 @@
     "quickRequests": "Petición rápida",
     "quickRequestsTip": "Toca una petición para enviarla a {helperName}. Se pone verde al enviarse.",
     "learnMore": "Saber más",
+    "presetRice": "Más arroz",
+    "presetWater": "Agua, por favor",
+    "presetKitchen": "Ven a la cocina",
+    "presetHelp": "Ayuda",
+    "presetDoor": "Abre la puerta",
     "sentTo": "Enviado a {name}.",
     "notSent": "No se envió. Revisa tu conexión e inténtalo de nuevo."
   }

@@ -11,6 +11,11 @@
     "quickRequests": "Mabilis na request",
     "quickRequestsTip": "I-tap ang request para ipadala kay {helperName}. Magiging berde ito kapag naipadala na.",
     "learnMore": "Alamin pa",
+    "presetRice": "Dagdag na kanin",
+    "presetWater": "Tubig, please",
+    "presetKitchen": "Pumunta sa kusina",
+    "presetHelp": "Patulong",
+    "presetDoor": "Buksan ang pinto",
     "sentTo": "Naipadala kay {name}.",
     "notSent": "Hindi naipadala. Tingnan ang koneksyon at subukan ulit."
   }

@@ -11,6 +11,11 @@
     "quickRequests": "快捷请求",
     "quickRequestsTip": "点按请求即可发送给 {helperName}，发送后会变绿。",
     "learnMore": "了解更多",
+    "presetRice": "再添点饭",
+    "presetWater": "请给我水",
+    "presetKitchen": "来厨房一下",
+    "presetHelp": "帮忙",
+    "presetDoor": "去开门",
     "sentTo": "已发送给 {name}。",
     "notSent": "未发送。请检查网络后重试。"
   }

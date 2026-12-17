@@ -37,6 +37,7 @@ import {
   priceText,
   quote,
 } from "../plan.logic";
+import { planDescription } from "../plan-description";
 import { ADDONS, CATALOG, FEATURES } from "../plan.sample";
 import { AddonsSection } from "../components/addons-section";
 import { PlanCards } from "../components/plan-cards";
@@ -1029,7 +1030,9 @@ function LoadedPlanPage({
             ) : null}
           </div>
           {plan?.description ? (
-            <p className="mt-1 text-body break-words text-muted-ink">{plan.description}</p>
+            <p className="mt-1 text-body break-words text-muted-ink">
+              {planDescription(plan.description, t)}
+            </p>
           ) : null}
           {introVisible && !tuckIntro ? (
             <p className="mt-1 text-body text-muted-ink">{intro}</p>
