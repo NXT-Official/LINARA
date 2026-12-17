@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 
 import type { GateIntent } from "../hooks/use-send-gate";
 import type { RosaStatus } from "../availability.types";
+import { presetLabel } from "@/features/utos/utos.presets";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -32,7 +33,7 @@ export function AvailabilityGate({
   const t = useT();
   const kindLabel =
     intent.kind === "utos" ? t("availability.kindUtos") : t("availability.kindTask");
-  const preview = intent.kind === "utos" ? intent.content : intent.task.title;
+  const preview = intent.kind === "utos" ? presetLabel(intent.content, t) : intent.task.title;
   const hard = status.quiet || status.restDay || !!status.timeOff;
   const headline = status.quiet
     ? t("availability.headQuiet", { name: helperName })

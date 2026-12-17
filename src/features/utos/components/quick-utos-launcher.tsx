@@ -8,6 +8,7 @@ import type { Helper } from "@/features/people/people.types";
 import { HelperPicker } from "@/features/teams/components/helper-picker";
 
 import { QUICK_UTOS_PRESETS } from "../utos.constants";
+import { presetLabel } from "../utos.presets";
 import { useT } from "@/lib/i18n/locale-context";
 
 /** How long a chip stays green. A utos is wiped each day, but "water, please" can be asked twice. */
@@ -197,7 +198,7 @@ export function QuickUtosLauncher({
                   : "border-neutral-tint bg-background text-foreground group-hover:border-header-green"
               }`}
             >
-              {preset}
+              {presetLabel(preset, t)}
             </span>
           </button>
         ))}

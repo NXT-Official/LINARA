@@ -11,6 +11,11 @@
     "quickRequests": "Quick request",
     "quickRequestsTip": "Tap a request to send it to {helperName}. It turns green once sent.",
     "learnMore": "Learn more",
+    "presetRice": "More rice",
+    "presetWater": "Water, please",
+    "presetKitchen": "Come to the kitchen",
+    "presetHelp": "Help",
+    "presetDoor": "Get the door",
     "sentTo": "Sent to {name}.",
     "notSent": "Not sent. Check your connection and try again."
   }
