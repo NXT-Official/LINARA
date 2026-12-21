@@ -89,9 +89,9 @@ type PlanState = {
   paymentsOpen: boolean;
   /**
    * Which plan this is has been settled: the live one, the sample preview
-   * (billing not set up, or the read failed), a saved sample, or the plan
-   * remembered from the last visit. False from the moment a signed-in
-   * account's plan starts loading until the first answer: nothing that
+   * (billing not set up), a saved sample, or the plan remembered from the last
+   * visit. False from the moment a signed-in account's plan starts loading
+   * until the first answer, failed reads included: nothing that
    * depends on the plan may show a name, a lock or a prompt then, and
    * `subscription` is a placeholder, never the sample's Premium.
    */
@@ -308,7 +308,7 @@ function clearLast(id: string) {
   }
 }
 
-/** The sample preview (saved or fresh) is the plan: billing isn't set up, or the read failed. */
+/** The sample preview (saved or fresh) is the plan: billing isn't set up. */
 function settleSample(id: string) {
   accountId = id;
   paying = false;
@@ -362,6 +362,16 @@ const actions = () => import("./plan.actions");
 let token: string | null = null;
 /** Bumped per load, so an older answer arriving late can't overwrite a newer one. */
 let loadSeq = 0;
+/** Waits before reading the plan again after a failed read; the last one repeats. */
+const RETRY_MS = [2_000, 5_000, 15_000, 60_000];
+
+/** Reads the plan again later, unless a newer load (or a sign-out) has started by then. */
+function retryLater(seq: number, id: string, sessionToken: string, failures: number) {
+  const wait = RETRY_MS[Math.min(failures, RETRY_MS.length - 1)];
+  setTimeout(() => {
+    if (seq === loadSeq) void connectPlan(id, sessionToken, failures + 1);
+  }, wait);
+}
 
 function applyLive(billing: MyBilling) {
   const { catalog, plan: mine } = billing;
@@ -398,6 +408,8 @@ function applyLive(billing: MyBilling) {
 export async function connectPlan(
   id: string | null,
   sessionToken: string | null,
+  /** Failed reads in a row before this one (retryLater). */
+  failures = 0,
 ): Promise<boolean> {
   const seq = ++loadSeq;
   token = sessionToken;
@@ -410,12 +422,11 @@ export async function connectPlan(
   try {
     res = await (await actions()).getMyBillingFn({ data: { token: sessionToken } });
   } catch (err) {
-    // A co-manager or remote admin has no plan of their own to manage here,
-    // and a network blip keeps what's showing (the remembered plan); with
-    // nothing to show it falls back to the sample, as it always has: the
-    // database enforces the limits either way.
+    // A network blip keeps what's showing: the live or remembered plan, or no
+    // plan. Never the sample: a real account would read "Premium" and get a
+    // checkout that only pretends. Until one is live, it's read again.
     console.warn("[plan] Couldn't load the plan:", err);
-    if (seq === loadSeq && !state.known) settleSample(id);
+    if (seq === loadSeq && !state.live) retryLater(seq, id, sessionToken, failures);
     return false;
   }
   if (seq !== loadSeq) return state.live;
