@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+import { keyModeProblem } from "./key-mode.ts";
+
 // Starts a subscription payment: a plan, or add-ons on the plan the manager
 // has (documentation/specs/2026-10-26-subscriptions-plan.md, Phase 4). Called
 // by the web's Your plan page with the manager's own token.
@@ -13,7 +15,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // say it's paid.
 //
 // Secrets: XENDIT_MONEY_IN_KEY (the subscriptions account's money-in key;
-// test mode on dev and staging, live only on prod). SUPABASE_URL,
+// test mode on dev and staging, live only on prod), and XENDIT_LIVE=true
+// beside a live key, which is refused without it (key-mode.ts). SUPABASE_URL,
 // SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are injected by Supabase.
 
 export const corsHeaders = {
@@ -96,6 +99,11 @@ serve(async (req) => {
   const url = Deno.env.get("SUPABASE_URL")!;
   if (!moneyInKey) {
     console.error("[billing-checkout] XENDIT_MONEY_IN_KEY is not set");
+    return reply(503, { error: "Payments aren't set up yet. Try again later." });
+  }
+  const wrongMode = keyModeProblem(moneyInKey, Deno.env.get("XENDIT_LIVE"));
+  if (wrongMode) {
+    console.error(`[billing-checkout] Refused: ${wrongMode}`);
     return reply(503, { error: "Payments aren't set up yet. Try again later." });
   }
 
