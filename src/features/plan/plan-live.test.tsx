@@ -205,10 +205,14 @@ describe("loading the real plan", () => {
       });
     await act(async () => {
       const a = connectPlan("u1", "old-token");
+      // Asked and still waiting (two imports at once would get the unmocked actions).
+      await vi.waitFor(() => expect(server.getMyBillingFn).toHaveBeenCalledTimes(1));
       await connectPlan("u1", "new-token");
       first({ missing: false, billing: billing() });
       await a;
     });
+    // Live too: the sample is also on Premium, so the plan alone proves nothing.
+    expect(getPlanState().live).toBe(true);
     expect(getPlanState().subscription.planId).toBe("premium");
   });
 

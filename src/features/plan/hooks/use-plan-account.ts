@@ -35,7 +35,12 @@ function earlyUserId(token: string | null): string | null {
 export function usePlanAccount() {
   const { session } = useAppStores();
   const userId = session.userId ?? earlyUserId(session.token);
+  // The session reads its saved token just after this hook first runs. Until
+  // then a null token isn't a sign-out: treating it as one forgot the
+  // remembered plan and showed the sample's Premium on every page load.
+  const reading = session.status === "loading" && !session.token;
   useEffect(() => {
+    if (reading) return;
     void connectPlan(userId, session.token);
-  }, [userId, session.token]);
+  }, [reading, userId, session.token]);
 }
