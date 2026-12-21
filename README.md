@@ -411,6 +411,10 @@ Set these in the Vercel project's **Settings → Environment Variables**.
 | `XENDIT_PAYOUTS` | same `define` block, build time ([payout-mode.ts](src/features/pay/payout-mode.ts)) | Unset (off): households pay her GCash / Maya directly and Linara records it (KNOWN_GAPS O35). `on` brings back paying through Linara's Xendit account, client and server |
 | `XENDIT_SECRET_WRITE_KEY` | [pay.actions.ts](src/features/pay/pay.actions.ts) — server-only `createServerFn`, read at **runtime**, never bundled to the client | Required once real payouts are enabled |
 | `XENDIT_API_URL` | same file | Optional — defaults to `https://api.xendit.co` |
+| `BILLING_CHECKOUT` | [plan.actions.ts](src/features/plan/plan.actions.ts), server-only, runtime | `on` opens plan payments, trials and add-ons. Unset in production until Xendit is live; the database switch `billing_checkout` must be on too |
+| `XENDIT_LIVE` | same file | `true` drops the "test mode" note on the plan page. Set it together with the edge function secret of the same name (§12.3) |
+| `VITE_TAWK_PROPERTY_ID`, `VITE_TAWK_WIDGET_ID` | [tawk.ts](src/lib/support-chat/tawk.ts), build time (public ids) | Needed for the support chat; without both there is none |
+| `TAWK_API_KEY` | [support-visitor.server.ts](src/features/support/support-visitor.server.ts), server-only, runtime | Signs a manager's email for Tawk's secure mode |
 | `REGIONAL_MINIMUM_WAGE` | [people.actions.ts](src/features/people/people.actions.ts) — server-only, runtime | Required (defaults to `6000.00` if unset) |
 | `EXPO_ACCESS_TOKEN` | [push.ts](src/features/notifications/push.ts) — server-only, runtime | Optional — only once "Enhanced push security" is turned on for the Expo project |
 
@@ -432,6 +436,13 @@ Set these via `supabase secrets set KEY=value` (or Dashboard → Edge Functions 
 | `VOICE_PROMOTER_MODEL` | `promote-voice-task` | Optional, defaults to `gpt-4o-mini` |
 | `TRANSCRIBE_MODEL` | `transcribe-notes` | Optional, defaults to `whisper-1` |
 | `XENDIT_WEBHOOK_VERIFICATION_TOKEN` | `xendit-payout-webhook` | Required for the webhook to verify Xendit's callbacks |
+| `XENDIT_MONEY_IN_KEY` | `billing-checkout` | Plan payments: opens the Xendit invoice. A test key except on the live project |
+| `XENDIT_LIVE` | `billing-checkout` | `true` beside a live key, which is refused without it; leave unset with a test key ([key-mode.ts](supabase/functions/billing-checkout/key-mode.ts)) |
+| `XENDIT_READ_KEY` | `xendit-billing-webhook` | Reads the invoice back before it's applied. Falls back to `XENDIT_MONEY_IN_KEY` |
+| `XENDIT_BILLING_WEBHOOK_TOKEN` | `xendit-billing-webhook` | Required: the subscriptions account's callback token |
+| `BILLING_RETURN_ORIGINS` | `billing-checkout` | Comma-separated origins Xendit may send people back to; the first is the default |
+| `BILLING_ALLOW_LOCALHOST` | `billing-checkout` | `true` on dev only |
+| `EVIDENCE_PURGE_SECRET` | `purge-expired-evidence` | Required; the same value is in Vault for its cron job |
 
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (also used by `xendit-payout-webhook`) do **not** need to be set manually — Supabase auto-injects both as default secrets into every Edge Function.
 

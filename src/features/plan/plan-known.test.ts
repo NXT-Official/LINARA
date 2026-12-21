@@ -18,8 +18,11 @@ vi.mock("./plan.actions", () => server);
 /** A fresh copy of the store, as after a page load. */
 async function freshStore() {
   vi.resetModules();
-  return import("./plan.store");
+  store = await import("./plan.store");
+  return store;
 }
+/** The last fresh store, signed out after each test so a retry it left waiting never fires in the next. */
+let store: typeof import("./plan.store") | null = null;
 
 const SNAP = (id: string) => `linara_plan_last:${id}`;
 const PREVIEW = (id: string) => `linara_plan_preview:${id}`;
@@ -74,7 +77,9 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
-afterEach(() => {
+afterEach(async () => {
+  await store?.connectPlan(null, null);
+  store = null;
   vi.restoreAllMocks();
   for (const fn of Object.values(server)) fn.mockReset();
 });
@@ -130,12 +135,51 @@ describe("the plan is not known until the first answer", () => {
     expect(store.getPlanState().subscription.planId).toBe("free");
   });
 
-  it("a failed read with nothing remembered ends known, on the sample (as before), not live", async () => {
+  it("a failed read with nothing remembered shows no plan and sells nothing, never the sample's Premium", async () => {
     const store = await freshStore();
     server.getMyBillingFn.mockRejectedValue(new Error("offline"));
     expect(await store.connectPlan("u1", "tok")).toBe(false);
-    expect(store.getPlanState()).toMatchObject({ known: true, live: false });
-    expect(store.getPlanState().subscription.planId).toBe("premium");
+    expect(store.getPlanState()).toMatchObject({ known: false, live: false, paymentsOpen: false });
+    expect(store.getPlanState().subscription.planId).not.toBe("premium");
+    // The sample checkout (a made-up receipt) must not run for a real account.
+    expect(await store.payForPlan("premium", "annual", [], "gcash")).toMatchObject({ ok: false });
+    expect(window.localStorage.getItem(PREVIEW("u1"))).toBeNull();
+  });
+
+  it("a failed read is tried again by itself until the plan lands", async () => {
+    const store = await freshStore();
+    vi.useFakeTimers();
+    try {
+      server.getMyBillingFn
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValue(answer("normal"));
+      await store.connectPlan("u1", "tok");
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(store.getPlanState()).toMatchObject({ known: true, live: true });
+      expect(store.getPlanState().subscription.planId).toBe("normal");
+      // Landed: no more reads.
+      const reads = server.getMyBillingFn.mock.calls.length;
+      expect(reads).toBe(3);
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(server.getMyBillingFn).toHaveBeenCalledTimes(reads);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("signing out stops the retries: the old token is never sent again", async () => {
+    const store = await freshStore();
+    vi.useFakeTimers();
+    try {
+      server.getMyBillingFn.mockRejectedValue(new Error("offline"));
+      await store.connectPlan("u1", "tok");
+      await store.connectPlan(null, null);
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(server.getMyBillingFn).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a read that is refused with a remembered plan keeps showing the remembered plan", async () => {
@@ -154,11 +198,14 @@ describe("the plan is not known until the first answer", () => {
       .mockReturnValueOnce(first.promise)
       .mockResolvedValueOnce(answer("premium"));
     const a = store.connectPlan("u1", "old");
+    // Asked and still waiting (two imports at once would get the unmocked actions).
+    await vi.waitFor(() => expect(server.getMyBillingFn).toHaveBeenCalledTimes(1));
     await store.connectPlan("u1", "new");
     first.resolve(answer("free"));
     await a;
     expect(store.getPlanState().subscription.planId).toBe("premium");
-    expect(store.getPlanState().known).toBe(true);
+    // Live too: the sample is also on Premium, so the plan alone proves nothing.
+    expect(store.getPlanState()).toMatchObject({ known: true, live: true });
   });
 
   it("a refresh while live never drops back to unknown", async () => {

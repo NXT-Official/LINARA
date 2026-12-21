@@ -29,7 +29,9 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       tailwindcss(),
-      nitro(),
+      // Tokyo, beside the Supabase databases (ap-northeast-1). Vercel's default is Washington,
+      // which put an ocean crossing on every database call a page makes.
+      nitro({ vercel: { functions: { regions: ["hnd1"] } } }),
       // Entries are auto-resolved from src/: router.tsx, start.ts, server.ts.
       tanstackStart(),
       // Must come after tanstackStart so Start's transforms run first.
