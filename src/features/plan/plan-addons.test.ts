@@ -40,19 +40,19 @@ describe("addonChange", () => {
   it("charges the added add-ons for the period: a month's price, a year's on yearly", () => {
     expect(addonChange(sub(), kasambahay(2))).toEqual({
       ok: true,
-      dueNow: 10_000,
-      newAmount: 29_900,
+      dueNow: 9_800,
+      newAmount: 29_700,
     });
     expect(addonChange(sub({ cycle: "annual" }), kasambahay(1))).toEqual({
       ok: true,
-      dueNow: 60_000,
-      newAmount: 209_900,
+      dueNow: 58_800,
+      newAmount: 208_700,
     });
   });
 
   it("charges only what's added on top of what it has, and nothing for removing", () => {
     const has = sub({ addons: kasambahay(2) });
-    expect(addonChange(has, kasambahay(3))).toMatchObject({ dueNow: 5_000 });
+    expect(addonChange(has, kasambahay(3))).toMatchObject({ dueNow: 4_900 });
     expect(addonChange(has, kasambahay(1))).toMatchObject({ ok: true, dueNow: 0 });
     expect(addonChange(has, [])).toMatchObject({ ok: true, dueNow: 0, newAmount: 19_900 });
   });
@@ -87,7 +87,7 @@ describe("buying add-ons (sample)", () => {
     expect(limitsFor(after).kasambahay).toBe(5);
     expect(getPlanState().payments[0]).toMatchObject({
       kind: "addons",
-      amount: 10_000,
+      amount: 9_800,
       status: "paid",
     });
   });

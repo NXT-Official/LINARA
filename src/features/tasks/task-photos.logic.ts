@@ -1,31 +1,59 @@
 import { TASK_PHOTO_DAYS } from "@/lib/evidence-photo";
 
 /**
- * Photos on a task, kept one week (documentation/specs/task-photos-contract.md).
+ * Photos on a task: how many and for how long is the plan's rule
+ * (documentation/specs/2026-12-21-plan-photos-and-limits.md).
  * Pure: no React, no network, so the rules that decide what a manager sees and
  * can do are tested on their own.
  */
 
-/** Photos a person adds to one task. The completion photo does not count. */
-export const TASK_PHOTO_LIMIT = 5;
+/**
+ * What the household's plan allows (the database's ticket_photo_rule).
+ * `perTask` counts photos people add, not the one a task was finished with;
+ * 0 means the plan has no photos.
+ */
+export type PhotoRule = { perTask: number; keepDays: number };
+
+/** Where the database has no plan rule yet: what every plan had before it. */
+export const DEFAULT_PHOTO_RULE: PhotoRule = { perTask: 5, keepDays: TASK_PHOTO_DAYS };
+
+/** The rule from the database's answer; null when it isn't one. */
+export function photoRule(value: unknown): PhotoRule | null {
+  if (!value || typeof value !== "object") return null;
+  const { perTask, keepDays } = value as Record<string, unknown>;
+  if (!Number.isInteger(perTask) || (perTask as number) < 0) return null;
+  if (!Number.isInteger(keepDays) || (keepDays as number) < 1) return null;
+  return { perTask: perTask as number, keepDays: keepDays as number };
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Days this photo is kept, from its own delete date; 7 for one without. */
+export function keptDays(createdAtIso: string, expiresAtIso?: string | null): number {
+  const days = Math.round((Date.parse(expiresAtIso ?? "") - Date.parse(createdAtIso)) / DAY_MS);
+  return days >= 1 ? days : TASK_PHOTO_DAYS;
+}
+
 /**
- * Whole days left before a photo is deleted: `ceil((created + 7 days - now) /
- * 1 day)`, never below 0 and never above 7 (a created time slightly in the
- * future, from a skewed clock, does not promise more than a week). A created
- * time or clock that cannot be read counts as 0: the safe thing to tell
- * someone is "save it now".
+ * Whole days left before a photo is deleted: `ceil((created + days kept - now)
+ * / 1 day)`, never below 0 and never above the days it is kept (a created time
+ * slightly in the future, from a skewed clock, does not promise more). A
+ * created time or clock that cannot be read counts as 0: the safe thing to
+ * tell someone is "save it now".
  */
-export function daysLeft(createdAtIso: string, nowMs: number): number {
+export function daysLeft(
+  createdAtIso: string,
+  nowMs: number,
+  expiresAtIso?: string | null,
+): number {
   if (typeof createdAtIso !== "string" || typeof nowMs !== "number" || !Number.isFinite(nowMs)) {
     return 0;
   }
   const created = createdAtIso.trim() === "" ? NaN : Date.parse(createdAtIso);
   if (!Number.isFinite(created)) return 0;
-  const left = Math.ceil((created + TASK_PHOTO_DAYS * DAY_MS - nowMs) / DAY_MS);
-  return Math.min(TASK_PHOTO_DAYS, Math.max(0, left));
+  const kept = keptDays(createdAtIso, expiresAtIso);
+  const left = Math.ceil((created + kept * DAY_MS - nowMs) / DAY_MS);
+  return Math.min(kept, Math.max(0, left));
 }
 
 /** The catalog key for a countdown; the number goes in as `{days}` for the last one. */
@@ -42,17 +70,18 @@ export function countdownKey(
  * online, and no upload already on its way. A count that is not a sane number
  * never opens the door.
  */
-export function canAddPhoto(addedCount: number, online: boolean, uploading = false): boolean {
+export function canAddPhoto(
+  addedCount: number,
+  online: boolean,
+  uploading = false,
+  max = DEFAULT_PHOTO_RULE.perTask,
+): boolean {
   return (
-    Number.isInteger(addedCount) &&
-    addedCount >= 0 &&
-    addedCount < TASK_PHOTO_LIMIT &&
-    online &&
-    !uploading
+    Number.isInteger(addedCount) && addedCount >= 0 && addedCount < max && online && !uploading
   );
 }
 
-export type PhotoRefusal = "limit" | "path" | "missing";
+export type PhotoRefusal = "plan" | "limit" | "path" | "missing";
 
 function textOf(error: unknown): string {
   const parts: string[] = [];
@@ -76,13 +105,14 @@ function textOf(error: unknown): string {
 
 /**
  * What a failed photo insert or list means, from the HINT the database raises
- * (`ticket_photos_limit`: a sixth added photo; `ticket_photos_path`: a path
- * that is not this task's) or from a table that does not exist yet (the SQL
+ * (`ticket_photos_limit`: one more than the plan allows; `ticket_photos_plan`:
+ * the plan has no photos; `ticket_photos_path`: a path that is not this task's) or from a table that does not exist yet (the SQL
  * is not applied). Anything else is null: the caller shows its own message.
  */
 export function photoRefusal(error: unknown): PhotoRefusal | null {
   const text = textOf(error);
   if (text.includes("ticket_photos_limit")) return "limit";
+  if (text.includes("ticket_photos_plan")) return "plan";
   if (text.includes("ticket_photos_path")) return "path";
   const mentionsTable = /\bticket_photos\b/.test(text);
   const missing =

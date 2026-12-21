@@ -6,6 +6,15 @@ import type { CatalogPlan, LimitKey } from "./plan.types";
 
 const LIMIT_ORDER: LimitKey[] = ["households", "kasambahay", "co_managers"];
 
+/** "15 photos on each task, kept 30 days"; null when the catalog doesn't say. */
+export function photosText(plan: CatalogPlan, t: Translate): string | null {
+  if (!plan.photos) return null;
+  const { perTask, keepDays } = plan.photos;
+  return perTask === 0
+    ? t("plan.photosNone")
+    : t("plan.photosLine", { count: perTask, days: keepDays });
+}
+
 /**
  * The short lines on a plan's card, made from the plan's own data. The first
  * plan lists every limit; each next plan lists the limits that differ from the
@@ -30,5 +39,7 @@ export function planLines(
         (f) => !f.everyPlan && !f.offForEveryone && plan.features[f.key] && !prev.features[f.key],
       ).map((f) => t("plan.addsFeature", { name: f.name }))
     : [];
+  const photos = photosText(plan, t);
+  if (photos && (!prev || photos !== photosText(prev, t))) limits.push(photos);
   return { limits, adds };
 }

@@ -270,6 +270,10 @@
     "forGood": "永久",
     "aMonthShort": "每月",
     "unlimited": "不限",
+    "photosNone": "任务不可添加照片",
+    "photosLine": "每个任务 {count} 张照片，保留 {days} 天",
+    "photosRow": "每个任务的照片",
+    "photosKept": "保留 {days} 天",
     "plansHeading": "适合每个{word}的套餐",
     "plansHeadingAccent": "家",
     "planCurrent": "当前套餐",
@@ -315,10 +319,6 @@
       "teams_labels": {
         "name": "团队和标签",
         "desc": "在大家庭中为成员分组。"
-      },
-      "remote_admin": {
-        "name": "远程管理员",
-        "desc": "身在海外、负责跟进和批准的管理员。"
       },
       "work_record": {
         "name": "导出工作记录",

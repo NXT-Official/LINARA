@@ -162,8 +162,8 @@ test.describe("manager", () => {
     await expect(page.getByText("You", { exact: true }).first()).toBeVisible();
     await page.getByRole("button", { name: /Invite a manager/ }).click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("radio", { name: /Co-manager/ })).toBeChecked();
-    await expect(dialog.getByRole("radio", { name: /Remote manager/ })).toBeVisible();
+    await expect(dialog.getByText("Co-manager", { exact: true })).toBeVisible();
+    await expect(dialog.getByText(/Remote manager/)).toHaveCount(0);
     // Closing without "Make a code" makes nothing.
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();

@@ -270,6 +270,10 @@
     "forGood": "habambuhay",
     "aMonthShort": "kada buwan",
     "unlimited": "Walang limitasyon",
+    "photosNone": "Walang litrato sa mga gawain",
+    "photosLine": "{count} litrato bawat gawain, {days} araw na nakatago",
+    "photosRow": "Litrato bawat gawain",
+    "photosKept": "{days} araw na nakatago",
     "plansHeading": "Mga plan para sa bawat {word}",
     "plansHeadingAccent": "tahanan",
     "planCurrent": "Kasalukuyang plan",
@@ -315,10 +319,6 @@
       "teams_labels": {
         "name": "Mga team at label",
         "desc": "Pag-grupo ng mga miyembro sa malalaking bahay."
-      },
-      "remote_admin": {
-        "name": "Remote manager",
-        "desc": "Manager sa ibang bansa na sumusubaybay at nag-aapruba."
       },
       "work_record": {
         "name": "Pag-export ng talaan ng trabaho",

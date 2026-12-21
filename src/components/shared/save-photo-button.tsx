@@ -26,6 +26,7 @@ export function SavePhotoButton({
   kind,
   when,
   label,
+  days,
   className,
 }: {
   photoUrl: string;
@@ -34,6 +35,8 @@ export function SavePhotoButton({
   when?: number | string;
   /** The store, run or task name for the file name. */
   label?: string | null;
+  /** Days this photo is kept, when it isn't the folder's usual number. */
+  days?: number;
   className?: string;
 }) {
   const t = useT();
@@ -101,7 +104,7 @@ export function SavePhotoButton({
       {problem && (
         <span role="alert" className="text-small font-semibold text-status-late-ink">
           {problem === "gone"
-            ? t("common.photo.gone", { days: keptDaysFor(path) })
+            ? t("common.photo.gone", { days: days ?? keptDaysFor(path) })
             : t("common.photo.failed")}
         </span>
       )}

@@ -7,9 +7,10 @@ import { translate } from "@/lib/i18n/instance";
 import { LOCALES } from "@/lib/i18n/locales";
 import { mockMatchMedia } from "@/test/match-media";
 
+import { ADDONS, CATALOG } from "@/features/plan/plan.sample";
 import { Marked } from "./components/landing-ui";
 import { LandingPage } from "./components/landing-page";
-import { PLACEHOLDERS, PRICES } from "./landing.constants";
+import { ADDON_PRICES, PLACEHOLDERS, PRICES } from "./landing.constants";
 import { contactErrors, contactMailto, peso, yearlyDeal } from "./landing.logic";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -368,8 +369,31 @@ describe("what marketing hasn't confirmed", () => {
   it("the plan cards say what the plans on sale really allow", () => {
     render(<LandingPage />);
     const pricing = within(section("pricing"));
-    expect(pricing.getByText("1 member")).toBeTruthy();
-    expect(pricing.getByText("Unlimited members, up to 3 co-managers")).toBeTruthy();
+    for (const line of [
+      "1 household, 1 member",
+      "Up to 3 members and 1 co-manager",
+      "5 photos on each task, kept 7 days",
+      "Up to 3 households, with members you can share",
+      "Up to 12 members, up to 3 co-managers",
+      "15 photos on each task, kept 30 days",
+      "a member for ₱49",
+      "a household for ₱149",
+    ])
+      expect(pricing.getByText(line)).toBeTruthy();
+    expect(pricing.queryByText(/unlimited|remote manager/i)).toBeNull();
+    // The words repeat the plan data: when one changes, the other must.
+    const [free, pro, premium] = CATALOG;
+    expect([free, pro, premium].map((p) => [p.limits.households, p.limits.kasambahay])).toEqual([
+      [1, 1],
+      [1, 3],
+      [3, 12],
+    ]);
+    expect(pro.photos).toEqual({ perTask: 5, keepDays: 7 });
+    expect(premium.photos).toEqual({ perTask: 15, keepDays: 30 });
+    expect(ADDONS.map((a) => a.monthlyPrice)).toEqual([
+      ADDON_PRICES.household * 100,
+      ADDON_PRICES.member * 100,
+    ]);
     expect(pricing.getByText("Teams and labels")).toBeTruthy();
   });
 

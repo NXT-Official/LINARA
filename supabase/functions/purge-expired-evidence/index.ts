@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-// Closes KNOWN_GAPS.md O28: deletes task photos after 30 days and receipt
+// Closes KNOWN_GAPS.md O28: deletes task photos on their own date (7 or 30 days, by plan) and receipt
 // photos after 60 (supabase/add-evidence-photo-retention.sql). Called nightly
 // by the purge-expired-evidence pg_cron job, never by a client, so like
 // xendit-payout-webhook it serves no CORS and has verify_jwt = false

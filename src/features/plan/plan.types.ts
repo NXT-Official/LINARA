@@ -16,7 +16,6 @@ export type FeatureKey =
   | "time_off"
   | "after_hours"
   | "teams_labels"
-  | "remote_admin"
   | "work_record";
 
 export type Feature = {
@@ -42,6 +41,8 @@ export type CatalogPlan = {
   features: Record<FeatureKey, boolean>;
   /** null means unlimited. */
   limits: Record<LimitKey, number | null>;
+  /** Photos people may add to one task (0: none) and the days they're kept. Missing before add-plan-photos-and-limits.sql. */
+  photos?: { perTask: number; keepDays: number };
   version: number;
   /** Sample prices until marketing sets real ones. */
   pricePlaceholder: boolean;
