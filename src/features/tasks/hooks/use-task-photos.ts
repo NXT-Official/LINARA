@@ -7,10 +7,11 @@ import { shrinkPhoto } from "@/lib/shrink-photo";
 import {
   addTaskPhotoFn,
   deleteTaskPhotoFn,
+  getTaskPhotoRuleFn,
   listTaskPhotosFn,
   type TaskPhoto,
 } from "../task-photos.actions";
-import { canAddPhoto } from "../task-photos.logic";
+import { canAddPhoto, DEFAULT_PHOTO_RULE, type PhotoRule } from "../task-photos.logic";
 
 /** While the dialog is open, look for new or removed photos this often. */
 export const TASK_PHOTOS_POLL_MS = 30_000;
@@ -18,6 +19,8 @@ export const TASK_PHOTOS_POLL_MS = 30_000;
 export type TaskPhotos = {
   /** null until the first answer. */
   photos: TaskPhoto[] | null;
+  /** What the plan allows; null until the first answer. */
+  rule: PhotoRule | null;
   /** Why the last load failed (the photos already on screen stay); null when it worked. */
   loadError: string | null;
   uploading: boolean;
@@ -53,6 +56,7 @@ export function useTaskPhotos({
   tRef.current = t;
 
   const [photos, setPhotos] = useState<TaskPhoto[] | null>(null);
+  const [rule, setRule] = useState<PhotoRule | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -70,8 +74,26 @@ export function useTaskPhotos({
 
   const addedCount = (photos ?? []).filter((p) => p.source === "added").length;
   photosRef.current = photos;
+  const ruleRef = useRef<PhotoRule | null>(null);
+  ruleRef.current = rule;
+  const ruleAsked = useRef(0);
+
+  // Asked with every look at the photos, so a plan bought (or run out) while
+  // the dialog is open shows. The newest answer wins; a failed one changes nothing.
+  const loadRule = useCallback(async () => {
+    const mine = ++ruleAsked.current;
+    let next: PhotoRule | null = null;
+    try {
+      next = await getTaskPhotoRuleFn({ data: { token, ticketId } });
+    } catch (err) {
+      console.error("[useTaskPhotos] Failed to load the plan's photo rule:", err);
+    }
+    if (!mounted.current || mine !== ruleAsked.current) return;
+    setRule((prev) => next ?? prev ?? DEFAULT_PHOTO_RULE);
+  }, [token, ticketId]);
 
   const load = useCallback(async () => {
+    void loadRule();
     const mine = ++asked.current;
     const startedAt = epoch.current;
     try {
@@ -89,7 +111,7 @@ export function useTaskPhotos({
         err instanceof Error && err.message ? err.message : tRef.current("tasks.photosLoadFailed"),
       );
     }
-  }, [token, ticketId]);
+  }, [token, ticketId, loadRule]);
 
   useEffect(() => {
     mounted.current = true;
@@ -114,7 +136,7 @@ export function useTaskPhotos({
     epoch.current += 1;
   };
 
-  const canAdd = canAddPhoto(addedCount, online, uploading);
+  const canAdd = canAddPhoto(addedCount, online, uploading, rule?.perTask ?? 0);
 
   const add = useCallback(
     async (file: File | undefined) => {
@@ -122,7 +144,8 @@ export function useTaskPhotos({
       // One at a time, and never past the limit or offline, whatever the screen
       // allowed a moment ago: a double tap or a stale button sends nothing.
       const added = (photosRef.current ?? []).filter((p) => p.source === "added").length;
-      if (uploadingNow.current || !canAddPhoto(added, online, false)) return;
+      const max = ruleRef.current?.perTask ?? 0;
+      if (uploadingNow.current || !canAddPhoto(added, online, false, max)) return;
       uploadingNow.current = true;
       beginWrite();
       setUploading(true);
@@ -186,6 +209,7 @@ export function useTaskPhotos({
 
   return {
     photos,
+    rule,
     loadError,
     uploading,
     deletingId,

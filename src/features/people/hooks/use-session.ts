@@ -150,7 +150,7 @@ export type Session = {
   createHousehold: (name: string) => Promise<void>;
   joinHousehold: (code: string, fullName?: string) => Promise<void>;
   leaveHousehold: () => Promise<void>;
-  setManagerRole: (userId: string, role: ManagerRole) => Promise<void>;
+  setManagerRole: (userId: string, role: Exclude<ManagerRole, "remote_admin">) => Promise<void>;
   removeManager: (userId: string) => Promise<void>;
   /** Makes the account only; name and household come after, on "Finish setting up". */
   signUp: (data: { email: string; password: string }) => Promise<AuthOutcome>;
@@ -507,12 +507,14 @@ export function useSession(): Session {
   const leaveHousehold = withToken(async (t) => {
     enterHousehold(await leaveHouseholdFn({ data: { token: t } }));
   });
-  const setManagerRole = withToken(async (t, id: string, role: ManagerRole) => {
-    await setManagerRoleFn({ data: { token: t, userId: id, role } });
-    // Handing over primary changes your own role: load as the new you.
-    if (role === "primary_manager") window.location.reload();
-    else await refreshManagers();
-  });
+  const setManagerRole = withToken(
+    async (t, id: string, role: Exclude<ManagerRole, "remote_admin">) => {
+      await setManagerRoleFn({ data: { token: t, userId: id, role } });
+      // Handing over primary changes your own role: load as the new you.
+      if (role === "primary_manager") window.location.reload();
+      else await refreshManagers();
+    },
+  );
   const removeManager = withToken(async (t, id: string) => {
     await removeManagerFn({ data: { token: t, userId: id } });
     await refreshManagers();

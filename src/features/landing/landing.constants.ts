@@ -53,3 +53,6 @@ export const PRICES = {
   pro: { monthly: 199, yearly: 1499 },
   premium: { monthly: 349, yearly: 2499 },
 } as const;
+
+/** Pesos a month on top of Pro or Premium, as billing_addons sells them. */
+export const ADDON_PRICES = { member: 49, household: 149 } as const;

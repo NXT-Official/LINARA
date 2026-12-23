@@ -157,10 +157,10 @@ export const managerRosterFn = createServerFn({ method: "POST" })
 
 export const setManagerRoleFn = createServerFn({ method: "POST" })
   .validator(
-    input<{ token: string; userId: string; role: ManagerRole }>({
+    input<{ token: string; userId: string; role: Exclude<ManagerRole, "remote_admin"> }>({
       token: R.token,
       userId: R.id,
-      role: oneOf(["primary_manager", "co_manager", "remote_admin"] as const),
+      role: oneOf(["primary_manager", "co_manager"] as const),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -222,9 +222,9 @@ export const listManagerInvitesFn = createServerFn({ method: "POST" })
 
 export const createManagerInviteFn = createServerFn({ method: "POST" })
   .validator(
-    input<{ token: string; role: Exclude<ManagerRole, "primary_manager"> }>({
+    input<{ token: string; role: "co_manager" }>({
       token: R.token,
-      role: oneOf(["co_manager", "remote_admin"] as const),
+      role: oneOf(["co_manager"] as const),
     }),
   )
   .handler(async ({ data, context }): Promise<ManagerInvite> => {

@@ -15,8 +15,7 @@ import { LimitNotice } from "@/features/plan/components/plan-gate";
 import { inMobileApp } from "@/lib/mobile-app";
 import { Link } from "@tanstack/react-router";
 import { useCanAdd } from "@/features/plan/hooks/use-can-add";
-import { hasFeature } from "@/features/plan/plan.logic";
-import { refreshPlan, usePlan } from "@/features/plan/plan.store";
+import { refreshPlan } from "@/features/plan/plan.store";
 
 import {
   createManagerInviteFn,
@@ -24,7 +23,7 @@ import {
   revokeManagerInviteFn,
 } from "../household.actions";
 import { adminPermSummary, adminTypeLabel, managerRoleType } from "../people.constants";
-import type { Admin, ManagerInvite, ManagerRole } from "../people.types";
+import type { Admin, ManagerInvite } from "../people.types";
 import {
   APRICOT_DEEP_BUTTON,
   HEADING_BUTTON,
@@ -40,16 +39,14 @@ import {
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
-type InviteRole = Exclude<ManagerRole, "primary_manager">;
-const MANAGER_ROLES: readonly InviteRole[] = ["co_manager", "remote_admin"] as const;
-
 const whenExpires = (iso: string) =>
   new Date(iso).toLocaleDateString(dateLocale(), { month: "short", day: "numeric" });
 
 /**
  * Who manages the household (KNOWN_GAPS O2). The primary manager invites
- * co-managers and remote managers with a code, changes roles, hands over
- * primary and removes people; anyone else can leave. The database enforces
+ * co-managers with a code, hands over primary and removes people; anyone else
+ * can leave. Remote manager is no longer given out (retire-remote-manager.sql):
+ * whoever still has it keeps it until the main manager makes them a co-manager. The database enforces
  * all of it (add-household-managers.sql); this only offers what's allowed.
  */
 export function ManagersSection() {
@@ -90,7 +87,7 @@ export function ManagersSection() {
       });
   };
 
-  const changeRole = (a: Admin, role: InviteRole) =>
+  const changeRole = (a: Admin, role: "co_manager") =>
     run(
       `role-${a.id}`,
       () => session.setManagerRole(a.id, role),
@@ -179,19 +176,25 @@ export function ManagersSection() {
                       />
                     ) : (
                       <>
-                        <label className="sr-only" htmlFor={`role-${a.id}`}>
-                          {richText(t("people.sRole"), { name: a.name })}
-                        </label>
-                        <select
-                          id={`role-${a.id}`}
-                          value={a.type === "remote" ? "remote_admin" : "co_manager"}
-                          disabled={busy === `role-${a.id}`}
-                          onChange={(e) => changeRole(a, e.target.value as InviteRole)}
-                          className={`${SELECT_CLASS} w-auto min-w-0 max-w-full`}
-                        >
-                          <option value="co_manager">{t("people.coManager")}</option>
-                          <option value="remote_admin">{t("people.remoteAdmin")}</option>
-                        </select>
+                        {a.type === "remote" && (
+                          <>
+                            <label className="sr-only" htmlFor={`role-${a.id}`}>
+                              {richText(t("people.sRole"), { name: a.name })}
+                            </label>
+                            <select
+                              id={`role-${a.id}`}
+                              value="remote_admin"
+                              disabled={busy === `role-${a.id}`}
+                              onChange={(e) => {
+                                if (e.target.value === "co_manager") changeRole(a, "co_manager");
+                              }}
+                              className={`${SELECT_CLASS} w-auto min-w-0 max-w-full`}
+                            >
+                              <option value="co_manager">{t("people.coManager")}</option>
+                              <option value="remote_admin">{t("people.remoteAdmin")}</option>
+                            </select>
+                          </>
+                        )}
                         <Button
                           type="button"
                           variant="outline"
@@ -377,17 +380,13 @@ function ConfirmInline({
 
 function InviteManagerModal({ token, onClose }: { token: string | null; onClose: () => void }) {
   const t = useT();
-  const [role, setRole] = useState<InviteRole>("co_manager");
-  const { subscription, known } = usePlan();
-  // Unknown plan: don't hide the option behind a lock that may be wrong; the database enforces it.
-  const remoteAllowed = !known || hasFeature(subscription, "remote_admin");
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<ManagerInvite | null>(null);
 
   const create = () => {
     if (!token || busy) return;
     setBusy(true);
-    createManagerInviteFn({ data: { token, role } })
+    createManagerInviteFn({ data: { token, role: "co_manager" } })
       .then(setMade)
       .catch((err: Error) => toast.error(err.message))
       .finally(() => setBusy(false));
@@ -420,41 +419,12 @@ function InviteManagerModal({ token, onClose }: { token: string | null; onClose:
         </>
       ) : (
         <>
-          <fieldset className="mt-4 space-y-2">
-            <legend className="sr-only">{t("people.theirRole")}</legend>
-            {MANAGER_ROLES.map((r) => {
-              const type = managerRoleType[r];
-              const locked = r === "remote_admin" && !remoteAllowed;
-              return (
-                <label
-                  key={r}
-                  className={`flex items-start gap-3 rounded-field border-[1.5px] p-3 transition-[border-color,opacity] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-header-green has-[:focus-visible]:ring-offset-2 ${
-                    role === r
-                      ? "border-header-green bg-sage-tint/40"
-                      : "border-neutral-tint bg-white"
-                  } ${locked ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:border-header-green/60"}`}
-                >
-                  <input
-                    type="radio"
-                    name="manager-role"
-                    value={r}
-                    checked={role === r}
-                    disabled={locked}
-                    onChange={() => setRole(r)}
-                    className="mt-1 accent-header-green"
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-item font-semibold text-foreground">
-                      {adminTypeLabel[type]}
-                    </span>
-                    <span className="block text-small text-muted-ink">
-                      {locked ? t("people.notOnYourPlan") : adminPermSummary[type]}
-                    </span>
-                  </span>
-                </label>
-              );
-            })}
-          </fieldset>
+          <div className="mt-4 rounded-field border-[1.5px] border-neutral-tint bg-white p-3">
+            <span className="block text-item font-semibold text-foreground">
+              {adminTypeLabel.co}
+            </span>
+            <span className="block text-small text-muted-ink">{adminPermSummary.co}</span>
+          </div>
           <div className="mt-5 flex items-center justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
               {t("people.cancel")}

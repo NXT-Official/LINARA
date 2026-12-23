@@ -130,6 +130,26 @@ export function PlansComparison() {
                 ))}
               </tr>
             ))}
+            {plans.every((p) => p.photos) && (
+              <tr className="transition-colors hover:bg-secondary/30">
+                <th scope="row" className="p-4 font-semibold text-foreground sm:px-6">
+                  {t("plan.photosRow")}
+                </th>
+                {plans.map((p, i) => (
+                  <td
+                    key={p.id}
+                    className={`px-2 py-4 text-center tabular-nums text-foreground sm:px-4 ${i === plans.length - 1 ? "bg-secondary/50" : ""}`}
+                  >
+                    {limitCell(p.photos?.perTask ?? 0, t("plan.none"))}
+                    {p.photos && p.photos.perTask > 0 ? (
+                      <span className="block text-xs text-muted-foreground">
+                        {t("plan.photosKept", { days: p.photos.keepDays })}
+                      </span>
+                    ) : null}
+                  </td>
+                ))}
+              </tr>
+            )}
             {byPlan.map((f) => (
               <tr key={f.key} className="transition-colors hover:bg-secondary/30">
                 <th scope="row" className="p-4 font-normal sm:px-6">

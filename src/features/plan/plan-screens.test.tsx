@@ -84,7 +84,7 @@ describe("Your plan page", () => {
     expect(screen.queryByText("(placeholder price)")).toBeNull();
     // Two owned households of 3; two kasambahay (the ended one doesn't count); one co-manager.
     expect(screen.getByText("2 of 3")).toBeTruthy();
-    expect(screen.getByText("2, no limit")).toBeTruthy();
+    expect(screen.getByText("2 of 12")).toBeTruthy();
     expect(screen.getByText("1 of 3")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show what's included" }));
     expect(screen.getByText("Tasks")).toBeTruthy();
@@ -160,10 +160,10 @@ describe("Your plan page", () => {
     fireEvent.click(dialog().getByRole("radio", { name: /Pro/ }));
     const more = dialog().getByRole("button", { name: "More: Extra member" });
     fireEvent.click(more);
-    expect(dialog().getByText("₱249 a month")).toBeTruthy();
+    expect(dialog().getByText("₱248 a month")).toBeTruthy();
     for (let i = 0; i < 15; i++) fireEvent.click(more);
     expect((more as HTMLButtonElement).disabled).toBe(true);
-    expect(dialog().getByText("₱699 a month")).toBeTruthy();
+    expect(dialog().getByText("₱689 a month")).toBeTruthy();
   });
 
   it("in the preview, a running plan can be cancelled and kept, and only moves up", () => {

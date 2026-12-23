@@ -270,6 +270,10 @@
     "forGood": "para siempre",
     "aMonthShort": "al mes",
     "unlimited": "Ilimitado",
+    "photosNone": "Sin fotos en las tareas",
+    "photosLine": "{count} fotos por tarea, guardadas {days} días",
+    "photosRow": "Fotos por tarea",
+    "photosKept": "guardadas {days} días",
     "plansHeading": "Planes para cada {word}",
     "plansHeadingAccent": "hogar",
     "planCurrent": "Plan actual",
@@ -315,10 +319,6 @@
       "teams_labels": {
         "name": "Equipos y etiquetas",
         "desc": "Agrupar a los miembros en hogares grandes."
-      },
-      "remote_admin": {
-        "name": "Administrador remoto",
-        "desc": "Un administrador en el extranjero que sigue y aprueba."
       },
       "work_record": {
         "name": "Exportar historial de trabajo",

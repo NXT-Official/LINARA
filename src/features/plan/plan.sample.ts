@@ -78,15 +78,6 @@ export const FEATURES: Feature[] = [
     },
   },
   {
-    key: "remote_admin",
-    get name() {
-      return currentT()("plan.feat.remote_admin.name");
-    },
-    get description() {
-      return currentT()("plan.feat.remote_admin.desc");
-    },
-  },
-  {
     key: "work_record",
     get name() {
       return currentT()("plan.feat.work_record.name");
@@ -119,6 +110,7 @@ export const CATALOG: CatalogPlan[] = [
     trialDays: 0,
     features: on(["tasks", "quick_utos", "schedule"]),
     limits: { households: 1, kasambahay: 1, co_managers: 0 },
+    photos: { perTask: 0, keepDays: 7 },
     version: 1,
     pricePlaceholder: false,
   },
@@ -130,6 +122,7 @@ export const CATALOG: CatalogPlan[] = [
     trialDays: 14,
     features: on(ESSENTIAL),
     limits: { households: 1, kasambahay: 3, co_managers: 1 },
+    photos: { perTask: 5, keepDays: 7 },
     version: 1,
     pricePlaceholder: false,
   },
@@ -140,7 +133,8 @@ export const CATALOG: CatalogPlan[] = [
     prices: { monthly: 34_900, annual: 249_900, one_time: null },
     trialDays: 14,
     features: on(FEATURES.map((f) => f.key)),
-    limits: { households: 3, kasambahay: null, co_managers: 3 },
+    limits: { households: 3, kasambahay: 12, co_managers: 3 },
+    photos: { perTask: 15, keepDays: 30 },
     version: 1,
     pricePlaceholder: false,
   },
@@ -154,7 +148,7 @@ export const ADDONS: CatalogAddon[] = [
     },
     limitKey: "households",
     step: 1,
-    monthlyPrice: 10_000,
+    monthlyPrice: 14_900,
   },
   {
     id: "extra_kasambahay",
@@ -163,7 +157,7 @@ export const ADDONS: CatalogAddon[] = [
     },
     limitKey: "kasambahay",
     step: 1,
-    monthlyPrice: 5_000,
+    monthlyPrice: 4_900,
   },
 ];
 
