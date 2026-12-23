@@ -7,7 +7,7 @@ import {
   type HeaderFallback,
 } from "@/components/shared/screen-header";
 import { markPageRendered } from "@/lib/motion/view-transitions";
-import { hideChatBubble } from "@/lib/support-chat/tawk";
+import { hideChat } from "@/lib/support-chat/tawk";
 import { cn } from "@/lib/utils";
 
 import { screenInfoFor } from "../nav.constants";
@@ -54,8 +54,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const info = screenInfoFor(pathname);
   const shape = info?.shape;
   const overlap = info?.overlap;
-  // The chat bubble is for the landing page; here the chat opens from the account sheet.
-  useEffect(() => hideChatBubble(window), []);
+  // A chat left open on the landing page; here it opens from the account sheet.
+  useEffect(() => hideChat(window), []);
   const fallback = useMemo<HeaderFallback>(
     () => (shape ? { shape, overlap } : null),
     [shape, overlap],

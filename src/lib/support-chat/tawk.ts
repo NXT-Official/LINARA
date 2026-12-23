@@ -113,16 +113,14 @@ export function loadTawk(
 }
 
 /**
- * Where the chat shows. The bubble is for the landing page only; on manager
- * screens the chat opens from "Chat with support" in the account sheet and
- * hides again when closed. One Tawk script serves the whole app, so these say
- * what the current page wants and apply it now, or on load if Tawk is still
- * starting.
+ * Tawk's own bubble never shows: with it, Tawk opens its greeting by itself,
+ * over the landing page's prices and footer links. The chat opens from
+ * Linara's button (landing page) or "Chat with support" (account sheet) and
+ * hides again when closed. One Tawk script serves the whole app, so this says
+ * whether someone asked for the chat, applied now, or on load if Tawk is
+ * still starting.
  */
-const wanted: { bubble: boolean; open: boolean; onFail?: () => void } = {
-  bubble: true,
-  open: false,
-};
+const wanted: { open: boolean; onFail?: () => void } = { open: false };
 
 /** How long a chat someone asked for may take to start before they are told. */
 export const CHAT_START_MS = 15_000;
@@ -136,7 +134,7 @@ function failOpen() {
   wanted.onFail?.();
 }
 
-/** For Tawk on the page itself (desktop): show, hide or open as `wanted` says. */
+/** For Tawk on the page itself (desktop): open or hide as `wanted` says. */
 function pageHooks(win: Window): TawkHooks {
   const api = () => (win as TawkWindow).Tawk_API;
   return {
@@ -145,7 +143,7 @@ function pageHooks(win: Window): TawkHooks {
       if (a) applyWanted(a);
     },
     onChatMinimized: () => {
-      if (!wanted.bubble) api()?.hideWidget?.();
+      api()?.hideWidget?.();
     },
     onBlocked: failOpen,
   };
@@ -160,21 +158,11 @@ function applyWanted(api: TawkApi) {
     api.maximize?.();
     return;
   }
-  if (wanted.bubble) api.showWidget?.();
-  else api.hideWidget();
+  api.hideWidget();
 }
 
-/** Landing page: the bubble shows. */
-export function showChatBubble(win: Window, doc: Document, config: TawkConfig | null) {
-  if (!config) return;
-  wanted.bubble = true;
-  loadTawk(win, doc, config, undefined, pageHooks(win));
-  applyWanted((win as TawkWindow).Tawk_API!);
-}
-
-/** Manager screens: no bubble. Loads nothing if the chat isn't on the page. */
-export function hideChatBubble(win: Window) {
-  wanted.bubble = false;
+/** Manager screens: puts away a chat opened on the landing page. Loads nothing. */
+export function hideChat(win: Window) {
   const api = (win as TawkWindow).Tawk_API;
   if (api) applyWanted(api);
 }
@@ -191,7 +179,6 @@ export function openSupportChat(
   onFail?: () => void,
 ) {
   if (!config) return;
-  wanted.bubble = false;
   wanted.open = true;
   wanted.onFail = onFail;
   clearTimeout(startTimer);
@@ -215,7 +202,6 @@ export function isPhoneBrowser(
 
 /** Tests only: forget what earlier pages wanted. */
 export function resetChatForTests() {
-  wanted.bubble = true;
   wanted.open = false;
   wanted.onFail = undefined;
   clearTimeout(startTimer);
