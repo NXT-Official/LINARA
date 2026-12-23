@@ -5,7 +5,7 @@ import { useT } from "@/lib/i18n/locale-context";
 import { fade, fromBelow } from "@/lib/motion/public-motion";
 import { cn } from "@/lib/utils";
 
-import { PRICES } from "../landing.constants";
+import { ADDON_PRICES, PRICES } from "../landing.constants";
 import { peso, yearlyDeal } from "../landing.logic";
 import { Band, Eyebrow, Icon, Marked, Title } from "./landing-ui";
 
@@ -136,6 +136,8 @@ export function Pricing() {
                 t("landing.pricing.free2"),
                 t("landing.pricing.free3"),
                 t("landing.pricing.free4"),
+                t("landing.pricing.free5"),
+                t("landing.pricing.free6"),
               ]}
             />
           </div>
@@ -177,10 +179,12 @@ export function Pricing() {
               heading={t("landing.pricing.proPlus")}
               tick="text-ln-rust"
               items={[
+                t("landing.pricing.pro5"),
+                t("landing.pricing.pro6"),
                 t("landing.pricing.pro1"),
                 t("landing.pricing.pro2"),
                 t("landing.pricing.pro3"),
-                t("landing.pricing.pro4"),
+                t("landing.pricing.pro7"),
               ]}
             />
           </div>
@@ -212,11 +216,21 @@ export function Pricing() {
               items={[
                 t("landing.pricing.premium1"),
                 t("landing.pricing.premium2"),
+                t("landing.pricing.premium4"),
                 t("plan.feat.teams_labels.name"),
               ]}
             />
           </div>
         </div>
+        <p {...fade(5)} className="text-center text-[16px] text-ln-body">
+          <Marked
+            text={t("landing.pricing.addons", {
+              member: peso(ADDON_PRICES.member),
+              household: peso(ADDON_PRICES.household),
+            })}
+            bold="font-bold"
+          />
+        </p>
       </div>
     </Band>
   );

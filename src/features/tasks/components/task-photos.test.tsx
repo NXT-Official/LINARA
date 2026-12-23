@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppStoreContext, type AppStores } from "@/features/dashboard/app-store-context";
 
 const api = vi.hoisted(() => ({
   list: vi.fn(),
+  rule: vi.fn(),
   add: vi.fn(),
   del: vi.fn(),
   shrink: vi.fn(),
@@ -15,8 +17,28 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("../task-photos.actions", () => ({
   listTaskPhotosFn: api.list,
+  getTaskPhotoRuleFn: api.rule,
   addTaskPhotoFn: api.add,
   deleteTaskPhotoFn: api.del,
+}));
+const plan = vi.hoisted(() => ({
+  now: {
+    subscription: { planId: "free", status: "active" },
+    owner: true,
+    paymentsOpen: true,
+    known: true,
+  },
+  inApp: false,
+}));
+vi.mock("@/features/plan/plan.store", () => ({ usePlan: () => plan.now }));
+vi.mock("@/lib/mobile-app", async (orig) => ({
+  ...(await orig<typeof import("@/lib/mobile-app")>()),
+  inMobileApp: () => plan.inApp,
+}));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ to, search, children }: { to: string; search?: object; children: ReactNode }) => (
+    <a href={`${to}?${JSON.stringify(search ?? {})}`}>{children}</a>
+  ),
 }));
 vi.mock("@/lib/shrink-photo", () => ({ shrinkPhoto: api.shrink }));
 vi.mock("@/lib/save-photo", async (orig) => ({
@@ -78,6 +100,15 @@ const loaded = async () => await screen.findByRole("button", { name: /^add photo
 
 beforeEach(() => {
   api.list.mockReset();
+  api.rule.mockReset();
+  api.rule.mockResolvedValue({ perTask: 5, keepDays: 7 });
+  plan.now = {
+    subscription: { planId: "free", status: "active" },
+    owner: true,
+    paymentsOpen: true,
+    known: true,
+  };
+  plan.inApp = false;
   api.add.mockReset();
   api.del.mockReset();
   api.shrink.mockReset();
@@ -115,12 +146,12 @@ describe("TaskPhotos, loading and empty", () => {
     expect(api.list).toHaveBeenCalledWith({ data: { token: "tok9", ticketId: "t9" } });
   });
 
-  it("with no photos: says so, counts 0 of 5, keeps the one-week line, and the add control works", async () => {
+  it("with no photos: says so, counts 0 of 5, says how long they're kept, and the add control works", async () => {
     show();
     await loaded();
     expect(screen.getByText("No photos on this task yet.")).toBeTruthy();
     expect(screen.getByText("0 of 5")).toBeTruthy();
-    expect(screen.getByText("Photos are deleted after 1 week.")).toBeTruthy();
+    expect(screen.getByText("Photos are deleted after 7 days.")).toBeTruthy();
     expect(addButton().disabled).toBe(false);
     expect(input().accept).toBe("image/*");
   });
@@ -690,5 +721,107 @@ describe("TaskPhotos, polling", () => {
     await loaded();
     await act(async () => void vi.advanceTimersByTime(90_000));
     expect(api.list).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("TaskPhotos, by plan", () => {
+  const none = { perTask: 0, keepDays: 7 };
+
+  it("on a plan with no photos: no add control, no picker to reach, and the way to a plan that has them", async () => {
+    api.rule.mockResolvedValue(none);
+    show();
+    const link = await screen.findByRole("link", { name: "Upgrade to Pro" });
+    expect(link.getAttribute("href")).toContain('"upgrade":"normal"');
+    expect(screen.getByText(/Adding photos is on the Pro and Premium plans\./)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /add photo/i })).toBeNull();
+    expect(screen.queryByText(/of 0/)).toBeNull();
+    // Even a file pushed into the hidden input goes nowhere.
+    await act(async () => void choose());
+    expect(api.shrink).not.toHaveBeenCalled();
+    expect(api.add).not.toHaveBeenCalled();
+  });
+
+  it("photos from a plan she had before can still be opened and deleted", async () => {
+    api.rule.mockResolvedValue(none);
+    api.list.mockResolvedValue([photo("a")]);
+    show();
+    await screen.findByRole("link", { name: "Upgrade to Pro" });
+    fireEvent.click(tile(1));
+    expect(screen.getByRole("button", { name: /delete photo/i })).toBeTruthy();
+  });
+
+  it.each([
+    ["a co-manager", { owner: false }, false],
+    ["payments closed", { paymentsOpen: false }, false],
+    ["the Android app", {}, true],
+  ])("%s is never offered the upgrade", async (_n, over, inApp) => {
+    api.rule.mockResolvedValue(none);
+    plan.now = { ...plan.now, ...over };
+    plan.inApp = inApp;
+    show();
+    expect(await screen.findByRole("link", { name: "See your plan" })).toBeTruthy();
+    expect(screen.queryByText(/Upgrade/)).toBeNull();
+  });
+
+  it("an overdue plan says it's overdue instead of selling it again", async () => {
+    api.rule.mockResolvedValue(none);
+    plan.now = { ...plan.now, subscription: { planId: "premium", status: "restricted" } };
+    show();
+    expect(await screen.findByText(/Premium plan's payment is overdue/)).toBeTruthy();
+    expect(screen.queryByText(/Upgrade/)).toBeNull();
+  });
+
+  it("Premium: 15 fit, the 16th doesn't, and each counts down from 30 days", async () => {
+    api.rule.mockResolvedValue({ perTask: 15, keepDays: 30 });
+    const made = new Date(Date.now() - HOUR);
+    const many = (n: number) =>
+      Array.from({ length: n }, (_, i) =>
+        photo(`p${i}`, {
+          createdAt: made.toISOString(),
+          expiresAt: new Date(made.getTime() + 30 * DAY).toISOString(),
+        }),
+      );
+    api.list.mockResolvedValue(many(14));
+    const first = show();
+    await loaded();
+    expect(screen.getByText("14 of 15")).toBeTruthy();
+    expect(screen.getByText("Photos are deleted after 30 days.")).toBeTruthy();
+    expect(screen.getAllByText("Deleted in 30 days. Save it to keep it.")).toHaveLength(14);
+    expect(addButton().disabled).toBe(false);
+    first.unmount();
+    api.list.mockResolvedValue(many(15));
+    show();
+    await loaded();
+    expect(addButton().disabled).toBe(true);
+    expect(screen.getByText(/has 15 added photos/)).toBeTruthy();
+  });
+
+  it("never flashes the add control before the plan's answer", async () => {
+    const d = deferred<typeof none>();
+    api.rule.mockReturnValue(d.promise);
+    show();
+    await act(async () => undefined);
+    expect(api.list).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /add photo/i })).toBeNull();
+    await act(async () => void choose());
+    expect(api.add).not.toHaveBeenCalled();
+    await act(async () => d.resolve(none));
+    expect(screen.queryByRole("button", { name: /add photo/i })).toBeNull();
+  });
+
+  it("when the plan can't be read, photos work as before and the database decides", async () => {
+    api.rule.mockRejectedValue(new Error("offline"));
+    show();
+    await loaded();
+    expect(screen.getByText("0 of 5")).toBeTruthy();
+  });
+
+  it("a plan bought while the dialog is open opens the add control", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.rule.mockResolvedValueOnce(none);
+    show();
+    await screen.findByRole("link", { name: "Upgrade to Pro" });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(30_000)));
+    expect(addButton().disabled).toBe(false);
   });
 });

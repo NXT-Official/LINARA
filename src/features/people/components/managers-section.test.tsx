@@ -82,7 +82,7 @@ describe("ManagersSection", () => {
   it("gives the main manager the controls, and open codes", async () => {
     render(<ManagersSection />);
     expect(screen.getByRole("button", { name: /Invite a manager/ })).toBeTruthy();
-    expect(screen.getByLabelText("Nora Reyes's role")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(2);
     // Not for yourself.
     expect(screen.queryByLabelText("Ben Reyes's role")).toBeNull();
     await waitFor(() => expect(screen.getByText("K7PQ2MXA")).toBeTruthy());
@@ -107,14 +107,24 @@ describe("ManagersSection", () => {
     await waitFor(() => expect(session.removeManager).toHaveBeenCalledWith("u-fe"));
   });
 
-  it("changes a role from the picker", async () => {
+  it("nobody can be made a remote manager; one from before can become a co-manager", async () => {
     render(<ManagersSection />);
-    fireEvent.change(screen.getByLabelText("Nora Reyes's role"), {
-      target: { value: "remote_admin" },
-    });
-    await waitFor(() =>
-      expect(session.setManagerRole).toHaveBeenCalledWith("u-nora", "remote_admin"),
-    );
+    expect(screen.queryByLabelText("Nora Reyes's role")).toBeNull();
+    const fe = screen.getByLabelText("Lola Fe's role") as HTMLSelectElement;
+    expect(fe.value).toBe("remote_admin");
+    fireEvent.change(fe, { target: { value: "remote_admin" } });
+    expect(session.setManagerRole).not.toHaveBeenCalled();
+    fireEvent.change(fe, { target: { value: "co_manager" } });
+    await waitFor(() => expect(session.setManagerRole).toHaveBeenCalledWith("u-fe", "co_manager"));
+  });
+
+  it("an invite is for a co-manager, with no other role to pick", async () => {
+    render(<ManagersSection />);
+    fireEvent.click(screen.getByRole("button", { name: /Invite a manager/ }));
+    const sheet = within(screen.getByRole("dialog"));
+    expect(sheet.getByText("Co-manager")).toBeTruthy();
+    expect(sheet.queryByText(/Remote manager/)).toBeNull();
+    expect(sheet.queryByRole("radio")).toBeNull();
   });
 
   it("lets a co-manager leave, and nothing else", async () => {

@@ -270,6 +270,10 @@
     "forGood": "ずっと",
     "aMonthShort": "月額",
     "unlimited": "無制限",
+    "photosNone": "タスクの写真なし",
+    "photosLine": "タスクごとに写真 {count} 枚、{days} 日間保存",
+    "photosRow": "タスクごとの写真",
+    "photosKept": "{days} 日間保存",
     "plansHeading": "すべての{word}にぴったりのプラン",
     "plansHeadingAccent": "おうち",
     "planCurrent": "現在のプラン",
@@ -315,10 +319,6 @@
       "teams_labels": {
         "name": "チームとラベル",
         "desc": "大きな家でメンバーをグループ分けします。"
-      },
-      "remote_admin": {
-        "name": "リモート管理者",
-        "desc": "海外にいて、状況を確認し承認する管理者。"
       },
       "work_record": {
         "name": "勤務記録のエクスポート",

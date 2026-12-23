@@ -114,7 +114,8 @@ describe("Plans for every home, as an accordion on desktop", () => {
     expect(trigger("Pro").getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByText("3 members")).toBeNull();
     expect(screen.getByText("3 households")).toBeTruthy();
-    expect(screen.getByText("+ Remote manager")).toBeTruthy();
+    expect(screen.getByText("+ Teams and labels")).toBeTruthy();
+    expect(screen.queryByText(/Remote manager/)).toBeNull();
     // Clicking the open one again closes it (collapsible).
     fireEvent.click(trigger("Premium"));
     expect(screen.queryByText("3 households")).toBeNull();

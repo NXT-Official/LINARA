@@ -13,7 +13,7 @@ import {
   priceText,
   quote,
 } from "./plan.logic";
-import { ADDONS, CATALOG, SAMPLE_SUBSCRIPTION } from "./plan.sample";
+import { ADDONS, CATALOG, SAMPLE_SUBSCRIPTION, setCatalog } from "./plan.sample";
 import { changePlan, previewStatus, resetPlan, saveSelection } from "./plan.store";
 import type { MySubscription, Usage } from "./plan.types";
 
@@ -49,12 +49,17 @@ describe("the built-in catalog", () => {
       kasambahay: 3,
       co_managers: 1,
     });
-    expect(ADDONS.map((a) => a.monthlyPrice)).toEqual([10_000, 5_000]);
+    expect(ADDONS.map((a) => a.monthlyPrice)).toEqual([14_900, 4_900]);
+    expect(CATALOG.map((p) => [p.limits.kasambahay, p.photos])).toEqual([
+      [1, { perTask: 0, keepDays: 7 }],
+      [3, { perTask: 5, keepDays: 7 }],
+      [12, { perTask: 15, keepDays: 30 }],
+    ]);
   });
 
   it("starts on Premium so nothing the app has today is locked in the preview", () => {
     expect(SAMPLE_SUBSCRIPTION.planId).toBe("premium");
-    for (const key of ["pantry", "time_off", "after_hours", "remote_admin"] as const) {
+    for (const key of ["pantry", "time_off", "after_hours", "teams_labels"] as const) {
       expect(hasFeature(SAMPLE_SUBSCRIPTION, key)).toBe(true);
     }
   });
@@ -90,12 +95,22 @@ describe("features", () => {
 
 describe("limits", () => {
   it("add-ons raise a limit; unlimited stays unlimited", () => {
+    const premium = CATALOG.find((p) => p.id === "premium")!;
     expect(
       limitsFor(sub({ planId: "normal", addons: [{ addonId: "extra_kasambahay", quantity: 2 }] })),
     ).toEqual({ households: 1, kasambahay: 5, co_managers: 1 });
-    expect(
-      limitsFor(sub({ addons: [{ addonId: "extra_kasambahay", quantity: 3 }] })).kasambahay,
-    ).toBeNull();
+    const more = sub({ addons: [{ addonId: "extra_kasambahay", quantity: 3 }] });
+    expect(limitsFor(more).kasambahay).toBe(15);
+    // Premium as sold before it had a limit: its subscribers keep it.
+    setCatalog({
+      plans: [{ ...premium, limits: { ...premium.limits, kasambahay: null } }],
+      addons: [...ADDONS],
+    });
+    try {
+      expect(limitsFor(more).kasambahay).toBeNull();
+    } finally {
+      setCatalog(null);
+    }
   });
 
   it("ignores unknown, zero and negative add-on lines", () => {
@@ -120,7 +135,9 @@ describe("limits", () => {
     expect(!full.ok && full.message).toBe("Free allows 1 member, and you have 1.");
     const none = canAdd(free, usage(1, 0, 0), "co_managers");
     expect(!none.ok && none.message).toBe("Free doesn't include co-managers.");
-    expect(canAdd(SAMPLE_SUBSCRIPTION, usage(1, 40, 0), "kasambahay")).toEqual({ ok: true });
+    expect(canAdd(SAMPLE_SUBSCRIPTION, usage(1, 11, 0), "kasambahay")).toEqual({ ok: true });
+    const thirteenth = canAdd(SAMPLE_SUBSCRIPTION, usage(1, 12, 0), "kasambahay");
+    expect(thirteenth).toMatchObject({ ok: false, reason: "limit" });
   });
 
   it("a restricted plan adds nothing, even under the limit", () => {
@@ -138,7 +155,6 @@ describe("limits", () => {
     });
     expect(hasFeature(lapsed, "pantry")).toBe(false);
     expect(hasFeature(lapsed, "teams_labels")).toBe(false);
-    expect(hasFeature(lapsed, "remote_admin")).toBe(false);
     expect(hasFeature(lapsed, "time_off")).toBe(true);
     expect(hasFeature(lapsed, "tasks")).toBe(true);
     expect(limitsFor(lapsed)).toEqual({ households: 1, kasambahay: 1, co_managers: 0 });
@@ -204,11 +220,11 @@ describe("quote", () => {
   it("prices add-ons a month, twelve on a yearly plan", () => {
     expect(quote("normal", "monthly", [{ addonId: "extra_kasambahay", quantity: 2 }])).toEqual({
       ok: true,
-      amount: 29_900,
+      amount: 29_700,
     });
     expect(quote("normal", "annual", [{ addonId: "extra_kasambahay", quantity: 1 }])).toEqual({
       ok: true,
-      amount: 209_900,
+      amount: 208_700,
     });
   });
 

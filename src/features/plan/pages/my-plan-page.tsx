@@ -38,6 +38,7 @@ import {
   quote,
 } from "../plan.logic";
 import { planDescription } from "../plan-description";
+import { photosText } from "../plan-lines";
 import { ADDONS, CATALOG, FEATURES } from "../plan.sample";
 import { AddonsSection } from "../components/addons-section";
 import { PlanCards } from "../components/plan-cards";
@@ -386,7 +387,9 @@ function ChangePlanModal({
                   <span className="block text-small text-muted-ink">
                     {limitText("households", p.limits.households, t)},{" "}
                     {limitText("kasambahay", p.limits.kasambahay, t)},{" "}
-                    {limitText("co_managers", p.limits.co_managers, t)}
+                    {[limitText("co_managers", p.limits.co_managers, t), photosText(p, t)]
+                      .filter(Boolean)
+                      .join(", ")}
                   </span>
                   {lower ? (
                     <span className="block text-small text-muted-ink">

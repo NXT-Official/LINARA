@@ -70,15 +70,25 @@ describe("the plans stack", () => {
 
   it("reads each plan's limits and additions from its data", () => {
     show();
-    expect(lines("Free")).toEqual(["1 household", "1 member", "No co-managers"]);
+    expect(lines("Free")).toEqual([
+      "1 household",
+      "1 member",
+      "No co-managers",
+      "No photos on tasks",
+    ]);
     // Pro lists only what differs from Free, and what it adds.
-    expect(lines("Pro")).toEqual(["3 members", "1 co-manager", "+ Pantry and groceries"]);
+    expect(lines("Pro")).toEqual([
+      "3 members",
+      "1 co-manager",
+      "5 photos on each task, kept 7 days",
+      "+ Pantry and groceries",
+    ]);
     expect(lines("Premium")).toEqual([
       "3 households",
-      "Unlimited members",
+      "12 members",
       "3 co-managers",
+      "15 photos on each task, kept 30 days",
       "+ Teams and labels",
-      "+ Remote manager",
     ]);
   });
 
@@ -94,6 +104,7 @@ describe("the plans stack", () => {
       "2 households",
       "5 members",
       "1 co-manager",
+      "5 photos on each task, kept 7 days",
       "+ Pantry and groceries",
     ]);
   });
@@ -110,6 +121,13 @@ describe("the plans stack", () => {
   });
 
   it("an unlimited value reads as Unlimited, never null or 0, in every language", () => {
+    // Sold before Premium had a limit; whoever has it keeps it.
+    setCatalog({
+      plans: CATALOG.map((p) =>
+        p.id === "premium" ? { ...p, limits: { ...p.limits, kasambahay: null } } : p,
+      ),
+      addons: [],
+    });
     for (const { code } of LOCALES) {
       cleanup();
       show({ locale: code });
@@ -225,7 +243,7 @@ describe("the plans stack", () => {
   it("a one-plan catalog still renders without crashing", () => {
     setCatalog({ plans: [CATALOG[0]], addons: [] });
     show();
-    expect(lines("Free")).toHaveLength(3);
+    expect(lines("Free")).toHaveLength(4);
   });
 
   it("no language file shows the old name Normal", () => {
@@ -240,9 +258,14 @@ describe("planLines", () => {
   const t = tFor("en");
   it("lists every limit for the first plan and none of its features", () => {
     expect(planLines(CATALOG, 0, t)).toEqual({
-      limits: ["1 household", "1 member", "No co-managers"],
+      limits: ["1 household", "1 member", "No co-managers", "No photos on tasks"],
       adds: [],
     });
+  });
+  it("says nothing about photos while the database's plans don't", () => {
+    const old = CATALOG.map(({ photos: _photos, ...p }) => p);
+    expect(planLines(old, 0, t).limits).toEqual(["1 household", "1 member", "No co-managers"]);
+    expect(planLines(old, 2, t).limits).toEqual(["3 households", "12 members", "3 co-managers"]);
   });
   it("returns nothing for an index outside the catalog", () => {
     expect(planLines(CATALOG, 9, t)).toEqual({ limits: [], adds: [] });

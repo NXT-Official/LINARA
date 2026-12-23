@@ -270,6 +270,10 @@
     "forGood": "for good",
     "aMonthShort": "a month",
     "unlimited": "Unlimited",
+    "photosNone": "No photos on tasks",
+    "photosLine": "{count} photos on each task, kept {days} days",
+    "photosRow": "Photos on each task",
+    "photosKept": "kept {days} days",
     "plansHeading": "Plans for every {word}",
     "plansHeadingAccent": "home",
     "planCurrent": "Current plan",
@@ -315,10 +319,6 @@
       "teams_labels": {
         "name": "Teams and labels",
         "desc": "Grouping members in big homes."
-      },
-      "remote_admin": {
-        "name": "Remote manager",
-        "desc": "A manager abroad who follows and approves."
       },
       "work_record": {
         "name": "Work record export",

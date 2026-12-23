@@ -61,20 +61,20 @@ describe("buying add-ons on Your plan", () => {
   it("shows the add-ons with their prices and what you have", () => {
     render(<MyPlanPage />);
     expect(addons().getByText("Extra member")).toBeTruthy();
-    expect(addons().getByText(/Adds 1 member, ₱50 a month/)).toBeTruthy();
+    expect(addons().getByText(/Adds 1 member, ₱49 a month/)).toBeTruthy();
     expect(addons().getAllByText("None")).toHaveLength(2);
     expect(addons().getByRole("button", { name: "Buy add-ons" })).toBeTruthy();
   });
 
-  it("one more member: ₱50 now, paid through the sample checkout, and the limit goes up", async () => {
+  it("one more member: ₱49 now, paid through the sample checkout, and the limit goes up", async () => {
     render(<MyPlanPage />);
     expect(screen.getByText("3 of 3")).toBeTruthy();
     fireEvent.click(addons().getByRole("button", { name: "Buy add-ons" }));
     fireEvent.click(dialog().getByRole("button", { name: "More: Extra member" }));
-    expect(dialog().getByText("₱50 now, then ₱249 a month with your plan.")).toBeTruthy();
+    expect(dialog().getByText("₱49 now, then ₱248 a month with your plan.")).toBeTruthy();
     expect(dialog().getByText(/your plan allows 1 household and 4 members/)).toBeTruthy();
     fireEvent.click(dialog().getByRole("button", { name: "Continue to payment" }));
-    fireEvent.click(dialog().getByRole("button", { name: "Pay ₱50" }));
+    fireEvent.click(dialog().getByRole("button", { name: "Pay ₱49" }));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(PROCESSING_MS);
     });
@@ -83,14 +83,14 @@ describe("buying add-ons on Your plan", () => {
     expect(addons().getByText("1 member")).toBeTruthy();
     expect(screen.getByText("3 of 4")).toBeTruthy();
     expect(getPlanState().subscription.planId).toBe("normal");
-    expect(getPlanState().payments[0]).toMatchObject({ kind: "addons", amount: 5_000 });
+    expect(getPlanState().payments[0]).toMatchObject({ kind: "addons", amount: 4_900 });
   });
 
   async function buyOneHousehold() {
     fireEvent.click(addons().getByRole("button", { name: "Buy add-ons" }));
     fireEvent.click(dialog().getByRole("button", { name: "More: Extra household" }));
     fireEvent.click(dialog().getByRole("button", { name: "Continue to payment" }));
-    fireEvent.click(dialog().getByRole("button", { name: "Pay ₱100" }));
+    fireEvent.click(dialog().getByRole("button", { name: "Pay ₱149" }));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(PROCESSING_MS);
     });
@@ -113,9 +113,9 @@ describe("buying add-ons on Your plan", () => {
       (dialog().getByRole("button", { name: "Continue to payment" }) as HTMLButtonElement).disabled,
     ).toBe(true);
     expect(dialog().queryByRole("button", { name: "Save" })).toBeNull();
-    // One more on top of the one owned: ₱100 now, two households after.
+    // One more on top of the one owned: ₱149 now, two households after.
     fireEvent.click(dialog().getByRole("button", { name: "More: Extra household" }));
-    expect(dialog().getByText("₱100 now, then ₱399 a month with your plan.")).toBeTruthy();
+    expect(dialog().getByText("₱149 now, then ₱497 a month with your plan.")).toBeTruthy();
     expect(dialog().getByText(/your plan allows 3 households/)).toBeTruthy();
     fireEvent.click(dialog().getByRole("button", { name: "Fewer: Extra household" }));
     expect(addons().getByText("1 household")).toBeTruthy();
@@ -183,7 +183,7 @@ describe("buying add-ons on Your plan", () => {
     fireEvent.click(addons().getByRole("button", { name: "Buy add-ons" }));
     fireEvent.click(dialog().getByRole("button", { name: "More: Extra member" }));
     fireEvent.click(dialog().getByRole("button", { name: "Continue to payment" }));
-    fireEvent.click(dialog().getByRole("button", { name: "Pay ₱50" }));
+    fireEvent.click(dialog().getByRole("button", { name: "Pay ₱49" }));
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeNull();
     await act(async () => {
@@ -213,7 +213,7 @@ describe("buying add-ons on Your plan", () => {
 describe("from a limit message", () => {
   it("at Pro's kasambahay limit, the notice offers one more as an add-on", () => {
     render(<InviteKasambahay />);
-    const link = screen.getByRole("link", { name: "Add one for ₱50 a month" });
+    const link = screen.getByRole("link", { name: "Add one for ₱49 a month" });
     expect(link.getAttribute("href")).toBe("/manager/plan?addon=extra_kasambahay");
   });
 
@@ -236,7 +236,7 @@ describe("from a limit message", () => {
   it("the link opens the purchase with one more already added, then clears itself", () => {
     const used = vi.fn();
     render(<MyPlanPage buyAddon="extra_kasambahay" onBuyAddonUsed={used} />);
-    expect(dialog().getByText("₱50 now, then ₱249 a month with your plan.")).toBeTruthy();
+    expect(dialog().getByText("₱49 now, then ₱248 a month with your plan.")).toBeTruthy();
     expect(used).toHaveBeenCalled();
   });
 });

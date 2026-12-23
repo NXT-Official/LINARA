@@ -542,6 +542,7 @@ const READS = [
   "getServerNowFn",
   "listTicketCommentsFn",
   "listTaskPhotosFn",
+  "getTaskPhotoRuleFn",
   "listCommentActivityFn",
   "listTeamsAndLabelsFn",
   "listUtosFn",

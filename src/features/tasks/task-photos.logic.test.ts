@@ -5,7 +5,9 @@ import {
   countdownKey,
   daysLeft,
   photoRefusal,
-  TASK_PHOTO_LIMIT,
+  DEFAULT_PHOTO_RULE,
+  keptDays,
+  photoRule,
 } from "./task-photos.logic";
 
 const MIN = 60_000;
@@ -82,6 +84,46 @@ describe("daysLeft", () => {
   );
 });
 
+describe("a photo's own delete date", () => {
+  const at = "2026-12-03T08:00:00.000Z";
+  const t0 = Date.parse(at);
+  const DAY = 24 * 60 * 60 * 1000;
+  const plus = (days: number) => new Date(t0 + days * DAY).toISOString();
+
+  it("counts down from 30 on Premium, to 0 at the date", () => {
+    expect(daysLeft(at, t0, plus(30))).toBe(30);
+    expect(daysLeft(at, t0 + 8 * DAY, plus(30))).toBe(22);
+    expect(daysLeft(at, t0 + 30 * DAY, plus(30))).toBe(0);
+    expect(daysLeft(at, t0 - 5 * DAY, plus(30))).toBe(30);
+  });
+
+  it("a missing, junk or impossible delete date is 7 days, never more", () => {
+    for (const bad of [null, undefined, "", "soon", plus(-1), at]) {
+      expect(keptDays(at, bad), String(bad)).toBe(7);
+      expect(daysLeft(at, t0, bad), String(bad)).toBe(7);
+    }
+  });
+});
+
+describe("photoRule", () => {
+  it("takes the database's answer", () => {
+    expect(photoRule({ perTask: 0, keepDays: 7 })).toEqual({ perTask: 0, keepDays: 7 });
+    expect(photoRule({ perTask: 15, keepDays: 30, x: 1 })).toEqual({ perTask: 15, keepDays: 30 });
+  });
+  it.each([
+    null,
+    undefined,
+    "5",
+    [],
+    {},
+    { perTask: -1, keepDays: 7 },
+    { perTask: "5", keepDays: 7 },
+    { perTask: 5 },
+    { perTask: 5, keepDays: 0 },
+    { perTask: NaN, keepDays: 7 },
+  ])("refuses %j", (bad) => expect(photoRule(bad)).toBeNull());
+});
+
 describe("countdownKey", () => {
   it("0 is today, 1 is tomorrow, 2 and up is a number of days", () => {
     expect(countdownKey(0)).toBe("tasks.photoDeletedToday");
@@ -98,8 +140,14 @@ describe("countdownKey", () => {
 });
 
 describe("canAddPhoto", () => {
-  it("the limit is 5", () => {
-    expect(TASK_PHOTO_LIMIT).toBe(5);
+  it("without a plan's rule the limit is 5, kept 7 days", () => {
+    expect(DEFAULT_PHOTO_RULE).toEqual({ perTask: 5, keepDays: 7 });
+  });
+
+  it("follows the plan's number: 15 on Premium, never on a plan with none", () => {
+    expect(canAddPhoto(14, true, false, 15)).toBe(true);
+    expect(canAddPhoto(15, true, false, 15)).toBe(false);
+    expect(canAddPhoto(0, true, false, 0)).toBe(false);
   });
 
   it("allows 0 to 4 added photos while online and idle", () => {
@@ -132,6 +180,10 @@ describe("photoRefusal", () => {
     expect(photoRefusal({ code: "P0001", message: "too many", hint: "ticket_photos_limit" })).toBe(
       "limit",
     );
+  });
+
+  it("reads the plan HINT", () => {
+    expect(photoRefusal({ code: "P0001", message: "no", hint: "ticket_photos_plan" })).toBe("plan");
   });
 
   it("reads the path HINT", () => {

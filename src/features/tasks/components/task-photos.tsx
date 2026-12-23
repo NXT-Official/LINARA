@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
 
 import { useTaskPhotos } from "../hooks/use-task-photos";
 import type { TaskPhoto } from "../task-photos.actions";
-import { countdownKey, daysLeft, TASK_PHOTO_LIMIT } from "../task-photos.logic";
+import { countdownKey, daysLeft, DEFAULT_PHOTO_RULE, keptDays } from "../task-photos.logic";
+import { PhotosPlanNote } from "./photos-plan-note";
 
 const FOCUS_RING =
   "outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2";
@@ -22,9 +23,11 @@ const EASE =
 
 /**
  * A task's photos in its dialog, at every status: the manager's own, the
- * member's and the one the task was finished with, each deleted a week after
- * it was added (documentation/specs/task-photos-contract.md). Add (camera or
- * gallery on a phone), open one full size, save it, delete it.
+ * member's and the one the task was finished with, each deleted on its own date
+ * (documentation/specs/task-photos-contract.md). Add (camera or gallery on a
+ * phone), open one full size, save it, delete it. How many fit is the plan's
+ * rule; on a plan with no photos a note takes the add tile's place, and photos
+ * already there can still be opened, saved and deleted.
  */
 export function TaskPhotos({
   token,
@@ -46,6 +49,9 @@ export function TaskPhotos({
   const t = useT();
   const store = useTaskPhotos({ token, ticketId, online });
   const { photos, loadError, uploading, addedCount, canAdd } = store;
+  const loading = store.rule === null || (photos === null && !loadError);
+  const { perTask, keepDays } = store.rule ?? DEFAULT_PHOTO_RULE;
+  const locked = store.rule !== null && perTask === 0;
 
   const fileInput = useRef<HTMLInputElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -72,11 +78,14 @@ export function TaskPhotos({
     (tile ?? addButton.current)?.focus({ preventScroll: true });
   }, [openId]);
 
-  const hint = !online
-    ? t("tasks.photosOffline")
-    : addedCount >= TASK_PHOTO_LIMIT
-      ? t("tasks.photosLimitReached", { max: TASK_PHOTO_LIMIT })
-      : null;
+  const hint =
+    locked || loading
+      ? null
+      : !online
+        ? t("tasks.photosOffline")
+        : addedCount >= perTask
+          ? t("tasks.photosLimitReached", { max: perTask })
+          : null;
   const hintId = `task-photos-hint-${ticketId}`;
   const now = Date.now();
 
@@ -87,7 +96,7 @@ export function TaskPhotos({
       : t("tasks.photoAddedBySomeone");
   };
   const countdown = (p: TaskPhoto) => {
-    const days = daysLeft(p.createdAt, now);
+    const days = daysLeft(p.createdAt, now, p.expiresAt);
     return t(countdownKey(days), { days });
   };
   const canDelete = (p: TaskPhoto) => canDeleteAny || (!!myUserId && p.uploadedBy === myUserId);
@@ -96,11 +105,19 @@ export function TaskPhotos({
     <section aria-label={t("tasks.photosTitle")}>
       <div className="flex items-baseline justify-between gap-2">
         <h4 className="text-body font-semibold text-foreground">{t("tasks.photosTitle")}</h4>
-        <span className="text-small text-muted-ink">
-          {t("tasks.photosCount", { added: addedCount, max: TASK_PHOTO_LIMIT })}
-        </span>
+        {!locked && !loading && (
+          <span className="text-small text-muted-ink">
+            {t("tasks.photosCount", { added: addedCount, max: perTask })}
+          </span>
+        )}
       </div>
-      <p className="mt-0.5 text-small text-muted-ink">{t("tasks.photosKeptLine")}</p>
+      {locked ? (
+        <PhotosPlanNote />
+      ) : loading ? null : (
+        <p className="mt-0.5 text-small text-muted-ink">
+          {t("tasks.photosKeptLine", { days: keepDays })}
+        </p>
+      )}
 
       {loadError && (
         <AlertStrip tone="rose" className="mt-2">
@@ -128,7 +145,7 @@ export function TaskPhotos({
         }}
       />
 
-      {photos === null && !loadError ? (
+      {loading ? (
         <SkeletonRegion
           label={t("common.loadingScreen")}
           className="mt-2 grid grid-cols-2 gap-x-2 gap-y-3"
@@ -138,23 +155,25 @@ export function TaskPhotos({
         </SkeletonRegion>
       ) : (
         <ul className="mt-2 grid grid-cols-2 gap-x-2 gap-y-3">
-          <li>
-            <button
-              ref={addButton}
-              type="button"
-              disabled={!canAdd}
-              aria-describedby={hint ? hintId : undefined}
-              onClick={() => fileInput.current?.click()}
-              className={cn(
-                "flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 rounded-field border-[1.5px] border-dashed border-neutral-tint bg-card text-item font-semibold text-header-green hover:border-header-green/40 hover:bg-grey-chip disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-5",
-                FOCUS_RING,
-                EASE,
-              )}
-            >
-              <Camera aria-hidden />
-              {t("tasks.addPhoto")}
-            </button>
-          </li>
+          {!locked && (
+            <li>
+              <button
+                ref={addButton}
+                type="button"
+                disabled={!canAdd}
+                aria-describedby={hint ? hintId : undefined}
+                onClick={() => fileInput.current?.click()}
+                className={cn(
+                  "flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 rounded-field border-[1.5px] border-dashed border-neutral-tint bg-card text-item font-semibold text-header-green hover:border-header-green/40 hover:bg-grey-chip disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-5",
+                  FOCUS_RING,
+                  EASE,
+                )}
+              >
+                <Camera aria-hidden />
+                {t("tasks.addPhoto")}
+              </button>
+            </li>
+          )}
           {uploading && (
             <li>
               <div
@@ -210,7 +229,7 @@ export function TaskPhotos({
           {hint}
         </p>
       )}
-      {photos !== null && photos.length === 0 && !uploading && (
+      {!loading && !locked && photos?.length === 0 && !uploading && (
         <p className="mt-2 text-body text-muted-ink">{t("tasks.noPhotosYet")}</p>
       )}
 
@@ -339,6 +358,7 @@ function PhotoViewer({
                 kind="task"
                 when={photo.createdAt}
                 label={title}
+                days={keptDays(photo.createdAt, photo.expiresAt)}
               />
               {canDelete && (
                 <Button

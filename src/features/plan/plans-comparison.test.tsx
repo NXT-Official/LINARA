@@ -52,7 +52,12 @@ describe("PlansComparison (landing page)", () => {
       within(row(/^Members/))
         .getAllByRole("cell")
         .map((c) => c.textContent),
-    ).toEqual(["1", "3", "Unlimited"]);
+    ).toEqual(["1", "3", "12"]);
+    expect(
+      within(row(/^Photos on each task/))
+        .getAllByRole("cell")
+        .map((c) => c.textContent),
+    ).toEqual(["", "5kept 7 days", "15kept 30 days"]);
     const pantry = within(row(/Pantry and groceries/));
     expect(
       pantry.getAllByLabelText(/Included|Not included/).map((i) => i.getAttribute("aria-label")),

@@ -43,7 +43,7 @@
     "howLongItSKept": "How long it’s kept",
     "quickUtos": "Quick Utos",
     "employmentRecords": "Employment records",
-    "taskAndReceiptPhotosAreDeleted": "Photos added to tasks are deleted after 7 days, and receipt photos after 2 months.",
+    "taskAndReceiptPhotosAreDeleted": "Photos added to tasks are deleted after 7 days, or after 30 days on the Premium plan, and receipt photos after 2 months.",
     "everythingElseIsKeptUntil": "Everything else is kept until the account or household is deleted.",
     "deletingYourAccount": "Deleting your account",
     "youCanAskForYour": "You can ask for your account to be deleted at any time:",

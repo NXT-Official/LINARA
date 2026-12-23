@@ -31,7 +31,7 @@ vi.mock("@tanstack/react-start", () => ({
 }));
 vi.mock("@/lib/i18n/locale-cookie", () => ({ readLocale: () => "en" }));
 
-type DbError = { message: string; code?: string; hint?: string } | null;
+type DbError = { message: string; code?: string; hint?: string; details?: string } | null;
 
 const db = vi.hoisted(() => ({
   user: { id: "u1" } as { id: string } | null,
@@ -56,10 +56,17 @@ const db = vi.hoisted(() => ({
   deletes: [] as { filters: [string, unknown][] }[],
   listQueries: [] as { filters: [string, unknown][]; order: unknown[] }[],
   ticketReads: 0,
+  rule: null as unknown,
+  ruleError: null as DbError,
+  rpcs: [] as unknown[],
 }));
 
 vi.mock("@/lib/supabase", () => {
   const client = {
+    rpc: async (name: string, args: unknown) => {
+      db.rpcs.push([name, args]);
+      return { data: db.rule, error: db.ruleError };
+    },
     auth: { getUser: async () => ({ data: { user: db.user }, error: null }) },
     from: (table: string) => {
       const filters: [string, unknown][] = [];
@@ -134,7 +141,12 @@ vi.mock("@/lib/supabase", () => {
   return { createAuthedClient: () => client, supabaseClient: client };
 });
 
-import { addTaskPhotoFn, deleteTaskPhotoFn, listTaskPhotosFn } from "./task-photos.actions";
+import {
+  addTaskPhotoFn,
+  deleteTaskPhotoFn,
+  getTaskPhotoRuleFn,
+  listTaskPhotosFn,
+} from "./task-photos.actions";
 
 type Fn = (o: unknown) => Promise<unknown>;
 const run = (fn: unknown, data: unknown, context: unknown = { shownHouseholdId: H1 }) =>
@@ -184,6 +196,9 @@ beforeEach(() => {
   db.deletes = [];
   db.listQueries = [];
   db.ticketReads = 0;
+  db.rule = null;
+  db.ruleError = null;
+  db.rpcs = [];
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
@@ -264,6 +279,55 @@ describe("listTaskPhotosFn", () => {
       expect(db.listQueries).toEqual([]);
     },
   );
+});
+
+describe("the plan's photo rule", () => {
+  const rule = (ticketId: unknown = T1) => run(getTaskPhotoRuleFn, { token: TOKEN, ticketId });
+
+  it("is the database's answer for this task", async () => {
+    db.rule = { perTask: 15, keepDays: 30 };
+    expect(await rule()).toEqual({ perTask: 15, keepDays: 30 });
+    expect(db.rpcs).toEqual([["ticket_photo_rule", { p_ticket_id: T1 }]]);
+  });
+
+  it("no photos on the plan stays none, not the default", async () => {
+    db.rule = { perTask: 0, keepDays: 7 };
+    expect(await rule()).toEqual({ perTask: 0, keepDays: 7 });
+  });
+
+  it("before the SQL is applied, or with a junk answer, it's the old 5 and 7 days", async () => {
+    db.ruleError = { code: "PGRST202", message: "Could not find the function" };
+    expect(await rule()).toEqual({ perTask: 5, keepDays: 7 });
+    db.ruleError = null;
+    db.rule = "yes";
+    expect(await rule()).toEqual({ perTask: 5, keepDays: 7 });
+  });
+
+  it("refuses a bad ticket id before asking", async () => {
+    await expect(rule("nope")).rejects.toThrow();
+    expect(db.rpcs).toEqual([]);
+  });
+
+  it("a photo's own delete date comes with it, null where the column isn't there yet", async () => {
+    const a = `${H1}/tickets/${T1}-2-a.jpg`;
+    const b = `${H1}/tickets/${T1}-1-b.jpg`;
+    db.listRows = [row("p2", a, { expires_at: "2027-01-02T01:00:00.000Z" }), row("p1", b)];
+    const out = (await list()) as { expiresAt: string | null }[];
+    expect(out.map((p) => p.expiresAt)).toEqual(["2027-01-02T01:00:00.000Z", null]);
+  });
+
+  it("a refusal for the plan says so, and the uploaded files are removed", async () => {
+    db.insertError = { code: "P0001", message: "no", hint: "ticket_photos_plan" };
+    await expect(add()).rejects.toThrow(/aren't on this household's plan/);
+    expect(db.removed).toEqual([db.uploads]);
+  });
+
+  it("a refusal for the number names the plan's own number", async () => {
+    db.insertError = { code: "P0001", message: "x", hint: "ticket_photos_limit", details: "15" };
+    await expect(add()).rejects.toThrow(/already has 15 added photos/);
+    db.insertError = { code: "P0001", message: "x", hint: "ticket_photos_limit" };
+    await expect(add()).rejects.toThrow(/already has 5 added photos/);
+  });
 });
 
 describe("addTaskPhotoFn", () => {
