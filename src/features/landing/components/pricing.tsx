@@ -137,7 +137,6 @@ export function Pricing() {
                 t("landing.pricing.free3"),
                 t("landing.pricing.free4"),
                 t("landing.pricing.free5"),
-                t("landing.pricing.free6"),
               ]}
             />
           </div>
