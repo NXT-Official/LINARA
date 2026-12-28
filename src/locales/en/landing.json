@@ -245,7 +245,7 @@
       "riceTag": "Running low",
       "good1": "Every task has an owner, a time and the steps",
       "good2": "Routines repeat by themselves, so you say it once",
-      "good3": "Rest days and leave are clear to everyone"
+      "good3": "Shifts and rest days are clear to everyone"
     },
     "task": {
       "eyebrow": "A TASK, NOT A TEXT",
@@ -276,7 +276,7 @@
       "routines": "Routines that repeat",
       "routinesBody": "Bedsheets every Friday. School drop-off every weekday. **Set it once** and it shows up on the calendar by itself.",
       "shifts": "Shifts & rest days",
-      "shiftsBody": "Everyone’s work hours and rest day, clear to all. Day off and leave requests live here too, **no awkward conversations**.",
+      "shiftsBody": "Everyone’s work hours and rest day, **clear to all**.",
       "pantry": "Pantry & grocery list",
       "pantryBody": "Set the must-haves like rice, eggs and dish soap. When something runs low, **it goes on the grocery list automatically**.",
       "people": "Stations, people & places",
@@ -337,7 +337,7 @@
       "managersTitle": "See the whole house before your first coffee.",
       "m1": "Plan the day, assign tasks, **track progress live**",
       "m2": "**Set routines once** and let them repeat",
-      "m3": "Manage **shifts, rest days and leave requests**",
+      "m3": "Manage **shifts and rest days**",
       "m4": "Keep the pantry stocked **without counting eggs yourself**",
       "members": "For members · Always free",
       "membersTitle": "Clear tasks. Respected rest days. A voice that's heard.",
@@ -372,7 +372,7 @@
       "freeButton": "Try it free",
       "free1": "Today board & quick requests",
       "free2": "Schedule, events & routines",
-      "free3": "Shifts, rest days & leave requests",
+      "free3": "Shifts & rest days",
       "free4": "1 household, 1 member",
       "free5": "Step-by-step tasks with comments",
       "free6": "Work record you can download",

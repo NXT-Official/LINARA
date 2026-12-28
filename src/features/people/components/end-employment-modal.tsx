@@ -18,6 +18,7 @@ import {
   workedShareOfCutoff,
 } from "@/features/pay/net-pay";
 import { formatCutoffRange } from "@/features/pay/pay.utils";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { PAY_HR_ENABLED } from "@/lib/pay-hr";
 import { householdNow, toISODate } from "@/lib/time";
 
@@ -284,17 +285,17 @@ export function EndEmploymentModal({
                   })}
                 </Note>
               )}
-              {current.restOwedMinutes > 0 && (
+              {HR_SECTION_ENABLED && current.restOwedMinutes > 0 && (
                 <Note tone="warn">
                   {richText(t("people.restOwedSettle", { name: helper.short }), {
                     time: <strong>{fmtHoursMinutes(current.restOwedMinutes)}</strong>,
                   })}
                 </Note>
               )}
-              {current.pendingVales > 0 && (
+              {HR_SECTION_ENABLED && current.pendingVales > 0 && (
                 <Note>{t("people.pendingValesDeclined", { count: current.pendingVales })}</Note>
               )}
-              {current.pendingRestOff + current.futureRestOff > 0 && (
+              {HR_SECTION_ENABLED && current.pendingRestOff + current.futureRestOff > 0 && (
                 <Note>
                   {t("people.restOffClosed", {
                     count: current.pendingRestOff + current.futureRestOff,

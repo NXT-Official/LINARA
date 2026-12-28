@@ -2,13 +2,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-  hideChatBubble,
+  hideChat,
   isPhoneBrowser,
   loadTawk,
   openSupportChat,
   readTawkConfig,
   resetChatForTests,
-  showChatBubble,
   type TawkWindow,
 } from "./tawk";
 
@@ -140,36 +139,26 @@ describe("where the chat shows", () => {
   const config = readTawkConfig(P, W)!;
   const scripts = () => document.querySelectorAll("script[data-linara-chat]");
 
-  it("shows the bubble on the landing page", () => {
-    showChatBubble(window, document, config);
-    expect(scripts()).toHaveLength(1);
-    expect(finishLoading()).toEqual(["show"]);
-  });
-
-  it("hides a landing-page bubble once a manager screen opens", () => {
-    showChatBubble(window, document, config);
+  it("never shows Tawk's own bubble: its greeting would cover the page", () => {
+    openSupportChat(window, document, config);
+    hideChat(window);
     const calls = finishLoading();
-    hideChatBubble(window);
+    (window as TawkWindow).Tawk_API!.onChatMinimized?.();
+    expect(calls).toEqual(["show", "maximize", "hide"]);
+    // A late second load (Tawk reconnecting) must not bring it back.
+    (window as TawkWindow).Tawk_API!.onLoad?.();
     expect(calls.at(-1)).toBe("hide");
   });
 
-  it("hides it even when the manager screen opens before Tawk finishes loading", () => {
-    showChatBubble(window, document, config);
-    hideChatBubble(window);
-    expect(finishLoading()).toEqual(["hide"]);
-  });
-
-  it("shows it again on going back to the landing page", () => {
-    showChatBubble(window, document, config);
+  it("puts away a chat opened on the landing page once a manager screen opens", () => {
+    openSupportChat(window, document, config);
     const calls = finishLoading();
-    hideChatBubble(window);
-    showChatBubble(window, document, config);
-    expect(calls.at(-1)).toBe("show");
-    expect(scripts()).toHaveLength(1);
+    hideChat(window);
+    expect(calls.at(-1)).toBe("hide");
   });
 
   it("adds nothing on a manager screen until the button is tapped", () => {
-    hideChatBubble(window);
+    hideChat(window);
     expect(scripts()).toHaveLength(0);
   });
 
@@ -188,9 +177,9 @@ describe("where the chat shows", () => {
   });
 
   it("opens it the same way when Tawk is already loaded", () => {
-    showChatBubble(window, document, config);
+    openSupportChat(window, document, config);
     const calls = finishLoading();
-    hideChatBubble(window);
+    hideChat(window);
     calls.length = 0;
     openSupportChat(window, document, config, {
       name: "Ana",
@@ -201,18 +190,11 @@ describe("where the chat shows", () => {
     expect(scripts()).toHaveLength(1);
   });
 
-  it("hides the bubble again when the manager closes the chat window", () => {
+  it("hides Tawk again when the chat window is closed", () => {
     openSupportChat(window, document, config);
     const calls = finishLoading();
     (window as TawkWindow).Tawk_API!.onChatMinimized?.();
     expect(calls.at(-1)).toBe("hide");
-  });
-
-  it("leaves the landing bubble up when the chat window there is closed", () => {
-    showChatBubble(window, document, config);
-    const calls = finishLoading();
-    (window as TawkWindow).Tawk_API!.onChatMinimized?.();
-    expect(calls).toEqual(["show"]);
   });
 
   it("opens the window once, not again on a later load or a second tap", () => {
@@ -226,7 +208,6 @@ describe("where the chat shows", () => {
   });
 
   it("does nothing without a config", () => {
-    showChatBubble(window, document, null);
     openSupportChat(window, document, null);
     expect(scripts()).toHaveLength(0);
   });

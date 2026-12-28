@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 
 import { TeamLabelFields } from "./team-label-fields";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -96,7 +97,9 @@ export function EditTeamLabelsModal({
           <h3 className="text-card-title font-semibold text-foreground [overflow-wrap:anywhere]">
             {richText(t("teams.whereWorks"), { name: name })}
           </h3>
-          <p className="mt-1 text-small text-muted-ink">{t("teams.theySeeTheirHousesTeams")}</p>
+          {HR_SECTION_ENABLED && (
+            <p className="mt-1 text-small text-muted-ink">{t("teams.theySeeTheirHousesTeams")}</p>
+          )}
         </div>
         <button
           onClick={onClose}

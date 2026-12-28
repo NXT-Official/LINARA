@@ -7,6 +7,7 @@ import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import type { Label } from "@/features/teams/teams.types";
 import { useIntlLocale, useT } from "@/lib/i18n/locale-context";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { cn } from "@/lib/utils";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -87,7 +88,7 @@ export function HelperRow({
   const displayName = inv.claimedName || inv.name;
   const isActive = inv.status === "active";
   const inviteLapsed = inv.status === "pending" && inviteExpiry(inv.expiresAt)?.kind === "expired";
-  const belowMinimum = inv.wagePHP < REGIONAL_MINIMUM_WAGE;
+  const belowMinimum = HR_SECTION_ENABLED && inv.wagePHP < REGIONAL_MINIMUM_WAGE;
   const notes = [
     ...(isActive && inv.noticeLastDay
       ? [

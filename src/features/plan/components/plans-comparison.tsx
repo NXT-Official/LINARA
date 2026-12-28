@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import type { BillingCatalog } from "../plan.actions";
 import { formatCentavos, limitTitle } from "../plan.logic";
-import { ADDONS, CATALOG, FEATURES } from "../plan.sample";
+import { ADDONS, CATALOG, SHOWN_FEATURES } from "../plan.sample";
 import type { CatalogPlan, LimitKey } from "../plan.types";
 import { useT } from "@/lib/i18n/locale-context";
 
@@ -57,8 +57,8 @@ export function PlansComparison() {
   const plans = sold?.plans ?? CATALOG;
   const addons = sold?.addons ?? ADDONS;
   const addonNames = addons.map((a) => a.name.toLowerCase()).join(" or ");
-  const rights = FEATURES.filter((f) => f.everyPlan);
-  const byPlan = FEATURES.filter((f) => !f.everyPlan && !f.offForEveryone);
+  const rights = SHOWN_FEATURES.filter((f) => f.everyPlan);
+  const byPlan = SHOWN_FEATURES.filter((f) => !f.everyPlan && !f.offForEveryone);
 
   return (
     <section
@@ -178,14 +178,18 @@ export function PlansComparison() {
                 ))}
               </tr>
             ))}
-            <tr className="bg-status-done-soft/40">
-              <th scope="row" colSpan={plans.length + 1} className="p-4 sm:px-6">
-                <span className="block font-semibold text-foreground">{t("plan.onEveryPlan")}</span>
-                <span className="block text-xs font-normal text-muted-foreground">
-                  {t("plan.rightsNote", { rights: rights.map((f) => f.name).join(", ") })}
-                </span>
-              </th>
-            </tr>
+            {rights.length > 0 && (
+              <tr className="bg-status-done-soft/40">
+                <th scope="row" colSpan={plans.length + 1} className="p-4 sm:px-6">
+                  <span className="block font-semibold text-foreground">
+                    {t("plan.onEveryPlan")}
+                  </span>
+                  <span className="block text-xs font-normal text-muted-foreground">
+                    {t("plan.rightsNote", { rights: rights.map((f) => f.name).join(", ") })}
+                  </span>
+                </th>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

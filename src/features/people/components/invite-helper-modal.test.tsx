@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const hr = vi.hoisted(() => ({ on: false }));
+vi.mock("@/lib/hr-section", async (original) => ({
+  ...(await original<typeof import("@/lib/hr-section")>()),
+  get HR_SECTION_ENABLED() {
+    return hr.on;
+  },
+}));
 vi.mock("@/features/dashboard/app-store-context", () => ({
   useAppStores: () => ({ stations: { names: ["Cook", "Driver"] } }),
 }));
@@ -22,7 +29,45 @@ function open(onSubmit = vi.fn().mockResolvedValue(undefined)) {
   return onSubmit;
 }
 
+describe("invite while HR is hidden", () => {
+  beforeEach(() => {
+    hr.on = false;
+  });
+
+  it("asks nothing about pay, the minimum wage or the first day of work", () => {
+    open();
+    expect(screen.queryByRole("textbox", { name: /wage/i })).toBeNull();
+    expect(document.body.textContent).not.toMatch(
+      /₱|wage|minimum|payday|contribution|SSS|first day/i,
+    );
+  });
+
+  it("sends once with only a name, and no wage", async () => {
+    const onSubmit = open();
+    await act(async () => {
+      fireEvent.submit(name().closest("form")!);
+      fireEvent.submit(name().closest("form")!);
+    });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0]![0]).toMatchObject({ wagePHP: 0, name: "Marites" });
+  });
+
+  it("still refuses a blank name", async () => {
+    const onSubmit = open();
+    fireEvent.change(name(), { target: { value: "   " } });
+    expect(send().disabled).toBe(true);
+    await act(async () => {
+      fireEvent.submit(name().closest("form")!);
+    });
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
 describe("invite wage input", () => {
+  beforeEach(() => {
+    hr.on = true;
+  });
+
   it("keeps -5 as typed and refuses it with a message, instead of turning it into 5", () => {
     open();
     fireEvent.change(wage(), { target: { value: "-5" } });

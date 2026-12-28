@@ -64,13 +64,10 @@ describe("PlansComparison (landing page)", () => {
     ).toEqual(["Not included", "Included", "Included"]);
   });
 
-  it("says a member's rest, leave and record are on every plan, not a column", () => {
+  it("shows no leave, after-hours, work record or staff pay on any plan", () => {
     render(<PlansComparison />);
-    expect(table().getByText("On every plan")).toBeTruthy();
-    expect(
-      table().getByText(/Leave and rest days, After-hours ledger, Work record export/),
-    ).toBeTruthy();
-    expect(table().queryByRole("row", { name: /^Leave and rest days/ })).toBeNull();
-    expect(table().queryByRole("row", { name: /^Staff pay/ })).toBeNull();
+    expect(table().getByRole("row", { name: /Pantry and groceries/ })).toBeTruthy();
+    expect(table().queryByText("On every plan")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/leave|after-hours|work record|staff pay/i);
   });
 });

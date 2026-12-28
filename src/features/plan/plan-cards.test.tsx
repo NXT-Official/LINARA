@@ -208,9 +208,7 @@ describe("the plans stack", () => {
   it("says once what every plan includes", () => {
     show();
     expect(screen.getAllByText("Every plan includes:")).toHaveLength(1);
-    expect(screen.getAllByText(/rest days, leave and a downloadable work record\./)).toHaveLength(
-      1,
-    );
+    expect(screen.getAllByText(/tasks, quick requests, shifts and rest days\./)).toHaveLength(1);
   });
 
   it("puts the accent word of the heading in its own span", () => {

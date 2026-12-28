@@ -131,15 +131,6 @@ describe("when the chat can't load", () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it("the landing page's bubble failing to load says nothing: nobody asked for the chat", async () => {
-    vi.useFakeTimers();
-    const { buildTawkConfig, showChatBubble } = await import("@/lib/support-chat/tawk");
-    showChatBubble(window, document, buildTawkConfig());
-    blocked();
-    vi.advanceTimersByTime(60_000);
-    expect(toast.error).not.toHaveBeenCalled();
-  });
-
   it("on a phone, closes the empty chat window and says so", async () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Linux; Android 14)");
     await openManagerSupportChat(null, "Chat with support");

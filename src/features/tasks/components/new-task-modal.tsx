@@ -1,4 +1,5 @@
 import { currentT } from "@/lib/i18n/current-t";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { X } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -243,7 +244,7 @@ export function NewTaskModal({
                 {inTimeOff
                   ? t("tasks.inApprovedTimeOff", { name: assignee?.short ?? t("tasks.theHelper") })
                   : t("tasks.outsideShift", { name: assignee?.short ?? t("tasks.theHelper") })}{" "}
-                {t("tasks.countsAsAfterHours")}
+                {HR_SECTION_ENABLED && t("tasks.countsAsAfterHours")}
               </AlertStrip>
             )}
             {elsewhere && (

@@ -40,7 +40,8 @@ describe("InviteCodeScreen", () => {
     render(<InviteCodeScreen invite={invite} onClose={() => {}} />);
     expect(screen.getByTestId("invite-code").textContent).toBe("K7PQ2MXA");
     expect(screen.getByText("Cook")).toBeTruthy();
-    expect(screen.getByText(/12,500/)).toBeTruthy();
+    // HR is hidden (lib/hr-section.ts): the wage on record never shows here.
+    expect(document.body.textContent).not.toMatch(/12,500|₱|wage/i);
     expect(screen.getByText(/09175551234/)).toBeTruthy();
   });
 

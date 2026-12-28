@@ -245,7 +245,7 @@
       "riceTag": "Paubos na",
       "good1": "May may-ari, oras at mga hakbang ang bawat task",
       "good2": "Kusang umuulit ang mga routine, kaya minsan mo lang sasabihin",
-      "good3": "Malinaw sa lahat ang mga rest day at leave"
+      "good3": "Malinaw sa lahat ang mga shift at rest day"
     },
     "task": {
       "eyebrow": "TASK, HINDI TEXT",
@@ -276,7 +276,7 @@
       "routines": "Mga routine na umuulit",
       "routinesBody": "Bedsheet tuwing Biyernes. Hatid sa school tuwing weekday. **Isang beses lang i-set** at kusa itong lalabas sa calendar.",
       "shifts": "Mga shift at rest day",
-      "shiftsBody": "Oras ng trabaho at rest day ng lahat, malinaw sa lahat. Nandito rin ang mga request para sa day off at leave, **walang awkward na usapan**.",
+      "shiftsBody": "Oras ng trabaho at rest day ng lahat, **malinaw sa lahat**.",
       "pantry": "Pantry at listahan ng bibilhin",
       "pantryBody": "I-set ang mga kailangan palagi tulad ng bigas, itlog at dishwashing liquid. Kapag paubos na, **kusa itong napupunta sa listahan ng bibilhin**.",
       "people": "Mga istasyon, tao at lugar",
@@ -337,7 +337,7 @@
       "managersTitle": "Makita ang buong bahay bago ang unang kape mo.",
       "m1": "Planuhin ang araw, mag-assign ng task, **subaybayan ang progress nang live**",
       "m2": "**Isang beses lang mag-set ng routine** at hayaang umulit",
-      "m3": "Pamahalaan ang **mga shift, rest day at request sa leave**",
+      "m3": "Pamahalaan ang **mga shift at rest day**",
       "m4": "Panatilihing may stock ang pantry **nang hindi nagbibilang ng itlog**",
       "members": "Para sa mga member · Laging libre",
       "membersTitle": "Malinaw na task. Iginagalang na rest day. Boses na naririnig.",
@@ -372,7 +372,7 @@
       "freeButton": "Subukan nang libre",
       "free1": "Today board at mabilis na request",
       "free2": "Schedule, mga event at routine",
-      "free3": "Mga shift, rest day at request sa leave",
+      "free3": "Mga shift at rest day",
       "free4": "1 household, 1 member",
       "free5": "Mga gawaing may hakbang at komento",
       "free6": "Work record na puwedeng i-download",
