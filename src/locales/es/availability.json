@@ -1,6 +1,6 @@
 {
   "availability": {
-    "sendAnywayAfterHours": "Enviar de todos modos · fuera de horario",
+    "sendAnywayAfterHours": "Enviar de todos modos",
     "emergency": "Emergencia",
     "crossesEvenQuietHoursAlways": "Cruza incluso el horario de silencio. Úsalo solo si realmente no puede esperar.",
     "cancel": "Cancelar",

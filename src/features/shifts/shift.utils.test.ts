@@ -1,6 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { uncoveredRestDay } from "./shift.utils";
+
+// The rule as it is with HR on; hr-section.test.ts covers it hidden.
+vi.mock("@/lib/hr-section", async (original) => ({
+  ...(await original<typeof import("@/lib/hr-section")>()),
+  HR_SECTION_ENABLED: true,
+}));
 
 describe("uncoveredRestDay", () => {
   it("is the day everyone in the group rests", () => {

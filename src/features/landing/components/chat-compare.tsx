@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 import { Band, Eyebrow, Icon, type IconName, Mark, Marked, Title } from "./landing-ui";
 
-type Topic = "laundry" | "detergent" | "pedia" | "rest" | "rice";
+type Topic = "laundry" | "detergent" | "pedia" | "rice";
 
 /** The sample chat. `topic` is where the message lives in Linara; chit-chat has none. */
 const MESSAGES = [
@@ -37,14 +37,6 @@ const MESSAGES = [
     topic: null,
   },
   { text: "pedia", who: null, time: "10:41 AM", topic: "pedia" },
-  {
-    text: "rest",
-    who: "Nena",
-    initial: "N",
-    tint: "bg-[#f2a9a0] text-[#6b1f16]",
-    time: "11:31 AM",
-    topic: "rest",
-  },
   { text: "rice", who: null, time: "11:40 AM", topic: "rice" },
 ] as const;
 
@@ -52,7 +44,6 @@ const ITEMS: { topic: Topic; icon: IconName }[] = [
   { topic: "laundry", icon: "check" },
   { topic: "detergent", icon: "box" },
   { topic: "pedia", icon: "calendar" },
-  { topic: "rest", icon: "clock" },
   { topic: "rice", icon: "box" },
 ];
 

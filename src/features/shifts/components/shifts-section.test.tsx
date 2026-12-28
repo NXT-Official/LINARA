@@ -9,7 +9,20 @@ import type { ScheduleStore } from "../hooks/use-schedules";
 import type { HelperSchedule } from "../shift.types";
 import { ShiftsSection } from "./shifts-section";
 
-afterEach(cleanup);
+// Rest days show only while HR does (lib/hr-section.ts). ON here keeps that
+// behaviour tested for the day it comes back; the "HR hidden" tests turn it off.
+const hr = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/hr-section", async (original) => ({
+  ...(await original<typeof import("@/lib/hr-section")>()),
+  get HR_SECTION_ENABLED() {
+    return hr.on;
+  },
+}));
+
+afterEach(() => {
+  cleanup();
+  hr.on = true;
+});
 
 const invite = (id: string, name: string): Invite =>
   ({ id, name, station: "Kitchen", status: "active" }) as unknown as Invite;
@@ -65,7 +78,7 @@ describe("ShiftsSection", () => {
     expect(screen.getByText("6:00 AM – 6:00 PM")).toBeTruthy();
     expect(screen.getByText("Working")).toBeTruthy();
     expect(screen.getByText("Rest day")).toBeTruthy();
-    expect(editRow("Rosa").getAttribute("aria-label")).toContain("rest day Sunday");
+    expect(editRow("Rosa").getAttribute("aria-label")).toBe("Edit shift: Rosa, 6:00 AM – 6:00 PM");
     expect(screen.queryByRole("status")).toBeNull();
   });
 
@@ -244,5 +257,46 @@ describe("ShiftsSection on desktop", () => {
     expect(card.className).toContain("lg:min-h-[26rem]");
     fireEvent.click(screen.getByRole("button", { name: "Go to People" }));
     expect(onGoToPeople).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ShiftsSection while HR is hidden", () => {
+  it.each([true, false])("shows hours only, no rest day anywhere (desktop: %s)", (desktop) => {
+    const original = window.matchMedia;
+    mockMatchMedia(desktop);
+    hr.on = false;
+    const { container } = render(
+      <ShiftsSection
+        schedules={store({ a: sched(0), b: sched(0) })}
+        helpers={[invite("a", "Rosa"), invite("b", "Ana")]}
+      />,
+    );
+    expect(screen.getAllByText("6:00 AM – 6:00 PM")).toHaveLength(2);
+    // Both rest on Sunday: the "No one covers" warning must not come up either.
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(container.innerHTML).not.toMatch(/rest day|Working|No one covers|Sunday/i);
+    window.matchMedia = original;
+  });
+
+  it("edits the hours without a day picker, and sends the saved rest day back unchanged", async () => {
+    hr.on = false;
+    const update = vi.fn(async () => {});
+    render(
+      <ShiftsSection
+        schedules={store({ a: sched(4) }, update as unknown as ScheduleStore["update"])}
+        helpers={[invite("a", "Rosa")]}
+      />,
+    );
+    fireEvent.click(editRow("Rosa"));
+    const dialog = screen.getByRole("dialog", { name: "Shift" });
+    expect(within(dialog).queryByRole("button", { name: "Thursday" })).toBeNull();
+    expect(dialog.textContent).not.toMatch(/rest/i);
+    fireEvent.change(within(dialog).getByLabelText("Starts"), { target: { value: "07:30" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    expect(update).toHaveBeenCalledWith(
+      "a",
+      expect.objectContaining({ shiftStart: "07:30", weeklyRestDay: 4 }),
+    );
   });
 });

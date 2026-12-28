@@ -1,6 +1,6 @@
 {
   "availability": {
-    "sendAnywayAfterHours": "Ipadala pa rin · lampas sa oras ng trabaho",
+    "sendAnywayAfterHours": "Ipadala pa rin",
     "emergency": "Emergency / Agaran",
     "crossesEvenQuietHoursAlways": "Pumapasok kahit sa quiet hours. Gamitin lang kung talagang hindi makakapaghintay.",
     "cancel": "Kanselahin",

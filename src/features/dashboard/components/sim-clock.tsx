@@ -1,3 +1,4 @@
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { CalendarClock } from "lucide-react";
 import { useState } from "react";
 
@@ -84,11 +85,15 @@ export function SimClock({
               desc: t("dashboard.quietHoursHardOff"),
               action: () => jumpTo({ hour: 23 }),
             },
-            {
-              label: t("dashboard.restDaySun10Am"),
-              desc: t("dashboard.offByDefaultAllDay"),
-              action: () => jumpTo({ toSunday: true, hour: 10 }),
-            },
+            ...(HR_SECTION_ENABLED
+              ? [
+                  {
+                    label: t("dashboard.restDaySun10Am"),
+                    desc: t("dashboard.offByDefaultAllDay"),
+                    action: () => jumpTo({ toSunday: true, hour: 10 }),
+                  },
+                ]
+              : []),
           ].map((opt) => (
             <button
               key={opt.label}

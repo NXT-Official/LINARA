@@ -229,5 +229,22 @@ try {
 await db.exec(`RESET ROLE`);
 check("a direct insert from her session is still refused", refused);
 
+// --- stop-after-hours-count.sql: the count stops, the task still saves ------------
+const before = (await q(`SELECT count(*)::int AS n FROM ledger_entries`))[0].n;
+await db.exec(readFileSync(`${REPO}/stop-after-hours-count.sql`, "utf8"));
+await db.exec(readFileSync(`${REPO}/stop-after-hours-count.sql`, "utf8"));
+id = await task("Late dishes, not counted");
+await finish(id, "2026-09-24 21:00+08", "2026-09-24 21:20+08");
+check("a task finished off shift is no longer counted", (await entriesFor(id)).length === 0);
+check(
+  "it is still saved as done",
+  (await q(`SELECT status FROM tickets WHERE id = $1`, [id]))[0].status === "done",
+);
+check(
+  "entries saved before are kept",
+  before > 0 && (await q(`SELECT count(*)::int AS n FROM ledger_entries`))[0].n === before,
+  before,
+);
+
 console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
 process.exit(failures === 0 ? 0 : 1);

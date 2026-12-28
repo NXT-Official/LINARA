@@ -1,6 +1,6 @@
 {
   "availability": {
-    "sendAnywayAfterHours": "そのまま送る · 勤務時間外",
+    "sendAnywayAfterHours": "そのまま送る",
     "emergency": "緊急",
     "crossesEvenQuietHoursAlways": "深夜の休息時間にも届きます。本当に待てないときだけ使ってください。",
     "cancel": "キャンセル",

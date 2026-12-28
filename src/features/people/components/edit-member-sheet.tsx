@@ -260,11 +260,9 @@ export function EditMemberSheet({
   };
 
   const facts =
-    [shownTime(inv.shift), t("people.restLabel", { day: weekdayFullName(inv.restDay) })].join(
-      " · ",
-    ) +
+    shownTime(inv.shift) +
     (HR_SECTION_ENABLED
-      ? t("people.wageLabel", { amount: (inv.wagePHP || 0).toLocaleString() })
+      ? ` · ${t("people.restLabel", { day: weekdayFullName(inv.restDay) })}${t("people.wageLabel", { amount: (inv.wagePHP || 0).toLocaleString() })}`
       : "");
 
   // Cancel invite (pending) or Remove from household (claimed). On a phone it sits under the

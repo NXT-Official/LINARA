@@ -202,7 +202,7 @@ describe("sign in screen", () => {
     expect(h.navigate).not.toHaveBeenCalled();
     expect(
       screen.getByText(
-        "Member accounts open in the Linara app. Your tasks and rest days are waiting there.",
+        "Member accounts open in the Linara app. Your tasks and schedule are waiting there.",
       ),
     ).toBeTruthy();
     const open = screen.getByRole("link", { name: "Open the Linara app" });

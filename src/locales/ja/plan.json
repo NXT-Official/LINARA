@@ -282,7 +282,7 @@
     "descPremium": "Pro のすべてに加えて、高度な機能。",
     "choosePlan": "{plan}を選ぶ",
     "everyPlanLead": "すべてのプランに含まれるもの：",
-    "everyPlanBody": "タスク、クイックリクエスト、シフト、休日。",
+    "everyPlanBody": "タスク、クイックリクエスト、シフト。",
     "addsFeature": "+ {name}",
     "aboutYourPlan": "プランについて",
     "plansList": "プラン",

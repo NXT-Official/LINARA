@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import type { ScheduleStore } from "../hooks/use-schedules";
 import type { HelperSchedule } from "../shift.types";
 import { uncoveredRestDay } from "../shift.utils";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -46,6 +47,12 @@ function weekDays(): { rest: number; narrow: string; long: string }[] {
 /** Phone: avatar, name and hours, day chips under. Desktop: a table row, one column each. */
 const ROW_GRID =
   "flex items-center gap-3 px-3 py-3 lg:grid lg:grid-cols-[2.5rem_minmax(0,1.3fr)_minmax(0,1fr)_auto_minmax(0,1fr)_1rem] lg:gap-x-5 lg:px-5 lg:py-4";
+
+/** Without the day chips and the rest day column, while HR is hidden. */
+const ROW_GRID_HOURS =
+  "flex items-center gap-3 px-3 py-3 lg:grid lg:grid-cols-[2.5rem_minmax(0,1.3fr)_minmax(0,1fr)_1rem] lg:gap-x-5 lg:px-5 lg:py-4";
+
+const rowGrid = HR_SECTION_ENABLED ? ROW_GRID : ROW_GRID_HOURS;
 
 const hoursOf = (s: HelperSchedule) => `${shownHM(s.shiftStart)} – ${shownHM(s.shiftEnd)}`;
 
@@ -114,31 +121,35 @@ export function ShiftsSection({
             <Clock className="hidden size-3.5 shrink-0 lg:block" aria-hidden />
             {hoursOf(sched)}
           </span>
-          <span className="mt-1.5 flex gap-1 lg:mt-0 lg:gap-1.5" aria-hidden>
-            {days.map((d) => (
-              <span
-                key={d.rest}
-                className={cn(
-                  "grid size-[1.125rem] place-items-center rounded-[5px] text-[0.5625rem] font-bold lg:size-7 lg:rounded-[7px] lg:text-small",
-                  d.rest === sched.weeklyRestDay
-                    ? "bg-apricot-tint text-apricot-deep"
-                    : "bg-sage-tint text-header-green",
-                )}
-              >
-                {d.narrow}
+          {HR_SECTION_ENABLED && (
+            <>
+              <span className="mt-1.5 flex gap-1 lg:mt-0 lg:gap-1.5" aria-hidden>
+                {days.map((d) => (
+                  <span
+                    key={d.rest}
+                    className={cn(
+                      "grid size-[1.125rem] place-items-center rounded-[5px] text-[0.5625rem] font-bold lg:size-7 lg:rounded-[7px] lg:text-small",
+                      d.rest === sched.weeklyRestDay
+                        ? "bg-apricot-tint text-apricot-deep"
+                        : "bg-sage-tint text-header-green",
+                    )}
+                  >
+                    {d.narrow}
+                  </span>
+                ))}
               </span>
-            ))}
-          </span>
-          <span className="hidden min-w-0 text-right text-item text-muted-ink lg:block">
-            {t("shifts.restDayNamed", { day: restName })}
-          </span>
+              <span className="hidden min-w-0 text-right text-item text-muted-ink lg:block">
+                {t("shifts.restDayNamed", { day: restName })}
+              </span>
+            </>
+          )}
         </span>
       </>
     );
     return (
       <li key={h.id} className="border-b border-neutral-tint last:border-b-0">
         {readOnly ? (
-          <div className={ROW_GRID}>{body}</div>
+          <div className={rowGrid}>{body}</div>
         ) : (
           <button
             type="button"
@@ -146,9 +157,8 @@ export function ShiftsSection({
             aria-label={t("shifts.rowSummary", {
               name: h.name,
               hours: hoursOf(sched),
-              day: restName,
             })}
-            className={`${ROW_GRID} min-h-11 w-full text-left outline-none transition-colors hover:bg-background active:bg-grey-chip/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green`}
+            className={`${rowGrid} min-h-11 w-full text-left outline-none transition-colors hover:bg-background active:bg-grey-chip/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header-green`}
           >
             {body}
             <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />
@@ -234,16 +244,18 @@ export function ShiftsSection({
                 </section>
               ))
             : card(shown)}
-          <div className="flex items-center gap-4 px-1 text-small text-muted-ink" aria-hidden>
-            <span className="flex items-center gap-1.5">
-              <span className="size-3.5 rounded-[4px] bg-sage-tint" />
-              {t("shifts.legendWorking")}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="size-3.5 rounded-[4px] bg-apricot-tint" />
-              {t("shifts.legendRest")}
-            </span>
-          </div>
+          {HR_SECTION_ENABLED && (
+            <div className="flex items-center gap-4 px-1 text-small text-muted-ink" aria-hidden>
+              <span className="flex items-center gap-1.5">
+                <span className="size-3.5 rounded-[4px] bg-sage-tint" />
+                {t("shifts.legendWorking")}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-3.5 rounded-[4px] bg-apricot-tint" />
+                {t("shifts.legendRest")}
+              </span>
+            </div>
+          )}
         </>
       )}
 
@@ -412,33 +424,41 @@ function ShiftEditor({
         />
       </div>
 
-      <div className="mt-5 flex items-baseline justify-between gap-3">
-        <h3 className="text-item font-bold text-foreground">{t("shifts.restDay")}</h3>
-        <span className="text-body text-muted-ink">{restName}</span>
-      </div>
-      <div className="mt-3 grid grid-cols-7 gap-2" role="group" aria-label={t("shifts.restDay")}>
-        {days.map((d) => {
-          const on = d.rest === weeklyRestDay;
-          return (
-            <button
-              key={d.rest}
-              type="button"
-              aria-pressed={on}
-              aria-label={d.long}
-              disabled={saving}
-              onClick={() => setWeeklyRestDay(d.rest)}
-              className={cn(
-                "h-11 rounded-button border text-item font-bold outline-none transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-95 focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100",
-                on
-                  ? "border-apricot bg-apricot-tint text-apricot-deep"
-                  : "border-transparent bg-background text-muted-ink hover:bg-grey-chip",
-              )}
-            >
-              {d.narrow}
-            </button>
-          );
-        })}
-      </div>
+      {HR_SECTION_ENABLED && (
+        <>
+          <div className="mt-5 flex items-baseline justify-between gap-3">
+            <h3 className="text-item font-bold text-foreground">{t("shifts.restDay")}</h3>
+            <span className="text-body text-muted-ink">{restName}</span>
+          </div>
+          <div
+            className="mt-3 grid grid-cols-7 gap-2"
+            role="group"
+            aria-label={t("shifts.restDay")}
+          >
+            {days.map((d) => {
+              const on = d.rest === weeklyRestDay;
+              return (
+                <button
+                  key={d.rest}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={d.long}
+                  disabled={saving}
+                  onClick={() => setWeeklyRestDay(d.rest)}
+                  className={cn(
+                    "h-11 rounded-button border text-item font-bold outline-none transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-95 focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100",
+                    on
+                      ? "border-apricot bg-apricot-tint text-apricot-deep"
+                      : "border-transparent bg-background text-muted-ink hover:bg-grey-chip",
+                  )}
+                >
+                  {d.narrow}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       <div className="mt-5 grid grid-cols-2 gap-2">
         <Field label={t("shifts.breakStartOptional")}>
