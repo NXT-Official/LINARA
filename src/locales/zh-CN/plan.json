@@ -282,7 +282,7 @@
     "descPremium": "包含 Pro 的全部功能，并增加高级功能。",
     "choosePlan": "选择{plan}",
     "everyPlanLead": "每个套餐都包含：",
-    "everyPlanBody": "任务、快捷请求、班次和休息日。",
+    "everyPlanBody": "任务、快捷请求和班次。",
     "addsFeature": "+ {name}",
     "aboutYourPlan": "关于你的套餐",
     "plansList": "套餐",

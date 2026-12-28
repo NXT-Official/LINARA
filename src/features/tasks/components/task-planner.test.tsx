@@ -14,6 +14,19 @@ import { TaskPlanner } from "./task-planner";
 // The planner reads through usePlan here; the real server functions never load.
 vi.mock("../task.actions", () => ({ listTicketsBetweenFn: vi.fn(), searchTicketsFn: vi.fn() }));
 
+// Rest days show only while HR does (lib/hr-section.ts). ON here keeps that
+// behaviour tested for the day it comes back; the "HR hidden" tests turn it off.
+const hr = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/hr-section", async (original) => ({
+  ...(await original<typeof import("@/lib/hr-section")>()),
+  get HR_SECTION_ENABLED() {
+    return hr.on;
+  },
+}));
+afterEach(() => {
+  hr.on = true;
+});
+
 const rosa: Helper = { ...UNKNOWN_HELPER, id: "h1", name: "Rosa Dela Cruz", short: "Rosa" };
 const lita: Helper = { ...UNKNOWN_HELPER, id: "h2", name: "Lita Santos", short: "Lita" };
 // Rosa rests on Sundays (0), 8 AM to 5 PM.
@@ -1005,5 +1018,14 @@ describe.each([
     });
     expect(screen.getAllByText("Water the garden").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/is off then/).length).toBeGreaterThan(0);
+  });
+});
+
+describe("TaskPlanner while HR is hidden", () => {
+  it("treats her rest day as an ordinary day", () => {
+    hr.on = false;
+    renderPlanner();
+    expect(document.body.textContent).toContain("Dentist");
+    expect(document.body.textContent).not.toMatch(/Rosa off|day off|rest day/i);
   });
 });

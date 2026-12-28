@@ -1,7 +1,7 @@
 {
   "shifts": {
     "shifts": "Turnos",
-    "oneShiftWindowAndRest": "Un horario de turno y un día de descanso por miembro. Toca una fila para editar.",
+    "oneShiftWindowAndRest": "Un horario de turno por miembro. Toca una fila para editar.",
     "noActiveHelpersYet": "Aún no hay miembros activos.",
     "breakSpan": "descanso {start}–{end}",
     "noteOnLeave": "de licencia",
@@ -39,7 +39,7 @@
     "leaveCancelled": "Licencia cancelada.",
     "errCancelLeave": "No se pudo cancelar esa licencia.",
     "aboutShifts": "Sobre los turnos",
-    "shiftsTip": "Las horas de trabajo y el día de descanso de cada miembro. Toca a un miembro para editar.",
+    "shiftsTip": "Las horas de trabajo de cada miembro. Toca a un miembro para editar.",
     "legendWorking": "Trabajando",
     "legendRest": "Día de descanso",
     "editorTitle": "Turno",
@@ -51,7 +51,7 @@
     "noMembersBody": "Invita a un miembro desde {word} para definir su turno.",
     "noMembersBodyWord": "Personas",
     "goToPeople": "Ir a Personas",
-    "rowSummary": "Editar turno: {name}, {hours}, descanso el {day}",
+    "rowSummary": "Editar turno: {name}, {hours}",
     "restDayNamed": "Descanso: {day}"
   }
 }

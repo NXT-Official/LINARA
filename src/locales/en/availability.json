@@ -1,6 +1,6 @@
 {
   "availability": {
-    "sendAnywayAfterHours": "Send anyway · after-hours",
+    "sendAnywayAfterHours": "Send anyway",
     "emergency": "Emergency",
     "crossesEvenQuietHoursAlways": "Crosses even quiet hours. Use only if it truly can't wait.",
     "cancel": "Cancel",

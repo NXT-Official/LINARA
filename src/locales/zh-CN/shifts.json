@@ -1,7 +1,7 @@
 {
   "shifts": {
     "shifts": "班次安排",
-    "oneShiftWindowAndRest": "每位成员设有一个班次时段和固定休息日。轻触任一行即可编辑。",
+    "oneShiftWindowAndRest": "每位成员设有一个班次时段。轻触任一行即可编辑。",
     "noActiveHelpersYet": "暂无在职成员。",
     "breakSpan": "休息 {start}–{end}",
     "noteOnLeave": "休假中",
@@ -39,7 +39,7 @@
     "leaveCancelled": "休假已取消。",
     "errCancelLeave": "无法取消该休假。",
     "aboutShifts": "关于班次安排",
-    "shiftsTip": "每位成员的工作时间和休息日。点按成员即可编辑。",
+    "shiftsTip": "每位成员的工作时间。点按成员即可编辑。",
     "legendWorking": "工作日",
     "legendRest": "休息日",
     "editorTitle": "班次",
@@ -51,7 +51,7 @@
     "noMembersBody": "从{word}邀请成员，即可设置他们的班次。",
     "noMembersBodyWord": "人员",
     "goToPeople": "前往人员",
-    "rowSummary": "编辑班次：{name}，{hours}，休息日{day}",
+    "rowSummary": "编辑班次：{name}，{hours}",
     "restDayNamed": "休息日：{day}"
   }
 }

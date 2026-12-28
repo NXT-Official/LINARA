@@ -116,9 +116,9 @@ describe("ManagerSchedulePage header", () => {
   });
 
   it.each([
-    ["plan", "About Schedule", "Shifts, rest days and appointments for the week."],
+    ["plan", "About Schedule", "Shifts and appointments for the week."],
     ["events", "About Appointments", "Events and tasks set for a date and time"],
-    ["shifts", "About Shifts", "work hours and rest day"],
+    ["shifts", "About Shifts", "Each member's work hours."],
     ["routines", "About Routines", "Tasks that repeat"],
   ] as const)(
     "the header's ? on the %s tab explains that tab, not the general Schedule line",
