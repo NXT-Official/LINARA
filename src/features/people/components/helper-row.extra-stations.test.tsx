@@ -102,9 +102,7 @@ describe("Edit member: Also works as", () => {
   it("explains it is a tag, and never offers the main station", () => {
     render(<HelperRow {...baseProps()} inv={invite()} />);
     openSheet();
-    expect(
-      sheet().getByText("Shown as a tag. Tasks and pay still follow the main role."),
-    ).toBeTruthy();
+    expect(sheet().getByText("Shown as a tag. Tasks still follow the main role.")).toBeTruthy();
     expect(sheet().queryByRole("button", { name: "Yaya" })).toBeNull();
     for (const name of ["Cook", "Laundry", "Driver", "House", "Gardener"]) {
       expect(tag(name).getAttribute("aria-pressed")).toBe("false");

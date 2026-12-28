@@ -21,7 +21,6 @@ const TABS: { screen: FeatureScreen; icon: IconName }[] = [
 
 const MORE = [
   { key: "quick", icon: "bolt", tone: "cream" },
-  { key: "leave", icon: "calendar", tone: "sage" },
   { key: "standards", icon: "page", tone: "sage" },
   { key: "homes", icon: "home", tone: "cream" },
   { key: "coManagers", icon: "users", tone: "cream" },

@@ -2,10 +2,10 @@
   "availability": {
     "sendAnywayAfterHours": "Ipadala pa rin · lampas sa oras ng trabaho",
     "emergency": "Emergency / Agaran",
-    "crossesEvenQuietHoursAlways": "Pumapasok kahit sa quiet hours. Laging naka-log bilang after-hours. Gamitin lang kung talagang hindi makakapaghintay.",
+    "crossesEvenQuietHoursAlways": "Pumapasok kahit sa quiet hours. Gamitin lang kung talagang hindi makakapaghintay.",
     "cancel": "Kanselahin",
     "sending": "Ipinapadala ang {kindLabel}",
-    "overridesSOffStatusFlagged": "Ino-override ang Off status ni {helperName}. Naka-flag, naka-log, at bibilangin bilang utang na pahinga.",
+    "overridesSOffStatusFlagged": "Ino-override ang Off status ni {helperName}.",
     "reachingOffHoursIsReserved": "Ang pag-contact kay {helperName} nang off-hours ay para lang sa mga on-site manager (Pangunahing manager o Co-manager). Bilang remote manager, puwede mo itong i-queue para sa susunod na shift ni {helperName2}.",
     "until": "· hanggang {value}",
     "letItWait": "Ipagpaliban muna",
@@ -25,10 +25,10 @@
     "headTimeOff": "May pahinga si {name} sa oras na ito.",
     "headRestDay": "Araw ng pahinga ni {name} ngayon.",
     "headOutside": "Labas ito sa oras ni {name}.",
-    "bodyQuiet": "Protektadong pahinga ang gabi. Ang oras na magugugol dito ay itatala bilang pahinga na utang kay {name}. Gamitin lang ang Emergency kung talagang hindi makapaghihintay.",
-    "bodyTimeOff": "Ito ay pahingang inaprubahan para kay {name}. Ang oras na magugugol dito ay itatala bilang pahinga na utang.",
-    "bodyRestDay": "Araw ng pahinga ni {name}. Ang oras na magugugol dito ay itatala bilang pahinga na utang.",
-    "bodyOffShift": "Tapos na ang shift ni {name}. Ang oras na magugugol dito ay itatala bilang pahinga na utang.",
+    "bodyQuiet": "Gabi na at nagpapahinga si {name}. Gamitin lang ang Emergency kung talagang hindi makapaghihintay.",
+    "bodyTimeOff": "Hindi available si {name} sa oras na ito.",
+    "bodyRestDay": "Araw ng pahinga ni {name}.",
+    "bodyOffShift": "Tapos na ang shift ni {name}.",
     "queueUtos": "Mananatiling naghihintay. Walang abiso. Makikita ito ni {name} pagbalik niya.",
     "queueTask": "Tahimik na idinagdag. Lalabas sa listahan ni {name} sa susunod na oras ng trabaho."
   }

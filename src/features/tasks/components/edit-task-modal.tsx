@@ -1,4 +1,5 @@
 import { currentT } from "@/lib/i18n/current-t";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { Ban, CheckCircle2, RotateCcw, X } from "lucide-react";
 import { useContext, useState } from "react";
 
@@ -404,7 +405,7 @@ export function EditTaskModal({
                 {inTimeOff
                   ? t("tasks.inApprovedTimeOff", { name: helperName })
                   : t("tasks.outsideShift", { name: helperName })}{" "}
-                {t("tasks.countsAsAfterHours")}
+                {HR_SECTION_ENABLED && t("tasks.countsAsAfterHours")}
               </AlertStrip>
             )}
             {elsewhere && (

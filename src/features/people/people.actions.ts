@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import { createServerFn } from "@tanstack/react-start";
 import { createClient, isAuthApiError } from "@supabase/supabase-js";
 import crypto from "node:crypto";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { assertPayHrEnabled } from "@/lib/pay-hr";
 import { createAuthedClient } from "@/lib/supabase";
 import { assertChanged, requireShownHousehold } from "@/lib/household-scope.server";
@@ -181,7 +182,7 @@ export const inviteHelperFn = createServerFn({ method: "POST" })
 
     // D. Batas Kasambahay compliance minimum wage check
     const minWage = Number(process.env.REGIONAL_MINIMUM_WAGE || "6000.00");
-    if (monthlyRate < minWage) {
+    if (HR_SECTION_ENABLED && monthlyRate < minWage) {
       // Log warning in invite_flags for manager transparency audit
       const { error: wageFlagError } = await authedClient.from("invite_flags").insert({
         invite_id: helperProfile.id,

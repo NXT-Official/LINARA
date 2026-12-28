@@ -1,3 +1,5 @@
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
+
 import type { Station } from "./people.types";
 
 export type PeopleTab = "members" | "stations" | "leave";
@@ -22,10 +24,14 @@ const TAB_ALIASES: Record<string, PeopleTab> = {
 };
 
 /** The tab a `tab` search value means, or undefined when it means none. */
-export function normalizePeopleTab(value: unknown): PeopleTab | undefined {
-  return typeof value === "string" && Object.hasOwn(TAB_ALIASES, value)
-    ? TAB_ALIASES[value]
-    : undefined;
+export function normalizePeopleTab(
+  value: unknown,
+  hrEnabled: boolean = HR_SECTION_ENABLED,
+): PeopleTab | undefined {
+  if (typeof value !== "string" || !Object.hasOwn(TAB_ALIASES, value)) return undefined;
+  const tab = TAB_ALIASES[value];
+  // Leave is hidden (lib/hr-section.ts): an old link lands on Members.
+  return tab === "leave" && !hrEnabled ? "members" : tab;
 }
 
 /** Members by station: the household's own order first, anyone on another station after, no station last. */

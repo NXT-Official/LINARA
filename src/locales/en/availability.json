@@ -2,10 +2,10 @@
   "availability": {
     "sendAnywayAfterHours": "Send anyway · after-hours",
     "emergency": "Emergency",
-    "crossesEvenQuietHoursAlways": "Crosses even quiet hours. Always logged as after-hours. Use only if it truly can't wait.",
+    "crossesEvenQuietHoursAlways": "Crosses even quiet hours. Use only if it truly can't wait.",
     "cancel": "Cancel",
     "sending": "Sending {kindLabel}",
-    "overridesSOffStatusFlagged": "Overrides {helperName}'s Off status. Flagged, logged, and counted as rest owed.",
+    "overridesSOffStatusFlagged": "Overrides {helperName}'s Off status.",
     "reachingOffHoursIsReserved": "Reaching {helperName} off-hours is reserved for on-site managers (Main manager or Co-manager). As a remote manager you can queue this for {helperName2}'s next shift.",
     "until": "· until {value}",
     "letItWait": "Let it wait",
@@ -25,10 +25,10 @@
     "headTimeOff": "{name} has this time off.",
     "headRestDay": "It's {name}'s rest day.",
     "headOutside": "This is outside {name}'s hours.",
-    "bodyQuiet": "Overnight is protected rest. Time spent on this is logged as rest owed to {name}. Only use Emergency if it truly can't wait.",
-    "bodyTimeOff": "This is time off that was approved for {name}. Time spent on this is logged as rest owed.",
-    "bodyRestDay": "It's {name}'s rest day. Time spent on this is logged as rest owed.",
-    "bodyOffShift": "{name} is off-shift. Time spent on this is logged as rest owed.",
+    "bodyQuiet": "It's night, and {name} is resting. Only use Emergency if it truly can't wait.",
+    "bodyTimeOff": "{name} is off at this time.",
+    "bodyRestDay": "It's {name}'s rest day.",
+    "bodyOffShift": "{name} is off-shift.",
     "queueUtos": "Sits as waiting. No ping. {name} sees it when back on.",
     "queueTask": "Added quietly. Appears on {name}'s list in their next working period."
   }

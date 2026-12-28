@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import { LegalPage, PrivacyContact } from "./legal-page";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -29,13 +30,17 @@ export function TermsOfService() {
         <li>{t("legal.keepYourPasswordToYourself")}</li>
       </ul>
 
-      <h2>{t("legal.payContributionsAndTheLaw")}</h2>
-      <ul>
-        <li>{t("legal.linaraWorksOutPayStatutory")}</li>
-        <li>{t("legal.paySentThroughLinaraGoes")}</li>
-        <li>{t("legal.aPaymentMadeOutsideLinara")}</li>
-        <li>{t("legal.wagesBelowTheRegionalMinimum")}</li>
-      </ul>
+      {HR_SECTION_ENABLED && (
+        <>
+          <h2>{t("legal.payContributionsAndTheLaw")}</h2>
+          <ul>
+            <li>{t("legal.linaraWorksOutPayStatutory")}</li>
+            <li>{t("legal.paySentThroughLinaraGoes")}</li>
+            <li>{t("legal.aPaymentMadeOutsideLinara")}</li>
+            <li>{t("legal.wagesBelowTheRegionalMinimum")}</li>
+          </ul>
+        </>
+      )}
 
       <h2>{t("legal.fairUse")}</h2>
       <p>{t("legal.useLinaraToRunA")}</p>

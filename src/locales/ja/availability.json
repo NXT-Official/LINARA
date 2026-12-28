@@ -2,10 +2,10 @@
   "availability": {
     "sendAnywayAfterHours": "そのまま送る · 勤務時間外",
     "emergency": "緊急",
-    "crossesEvenQuietHoursAlways": "深夜の休息時間にも届きます。常に勤務時間外として記録されます。本当に待てないときだけ使ってください。",
+    "crossesEvenQuietHoursAlways": "深夜の休息時間にも届きます。本当に待てないときだけ使ってください。",
     "cancel": "キャンセル",
     "sending": "{kindLabel}を送信中",
-    "overridesSOffStatusFlagged": "{helperName} の「対応できない」状態を上書きします。フラグが付き、記録され、たまった休息時間に加算されます。",
+    "overridesSOffStatusFlagged": "{helperName} の「対応できない」状態を上書きします。",
     "reachingOffHoursIsReserved": "勤務時間外に {helperName} へ連絡できるのは在宅の管理者（主管理者または共同管理者）のみです。リモート管理者として、これを {helperName2} の次のシフトに予約できます。",
     "until": "· {value} まで",
     "letItWait": "後回しにする",
@@ -25,10 +25,10 @@
     "headTimeOff": "{name}はこの時間は休みです。",
     "headRestDay": "今日は{name}の休日です。",
     "headOutside": "{name}の勤務時間外です。",
-    "bodyQuiet": "夜間は保護された休息時間です。これに費やした時間は{name}への「未消化の休息」として記録されます。本当に待てない場合のみ緊急を使ってください。",
-    "bodyTimeOff": "これは{name}に承認された休みです。これに費やした時間は未消化の休息として記録されます。",
-    "bodyRestDay": "今日は{name}の休日です。これに費やした時間は未消化の休息として記録されます。",
-    "bodyOffShift": "{name}は勤務外です。これに費やした時間は未消化の休息として記録されます。",
+    "bodyQuiet": "夜間で、{name}は休んでいます。本当に待てない場合のみ緊急を使ってください。",
+    "bodyTimeOff": "この時間、{name}は対応できません。",
+    "bodyRestDay": "今日は{name}の休日です。",
+    "bodyOffShift": "{name}は勤務外です。",
     "queueUtos": "待機のままになります。通知はありません。{name}が勤務に戻ると表示されます。",
     "queueTask": "静かに追加されます。{name}の次の勤務時間に、タスク一覧に表示されます。"
   }

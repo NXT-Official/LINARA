@@ -1,7 +1,7 @@
 import type { Translate } from "@/lib/i18n/instance";
 
 import { limitName, limitText } from "./plan.logic";
-import { FEATURES } from "./plan.sample";
+import { SHOWN_FEATURES } from "./plan.sample";
 import type { CatalogPlan, LimitKey } from "./plan.types";
 
 const LIMIT_ORDER: LimitKey[] = ["households", "kasambahay", "co_managers"];
@@ -35,7 +35,7 @@ export function planLines(
       : limitText(k, plan.limits[k], t),
   );
   const adds = prev
-    ? FEATURES.filter(
+    ? SHOWN_FEATURES.filter(
         (f) => !f.everyPlan && !f.offForEveryone && plan.features[f.key] && !prev.features[f.key],
       ).map((f) => t("plan.addsFeature", { name: f.name }))
     : [];

@@ -5,11 +5,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Invite } from "../people.types";
 import { HelperRow } from "./helper-row";
 
+const hr = vi.hoisted(() => ({ on: false }));
+vi.mock("@/lib/hr-section", async (original) => ({
+  ...(await original<typeof import("@/lib/hr-section")>()),
+  get HR_SECTION_ENABLED() {
+    return hr.on;
+  },
+}));
+
 const toastError = vi.fn();
 vi.mock("sonner", () => ({ toast: { error: (m: string) => toastError(m), success: vi.fn() } }));
 
 afterEach(() => {
   cleanup();
+  hr.on = false;
   vi.clearAllMocks();
 });
 
@@ -222,7 +231,16 @@ describe("HelperRow", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("says nothing about the wage or the minimum while HR is hidden", () => {
+    render(<HelperRow {...baseProps} inv={invite({ wagePHP: 3000 })} />);
+    expect(screen.queryByRole("img", { name: /minimum/i })).toBeNull();
+    openSheet();
+    expect(sheet().getByRole("button", { name: /Remove from household/ })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/₱|3,000|minimum|wage/i);
+  });
+
   it("flags a wage below the regional minimum with a dot on the row, not a third line", () => {
+    hr.on = true;
     render(<HelperRow {...baseProps} inv={invite({ wagePHP: 3000 })} />);
     expect(screen.getByRole("img", { name: "Below minimum" })).toBeTruthy();
     expect(screen.queryByText("Below minimum")).toBeNull();
