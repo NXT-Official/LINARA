@@ -133,7 +133,6 @@ function MemberNav({ active }: { active: "today" | "week" }) {
       <NavItem icon="navTodayMember" label={t("landing.app.today")} active={active === "today"} />
       <NavItem icon="navSchedule" label={t("landing.app.myWeek")} active={active === "week"} />
       <NavItem icon="navPantry" label={t("landing.app.pantry")} active={false} />
-      <NavItem icon="navRecord" label={t("landing.app.myRecord")} active={false} />
     </>
   );
 }

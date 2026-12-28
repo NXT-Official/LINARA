@@ -65,6 +65,16 @@ const pass = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const section = (id: string) => document.getElementById(id) as HTMLElement;
 
+describe("HR is hidden", () => {
+  it("offers no pay, leave or work record anywhere on the page", () => {
+    const { container } = render(<LandingPage />);
+    expect(container.textContent).toContain("Shifts & rest days");
+    expect(container.textContent).not.toMatch(
+      /payslip|payroll|wage|payday|leave request|on leave|rest owed|after-hours|work record|my record|my pay/i,
+    );
+  });
+});
+
 describe("links", () => {
   it("every #link on the page has somewhere to land", () => {
     const { container } = render(<LandingPage />);
