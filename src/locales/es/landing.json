@@ -245,7 +245,7 @@
       "riceTag": "Por agotarse",
       "good1": "Cada tarea tiene responsable, hora y pasos",
       "good2": "Las rutinas se repiten solas, así que lo dices una vez",
-      "good3": "Los días de descanso y permisos están claros para todos"
+      "good3": "Los turnos y días de descanso están claros para todos"
     },
     "task": {
       "eyebrow": "UNA TAREA, NO UN TEXTO",
@@ -276,7 +276,7 @@
       "routines": "Rutinas que se repiten",
       "routinesBody": "Sábanas cada viernes. Llevar al colegio cada día de clases. **Configúralo una vez** y aparece solo en el calendario.",
       "shifts": "Turnos y días de descanso",
-      "shiftsBody": "El horario y el día de descanso de cada uno, claros para todos. Aquí también viven los pedidos de día libre y permisos, **sin conversaciones incómodas**.",
+      "shiftsBody": "El horario y el día de descanso de cada uno, **claros para todos**.",
       "pantry": "Despensa y lista de compras",
       "pantryBody": "Define lo imprescindible como arroz, huevos y lavavajillas. Cuando algo se acaba, **pasa solo a la lista de compras**.",
       "people": "Estaciones, personas y lugares",
@@ -337,7 +337,7 @@
       "managersTitle": "Ve toda la casa antes de tu primer café.",
       "m1": "Planifica el día, asigna tareas y **sigue el avance en vivo**",
       "m2": "**Configura rutinas una vez** y deja que se repitan",
-      "m3": "Gestiona **turnos, días de descanso y permisos**",
+      "m3": "Gestiona **turnos y días de descanso**",
       "m4": "Mantén la despensa surtida **sin contar huevos tú mismo**",
       "members": "Para miembros · Siempre gratis",
       "membersTitle": "Tareas claras. Descansos respetados. Una voz que se escucha.",
@@ -372,7 +372,7 @@
       "freeButton": "Pruébala gratis",
       "free1": "Tablero de Hoy y pedidos rápidos",
       "free2": "Horario, eventos y rutinas",
-      "free3": "Turnos, días de descanso y permisos",
+      "free3": "Turnos y días de descanso",
       "free4": "1 hogar, 1 miembro",
       "free5": "Tareas paso a paso con comentarios",
       "free6": "Registro de trabajo descargable",

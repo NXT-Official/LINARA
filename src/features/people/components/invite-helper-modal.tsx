@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAppStores } from "@/features/dashboard/app-store-context";
 import { TeamLabelFields } from "@/features/teams/components/team-label-fields";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { householdNow, toISODate, weekdayFullName } from "@/lib/time";
 
 import type { Employment, Invite, Station } from "../people.types";
@@ -54,8 +55,9 @@ export function InviteHelperModal({
   const [error, setError] = useState<string | null>(null);
 
   const wageIssue = wageProblem(wage);
-  const wageNum = wageAmount(wage);
-  const canSubmit = !!name.trim() && wageNum > 0 && !wageIssue;
+  // With HR hidden no wage is asked for, and 0 is saved: "not stated".
+  const wageNum = HR_SECTION_ENABLED ? wageAmount(wage) : 0;
+  const canSubmit = !!name.trim() && (!HR_SECTION_ENABLED || (wageNum > 0 && !wageIssue));
 
   // A ref as well as `submitting`: Enter and a click can land before a render.
   const inFlight = useRef(false);
@@ -132,7 +134,7 @@ export function InviteHelperModal({
                 ))}
               </select>
             </Field>
-            <Field label={t("people.employment")}>
+            <Field label={HR_SECTION_ENABLED ? t("people.employment") : t("people.lives")}>
               <select
                 value={employment}
                 onChange={(e) => setEmployment(e.target.value as Employment)}
@@ -177,49 +179,55 @@ export function InviteHelperModal({
                 ))}
               </select>
             </Field>
-            <Field
-              label={t("people.monthlyWage")}
-              error={
-                wageIssue === "negative"
-                  ? t("people.wageNegative")
-                  : wageIssue === "digits"
-                    ? t("people.wageDigitsOnly")
-                    : wageIssue === "zero"
-                      ? t("people.wageZero")
-                      : wageIssue === "huge"
-                        ? t("people.wageTooHigh")
-                        : null
-              }
-            >
-              <Input
-                inputMode="numeric"
-                value={wage}
-                onChange={(e) => setWage(e.target.value)}
-                aria-invalid={!!wageIssue}
-                className="tabular-nums"
-              />
-            </Field>
+            {HR_SECTION_ENABLED && (
+              <Field
+                label={t("people.monthlyWage")}
+                error={
+                  wageIssue === "negative"
+                    ? t("people.wageNegative")
+                    : wageIssue === "digits"
+                      ? t("people.wageDigitsOnly")
+                      : wageIssue === "zero"
+                        ? t("people.wageZero")
+                        : wageIssue === "huge"
+                          ? t("people.wageTooHigh")
+                          : null
+                }
+              >
+                <Input
+                  inputMode="numeric"
+                  value={wage}
+                  onChange={(e) => setWage(e.target.value)}
+                  aria-invalid={!!wageIssue}
+                  className="tabular-nums"
+                />
+              </Field>
+            )}
           </div>
-          <Field label={t("people.firstDayOfWork")}>
-            <Input
-              type="date"
-              value={startedOn}
-              onChange={(e) => e.target.value && setStartedOn(e.target.value)}
-            />
-            <span className="mt-1 block text-small font-normal text-muted-ink">
-              {t("people.theirRealFirstDayEven")}
-            </span>
-          </Field>
-          <Field label={t("people.paydayInterval")}>
-            <select
-              value={paydayInterval}
-              onChange={(e) => setPaydayInterval(e.target.value as PaydayInterval)}
-              className={SELECT_CLASS}
-            >
-              <option value="semi_monthly">{t("people.semiMonthly")}</option>
-              <option value="monthly">{t("people.monthly")}</option>
-            </select>
-          </Field>
+          {HR_SECTION_ENABLED && (
+            <>
+              <Field label={t("people.firstDayOfWork")}>
+                <Input
+                  type="date"
+                  value={startedOn}
+                  onChange={(e) => e.target.value && setStartedOn(e.target.value)}
+                />
+                <span className="mt-1 block text-small font-normal text-muted-ink">
+                  {t("people.theirRealFirstDayEven")}
+                </span>
+              </Field>
+              <Field label={t("people.paydayInterval")}>
+                <select
+                  value={paydayInterval}
+                  onChange={(e) => setPaydayInterval(e.target.value as PaydayInterval)}
+                  className={SELECT_CLASS}
+                >
+                  <option value="semi_monthly">{t("people.semiMonthly")}</option>
+                  <option value="monthly">{t("people.monthly")}</option>
+                </select>
+              </Field>
+            </>
+          )}
 
           {wageNum > 0 && wageNum < REGIONAL_MINIMUM_WAGE && (
             <AlertStrip tone="rose">

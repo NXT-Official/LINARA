@@ -2,10 +2,10 @@
   "availability": {
     "sendAnywayAfterHours": "Enviar de todos modos · fuera de horario",
     "emergency": "Emergencia",
-    "crossesEvenQuietHoursAlways": "Cruza incluso el horario de silencio. Siempre se registra como fuera de horario. Úsalo solo si realmente no puede esperar.",
+    "crossesEvenQuietHoursAlways": "Cruza incluso el horario de silencio. Úsalo solo si realmente no puede esperar.",
     "cancel": "Cancelar",
     "sending": "Enviando {kindLabel}",
-    "overridesSOffStatusFlagged": "Anula el estado Fuera de turno de {helperName}. Se marca, se registra y se cuenta como descanso adeudado.",
+    "overridesSOffStatusFlagged": "Anula el estado Fuera de turno de {helperName}.",
     "reachingOffHoursIsReserved": "Contactar a {helperName} fuera de horario está reservado para administradores en casa (Administrador principal o Coadministrador). Como administrador remoto, puedes poner esto en cola para el próximo turno de {helperName2}.",
     "until": "· hasta {value}",
     "letItWait": "Dejar que espere",
@@ -25,10 +25,10 @@
     "headTimeOff": "{name} tiene libre este tiempo.",
     "headRestDay": "Es el día de descanso de {name}.",
     "headOutside": "Esto está fuera del horario de {name}.",
-    "bodyQuiet": "La noche es descanso protegido. El tiempo dedicado a esto se registra como descanso adeudado a {name}. Usa Emergencia solo si de verdad no puede esperar.",
-    "bodyTimeOff": "Es un tiempo libre aprobado para {name}. El tiempo dedicado a esto se registra como descanso adeudado.",
-    "bodyRestDay": "Es el día de descanso de {name}. El tiempo dedicado a esto se registra como descanso adeudado.",
-    "bodyOffShift": "{name} está fuera de turno. El tiempo dedicado a esto se registra como descanso adeudado.",
+    "bodyQuiet": "Es de noche y {name} está descansando. Usa Emergencia solo si de verdad no puede esperar.",
+    "bodyTimeOff": "{name} no está disponible en este momento.",
+    "bodyRestDay": "Es el día de descanso de {name}.",
+    "bodyOffShift": "{name} está fuera de turno.",
     "queueUtos": "Queda en espera. Sin aviso. {name} lo ve cuando vuelva.",
     "queueTask": "Se añade en silencio. Aparece en la lista de {name} en su próximo periodo de trabajo."
   }

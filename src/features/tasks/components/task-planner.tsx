@@ -1,6 +1,7 @@
 import { Bar, SkeletonRegion } from "@/components/shared/skeletons";
 import { weekdayName } from "@/lib/time";
 import { currentT } from "@/lib/i18n/current-t";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { ChevronLeft, ChevronRight, ListFilter as FilterLines } from "lucide-react";
 import {
   useCallback,
@@ -369,7 +370,7 @@ export function TaskPlanner({
             off === "time off"
               ? t("tasks.inApprovedTimeOff", { name: assignee?.short ?? t("tasks.theHelper") })
               : t("tasks.outsideShift", { name: assignee?.short ?? t("tasks.theHelper") })
-          } ${t("tasks.countsAsAfterHours")}`
+          }${HR_SECTION_ENABLED ? ` ${t("tasks.countsAsAfterHours")}` : ""}`
         : undefined,
       action: {
         label: t("common.undo"),

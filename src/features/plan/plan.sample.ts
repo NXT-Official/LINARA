@@ -1,4 +1,6 @@
 import { currentT } from "@/lib/i18n/current-t";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
+
 import type { CatalogAddon, CatalogPlan, Feature, FeatureKey, MySubscription } from "./plan.types";
 
 /**
@@ -90,6 +92,14 @@ export const FEATURES: Feature[] = [
     },
   },
 ];
+
+/** Hidden with the rest of HR (lib/hr-section.ts). */
+const HR_FEATURES: FeatureKey[] = ["time_off", "after_hours", "work_record"];
+
+/** The features shown to a manager: every one, without the HR ones while those are hidden. */
+export const SHOWN_FEATURES: Feature[] = FEATURES.filter(
+  (f) => HR_SECTION_ENABLED || !HR_FEATURES.includes(f.key),
+);
 
 /** A plan's features: the ones named, plus every one that's on every plan. */
 const on = (keys: FeatureKey[]): Record<FeatureKey, boolean> =>

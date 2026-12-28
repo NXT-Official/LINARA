@@ -15,6 +15,7 @@ import { listSharedTimeOffFn, type SharedTimeOffRow } from "@/features/sharing/s
 import { unassignForLeaveFn, unassignOpenTasksBetweenFn } from "@/features/tasks/task.actions";
 
 import { timeOffFromLeave, timeOffFromRestOff, timeOffFromShared, type TimeOff } from "../time-off";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { householdNow, toISODate } from "@/lib/time";
 import { useListText, useT } from "@/lib/i18n/locale-context";
 
@@ -70,7 +71,8 @@ export function useTimeOff({
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    if (!ready || !token) return;
+    // Hidden for now (lib/hr-section.ts): no leave or time off anywhere it is read.
+    if (!HR_SECTION_ENABLED || !ready || !token) return;
     let cancelled = false;
     const load = () =>
       Promise.all([listRestOffRequestsFn({ data: { token } }), listLeaveFn({ data: { token } })])
@@ -215,5 +217,15 @@ export function useTimeOff({
     [token, run],
   );
 
-  return { list, leave, loaded, reload, decideLeave, recordLeave, cancelLeave };
+  // With HR hidden there is nothing to wait for; routines are only made for the
+  // day once this is true.
+  return {
+    list,
+    leave,
+    loaded: loaded || !HR_SECTION_ENABLED,
+    reload,
+    decideLeave,
+    recordLeave,
+    cancelLeave,
+  };
 }

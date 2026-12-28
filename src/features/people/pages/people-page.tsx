@@ -12,6 +12,7 @@ import { usePlan } from "@/features/plan/plan.store";
 import { PlacesSection } from "@/features/sharing/components/places-section";
 import { SharedStaffSection } from "@/features/sharing/components/shared-staff-section";
 import { TeamsLabelsSection } from "@/features/teams/components/teams-labels-section";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { toHouseholdClock, toISODate } from "@/lib/time";
 
 import { PeopleSkeleton } from "../components/people-skeleton";
@@ -62,7 +63,10 @@ export function PeoplePage({
   const tabs: { key: PeopleTab; label: string; controls: string }[] = [
     { key: "members", label: t("people.tabStaff"), controls: PANEL_ID },
     { key: "stations", label: t("people.tabStations"), controls: PANEL_ID },
-    { key: "leave", label: t("people.tabLeave"), controls: PANEL_ID },
+    // Hidden for now (lib/hr-section.ts).
+    ...(HR_SECTION_ENABLED
+      ? [{ key: "leave" as const, label: t("people.tabLeave"), controls: PANEL_ID }]
+      : []),
   ];
   const shown: PeopleTab = normalizePeopleTab(tab) ?? "members";
   // The Stations and teams layout depends on the plan (Teams and labels is a

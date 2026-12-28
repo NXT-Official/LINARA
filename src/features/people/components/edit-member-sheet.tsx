@@ -24,6 +24,7 @@ import { LabelChips } from "@/features/teams/components/label-chip";
 import type { Label } from "@/features/teams/teams.types";
 import { useIntlLocale, useListText, useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { PAY_HR_ENABLED } from "@/lib/pay-hr";
 import { cn } from "@/lib/utils";
 
@@ -161,7 +162,7 @@ export function EditMemberSheet({
   const intl = useIntlLocale();
   const displayName = inv.claimedName || inv.name;
   const isActive = inv.status === "active";
-  const belowMinimum = inv.wagePHP < REGIONAL_MINIMUM_WAGE;
+  const belowMinimum = HR_SECTION_ENABLED && inv.wagePHP < REGIONAL_MINIMUM_WAGE;
   const expiry = inv.status === "pending" ? inviteExpiry(inv.expiresAt) : null;
   const lapsed = expiry?.kind === "expired";
   const [draft, setDraft] = useState<Station>(inv.station);
@@ -261,7 +262,10 @@ export function EditMemberSheet({
   const facts =
     [shownTime(inv.shift), t("people.restLabel", { day: weekdayFullName(inv.restDay) })].join(
       " · ",
-    ) + t("people.wageLabel", { amount: (inv.wagePHP || 0).toLocaleString() });
+    ) +
+    (HR_SECTION_ENABLED
+      ? t("people.wageLabel", { amount: (inv.wagePHP || 0).toLocaleString() })
+      : "");
 
   // Cancel invite (pending) or Remove from household (claimed). On a phone it sits under the
   // station field, centred; on desktop it is the dialog's last row, bottom right. Rendered

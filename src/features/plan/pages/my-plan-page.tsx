@@ -39,7 +39,7 @@ import {
 } from "../plan.logic";
 import { planDescription } from "../plan-description";
 import { photosText } from "../plan-lines";
-import { ADDONS, CATALOG, FEATURES } from "../plan.sample";
+import { ADDONS, CATALOG, SHOWN_FEATURES } from "../plan.sample";
 import { AddonsSection } from "../components/addons-section";
 import { PlanCards } from "../components/plan-cards";
 import { PaymentDone, PlanPaymentStep } from "../components/payment-step";
@@ -1275,7 +1275,7 @@ function LoadedPlanPage({
 function IncludedSection({ sub, className }: { sub: MySubscription; className: string }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const onPlan = FEATURES.filter((f) => hasFeature(sub, f.key)).length;
+  const onPlan = SHOWN_FEATURES.filter((f) => hasFeature(sub, f.key)).length;
   return (
     <section className={className} aria-labelledby="features-heading">
       <h2
@@ -1285,14 +1285,14 @@ function IncludedSection({ sub, className }: { sub: MySubscription; className: s
         {t("plan.included")}
       </h2>
       <p className="mt-0.5 text-small text-muted-ink lg:text-[0.8125rem]">
-        {t("plan.featuresOnPlan", { onPlan, total: FEATURES.length })}
+        {t("plan.featuresOnPlan", { onPlan, total: SHOWN_FEATURES.length })}
       </p>
       {open && (
         <ul
           id="features-list"
           className="mt-3 divide-y divide-border xl:grid xl:grid-cols-2 xl:gap-x-6 xl:divide-y-0"
         >
-          {FEATURES.map((f) => {
+          {SHOWN_FEATURES.map((f) => {
             const has = hasFeature(sub, f.key);
             return (
               <li

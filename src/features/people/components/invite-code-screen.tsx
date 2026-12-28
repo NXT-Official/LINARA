@@ -2,6 +2,7 @@ import type { Invite } from "../people.types";
 
 import { Modal } from "@/components/shared/modal";
 import { Button } from "@/components/ui/button";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -36,9 +37,11 @@ export function InviteCodeScreen({ invite, onClose }: { invite: Invite; onClose:
         </div>
         <div>{richText(t("people.shift"), { shift: shownTime(invite.shift) })}</div>
         <div>{richText(t("people.restDay2"), { restDay: weekdayFullName(invite.restDay) })}</div>
-        <div className="tabular-nums">
-          {richText(t("people.wageMonth"), { value: invite.wagePHP.toLocaleString() })}
-        </div>
+        {HR_SECTION_ENABLED && (
+          <div className="tabular-nums">
+            {richText(t("people.wageMonth"), { value: invite.wagePHP.toLocaleString() })}
+          </div>
+        )}
         {invite.phone && <div>{richText(t("people.contact"), { phone: invite.phone })}</div>}
       </div>
 

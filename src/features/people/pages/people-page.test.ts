@@ -10,7 +10,12 @@ describe("normalizePeopleTab", () => {
     for (const v of ["teams", "stations", "labels", "places", "shared"]) {
       expect(normalizePeopleTab(v)).toBe("stations");
     }
-    expect(normalizePeopleTab("leave")).toBe("leave");
+  });
+
+  it("opens Members for an old Leave link while HR is hidden, and Leave when it is back", () => {
+    expect(normalizePeopleTab("leave")).toBe("members");
+    expect(normalizePeopleTab("leave", false)).toBe("members");
+    expect(normalizePeopleTab("leave", true)).toBe("leave");
   });
 
   it("ignores junk, including object prototype names", () => {
