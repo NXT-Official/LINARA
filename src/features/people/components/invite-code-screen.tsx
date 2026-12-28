@@ -36,7 +36,9 @@ export function InviteCodeScreen({ invite, onClose }: { invite: Invite; onClose:
           {invite.employment === "live-in" ? t("people.liveIn") : t("people.liveOut")}
         </div>
         <div>{richText(t("people.shift"), { shift: shownTime(invite.shift) })}</div>
-        <div>{richText(t("people.restDay2"), { restDay: weekdayFullName(invite.restDay) })}</div>
+        {HR_SECTION_ENABLED && (
+          <div>{richText(t("people.restDay2"), { restDay: weekdayFullName(invite.restDay) })}</div>
+        )}
         {HR_SECTION_ENABLED && (
           <div className="tabular-nums">
             {richText(t("people.wageMonth"), { value: invite.wagePHP.toLocaleString() })}

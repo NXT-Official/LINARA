@@ -14,7 +14,6 @@ import { Icon, type IconName, Mark, Marked } from "./landing-ui";
  * People's names are the same in every language.
  */
 
-const COOK = "Nena";
 const BROWN_BOLD = "font-bold text-ln-brown";
 
 /** The phone's body. It stays; the screen in it fades to the next one. */
@@ -304,14 +303,6 @@ function ManagerToday() {
           <span className="flex-1 font-semibold">{t("landing.app.schoolPickUp")}</span>
           <span className="text-[8px] font-bold text-ln-muted">{t("landing.app.next")}</span>
         </div>
-        <Rule />
-        <div className="flex items-center gap-2">
-          <Initial letter="N" className="size-6 bg-ln-grey text-[10px] text-ln-muted" />
-          <span className="flex-1 text-[11px] font-extrabold">
-            {COOK} · <span className="font-medium text-ln-muted">{t("landing.app.cook")}</span>
-          </span>
-          <Tag className="bg-ln-grey text-ln-body">{t("landing.app.restDay")}</Tag>
-        </div>
       </Card>
     </Screen>
   );
@@ -335,7 +326,6 @@ function MemberToday() {
           <span className="text-[19px] font-extrabold">{t("landing.app.greeting")}</span>
           <div className="flex gap-1.5 text-[9px] font-semibold *:rounded-[8px] *:bg-white/14 *:px-2 *:py-[5px]">
             <span>{t("landing.app.shiftHours")}</span>
-            <span>{t("landing.app.restDaySunday")}</span>
           </div>
           <div className="flex items-center justify-between gap-2 rounded-[10px] bg-white/10 px-2.5 py-2">
             <span className="flex flex-col">
@@ -473,7 +463,7 @@ function ScheduleScreen() {
       </Card>
       <Card className={cn(card, "flex-row items-center justify-between")}>
         <span className={day}>{t("landing.app.sun22")}</span>
-        <Tag className="bg-ln-grey text-ln-ink">{t("landing.app.lourdesOff")}</Tag>
+        <span className="text-ln-muted">{t("landing.app.nothingPlanned")}</span>
       </Card>
     </>
   );
@@ -526,25 +516,13 @@ function ShiftCard({
   name,
   job,
   hours,
-  workDays,
   tint,
 }: {
   name: string;
   job: string;
   hours: string;
-  workDays: number;
   tint: string;
 }) {
-  const t = useT();
-  const days = [
-    t("landing.app.mon"),
-    t("landing.app.tue"),
-    t("landing.app.wed"),
-    t("landing.app.thu"),
-    t("landing.app.fri"),
-    t("landing.app.sat"),
-    t("landing.app.sun"),
-  ];
   return (
     <Card className="gap-2.5 p-3">
       <span className="flex items-center gap-2">
@@ -555,19 +533,6 @@ function ShiftCard({
         </span>
         <span className="text-[10px] font-bold">{hours}</span>
       </span>
-      <div className="flex gap-1">
-        {days.map((day, i) => (
-          <span
-            key={i}
-            className={cn(
-              "flex-1 rounded-[7px] py-1.5 text-center text-[9px] font-bold",
-              i < workDays ? "bg-ln-green text-white" : "bg-ln-cream text-ln-brown",
-            )}
-          >
-            {day}
-          </span>
-        ))}
-      </div>
     </Card>
   );
 }
@@ -581,26 +546,14 @@ function ShiftsScreen() {
         name="Lourdes"
         job={t("landing.app.yayaStayOut")}
         hours={t("landing.app.shiftHours")}
-        workDays={6}
         tint="bg-ln-mint"
       />
       <ShiftCard
         name="Mang Rudy"
         job={t("landing.app.driverStayOut")}
         hours={t("landing.app.rudyHours")}
-        workDays={5}
         tint="bg-ln-cream"
       />
-      <div className="flex gap-3.5 px-1 text-[9px] text-ln-body">
-        <span className="flex items-center gap-[5px]">
-          <span className="size-2.5 rounded-[3px] bg-ln-green" />
-          {t("landing.app.working")}
-        </span>
-        <span className="flex items-center gap-[5px]">
-          <span className="size-2.5 rounded-[3px] bg-ln-cream" />
-          {t("landing.app.restDay")}
-        </span>
-      </div>
     </>
   );
 }

@@ -163,23 +163,23 @@ export function InviteHelperModal({
               <Input type="time" value={shiftEnd} onChange={(e) => setShiftEnd(e.target.value)} />
             </Field>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t("people.restDay")}>
-              <select
-                value={restDay}
-                onChange={(e) =>
-                  setRestDay(e.target.value as (typeof WEEKLY_REST_DAY_NAMES)[number])
-                }
-                className={SELECT_CLASS}
-              >
-                {WEEKLY_REST_DAY_NAMES.map((day) => (
-                  <option key={day} value={day}>
-                    {weekdayFullName(day)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            {HR_SECTION_ENABLED && (
+          {HR_SECTION_ENABLED && (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t("people.restDay")}>
+                <select
+                  value={restDay}
+                  onChange={(e) =>
+                    setRestDay(e.target.value as (typeof WEEKLY_REST_DAY_NAMES)[number])
+                  }
+                  className={SELECT_CLASS}
+                >
+                  {WEEKLY_REST_DAY_NAMES.map((day) => (
+                    <option key={day} value={day}>
+                      {weekdayFullName(day)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
               <Field
                 label={t("people.monthlyWage")}
                 error={
@@ -202,8 +202,8 @@ export function InviteHelperModal({
                   className="tabular-nums"
                 />
               </Field>
-            )}
-          </div>
+            </div>
+          )}
           {HR_SECTION_ENABLED && (
             <>
               <Field label={t("people.firstDayOfWork")}>

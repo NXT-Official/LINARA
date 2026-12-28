@@ -7,6 +7,7 @@ import { useAppStores } from "@/features/dashboard/app-store-context";
 import { SectionBody, SectionShell } from "@/features/people/components/people-ui";
 import { LabelChips } from "@/features/teams/components/label-chip";
 import { EditTeamLabelsModal } from "@/features/teams/components/edit-team-labels-modal";
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 import { shownTime, weekdayFullName } from "@/lib/time";
@@ -54,10 +55,12 @@ export function SharedStaffSection({ canEdit }: { canEdit: boolean }) {
                       : t("sharing.employedBy", { house: h.sharedFrom ?? "" })}
                   </div>
                   <div className="mt-0.5 text-small text-muted-ink">
-                    {richText(t("sharing.rest"), {
-                      shift: shownTime(h.shift),
-                      restDay: weekdayFullName(h.restDay),
-                    })}
+                    {HR_SECTION_ENABLED
+                      ? richText(t("sharing.rest"), {
+                          shift: shownTime(h.shift),
+                          restDay: weekdayFullName(h.restDay),
+                        })
+                      : shownTime(h.shift)}
                   </div>
                   {teams.labelsOf(h.id).length > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-1.5">

@@ -1,6 +1,6 @@
 {
   "availability": {
-    "sendAnywayAfterHours": "仍然发送 · 下班时间",
+    "sendAnywayAfterHours": "仍然发送",
     "emergency": "紧急",
     "crossesEvenQuietHoursAlways": "甚至会跨越免打扰休息时段。请仅在确实无法等待时使用。",
     "cancel": "取消",

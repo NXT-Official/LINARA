@@ -68,9 +68,9 @@ const section = (id: string) => document.getElementById(id) as HTMLElement;
 describe("HR is hidden", () => {
   it("offers no pay, leave or work record anywhere on the page", () => {
     const { container } = render(<LandingPage />);
-    expect(container.textContent).toContain("Shifts & rest days");
+    expect(container.textContent).toContain("Shifts");
     expect(container.textContent).not.toMatch(
-      /payslip|payroll|wage|payday|leave request|on leave|rest owed|after-hours|work record|my record|my pay/i,
+      /rest days?|off today|day off|Lourdes off|payslip|payroll|wage|payday|leave request|on leave|rest owed|after-hours|work record|my record|my pay/i,
     );
   });
 });

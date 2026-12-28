@@ -1,3 +1,4 @@
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -74,7 +75,8 @@ export function useLedger({
   }, [token]);
 
   useEffect(() => {
-    if (!ready || !token) return;
+    // Not counted while HR is hidden (lib/hr-section.ts).
+    if (!HR_SECTION_ENABLED || !ready || !token) return;
     refresh().catch((err) => {
       console.error("[useLedger] Failed to load ledger entries:", err);
     });
@@ -97,6 +99,7 @@ export function useLedger({
 
   /** Called for every completion; only off-shift work by the current helper is recorded. */
   const record = (completion: CompletionRecord) => {
+    if (!HR_SECTION_ENABLED) return;
     if (!token || !currentHelperId || completion.helperId !== currentHelperId) return;
     const isOffShift = rosaStatus.status !== "on_shift";
     const isExplicitAfterHours = completion.afterHours || completion.emergency;

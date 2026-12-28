@@ -1,3 +1,4 @@
+import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { currentT } from "@/lib/i18n/current-t";
 import { parseHM, shownHM, type Weekday } from "@/lib/time";
 import type { HelperSchedule } from "./shift.types";
@@ -16,8 +17,9 @@ const WEEKDAY_TO_REST_DAY_INDEX: Record<Weekday, number> = {
   Sat: 6,
 };
 
+/** Never while HR is hidden (lib/hr-section.ts): every day is an ordinary shift day. */
 export const isRestDay = (weekday: Weekday, schedule: HelperSchedule): boolean =>
-  WEEKDAY_TO_REST_DAY_INDEX[weekday] === schedule.weeklyRestDay;
+  HR_SECTION_ENABLED && WEEKDAY_TO_REST_DAY_INDEX[weekday] === schedule.weeklyRestDay;
 
 /** 0 if `weekday` is already the rest day, else how many days until it. */
 export const daysUntilRestDay = (weekday: Weekday, weeklyRestDay: number): number =>
@@ -58,4 +60,6 @@ export const isMinuteInShift = (
  * either, however it reads.
  */
 export const uncoveredRestDay = (restDays: number[]): number | null =>
-  restDays.length >= 2 && restDays.every((d) => d === restDays[0]) ? restDays[0] : null;
+  HR_SECTION_ENABLED && restDays.length >= 2 && restDays.every((d) => d === restDays[0])
+    ? restDays[0]
+    : null;
