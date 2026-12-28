@@ -73,8 +73,6 @@ const ICONS = {
   navPantry: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",
   navPeople:
     "M9 4.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16.5 5a3 3 0 1 1 0 6M18 14.5c2 .6 3.2 2.5 3.5 5.5",
-  navRecord:
-    "M7 3.5h6.5l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM9 13h6",
 } as const;
 
 export type IconName = keyof typeof ICONS;
