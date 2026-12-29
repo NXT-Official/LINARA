@@ -437,7 +437,6 @@
     "memberCount_one": "{count} miembro",
     "memberCount_other": "{count} miembros",
     "pendingWord": "Pendiente",
-    "assignAMember": "Asigna un miembro",
     "stationsNote": "Añade puestos nuevos como Jardinero o Guardia. También puedes tocar un puesto para editarlo o cambiarle el nombre.",
     "renameStation": "Cambiar el nombre de {name}",
     "removeStation": "Quitar {name}",
@@ -466,6 +465,8 @@
     "wageZero": "El sueldo debe ser mayor que ₱0.",
     "wageTooHigh": "Ese sueldo es demasiado alto. Introduce un importe mensual de hasta ₱1,000,000.",
     "cancelInviteConfirm": "¿Cancelar la invitación de {name}? Su código dejará de funcionar.",
-    "cancelInviteConfirmLabel": "Confirmar la cancelación de la invitación"
+    "cancelInviteConfirmLabel": "Confirmar la cancelación de la invitación",
+    "assignToStation": "Asignar miembro a una estación",
+    "pickForStation": "Toca a un miembro y elige su estación."
   }
 }

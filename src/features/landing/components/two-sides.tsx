@@ -69,12 +69,7 @@ export function TwoSides() {
           order={1}
           badge={t("landing.sides.managers")}
           title={t("landing.sides.managersTitle")}
-          points={[
-            t("landing.sides.m1"),
-            t("landing.sides.m2"),
-            t("landing.sides.m3"),
-            t("landing.sides.m4"),
-          ]}
+          points={[t("landing.sides.m1"), t("landing.sides.m2"), t("landing.sides.m4")]}
           look="bg-ln-green text-white"
           badgeLook="bg-white/14"
           pointsLook="text-ln-mint"

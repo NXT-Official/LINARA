@@ -52,6 +52,7 @@ import { RemoteGlance } from "./remote-glance";
 import { SpendAndPayday } from "./spend-and-payday";
 import { richText } from "@/lib/i18n/rich-text";
 import { useT } from "@/lib/i18n/locale-context";
+import { SHIFT_SECTION_ENABLED } from "@/lib/shift-section";
 
 /** The three drawn views keep the URL values of the layouts they came from: Overview, People, Tasks. */
 export type PassMode = "line" | "board" | "roll";
@@ -404,7 +405,7 @@ export function ManagerPassTab({
   // keeps only one member's own status (and that the day has ended).
   const shiftChips = ((isToday && boardClosed) ||
     (onShift && !desktop) ||
-    (!onShift && activeHelpers.length > 0)) && (
+    (SHIFT_SECTION_ENABLED && !onShift && activeHelpers.length > 0)) && (
     <div className="mt-3 flex flex-wrap items-center gap-2 lg:mt-0 lg:justify-end">
       {isToday && boardClosed && (
         <StatusChip status="done" size="lg">
@@ -423,7 +424,7 @@ export function ManagerPassTab({
             </StatusChip>
           </span>
         )
-      ) : activeHelpers.length > 0 ? (
+      ) : SHIFT_SECTION_ENABLED && activeHelpers.length > 0 ? (
         <RosaStatusChip status={rosaStatus} helperName={helperName} />
       ) : null}
     </div>

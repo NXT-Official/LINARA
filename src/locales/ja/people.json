@@ -437,7 +437,6 @@
     "memberCount_one": "{count} 名",
     "memberCount_other": "{count} 名",
     "pendingWord": "保留中",
-    "assignAMember": "メンバーを割り当てる",
     "stationsNote": "庭師や警備員などの新しい持ち場を追加できます。持ち場をタップして編集や名前の変更もできます。",
     "renameStation": "{name} の名前を変更",
     "removeStation": "{name} を削除",
@@ -466,6 +465,8 @@
     "wageZero": "給与は ₱0 より大きくしてください。",
     "wageTooHigh": "給与が高すぎます。月額は ₱1,000,000 以下で入力してください。",
     "cancelInviteConfirm": "{name}さんの招待を取り消しますか？コードは使えなくなります。",
-    "cancelInviteConfirmLabel": "招待の取り消しを確認"
+    "cancelInviteConfirmLabel": "招待の取り消しを確認",
+    "assignToStation": "メンバーを持ち場に割り当てる",
+    "pickForStation": "メンバーをタップして、持ち場を選んでください。"
   }
 }

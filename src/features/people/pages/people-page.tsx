@@ -1,4 +1,5 @@
 import { currentT } from "@/lib/i18n/current-t";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Col, PageColumns } from "@/components/shared/desktop-layout";
@@ -69,6 +70,12 @@ export function PeoplePage({
       : []),
   ];
   const shown: PeopleTab = normalizePeopleTab(tab) ?? "members";
+  // "Assign member to station" opens Members with the list marked, until another tab is opened.
+  const [assigning, setAssigning] = useState(false);
+  const assignToStation = () => {
+    setAssigning(true);
+    onTabChange("members");
+  };
   // The Stations and teams layout depends on the plan (Teams and labels is a
   // plan feature), so that tab waits for it; the other tabs don't draw
   // anything from the plan, and the plan card under them holds its own place.
@@ -128,7 +135,10 @@ export function PeoplePage({
         label={t("people.peopleSection")}
         tabs={tabs}
         value={shown}
-        onChange={onTabChange}
+        onChange={(next) => {
+          setAssigning(false);
+          onTabChange(next);
+        }}
       />
 
       <div
@@ -143,6 +153,7 @@ export function PeoplePage({
           <>
             <div>
               <PeopleSection
+                pickForStation={assigning}
                 aside={<ManagersSection />}
                 footer={
                   <PastStaffSection
@@ -200,7 +211,7 @@ export function PeoplePage({
           // the left; Places, then Teams and labels and shared members, on the right.
           <div className="grid grid-cols-2 items-start gap-x-[22px]">
             <div className="flex min-w-0 flex-col gap-[22px]">
-              <StationsSection canEdit={canInvite} />
+              <StationsSection canEdit={canInvite} onAssign={assignToStation} />
               {planAndAccount}
             </div>
             <div className="hidden min-w-0 flex-col gap-[22px] has-[>div:not(:empty)]:flex">
@@ -226,7 +237,7 @@ export function PeoplePage({
                 left column is Stations; the right is Teams and labels, then Places, then
                 shared members (flex `order` puts Teams above Places). */}
             <Col span={6} className="lg:gap-8">
-              <StationsSection canEdit={canInvite} />
+              <StationsSection canEdit={canInvite} onAssign={assignToStation} />
             </Col>
             <Col span={6} className="hidden has-[>div:not(:empty)]:flex lg:gap-8">
               <div className="empty:hidden lg:order-2">

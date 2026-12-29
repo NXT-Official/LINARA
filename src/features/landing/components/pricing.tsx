@@ -134,7 +134,6 @@ export function Pricing() {
               items={[
                 t("landing.pricing.free1"),
                 t("landing.pricing.free2"),
-                t("landing.pricing.free3"),
                 t("landing.pricing.free4"),
                 t("landing.pricing.free5"),
               ]}

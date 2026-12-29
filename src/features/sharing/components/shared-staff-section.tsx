@@ -11,6 +11,7 @@ import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 import { shownTime, weekdayFullName } from "@/lib/time";
+import { SHIFT_SECTION_ENABLED } from "@/lib/shift-section";
 
 /**
  * Staff employed by another household of the family who also work here. They
@@ -54,13 +55,15 @@ export function SharedStaffSection({ canEdit }: { canEdit: boolean }) {
                       ? t("sharing.employedByTeamHere", { house: h.sharedFrom ?? "", team })
                       : t("sharing.employedBy", { house: h.sharedFrom ?? "" })}
                   </div>
-                  <div className="mt-0.5 text-small text-muted-ink">
-                    {HR_SECTION_ENABLED
-                      ? richText(t("sharing.rest"), {
-                          shift: shownTime(h.shift),
-                          restDay: weekdayFullName(h.restDay),
-                        })
-                      : shownTime(h.shift)}
+                  <div className="mt-0.5 text-small text-muted-ink empty:hidden">
+                    {!SHIFT_SECTION_ENABLED
+                      ? null
+                      : HR_SECTION_ENABLED
+                        ? richText(t("sharing.rest"), {
+                            shift: shownTime(h.shift),
+                            restDay: weekdayFullName(h.restDay),
+                          })
+                        : shownTime(h.shift)}
                   </div>
                   {teams.labelsOf(h.id).length > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-1.5">

@@ -20,9 +20,10 @@ import { toHouseholdClock, toISODate } from "@/lib/time";
 import { useT } from "@/lib/i18n/locale-context";
 import { currentT } from "@/lib/i18n/current-t";
 import { richText } from "@/lib/i18n/rich-text";
+import { SHIFT_SECTION_ENABLED } from "@/lib/shift-section";
 
 /** Labels are read when shown, so they follow a language change. */
-export const SCHEDULE_TABS = [
+const ALL_TABS = [
   {
     key: "plan",
     get label() {
@@ -48,8 +49,10 @@ export const SCHEDULE_TABS = [
     },
   },
 ] as const;
+export type ScheduleTab = (typeof ALL_TABS)[number]["key"];
+/** Without Shifts while those are hidden (lib/shift-section.ts). */
+export const SCHEDULE_TABS = ALL_TABS.filter((t) => SHIFT_SECTION_ENABLED || t.key !== "shifts");
 const PANEL_ID = "schedule-panel";
-export type ScheduleTab = (typeof SCHEDULE_TABS)[number]["key"];
 
 /**
  * Planning ahead. The planner is the page: tasks, events, days off and

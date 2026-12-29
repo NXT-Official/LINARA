@@ -1,7 +1,8 @@
 import { CheckSquare, Plus, UserPlus } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { AlertStrip } from "@/components/shared/alert-strip";
 import { Avatar } from "@/components/shared/avatar";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useIsDesktop } from "@/components/shared/use-is-desktop";
@@ -36,6 +37,7 @@ import {
 import { inviteExpiry, inviteExpiryText, stationDot } from "./people-ui.utils";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+import { cn } from "@/lib/utils";
 
 /** The household's members and pending invites, from the database. Managers: ManagersSection. */
 export function PeopleSection({
@@ -54,7 +56,10 @@ export function PeopleSection({
   aside,
   footer,
   sideEnd,
+  pickForStation = false,
 }: {
+  /** Opened from "Assign member to station": mark the list and say what to tap. */
+  pickForStation?: boolean;
   /** The plan card and your account: after everything on a phone, in the right column on desktop. */
   sideEnd?: ReactNode;
   /** Shown above the members on the phone and in the side column on desktop (the managers). */
@@ -102,6 +107,13 @@ export function PeopleSection({
   const current = invites;
   const shown = staff.apply(current.map((i) => ({ ...i, name: i.claimedName || i.name })));
   const groups = groupByStation(shown, stations.names);
+
+  // Sent here to give someone a station: the list is marked and brought into view.
+  const picking = pickForStation && canInvite && groups.length > 0;
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (picking) listRef.current?.scrollIntoView?.({ block: "center" });
+  }, [picking]);
 
   const row = (inv: Invite) => (
     <HelperRow
@@ -195,42 +207,52 @@ export function PeopleSection({
         </p>
       )}
 
-      {groups.map((g, index) => (
-        <section key={g.station || "none"} className="flex flex-col gap-1.5 lg:gap-1">
-          <div
-            className={`flex items-center justify-between gap-2 px-1 ${index === 0 ? "pt-0" : "pt-[7px] lg:pt-4"}`}
-          >
-            <h3 className="flex min-w-0 items-center gap-1.5 text-[12px] font-bold text-muted-ink lg:text-[13px]">
-              <span
-                aria-hidden
-                className="size-2 shrink-0 rounded-full"
-                style={{
-                  backgroundColor: (g.station ? stationDot(g.station) : UNASSIGNED_HEX).solid,
-                }}
-              />
-              <span className="min-w-0 [overflow-wrap:anywhere]">
-                {g.station || t("people.unassigned")}
-              </span>
-            </h3>
-            {/* Not drawn: kept reachable as a quiet action on the first station's line. */}
-            {index === 0 && canInvite && teams.available && current.length > 1 && !selecting && (
-              <button
-                type="button"
-                onClick={() => setSelecting(true)}
-                className="-my-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-button px-2 text-[11.5px] font-bold text-header-green transition-opacity duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:opacity-75 active:opacity-60 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 lg:-my-3 lg:min-h-8"
-              >
-                <CheckSquare aria-hidden className="size-3.5" /> {t("people.chooseSeveral")}
-              </button>
-            )}
-          </div>
-          <SectionBody
-            className="flex flex-col px-[14.5px] py-0"
-            desktopClassName="flex flex-col [&>*]:border-b [&>*]:border-neutral-tint"
-          >
-            {g.items.map(row)}
-          </SectionBody>
-        </section>
-      ))}
+      <div
+        ref={listRef}
+        data-pick-for-station={picking || undefined}
+        className={cn(
+          "flex flex-col gap-2 empty:hidden lg:gap-2.5",
+          picking && "rounded-card p-2 ring-2 ring-header-green",
+        )}
+      >
+        {picking && <AlertStrip>{t("people.pickForStation")}</AlertStrip>}
+        {groups.map((g, index) => (
+          <section key={g.station || "none"} className="flex flex-col gap-1.5 lg:gap-1">
+            <div
+              className={`flex items-center justify-between gap-2 px-1 ${index === 0 ? "pt-0" : "pt-[7px] lg:pt-4"}`}
+            >
+              <h3 className="flex min-w-0 items-center gap-1.5 text-[12px] font-bold text-muted-ink lg:text-[13px]">
+                <span
+                  aria-hidden
+                  className="size-2 shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: (g.station ? stationDot(g.station) : UNASSIGNED_HEX).solid,
+                  }}
+                />
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {g.station || t("people.unassigned")}
+                </span>
+              </h3>
+              {/* Not drawn: kept reachable as a quiet action on the first station's line. */}
+              {index === 0 && canInvite && teams.available && current.length > 1 && !selecting && (
+                <button
+                  type="button"
+                  onClick={() => setSelecting(true)}
+                  className="-my-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-button px-2 text-[11.5px] font-bold text-header-green transition-opacity duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:opacity-75 active:opacity-60 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-header-green focus-visible:ring-offset-2 lg:-my-3 lg:min-h-8"
+                >
+                  <CheckSquare aria-hidden className="size-3.5" /> {t("people.chooseSeveral")}
+                </button>
+              )}
+            </div>
+            <SectionBody
+              className="flex flex-col px-[14.5px] py-0"
+              desktopClassName="flex flex-col [&>*]:border-b [&>*]:border-neutral-tint"
+            >
+              {g.items.map(row)}
+            </SectionBody>
+          </section>
+        ))}
+      </div>
 
       {selecting && (
         <div className="mt-1">
