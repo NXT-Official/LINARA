@@ -25,7 +25,7 @@ import {
 import { adminPermSummary, adminTypeLabel, managerRoleType } from "../people.constants";
 import type { Admin, ManagerInvite } from "../people.types";
 import {
-  APRICOT_DEEP_BUTTON,
+  APRICOT_BUTTON,
   HEADING_BUTTON,
   InviteCodeBlock,
   InviteCodeCard,
@@ -112,7 +112,7 @@ export function ManagersSection() {
         canInvite ? (
           <Button
             type="button"
-            className={`${HEADING_BUTTON} ${APRICOT_DEEP_BUTTON}`}
+            className={`${HEADING_BUTTON} ${APRICOT_BUTTON}`}
             onClick={() => setInviting(true)}
             disabled={!managerCheck.ok}
           >

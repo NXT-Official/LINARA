@@ -51,7 +51,7 @@ test.describe("manager", () => {
     await page.goto("/manager/pass");
     await page.getByRole("button", { name: "New task" }).first().click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: /Add to Today|Send/ }).click();
+    await dialog.getByRole("button", { name: /Add to (Today|Schedule)|Send/ }).click();
     await expect(
       dialog.getByRole("alert").filter({ hasText: "Give the task a name." }),
     ).toBeVisible();
@@ -164,7 +164,7 @@ test.describe("manager", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Co-manager", { exact: true })).toBeVisible();
     await expect(dialog.getByText(/Remote manager/)).toHaveCount(0);
-    // Closing without "Make a code" makes nothing.
+    // Closing without "Generate invite code" makes nothing.
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
   });

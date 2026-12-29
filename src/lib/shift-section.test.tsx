@@ -27,8 +27,7 @@ const HOURS = Array.from({ length: 24 }, (_, h) => Date.UTC(2026, 9, 3, 16 + h))
 const BEHIND_THE_SWITCH = new Set(
   `dashboard.onShift dashboard.afterShift700Pm dashboard.offShiftAutoOff dashboard.flagShift
   dashboard.tabShifts dashboard.shiftEditingAndReachingA people.shiftStart people.shiftEnd people.shift
-  people.flagFieldShift people.permRemote tasks.outsideShift tasks.noShiftSet tasks.tagOffShift
-  tasks.straightToTheHelperIf teams.eGNightShiftTrainee teams.egNightShift
+  people.flagFieldShift tasks.outsideShift tasks.noShiftSet tasks.tagOffShift
   dashboard.offByDefaultAllDay tasks.countsAsAfterHours
   plan.feat.after_hours.name`.split(/\s+/),
 );

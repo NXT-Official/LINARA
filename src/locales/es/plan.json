@@ -300,7 +300,7 @@
       },
       "schedule": {
         "name": "Horario",
-        "desc": "El plan de la semana, citas y rutinas."
+        "desc": "El plan de la semana, eventos y rutinas."
       },
       "pantry": {
         "name": "Despensa y compras",

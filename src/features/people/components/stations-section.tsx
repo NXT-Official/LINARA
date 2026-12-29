@@ -11,7 +11,7 @@ import { useAppStores } from "@/features/dashboard/app-store-context";
 
 import type { StationRow } from "../stations.actions";
 import { SectionBody, SectionShell } from "./people-ui";
-import { stationDot } from "./people-ui.utils";
+import { inviteExpiry, stationDot } from "./people-ui.utils";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
 
@@ -82,8 +82,11 @@ export function StationsSection({
   };
 
   // Members who have been invited and haven't accepted yet, per station.
-  const pendingOn = (name: string) =>
-    invites.invites.filter((i) => i.status === "pending" && i.station === name).length;
+  const invitedOn = (name: string) => {
+    const open = invites.invites.filter((i) => i.status === "pending" && i.station === name);
+    const expired = open.filter((i) => inviteExpiry(i.expiresAt)?.kind === "expired").length;
+    return { pending: open.length - expired, expired };
+  };
 
   return (
     <SectionShell title={t("people.stations")} sub={t("people.stationsIntro")} reserveSub>
@@ -93,7 +96,7 @@ export function StationsSection({
             <StationItem
               key={s.id}
               station={s}
-              pending={pendingOn(s.name)}
+              {...invitedOn(s.name)}
               canEdit={editable}
               busy={busy}
               onlyOne={stations.stations.length === 1}
@@ -200,6 +203,7 @@ export function StationsSection({
 function StationItem({
   station,
   pending,
+  expired,
   canEdit,
   busy,
   onlyOne,
@@ -209,6 +213,8 @@ function StationItem({
 }: {
   station: StationRow;
   pending: number;
+  /** Invites whose code ran out before anyone used it. */
+  expired: number;
   canEdit: boolean;
   busy: boolean;
   onlyOne: boolean;
@@ -369,6 +375,9 @@ function StationItem({
             {t("people.memberCount", { count })}
             {pending > 0 && (
               <span className="font-bold text-accent-word">{t("people.pendingWord")}</span>
+            )}
+            {expired > 0 && (
+              <span className="font-bold text-rose-ink">{t("people.inviteExpiredPill")}</span>
             )}
           </span>
         )}

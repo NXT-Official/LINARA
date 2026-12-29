@@ -67,7 +67,7 @@ describe("OffShiftWork", () => {
     show([], new Date(2026, 10, 15));
     expect(screen.getByRole("heading", { name: "Off-shift work - November" })).toBeTruthy();
     expect(screen.getByText("No off-shift work this month. Nothing to check.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Learn More" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Learn more" })).toBeTruthy();
   });
 
   it("a row shows date block, title, time line and +duration, no Learn More", () => {
@@ -84,7 +84,7 @@ describe("OffShiftWork", () => {
     expect(screen.getByText("14")).toBeTruthy();
     expect(screen.getByText("Helped at the party")).toBeTruthy();
     expect(screen.getByText("+2h")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Learn More" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Learn more" })).toBeNull();
   });
 
   it("a rest-day entry puts 'Rest day' before its time", () => {
@@ -196,7 +196,7 @@ describe("RestDefaultCard", () => {
 
   it("the bubble explains that available time still adds rest owed", () => {
     show();
-    fireEvent.click(screen.getByRole("button", { name: "Learn More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Learn more" }));
     expect(
       screen.getByText("Work done off shift still adds rest owed, even when marked Available."),
     ).toBeTruthy();

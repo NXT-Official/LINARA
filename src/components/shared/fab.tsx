@@ -44,7 +44,7 @@ export interface FabProps {
  * header when the page has none.
  * Without a slot (no top bar, a test) it floats at every width.
  *
- *   <Fab onClick={openNewTask}>{t("tasks.addTask")}</Fab>
+ *   <Fab onClick={openNewTask}>{t("tasks.newTask")}</Fab>
  */
 export function Fab({ children, onClick, disabled, icon, className }: FabProps) {
   const desktop = useIsDesktop();

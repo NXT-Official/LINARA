@@ -16,7 +16,7 @@ test("a manager code is made, listed, and cancelled", async ({ page }) => {
   await settle(page);
   await page.getByRole("button", { name: /Invite a manager/ }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Make a code" }).click();
+  await dialog.getByRole("button", { name: "Generate invite code" }).click();
   await expect(dialog.getByRole("heading", { name: "Share this code" })).toBeVisible();
   const code = (await dialog.locator(".font-display.text-4xl").innerText()).trim();
   expect(code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);

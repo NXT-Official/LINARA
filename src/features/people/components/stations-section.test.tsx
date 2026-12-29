@@ -19,7 +19,7 @@ const store = {
   remove: vi.fn(async (_id: string) => {}),
 };
 let current: typeof store = store;
-let pendingInvites: { status: string; station: string }[] = [];
+let pendingInvites: { status: string; station: string; expiresAt?: string }[] = [];
 vi.mock("@/features/dashboard/app-store-context", () => ({
   useAppStores: () => ({ stations: current, invites: { invites: pendingInvites } }),
 }));
@@ -35,8 +35,8 @@ describe("StationsSection", () => {
   it("lists each station with how many people are on it", () => {
     render(<StationsSection canEdit />);
     expect(screen.getByText("Cook")).toBeTruthy();
-    expect(screen.getByText("2 Members")).toBeTruthy();
-    expect(screen.getByText("1 Member")).toBeTruthy();
+    expect(screen.getByText("2 members")).toBeTruthy();
+    expect(screen.getByText("1 member")).toBeTruthy();
     // An empty station says nothing under its name: the row only edits the station.
     expect(screen.queryByText(/assign a member/i)).toBeNull();
     expect(screen.queryByText("Pending")).toBeNull();
@@ -49,7 +49,27 @@ describe("StationsSection", () => {
     ];
     render(<StationsSection canEdit />);
     expect(screen.getAllByText("Pending")).toHaveLength(1);
-    expect(screen.getByText("1 Member").parentElement?.textContent).toContain("Pending");
+    expect(screen.getByText("1 member").parentElement?.textContent).toContain("Pending");
+  });
+
+  it("says Invite expired, not Pending, once the invite has run out", () => {
+    pendingInvites = [{ status: "pending", station: "Driver", expiresAt: "2020-01-01T00:00:00Z" }];
+    render(<StationsSection canEdit />);
+    expect(screen.getByText("Invite expired")).toBeTruthy();
+    expect(screen.queryByText("Pending")).toBeNull();
+  });
+
+  it("says both when one invite is open and another ran out", () => {
+    pendingInvites = [
+      { status: "pending", station: "Cook", expiresAt: "2020-01-01T00:00:00Z" },
+      { status: "pending", station: "Cook", expiresAt: "2999-01-01T00:00:00Z" },
+      // Joined on a code that has since run out: not an open invite at all.
+      { status: "active", station: "Driver", expiresAt: "2020-01-01T00:00:00Z" },
+    ];
+    render(<StationsSection canEdit />);
+    expect(screen.getAllByText("Pending")).toHaveLength(1);
+    expect(screen.getAllByText("Invite expired")).toHaveLength(1);
+    expect(screen.getByText("2 members").parentElement?.textContent).toContain("Invite expired");
   });
 
   it("has Assign member to station right below New station, which leaves the names alone", () => {

@@ -64,7 +64,7 @@ describe("HelperWalletCard", () => {
     fetchAccount.mockResolvedValue({ source: "none" });
     render(<HelperWalletCard helper={helper("hp1", "Marites")} token="t" />);
     await screen.findByText(/hasn't added a GCash or Maya account/);
-    fireEvent.click(screen.getByRole("button", { name: /Learn More/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Learn more/ }));
     expect((await screen.findByText(/Linara does not move money/)).textContent).toBe(
       "Send pay from your own GCash or Maya. Linara does not move money.",
     );
@@ -74,7 +74,7 @@ describe("HelperWalletCard", () => {
     fetchAccount.mockResolvedValue(saved("09171234567"));
     render(<HelperWalletCard helper={helper("hp1", "Marites")} token="t" />);
     await screen.findByText("0917 •••• 567");
-    fireEvent.click(screen.getByRole("button", { name: /Learn More/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Learn more/ }));
     expect((await screen.findByText(/Linara does not move money/)).textContent).toBe(
       "The account Marites saved in their Linara app. Send pay from your own GCash or Maya. Linara does not move money.",
     );

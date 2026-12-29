@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Helper } from "@/features/people/people.types";
 import { UNKNOWN_HELPER } from "@/features/people/people.utils";
 import { LIMITS } from "@/lib/input-rules";
+import { householdNow, toISODate } from "@/lib/time";
 
 import { NewTaskModal } from "./new-task-modal";
 
@@ -35,12 +36,30 @@ describe("New task is a real form", () => {
     fireEvent.change(title(), { target: { value: "Mop the hall" } });
     const form = title().closest("form")!;
     expect(form).not.toBeNull();
-    expect((screen.getByRole("button", { name: "Add to Today" }) as HTMLButtonElement).type).toBe(
-      "submit",
-    );
+    expect(
+      (screen.getByRole("button", { name: "Add to Schedule" }) as HTMLButtonElement).type,
+    ).toBe("submit");
     fireEvent.submit(form);
     expect(onAdd).toHaveBeenCalledTimes(1);
     expect(onAdd.mock.calls[0]![0]).toMatchObject({ title: "Mop the hall" });
+  });
+
+  it("the add button names the day's place: Today for today, Schedule once the date moves", () => {
+    const todayIso = toISODate(householdNow());
+    render(
+      <NewTaskModal
+        activeHelpers={[]}
+        defaultDate={todayIso}
+        onClose={vi.fn()}
+        onAdd={vi.fn(async () => true)}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Add to Today" })).toBeTruthy();
+    fireEvent.change(document.querySelector('input[type="date"]')!, {
+      target: { value: "2099-01-05" },
+    });
+    expect(screen.queryByRole("button", { name: "Add to Today" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add to Schedule" })).toBeTruthy();
   });
 
   it("Enter with no title shows the message and adds nothing", () => {
@@ -55,7 +74,7 @@ describe("New task is a real form", () => {
     fireEvent.change(title(), { target: { value: "Mop the hall" } });
     const form = title().closest("form")!;
     const loose = Array.from(form.querySelectorAll("button")).filter(
-      (b) => b.type === "submit" && b.textContent !== "Add to Today",
+      (b) => b.type === "submit" && b.textContent !== "Add to Schedule",
     );
     expect(loose).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));

@@ -697,7 +697,7 @@ describe("TaskPlanner, members", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rosa, Thu 1: 1 task" }));
     fireEvent.click(
       within(screen.getByRole("dialog", { name: "Rosa, Thu 1" })).getByRole("button", {
-        name: "Add task",
+        name: "New task",
       }),
     );
     return vi.waitFor(() => expect(onAddOn).toHaveBeenCalledWith("2026-10-01", "h1"));

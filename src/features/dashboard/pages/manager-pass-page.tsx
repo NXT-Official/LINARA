@@ -5,6 +5,7 @@ import { manualFromRow, statusFor } from "@/features/availability/availability.u
 import { AvailabilityGate } from "@/features/availability/components/availability-gate";
 import { useSendGate } from "@/features/availability/hooks/use-send-gate";
 import { useOpenTaskCounts } from "@/features/leave/hooks/use-open-task-counts";
+import { inviteExpiry } from "@/features/people/components/people-ui.utils";
 import { EditTaskModal } from "@/features/tasks/components/edit-task-modal";
 import { NewTaskModal } from "@/features/tasks/components/new-task-modal";
 import { usePlannerTasks } from "@/features/tasks/hooks/use-planner-tasks";
@@ -173,6 +174,10 @@ export function ManagerPassPage({
   const pastDue = onBoard
     .filter((t) => !isLaterThanToday(t, clock.nowTs))
     .filter((t) => isPastDue(t, clock.nowTs));
+  const waiting = inviteStore.invites.filter((i) => i.status === "pending");
+  const expiredInvites = waiting.filter(
+    (i) => inviteExpiry(i.expiresAt, clock.nowTs)?.kind === "expired",
+  ).length;
   const pendingLeave = timeOff.leave.filter((l) => l.status === "pending");
   const leaveTaskCounts = useOpenTaskCounts(
     canOverride ? session.token : null,
@@ -216,6 +221,8 @@ export function ManagerPassPage({
         }
         helpers={helpers}
         activeHelpers={activeHelpers}
+        openInvites={waiting.length - expiredInvites}
+        expiredInvites={expiredInvites}
         memberDays={memberDays}
         shownDate={shownDate}
         isToday={isToday}
