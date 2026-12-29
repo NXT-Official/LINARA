@@ -17,6 +17,7 @@ import {
 } from "@/lib/time";
 import type { ChipStatus } from "@/components/shared/status-chip";
 import type { Recurrence, Routine, Status, Task } from "./task.types";
+import { SHIFT_SECTION_ENABLED } from "@/lib/shift-section";
 
 /** Presko Haven chip for a task state: blocked = on hold, cancelled reads as grey. */
 export function statusChip(status: Status): {
@@ -235,13 +236,15 @@ const toHHMM = (minutes: number): string =>
  * Today: the next whole hour, no earlier than the shift starts. Another day:
  * when the shift starts. Out of the break either way. When nothing fits (the
  * shift is over for today), the next hour stands and the warning is true.
+ * While shifts are hidden her saved hours count for nothing.
  */
 export function defaultTaskTime(
   date: string,
   todayIso: string,
   nowMinutes: number,
-  schedule?: HelperSchedule,
+  savedSchedule?: HelperSchedule,
 ): string {
+  const schedule = SHIFT_SECTION_ENABLED ? savedSchedule : undefined;
   const start = schedule ? parseHM(schedule.shiftStart) : 8 * 60;
   const nextHour = Math.min(23 * 60, Math.floor(nowMinutes / 60) * 60 + 60);
   let t = date === todayIso ? Math.max(nextHour, start) : start;

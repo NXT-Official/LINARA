@@ -173,7 +173,7 @@ function PhoneFan() {
 const CARDS = {
   left: {
     manager: { icon: "bolt", tone: "cream", text: "Request" },
-    member: { icon: "clock", tone: "sage", text: "Shift" },
+    member: { icon: "calendar", tone: "sage", text: "Day" },
   },
   right: {
     manager: { icon: "check", tone: "sage", text: "Done" },

@@ -282,7 +282,7 @@
     "descPremium": "Pro のすべてに加えて、高度な機能。",
     "choosePlan": "{plan}を選ぶ",
     "everyPlanLead": "すべてのプランに含まれるもの：",
-    "everyPlanBody": "タスク、クイックリクエスト、シフト。",
+    "everyPlanBody": "タスク、クイックリクエスト、ルーティン。",
     "addsFeature": "+ {name}",
     "aboutYourPlan": "プランについて",
     "plansList": "プラン",
@@ -300,7 +300,7 @@
       },
       "schedule": {
         "name": "スケジュール",
-        "desc": "シフト、予定、対応可能時間。"
+        "desc": "今週の計画、予定、ルーティン。"
       },
       "pantry": {
         "name": "パントリーと買い物",

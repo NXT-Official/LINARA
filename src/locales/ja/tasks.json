@@ -95,7 +95,7 @@
     "straightToTheHelperIf": "{span}：シフト中であればメンバーに直接届きます。シフト外の場合は、現地の管理者に届きます。",
     "by": "{cancelledBy}が取り消し",
     "for2": "{appointmentTitle}のため",
-    "isOffThen": "その時間は{short}さんのシフト外です",
+    "isOffThen": "その時間、{short}さんは不在です",
     "more": "他 +{extra} 件",
     "noTaskOnAnyDate": "「{value}」に一致するタスクはどの日付にもありません。",
     "comingUp2": "今後の予定：{value} {title}",

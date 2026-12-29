@@ -4,7 +4,8 @@
  * check, payday, contributions, leave and time off requests, rest owed, final
  * pay, and since the client's follow-up the same day the weekly rest day and
  * after-hours time, which are not counted either. Records already saved are
- * kept; nothing is deleted. Shift hours are scheduling and stay. The database
+ * kept; nothing is deleted. Hours and shifts have their own switch
+ * (lib/shift-section.ts), off too. The database
  * side is supabase/stop-after-hours-count.sql. Pay (lib/pay-hr.ts) and Money
  * (lib/money-section.ts) have their own switches and are off too.
  * Same switch as ../LINARA_MOBILE/lib/hr-section.ts: change both together.

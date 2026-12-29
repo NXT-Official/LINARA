@@ -282,7 +282,7 @@
     "descPremium": "Todo lo de Pro, más las funciones avanzadas.",
     "choosePlan": "Elegir {plan}",
     "everyPlanLead": "Todos los planes incluyen:",
-    "everyPlanBody": "tareas, solicitudes rápidas y turnos.",
+    "everyPlanBody": "tareas, solicitudes rápidas y rutinas.",
     "addsFeature": "+ {name}",
     "aboutYourPlan": "Sobre tu plan",
     "plansList": "Planes",
@@ -300,7 +300,7 @@
       },
       "schedule": {
         "name": "Horario",
-        "desc": "Turnos, citas y disponibilidad."
+        "desc": "El plan de la semana, citas y rutinas."
       },
       "pantry": {
         "name": "Despensa y compras",

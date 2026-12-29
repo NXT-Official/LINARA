@@ -149,6 +149,16 @@ if (process.argv.includes("--with-push-locale")) {
   console.log("add-push-locale.sql applied twice on top");
 }
 
+// --any-hour: the same checks on stop-shift-reminder-filter.sql, except section
+// 5, which turns around: shift, break, rest day and night no longer stop one.
+const ANY_HOUR = process.argv.includes("--any-hour");
+if (ANY_HOUR) {
+  const anyHour = readFileSync(`${REPO}/stop-shift-reminder-filter.sql`, "utf8");
+  await db.exec(anyHour);
+  await db.exec(anyHour);
+  console.log("stop-shift-reminder-filter.sql applied twice on top");
+}
+
 // Ids.
 const H = "10000000-0000-0000-0000-000000000001"; // Reyes, Manila
 const H2 = "10000000-0000-0000-0000-000000000002"; // Cruz, Manila
@@ -417,89 +427,115 @@ await nothing("someone who left (phone still signed in)", { helper: P_LITO });
 await nothing("an invite not yet claimed", { helper: P_PEND });
 
 // --- 5. off her shift --------------------------------------------------------
-await reset();
-await task("Agahan", mnl(MON, "08:05"));
-check("before her shift: no 'soon'", (await run(mnl(MON, "07:55"))).calls.length === 0);
-check(
-  "her shift has begun when it starts: 'now' goes",
-  first((await run(mnl(MON, "08:05"))).calls).title === "Ngayon na: Agahan",
-);
+if (ANY_HOUR) {
+  for (const [label, day, soon, start, extra] of [
+    ["before her shift", MON, "05:50", "06:00"],
+    ["after her shift", MON, "18:50", "19:00"],
+    ["on her break", MON, "12:20", "12:30"],
+    ["on her rest day", "13", "09:00", "09:10"],
+    ["in approved time off", MON, "14:20", "14:30"],
+    ["on approved leave", "16", "09:00", "09:10"],
+    ["late at night", MON, "22:20", "22:30", { helper: P_MILA }],
+    ["after midnight", "15", "00:20", "00:30"],
+  ]) {
+    await reset();
+    await task(label, mnl(day, start), extra);
+    const a = first((await run(mnl(day, soon))).calls).title;
+    const b = first((await run(mnl(day, start))).calls).title;
+    const again = (await run(mnl(day, start))).calls.length;
+    check(
+      `${label}: 'soon' and 'now' both go, once`,
+      a === `Malapit na: ${label}` && b === `Ngayon na: ${label}` && again === 0,
+      [a, b, again],
+    );
+  }
+} else {
+  await reset();
+  await task("Agahan", mnl(MON, "08:05"));
+  check("before her shift: no 'soon'", (await run(mnl(MON, "07:55"))).calls.length === 0);
+  check(
+    "her shift has begun when it starts: 'now' goes",
+    first((await run(mnl(MON, "08:05"))).calls).title === "Ngayon na: Agahan",
+  );
 
-await reset();
-await task("Linggo", mnl("13", "09:10"));
-check(
-  "rest day: nothing",
-  (await run(mnl("13", "09:00"))).calls.length + (await run(mnl("13", "09:10"))).calls.length === 0,
-);
+  await reset();
+  await task("Linggo", mnl("13", "09:10"));
+  check(
+    "rest day: nothing",
+    (await run(mnl("13", "09:00"))).calls.length + (await run(mnl("13", "09:10"))).calls.length ===
+      0,
+  );
 
-await reset();
-await task("Sa gitna ng break", mnl(MON, "12:30"));
-const afterBreak = await task("Pagkatapos ng break", mnl(MON, "13:05"));
-check(
-  "on her break: nothing",
-  (await run(mnl(MON, "12:20"))).calls.length +
-    (await run(mnl(MON, "12:30"))).calls.length +
-    (await run(mnl(MON, "12:55"))).calls.length ===
-    0,
-);
-r = await run(mnl(MON, "13:05"));
-check(
-  "break over: 'now' goes, afternoon time formatted",
-  first(r.calls).title === "Ngayon na: Pagkatapos ng break" &&
-    first(r.calls).body === "Oras na para dito.",
-  first(r.calls),
-);
-check(
-  "a break-time 'soon' was never claimed",
-  (
-    await q(
-      `SELECT count(*)::int AS c FROM task_reminders_sent WHERE ticket_id = $1 AND stage = 'soon'`,
-      [afterBreak],
-    )
-  )[0].c === 0,
-);
+  await reset();
+  await task("Sa gitna ng break", mnl(MON, "12:30"));
+  const afterBreak = await task("Pagkatapos ng break", mnl(MON, "13:05"));
+  check(
+    "on her break: nothing",
+    (await run(mnl(MON, "12:20"))).calls.length +
+      (await run(mnl(MON, "12:30"))).calls.length +
+      (await run(mnl(MON, "12:55"))).calls.length ===
+      0,
+  );
+  r = await run(mnl(MON, "13:05"));
+  check(
+    "break over: 'now' goes, afternoon time formatted",
+    first(r.calls).title === "Ngayon na: Pagkatapos ng break" &&
+      first(r.calls).body === "Oras na para dito.",
+    first(r.calls),
+  );
+  check(
+    "a break-time 'soon' was never claimed",
+    (
+      await q(
+        `SELECT count(*)::int AS c FROM task_reminders_sent WHERE ticket_id = $1 AND stage = 'soon'`,
+        [afterBreak],
+      )
+    )[0].c === 0,
+  );
 
-await reset();
-await task("Huling task", mnl(MON, "17:05"));
-r = await run(mnl(MON, "16:55"));
-check(
-  "still on shift at 16:55: 'soon' goes, PM time",
-  first(r.calls).body === "5:05 PM",
-  first(r.calls),
-);
-check("off shift at 17:05: no 'now'", (await run(mnl(MON, "17:05"))).calls.length === 0);
+  await reset();
+  await task("Huling task", mnl(MON, "17:05"));
+  r = await run(mnl(MON, "16:55"));
+  check(
+    "still on shift at 16:55: 'soon' goes, PM time",
+    first(r.calls).body === "5:05 PM",
+    first(r.calls),
+  );
+  check("off shift at 17:05: no 'now'", (await run(mnl(MON, "17:05"))).calls.length === 0);
 
-await reset();
-await task("Habang naka-time off", mnl(MON, "14:30"));
-check(
-  "approved time off: nothing",
-  (await run(mnl(MON, "14:20"))).calls.length + (await run(mnl(MON, "14:30"))).calls.length === 0,
-);
-await reset();
-await task("Pending time off", mnl("15", "09:30"));
-check("a pending time-off request doesn't stop it", (await run(mnl("15", "09:20"))).sent === 1);
-await reset();
-await task("Naka-leave", mnl("16", "09:10"));
-check(
-  "approved leave: nothing",
-  (await run(mnl("16", "09:00"))).calls.length + (await run(mnl("16", "09:10"))).calls.length === 0,
-);
+  await reset();
+  await task("Habang naka-time off", mnl(MON, "14:30"));
+  check(
+    "approved time off: nothing",
+    (await run(mnl(MON, "14:20"))).calls.length + (await run(mnl(MON, "14:30"))).calls.length === 0,
+  );
+  await reset();
+  await task("Pending time off", mnl("15", "09:30"));
+  check("a pending time-off request doesn't stop it", (await run(mnl("15", "09:20"))).sent === 1);
+  await reset();
+  await task("Naka-leave", mnl("16", "09:10"));
+  check(
+    "approved leave: nothing",
+    (await run(mnl("16", "09:00"))).calls.length + (await run(mnl("16", "09:10"))).calls.length ===
+      0,
+  );
 
-// Quiet hours win over a shift that runs late (Mila: 05:00-23:59).
-await reset();
-await task("Gabi na", mnl(MON, "22:30"), { helper: P_MILA });
-await task("Bago mag-alas diyes", mnl(MON, "21:50"), { helper: P_MILA });
-check(
-  "quiet hours (22:00-06:00): nothing",
-  (await run(mnl(MON, "22:20"))).calls.length + (await run(mnl(MON, "22:30"))).calls.length === 0,
-);
-r = await run(mnl(MON, "21:45"));
-check(
-  "before quiet hours: goes, naming the 22:30 task",
-  first(r.calls).body === "9:50 PM · Susunod: Gabi na, 10:30 PM" &&
-    first(r.calls).to === "ExponentPushToken[mila]",
-  first(r.calls),
-);
+  // Quiet hours win over a shift that runs late (Mila: 05:00-23:59).
+  await reset();
+  await task("Gabi na", mnl(MON, "22:30"), { helper: P_MILA });
+  await task("Bago mag-alas diyes", mnl(MON, "21:50"), { helper: P_MILA });
+  check(
+    "quiet hours (22:00-06:00): nothing",
+    (await run(mnl(MON, "22:20"))).calls.length + (await run(mnl(MON, "22:30"))).calls.length === 0,
+  );
+  r = await run(mnl(MON, "21:45"));
+  check(
+    "before quiet hours: goes, naming the 22:30 task",
+    first(r.calls).body === "9:50 PM · Susunod: Gabi na, 10:30 PM" &&
+      first(r.calls).to === "ExponentPushToken[mila]",
+    first(r.calls),
+  );
+}
 
 // Another household's clock (New York, -05 in December).
 await reset();

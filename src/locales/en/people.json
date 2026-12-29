@@ -437,7 +437,6 @@
     "memberCount_one": "{count} Member",
     "memberCount_other": "{count} Members",
     "pendingWord": "Pending",
-    "assignAMember": "Assign a member",
     "stationsNote": "Add new stations like Gardener or Guard. You can also tap a station to edit or rename it.",
     "renameStation": "Rename {name}",
     "removeStation": "Remove {name}",
@@ -466,6 +465,8 @@
     "wageZero": "The wage must be more than ₱0.",
     "wageTooHigh": "That wage is too high. Enter a monthly amount up to ₱1,000,000.",
     "cancelInviteConfirm": "Cancel {name}'s invite? Their code stops working.",
-    "cancelInviteConfirmLabel": "Confirm cancelling the invite"
+    "cancelInviteConfirmLabel": "Confirm cancelling the invite",
+    "assignToStation": "Assign member to station",
+    "pickForStation": "Tap a member, then choose their station."
   }
 }

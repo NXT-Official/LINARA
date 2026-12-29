@@ -68,10 +68,23 @@ const section = (id: string) => document.getElementById(id) as HTMLElement;
 describe("HR is hidden", () => {
   it("offers no pay, leave or work record anywhere on the page", () => {
     const { container } = render(<LandingPage />);
-    expect(container.textContent).toContain("Shifts");
     expect(container.textContent).not.toMatch(
       /rest days?|off today|day off|Lourdes off|payslip|payroll|wage|payday|leave request|on leave|rest owed|after-hours|work record|my record|my pay/i,
     );
+  });
+});
+
+describe("hours and shifts are hidden", () => {
+  it("says nothing about shifts or hours of work on the page, in any feature", () => {
+    const { container } = render(<LandingPage />);
+    expect(container.textContent).toContain("Routines");
+    const none = /shifts?\b|work hours|off-hours|on duty|off duty/i;
+    expect(container.textContent).not.toMatch(none);
+    const list = screen.getByRole("group", { name: translate("en", "landing.feat.listLabel") });
+    for (const tab of within(list).getAllByRole("button")) {
+      fireEvent.click(tab);
+      expect(container.textContent, tab.textContent!).not.toMatch(none);
+    }
   });
 });
 
@@ -304,14 +317,14 @@ describe("features", () => {
     const tabs = within(
       screen.getByRole("group", { name: translate("en", "landing.feat.listLabel") }),
     ).getAllByRole("button");
-    expect(tabs).toHaveLength(6);
+    expect(tabs).toHaveLength(5);
     const screens = new Set<string>();
     for (const tab of tabs) {
       fireEvent.click(tab);
       expect(tabs.filter((b) => b.getAttribute("aria-pressed") === "true")).toEqual([tab]);
       screens.add(tab.parentElement!.nextElementSibling!.textContent!);
     }
-    expect(screens.size).toBe(6);
+    expect(screens.size).toBe(5);
   });
 });
 

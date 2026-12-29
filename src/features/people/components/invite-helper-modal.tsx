@@ -19,6 +19,7 @@ import { LegalContributionSplitCard } from "./legal-contribution-split-card";
 import { SELECT_CLASS, SheetHeader } from "./people-ui";
 import { useT } from "@/lib/i18n/locale-context";
 import { richText } from "@/lib/i18n/rich-text";
+import { SHIFT_SECTION_ENABLED } from "@/lib/shift-section";
 
 type PaydayInterval = "semi_monthly" | "monthly";
 
@@ -40,6 +41,7 @@ export function InviteHelperModal({
   const { stations } = useAppStores();
   const [station, setStation] = useState<Station>(() => stations.names[0] ?? "House");
   const [employment, setEmployment] = useState<Employment>("live-in");
+  // Not asked for while shifts are hidden: saved as these, and counted nowhere.
   const [shiftStart, setShiftStart] = useState("06:00");
   const [shiftEnd, setShiftEnd] = useState("19:00");
   const [restDay, setRestDay] = useState<(typeof WEEKLY_REST_DAY_NAMES)[number]>("Sunday");
@@ -151,18 +153,20 @@ export function InviteHelperModal({
             labelIds={labelIds}
             onLabels={setLabelIds}
           />
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t("people.shiftStart")}>
-              <Input
-                type="time"
-                value={shiftStart}
-                onChange={(e) => setShiftStart(e.target.value)}
-              />
-            </Field>
-            <Field label={t("people.shiftEnd")}>
-              <Input type="time" value={shiftEnd} onChange={(e) => setShiftEnd(e.target.value)} />
-            </Field>
-          </div>
+          {SHIFT_SECTION_ENABLED && (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t("people.shiftStart")}>
+                <Input
+                  type="time"
+                  value={shiftStart}
+                  onChange={(e) => setShiftStart(e.target.value)}
+                />
+              </Field>
+              <Field label={t("people.shiftEnd")}>
+                <Input type="time" value={shiftEnd} onChange={(e) => setShiftEnd(e.target.value)} />
+              </Field>
+            </div>
+          )}
           {HR_SECTION_ENABLED && (
             <div className="grid grid-cols-2 gap-3">
               <Field label={t("people.restDay")}>
