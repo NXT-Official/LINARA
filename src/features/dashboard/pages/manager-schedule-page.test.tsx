@@ -116,8 +116,8 @@ describe("ManagerSchedulePage header", () => {
   });
 
   it.each([
-    ["plan", "About Schedule", "Tasks, routines and appointments for the week."],
-    ["events", "About Appointments", "Events and tasks set for a date and time"],
+    ["plan", "About Schedule", "Tasks, routines and events for the week."],
+    ["events", "About events", "Events and tasks set for a date and time"],
     ["routines", "About Routines", "Tasks that repeat"],
   ] as const)(
     "the header's ? on the %s tab explains that tab, not the general Schedule line",
@@ -177,15 +177,15 @@ describe("ManagerSchedulePage plan", () => {
     expect(planner).toHaveBeenLastCalledWith(expect.objectContaining({ initialDay: "2027-01-01" }));
   });
 
-  it("offers Add task on Plan only, and it opens the new task form on today", () => {
+  it("offers New task on Plan only, and it opens the new task form on today", () => {
     const { unmount } = page();
-    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    fireEvent.click(screen.getByRole("button", { name: "New task" }));
     expect(newTask).toHaveBeenLastCalledWith(
       expect.objectContaining({ defaultDate: "2026-12-02" }),
     );
     unmount();
     page("shifts");
-    expect(screen.queryByRole("button", { name: "Add task" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "New task" })).toBeNull();
   });
 
   it("sends Go to People up to the route", () => {

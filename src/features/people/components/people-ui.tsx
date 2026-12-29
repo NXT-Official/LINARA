@@ -305,7 +305,6 @@ export function Pill({
   );
 }
 
-/** The class for a drawn button in apricot-deep with white words (Invite a manager). */
 /**
  * The drawn invite buttons of a People heading (hm-47): 34px tall, 12.5px Bold
  * words, radius 10. The 44px tap target is an invisible hit area around it.
@@ -313,8 +312,9 @@ export function Pill({
 export const HEADING_BUTTON =
   "relative h-[34px] min-h-0 gap-[7px] rounded-field px-[11px] text-[12.5px] font-bold [&_svg]:size-3.5 after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-['']";
 
-export const APRICOT_DEEP_BUTTON =
-  "bg-apricot-deep text-white hover:bg-apricot-deep/90 lg:bg-apricot lg:text-apricot-ink lg:hover:bg-apricot/75 disabled:bg-neutral-tint disabled:text-faint disabled:opacity-100";
+/** The class for a button in apricot (Invite a manager), the same on phones and desktop. */
+export const APRICOT_BUTTON =
+  "bg-apricot text-apricot-ink hover:bg-apricot/75 disabled:bg-neutral-tint disabled:text-faint disabled:opacity-100";
 
 /** Copy a code to the clipboard: outlined button that says "Copied" for a moment. */
 export function CopyCodeButton({ code, name }: { code: string; name?: string }) {

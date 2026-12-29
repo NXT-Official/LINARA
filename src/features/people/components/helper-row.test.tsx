@@ -272,7 +272,7 @@ describe("HelperRow", () => {
     const body = screen.getByRole("dialog", { name: "Edit member" });
     const remove = within(body).getByRole("button", { name: /Remove from household/ });
     const more = within(body).getByRole("separator");
-    const teams = within(body).getByRole("button", { name: /Teams & houses/ });
+    const teams = within(body).getByRole("button", { name: /Teams and houses/ });
     expect(remove.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(more.compareDocumentPosition(teams) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

@@ -287,7 +287,7 @@ export function RoutinesView({
         {routines.length > 0 && <PageActions />}
       </div>
       {list}
-      {routines.length > 0 && <Fab onClick={() => setOpen(true)}>{t("tasks.routineAddNew")}</Fab>}
+      {routines.length > 0 && <Fab onClick={() => setOpen(true)}>{t("tasks.newRoutine")}</Fab>}
       {modal}
       {editModal}
     </div>

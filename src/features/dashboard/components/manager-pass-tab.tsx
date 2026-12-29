@@ -86,6 +86,9 @@ export type ManagerPassTabProps = {
   ) => void;
   helpers: Helper[];
   activeHelpers: Helper[];
+  /** Members invited who can still accept, and invites that ran out unused. */
+  openInvites?: number;
+  expiredInvites?: number;
   /** Each member's shift hours and whether they are off on the shown day. */
   memberDays?: Record<string, MemberDay>;
   /** The day shown: today, or one picked with the arrows. */
@@ -174,6 +177,8 @@ export function ManagerPassTab({
   onDecideLeave,
   helpers,
   activeHelpers,
+  openInvites = 0,
+  expiredInvites = 0,
   memberDays,
   shownDate,
   isToday,
@@ -267,23 +272,37 @@ export function ManagerPassTab({
   const noMembers = activeHelpers.length === 0;
   const unassignedTasks = active.filter((x) => x.helperId === null);
   const unassignedLater = upcoming.filter((x) => x.helperId === null);
+  // Nobody is in yet, but someone may be invited: say that instead of asking again.
+  const invited = openInvites + expiredInvites > 0;
+  const noMembersHeading = invited
+    ? t("dashboard.todayNoneJoined")
+    : richText(t("dashboard.todayNoMembers"), {
+        word: <span className="text-accent-word">{t("dashboard.todayMembersWord")}</span>,
+      });
+  const noMembersBody =
+    openInvites > 0
+      ? t("dashboard.todayInvitesOpen", { count: openInvites })
+      : invited
+        ? t("dashboard.todayInvitesExpired", { count: expiredInvites })
+        : t("dashboard.todayInviteFirst");
+  const inviteLink = (
+    <Link to="/manager/people">
+      {invited ? (
+        t("dashboard.todaySeeInvites")
+      ) : (
+        <>
+          <Plus aria-hidden /> {t("dashboard.inviteAHelper")}
+        </>
+      )}
+    </Link>
+  );
   const emptyMembers = (
     // A new household's one next step, not an empty list.
     <EmptyState
       icon={<UserPlus />}
-      heading={richText(t("dashboard.todayNoMembers"), {
-        word: <span className="text-accent-word">{t("dashboard.todayMembersWord")}</span>,
-      })}
-      body={t("dashboard.todayInviteFirst")}
-      action={
-        isRemote ? undefined : (
-          <Button asChild>
-            <Link to="/manager/people">
-              <Plus aria-hidden /> {t("dashboard.inviteAHelper")}
-            </Link>
-          </Button>
-        )
-      }
+      heading={noMembersHeading}
+      body={noMembersBody}
+      action={isRemote ? undefined : <Button asChild>{inviteLink}</Button>}
     />
   );
   // Tasks exist but nobody has accepted yet: the tasks lead (as drawn) and the
@@ -295,18 +314,12 @@ export function ManagerPassTab({
   const inviteNudge = (
     <Card className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
-        <p className="text-item font-semibold text-foreground">
-          {richText(t("dashboard.todayNoMembers"), {
-            word: <span className="text-accent-word">{t("dashboard.todayMembersWord")}</span>,
-          })}
-        </p>
-        <p className="text-small text-muted-ink">{t("dashboard.todayInviteFirst")}</p>
+        <p className="text-item font-semibold text-foreground">{noMembersHeading}</p>
+        <p className="text-small text-muted-ink">{noMembersBody}</p>
       </div>
       {!isRemote && (
         <Button asChild variant="outline" size="sm" className="shrink-0">
-          <Link to="/manager/people">
-            <Plus aria-hidden /> {t("dashboard.inviteAHelper")}
-          </Link>
+          {inviteLink}
         </Button>
       )}
     </Card>

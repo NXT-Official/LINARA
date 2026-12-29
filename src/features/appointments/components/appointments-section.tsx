@@ -6,7 +6,6 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Fab, FAB_CLEARANCE } from "@/components/shared/fab";
 import { HelpTip } from "@/components/shared/help-tip";
 import { PageActions } from "@/components/shared/screen-header";
-import { useIsDesktop } from "@/components/shared/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -53,7 +52,6 @@ export function AppointmentsSection({
   token: string | null;
 }) {
   const t = useT();
-  const isDesktop = useIsDesktop();
   const listText = useListText();
   const {
     appointments: all,
@@ -139,13 +137,12 @@ export function AppointmentsSection({
           : 1,
     );
 
-  // Nothing to list, on desktop: one column like Shifts (heading, then a full-width
-  // card), not a title on the left with the empty card pushed to the right. The phone
-  // keeps its small card.
-  const emptyOnDesktop = isDesktop && upcoming.length === 0;
+  // Nothing to list: the empty card with its own button, as Routines does, so no
+  // "Upcoming" label and no second button.
+  const empty = upcoming.length === 0;
 
   return (
-    // One column: the heading row (Add new at its right on desktop), the AI form, then the
+    // One column: the heading row (New event at its right on desktop), the AI form, then the
     // upcoming events. The phone stacks the same pieces.
     <div className={`flex min-w-0 flex-col gap-3 pt-3 ${FAB_CLEARANCE} lg:gap-4 lg:pt-0`}>
       <div className="flex items-center justify-between gap-3 lg:min-h-11">
@@ -159,7 +156,7 @@ export function AppointmentsSection({
             label={t("appointments.aboutAppointments")}
           />
         </h2>
-        {!emptyOnDesktop && <PageActions />}
+        {!empty && <PageActions />}
       </div>
 
       {AI_ENABLED && (
@@ -190,13 +187,13 @@ export function AppointmentsSection({
         </Card>
       )}
 
-      {!emptyOnDesktop && (
+      {!empty && (
         <p className="px-1 text-small font-bold uppercase leading-snug tracking-wider text-faint">
           {t("appointments.eventsUpcoming")}
         </p>
       )}
 
-      {emptyOnDesktop ? (
+      {empty ? (
         <EmptyState
           className="lg:min-h-[26rem] lg:justify-center"
           icon={<CalendarDays />}
@@ -207,16 +204,10 @@ export function AppointmentsSection({
           action={
             <Button onClick={() => setOpen(true)}>
               <Plus />
-              {t("appointments.eventsAddNew")}
+              {t("appointments.newAppointment")}
             </Button>
           }
         />
-      ) : upcoming.length === 0 ? (
-        <Card>
-          <p className="py-3 text-center text-body text-muted-ink">
-            {t("appointments.noUpcomingAppointmentsAddOne")}
-          </p>
-        </Card>
       ) : (
         <ul className="overflow-hidden rounded-card border border-neutral-tint bg-card shadow-soft lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none">
           {upcoming.map((a) => {
@@ -281,7 +272,7 @@ export function AppointmentsSection({
         </ul>
       )}
 
-      {!emptyOnDesktop && <Fab onClick={() => setOpen(true)}>{t("appointments.eventsAddNew")}</Fab>}
+      {!empty && <Fab onClick={() => setOpen(true)}>{t("appointments.newAppointment")}</Fab>}
 
       {open && (
         <NewAppointmentModal

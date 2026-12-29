@@ -23,7 +23,7 @@ describe("NewAppointmentModal with nobody active", () => {
     fireEvent.change(screen.getByPlaceholderText(/prep task title/i), {
       target: { value: "Pack bags" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save appointment" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save event" }));
     expect(onAdd).toHaveBeenCalledTimes(1);
     // "" is turned into null for the server in prepsToRpc (appointment.actions.test.ts).
     expect(onAdd.mock.calls[0][1][0]).toMatchObject({ title: "Pack bags", helperId: "" });
@@ -46,9 +46,9 @@ describe("NewAppointmentModal is a real form", () => {
     fireEvent.change(title, { target: { value: "Flight" } });
     const form = title.closest("form")!;
     expect(form).not.toBeNull();
-    expect(
-      (screen.getByRole("button", { name: "Save appointment" }) as HTMLButtonElement).type,
-    ).toBe("submit");
+    expect((screen.getByRole("button", { name: "Save event" }) as HTMLButtonElement).type).toBe(
+      "submit",
+    );
     fireEvent.submit(form);
     fireEvent.submit(form);
     expect(onAdd).toHaveBeenCalledTimes(1);

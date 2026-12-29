@@ -158,11 +158,11 @@ describe("RoutineRow", () => {
 });
 
 describe("RoutinesView", () => {
-  it("draws its title with the help bubble, the groups and the floating Add new", () => {
+  it("draws its title with the help bubble, the groups and the floating New routine", () => {
     view([routine()]);
     expect(screen.getByRole("heading", { name: "Routines" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "About Routines" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Add new" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "New routine" })).toBeTruthy();
   });
 
   it("groups by how it repeats: Daily first, then Weekly, none when empty", () => {
@@ -185,8 +185,7 @@ describe("RoutinesView", () => {
     view([routine()], { bare: true });
     expect(screen.queryByRole("heading", { name: "Routines" })).toBeNull();
     expect(screen.getByText("Water the plants")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Add new" })).toBeNull();
-    expect(screen.getByRole("button", { name: "New routine" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "New routine" })).toHaveLength(1);
   });
 
   it("shows the empty state with the accent heading and opens the new routine form", () => {
@@ -194,14 +193,14 @@ describe("RoutinesView", () => {
     expect(screen.getByRole("heading", { name: "No routine tasks yet" })).toBeTruthy();
     expect(screen.getByText("routine tasks").className).toContain("text-accent-word");
     expect(screen.getByText(/Add repeating tasks like changing the bedsheets/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Add new" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "New routine" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "New routine" }));
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
   it("opens the new routine form from the floating button", () => {
     view([routine()]);
-    fireEvent.click(screen.getByRole("button", { name: "Add new" }));
+    fireEvent.click(screen.getByRole("button", { name: "New routine" }));
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
@@ -610,7 +609,7 @@ describe("RoutinesView, editing a routine", () => {
 describe("RoutinesView layout on desktop", () => {
   const rowOf = (heading: HTMLElement) => heading.closest("h2")!.parentElement!;
 
-  it("empty: the heading row, then one wide card, and no Add new in the row", () => {
+  it("empty: the heading row, then one wide card, and no New routine in the row", () => {
     view([]);
     const title = screen.getByRole("heading", { name: "Routines" });
     const card = screen.getByRole("heading", { name: "No routine tasks yet" }).parentElement!;
@@ -622,7 +621,7 @@ describe("RoutinesView layout on desktop", () => {
     expect(screen.getAllByRole("button", { name: "New routine" })).toHaveLength(1);
   });
 
-  it("with routines: Add new has its place at the right of the heading row, Daily and Weekly sit side by side", () => {
+  it("with routines: New routine has its place at the right of the heading row, Daily and Weekly sit side by side", () => {
     view([routine(), routine({ id: "r2", title: "Change bedsheets", recurrence: ["Fri"] })]);
     const title = screen.getByRole("heading", { name: "Routines" });
     const row = rowOf(title);
@@ -632,6 +631,6 @@ describe("RoutinesView layout on desktop", () => {
     const weekly = screen.getByRole("region", { name: "Weekly" });
     expect(daily.parentElement).toBe(weekly.parentElement);
     expect(daily.parentElement!.className).toContain("lg:grid-cols-2");
-    expect(screen.getAllByRole("button", { name: "Add new" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "New routine" })).toHaveLength(1);
   });
 });

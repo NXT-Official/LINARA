@@ -300,7 +300,7 @@
       },
       "schedule": {
         "name": "Schedule",
-        "desc": "The week's plan, appointments and routines."
+        "desc": "The week's plan, events and routines."
       },
       "pantry": {
         "name": "Pantry and groceries",

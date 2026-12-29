@@ -57,12 +57,15 @@ const prep = (over: Record<string, unknown> = {}) =>
   }) as unknown as Task;
 
 describe("AppointmentsSection", () => {
-  it("shows the heading with its help bubble, and Add new", () => {
+  it("shows the heading with its help bubble, and New event", () => {
     setup([]);
     expect(screen.getByRole("heading", { name: "Fixed events" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "About Appointments" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Add new" })).toBeTruthy();
-    expect(screen.getByText(/No upcoming appointments/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "About events" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "New event" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "No upcoming events yet" })).toBeTruthy();
+    // One way to add, and no "Upcoming" label over nothing: the same on phones as on desktop.
+    expect(screen.getAllByRole("button", { name: "New event" })).toHaveLength(1);
+    expect(screen.queryByText("Upcoming")).toBeNull();
   });
 
   it("hides appointments that are already past", () => {
@@ -98,10 +101,10 @@ describe("AppointmentsSection", () => {
     const { remove } = setup([appt({}), appt({ id: "a2", title: "宴会".repeat(60) })], [prep()]);
     expect(screen.getByText("宴会".repeat(60))).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Flight to Cebu/ }));
-    const dialog = screen.getByRole("dialog", { name: "Edit appointment" });
+    const dialog = screen.getByRole("dialog", { name: "Edit event" });
     expect(within(dialog).getByText("Pack bags")).toBeTruthy();
     expect(within(dialog).getByText(/8:00 PM · Rosa · Kitchen/)).toBeTruthy();
-    const del = within(dialog).getByRole("button", { name: "Remove appointment" });
+    const del = within(dialog).getByRole("button", { name: "Remove event" });
     fireEvent.click(del);
     expect(remove).toHaveBeenCalledTimes(1);
     expect(remove).toHaveBeenCalledWith("a1");
@@ -116,10 +119,10 @@ describe("AppointmentsSection", () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
-  it("opens the new form from Add new", () => {
+  it("opens the new form from New event", () => {
     setup([appt({})]);
-    fireEvent.click(screen.getByRole("button", { name: "Add new" }));
-    expect(screen.getByRole("dialog", { name: "New appointment" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "New event" }));
+    expect(screen.getByRole("dialog", { name: "New event" })).toBeTruthy();
   });
 
   it("draws a location as drawn: day, time, colon, place (hm-22)", () => {
@@ -152,11 +155,11 @@ describe("AppointmentsSection", () => {
 
   it("offers the Location field in the new and edit forms, and drops it when the database lacks it", () => {
     setup([appt({})]);
-    fireEvent.click(screen.getByRole("button", { name: "Add new" }));
+    fireEvent.click(screen.getByRole("button", { name: "New event" }));
     expect(screen.getByLabelText("Location")).toBeTruthy();
     cleanup();
     setup([appt({})], [], false);
-    fireEvent.click(screen.getByRole("button", { name: "Add new" }));
+    fireEvent.click(screen.getByRole("button", { name: "New event" }));
     expect(screen.queryByLabelText("Location")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(screen.getByRole("button", { name: /Flight to Cebu/ }));
@@ -167,7 +170,7 @@ describe("AppointmentsSection", () => {
 describe("AppointmentsSection layout on desktop", () => {
   const rowOf = (heading: HTMLElement) => heading.closest("h2")!.parentElement!;
 
-  it("no events: one column, heading then a full-width EmptyState card with one Add new", () => {
+  it("no events: one column, heading then a full-width EmptyState card with one New event", () => {
     mockMatchMedia(true);
     setup([]);
     const title = screen.getByRole("heading", { name: "Fixed events" });
@@ -176,12 +179,11 @@ describe("AppointmentsSection layout on desktop", () => {
     expect(card.className).toContain("border-dashed");
     expect(card.className).toContain("lg:min-h-[26rem]");
     expect(rowOf(title).querySelector("[data-page-actions]")).toBeNull();
-    expect(screen.getAllByRole("button", { name: "Add new" })).toHaveLength(1);
-    expect(screen.queryByText(/No upcoming appointments/)).toBeNull();
+    expect(screen.getAllByRole("button", { name: "New event" })).toHaveLength(1);
     expect(screen.queryByText("Upcoming")).toBeNull();
   });
 
-  it("with events: Add new has its place in the heading row, the Upcoming label, cards three across", () => {
+  it("with events: New event has its place in the heading row, the Upcoming label, cards three across", () => {
     mockMatchMedia(true);
     setup([appt({}), appt({ id: "a2", title: "Dentist" }), appt({ id: "a3", title: "Water" })]);
     const title = screen.getByRole("heading", { name: "Fixed events" });
@@ -195,6 +197,6 @@ describe("AppointmentsSection layout on desktop", () => {
     for (const li of list.querySelectorAll(":scope > li")) {
       expect(li.className).toContain("lg:rounded-card");
     }
-    expect(screen.getAllByRole("button", { name: "Add new" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "New event" })).toHaveLength(1);
   });
 });
