@@ -152,7 +152,7 @@ describe("creating with a location", () => {
       out = await result.current.add(draft, [], "St. Luke's");
     });
     expect(out).toEqual({ kind: "failed" });
-    expect(toastError).toHaveBeenCalledWith("The appointment wasn't saved.");
+    expect(toastError).toHaveBeenCalledWith("The event wasn't saved.");
     expect(api.setLocation).not.toHaveBeenCalled();
   });
 

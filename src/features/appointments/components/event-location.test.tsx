@@ -31,7 +31,7 @@ function openNew(over: Partial<Parameters<typeof NewAppointmentModal>[0]> = {}) 
 
 const field = () => screen.getByLabelText(/^Location/) as HTMLInputElement;
 const type = (v: string) => fireEvent.change(field(), { target: { value: v } });
-const save = () => fireEvent.click(screen.getByRole("button", { name: "Save appointment" }));
+const save = () => fireEvent.click(screen.getByRole("button", { name: "Save event" }));
 
 describe("new event: the Location field", () => {
   it("is an optional text field with the drawn examples as its placeholder", () => {
@@ -78,9 +78,9 @@ describe("new event: the Location field", () => {
     expect(screen.getByRole("alert").textContent).toBe(
       "Keep the location to 120 characters or fewer",
     );
-    expect(
-      (screen.getByRole("button", { name: "Save appointment" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect((screen.getByRole("button", { name: "Save event" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     save();
     expect(onAdd).not.toHaveBeenCalled();
     type("a".repeat(120));
@@ -135,7 +135,7 @@ describe("new event: the Location field", () => {
     const onAdd = vi.fn(() => new Promise<SaveOutcome>((r) => (finish = r)));
     const { onClose } = openNew({ onAdd });
     type("St. Luke's");
-    const button = screen.getByRole("button", { name: "Save appointment" });
+    const button = screen.getByRole("button", { name: "Save event" });
     fireEvent.click(button);
     fireEvent.click(button);
     fireEvent.click(button);
@@ -160,7 +160,7 @@ describe("new event: the Location field", () => {
     expect(field().value).toBe("St. Luke's");
     await waitFor(() =>
       expect(
-        (screen.getByRole("button", { name: "Save appointment" }) as HTMLButtonElement).disabled,
+        (screen.getByRole("button", { name: "Save event" }) as HTMLButtonElement).disabled,
       ).toBe(false),
     );
     save();
@@ -185,7 +185,7 @@ describe("new event: the location does not save", () => {
     expect(alert.textContent).toContain(FORBIDDEN);
     expect(onClose).not.toHaveBeenCalled();
     // Only the location can be tried again: the event cannot be created twice from here.
-    expect(screen.queryByRole("button", { name: "Save appointment" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save event" })).toBeNull();
     expect(screen.getByRole("button", { name: "Save location" })).toBeTruthy();
   });
 

@@ -314,7 +314,7 @@ export function PlannerPeople({
             }}
           >
             <Plus />
-            {t("tasks.addTask")}
+            {t("tasks.newTask")}
           </Button>
         )}
       </BottomSheet>

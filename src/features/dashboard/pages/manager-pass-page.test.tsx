@@ -47,8 +47,14 @@ vi.mock("../components/end-day-modal", () => ({ EndDayModal: () => null }));
 vi.mock("../components/stale-day", () => ({ StaleDayNotice: () => null }));
 vi.mock("../components/manager-pass-tab", () => ({
   NewTaskButton: () => null,
-  ManagerPassTab: (props: { onEditTask: (t: unknown) => void; dayLoading?: boolean }) => (
+  ManagerPassTab: (props: {
+    onEditTask: (t: unknown) => void;
+    dayLoading?: boolean;
+    openInvites?: number;
+    expiredInvites?: number;
+  }) => (
     <>
+      <output data-testid="invites">{`${props.openInvites} open, ${props.expiredInvites} expired`}</output>
       <output data-testid="day-loading">{String(props.dayLoading)}</output>
       <button
         onClick={() =>
@@ -68,6 +74,7 @@ vi.mock("../components/manager-pass-tab", () => ({
 }));
 
 const NOW = new Date(2026, 11, 2, 10, 0, 0).getTime();
+let invites: { id: string; status: string; expiresAt?: string | null; flags: [] }[] = [];
 vi.mock("../app-store-context", () => ({
   useAppStores: () => ({
     session: { token: "t", adminType, currentAdmin: { name: "Aira" }, userId: "u" },
@@ -76,7 +83,7 @@ vi.mock("../app-store-context", () => ({
     vales: { vales: [] },
     payslips: { payslips: [] },
     payPeriods: { byHelper: {}, missed: () => [] },
-    invites: { invites: [] },
+    invites: { invites },
     availability: { status: "on_shift" },
     helper: null,
     helpers: [],
@@ -102,6 +109,7 @@ afterEach(() => {
   delete (board as Record<string, unknown>).boardDateKnown;
   adminType = "primary";
   dayRolloverPending = false;
+  invites = [];
 });
 
 describe("Today > the day while the board date is unknown", () => {
@@ -126,6 +134,22 @@ describe("Today > the day while the board date is unknown", () => {
     dayRolloverPending = true;
     render(<ManagerPassPage view={undefined} onViewChange={() => {}} />);
     expect(loading()).toBe("true");
+  });
+});
+
+describe("Today > members invited but not in yet", () => {
+  it("counts open and expired invites by the clock, and only ones nobody has accepted", () => {
+    const at = (ms: number) => new Date(NOW + ms).toISOString();
+    invites = [
+      { id: "1", status: "pending", expiresAt: at(1), flags: [] },
+      { id: "2", status: "pending", expiresAt: null, flags: [] },
+      { id: "3", status: "pending", expiresAt: "not a date", flags: [] },
+      { id: "4", status: "pending", expiresAt: at(0), flags: [] },
+      { id: "5", status: "active", expiresAt: at(-9e8), flags: [] },
+      { id: "6", status: "ended", expiresAt: at(-9e8), flags: [] },
+    ];
+    render(<ManagerPassPage view={undefined} onViewChange={() => {}} />);
+    expect(screen.getByTestId("invites").textContent).toBe("3 open, 1 expired");
   });
 });
 

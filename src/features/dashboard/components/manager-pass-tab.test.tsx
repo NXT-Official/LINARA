@@ -139,6 +139,36 @@ describe("a household with no members yet", () => {
     );
   });
 
+  it("says who was invited instead of asking for a first member again", () => {
+    renderTab({ openInvites: 2 });
+    expect(screen.getByRole("heading", { name: "No one has joined yet" })).toBeTruthy();
+    expect(screen.getByText("2 invites are waiting to be accepted.")).toBeTruthy();
+    expect(screen.queryByText("Invite your first member.")).toBeNull();
+    expect(screen.getByRole("link", { name: "See invites" }).getAttribute("href")).toBe(
+      "/manager/people",
+    );
+  });
+
+  it("says so when every invite has expired, and counts only open ones otherwise", () => {
+    const { unmount } = renderTab({ openInvites: 0, expiredInvites: 1 });
+    expect(screen.getByText("The invite you sent has expired.")).toBeTruthy();
+    unmount();
+    renderTab({ openInvites: 1, expiredInvites: 3 });
+    expect(screen.getByText("1 invite is waiting to be accepted.")).toBeTruthy();
+    expect(screen.queryByText(/expired/)).toBeNull();
+  });
+
+  it("the small prompt under the tasks says the same, and a remote admin gets no link", () => {
+    renderTab({
+      isRemote: true,
+      expiredInvites: 2,
+      active: [task("a", "Laundry", { helperId: null })],
+    });
+    expect(screen.getByText("No one has joined yet")).toBeTruthy();
+    expect(screen.getByText("The invites you sent have expired.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "See invites" })).toBeNull();
+  });
+
   it("shows no availability chip for a helper who doesn't exist", () => {
     renderTab();
     expect(screen.queryByText(/your helper/)).toBeNull();

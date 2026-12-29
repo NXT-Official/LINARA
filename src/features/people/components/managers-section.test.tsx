@@ -81,7 +81,10 @@ describe("ManagersSection", () => {
 
   it("gives the main manager the controls, and open codes", async () => {
     render(<ManagersSection />);
-    expect(screen.getByRole("button", { name: /Invite a manager/ })).toBeTruthy();
+    const invite = screen.getByRole("button", { name: /Invite a manager/ });
+    // The same apricot on phones and desktop.
+    expect(invite.className.split(" ")).toContain("bg-apricot");
+    expect(invite.className).not.toMatch(/apricot-deep|lg:bg-/);
     expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(2);
     // Not for yourself.
     expect(screen.queryByLabelText("Ben Reyes's role")).toBeNull();

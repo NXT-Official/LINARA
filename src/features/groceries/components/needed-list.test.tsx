@@ -134,7 +134,7 @@ describe("the two bottom buttons", () => {
   it("show both full labels when there is something to buy", () => {
     show(() => {});
     expect(screen.getByRole("button", { name: "Start shopping" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Add new" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add an item" })).toBeTruthy();
   });
   it("hide Start shopping when nothing is to buy", () => {
     show(() => {}, 0);
@@ -254,20 +254,20 @@ describe("desktop (hm-26)", () => {
     expect(onPlanRun).toHaveBeenCalledTimes(1);
   });
 
-  it("says 1 item in the singular and hides the card with nothing to buy, keeping Add new", () => {
+  it("says 1 item in the singular and hides the card with nothing to buy, keeping Add an item", () => {
     const { slot } = showDesktop(vi.fn(), 1);
     expect(screen.getByText("1 item on the list")).toBeTruthy();
     cleanup();
     const zero = showDesktop(vi.fn(), 0);
     expect(screen.queryByRole("button", { name: "Start shopping" })).toBeNull();
     expect(screen.queryByText("Ready for the palengke?")).toBeNull();
-    expect(zero.slot.contains(screen.getByRole("button", { name: "Add new" }))).toBe(true);
+    expect(zero.slot.contains(screen.getByRole("button", { name: "Add an item" }))).toBe(true);
     expect(slot).toBeTruthy();
   });
 
-  it("Add new focuses the name field", () => {
+  it("Add an item focuses the name field", () => {
     showDesktop(vi.fn(), 0);
-    fireEvent.click(screen.getByRole("button", { name: "Add new" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add an item" }));
     expect(document.activeElement).toBe(name());
   });
 });

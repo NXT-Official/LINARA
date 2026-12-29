@@ -329,7 +329,9 @@ export function NewTaskModal({
               ? sendLive
                 ? t("tasks.sendLive")
                 : t("tasks.sendToOnSite")
-              : t("tasks.addToBoard")}
+              : startDate === todayIso
+                ? t("tasks.addToBoard")
+                : t("tasks.addToSchedule")}
           </Button>
         </div>
       </form>

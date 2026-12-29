@@ -147,13 +147,13 @@ export function NeededList({
       >
         <Plus aria-hidden />
         <span className="min-w-0 whitespace-normal text-center leading-tight">
-          {t("groceries.addNew")}
+          {t("groceries.addAnItem")}
         </span>
       </Button>
     </>
   );
 
-  // Desktop: the "Ready for the palengke?" card (Start shopping) and Add new, in the right column.
+  // Desktop: the "Ready for the palengke?" card (Start shopping) and Add an item, in the right column.
   const desktopActions = (
     <>
       {startShopping && (
@@ -185,7 +185,7 @@ export function NeededList({
         }}
       >
         <Plus aria-hidden />
-        {t("groceries.addNew")}
+        {t("groceries.addAnItem")}
       </Button>
     </>
   );

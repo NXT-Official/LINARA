@@ -276,7 +276,7 @@ export function ManagerSchedulePage({
 
       {tab === "plan" && (
         <Fab onClick={() => setAddingOn({ day: toISODate(toHouseholdClock(clock.nowTs)) })}>
-          {t("tasks.addTask")}
+          {t("tasks.newTask")}
         </Fab>
       )}
 

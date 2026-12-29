@@ -202,7 +202,7 @@ describe("RestOffRequests", () => {
     list.mockResolvedValue([]);
     show();
     await screen.findByText("10h");
-    fireEvent.click(screen.getByRole("button", { name: "Learn More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Learn more" }));
     expect(
       screen.getByText(
         "Rosa sees the same numbers in their own app. Only off-shift work adds rest here.",
