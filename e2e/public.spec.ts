@@ -172,8 +172,8 @@ test.describe("signed out", () => {
     await page.goto("/");
     await settle(page);
     const tabs = page.getByRole("group", { name: "Linara features" }).getByRole("button");
-    await expect(tabs).toHaveCount(6);
-    for (const open of [0, 3, 5]) {
+    await expect(tabs).toHaveCount(5);
+    for (const open of [0, 2, 4]) {
       await tabs.nth(open).click();
       const gaps = await tabs.evaluateAll((buttons) =>
         buttons.map((b) => {
