@@ -37,7 +37,8 @@ describe("StationsSection", () => {
     expect(screen.getByText("Cook")).toBeTruthy();
     expect(screen.getByText("2 Members")).toBeTruthy();
     expect(screen.getByText("1 Member")).toBeTruthy();
-    expect(screen.getByText("Assign a member")).toBeTruthy();
+    // An empty station says nothing under its name: the row only edits the station.
+    expect(screen.queryByText(/assign a member/i)).toBeNull();
     expect(screen.queryByText("Pending")).toBeNull();
   });
 
@@ -51,8 +52,23 @@ describe("StationsSection", () => {
     expect(screen.getByText("1 Member").parentElement?.textContent).toContain("Pending");
   });
 
+  it("has Assign member to station right below New station, which leaves the names alone", () => {
+    const onAssign = vi.fn();
+    render(<StationsSection canEdit onAssign={onAssign} />);
+    const buttons = screen.getAllByRole("button");
+    const assign = screen.getByRole("button", { name: "Assign member to station" });
+    expect(buttons.indexOf(assign)).toBe(
+      buttons.indexOf(screen.getByRole("button", { name: /New station/ })) + 1,
+    );
+    fireEvent.click(assign);
+    expect(onAssign).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(store.rename).not.toHaveBeenCalled();
+  });
+
   it("is read-only without edit rights", () => {
-    render(<StationsSection canEdit={false} />);
+    render(<StationsSection canEdit={false} onAssign={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /Assign member/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /New station/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Cook/ })).toBeNull();
   });

@@ -9,6 +9,10 @@ import { setHouseholdTimeZone } from "@/lib/time";
 
 import { useSendGate } from "./use-send-gate";
 
+// Hours and shifts are hidden (lib/shift-section.ts). ON here keeps their rules
+// tested for the day they come back; shift-section.test.tsx covers OFF.
+vi.mock("@/lib/shift-section", () => ({ SHIFT_SECTION_ENABLED: true }));
+
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/features/utos/utos.actions", () => ({
   routeUtosFn: vi.fn(async ({ data }: { data: { prompt: string } }) => ({

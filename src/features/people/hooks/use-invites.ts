@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { flagIsShown } from "@/lib/hr-section";
+import { SHIFT_SECTION_ENABLED } from "@/lib/shift-section";
 import { isKnownMissing, markMissing } from "@/lib/optional-rpc";
 import { fmtHM12 } from "@/lib/time";
 
@@ -145,7 +146,7 @@ export function useInvites({ token, ready }: { token: string | null; ready: bool
     ]);
     const flagsByHelper = new Map<string, InviteFlag[]>();
     for (const f of flagRows) {
-      if (!flagIsShown(f.field)) continue;
+      if (!flagIsShown(f.field) || (!SHIFT_SECTION_ENABLED && f.field === "shift")) continue;
       flagsByHelper.set(f.invite_id, [...(flagsByHelper.get(f.invite_id) ?? []), toFlag(f)]);
     }
     setHelperProfiles(rows);

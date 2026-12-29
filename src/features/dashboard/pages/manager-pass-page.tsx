@@ -23,6 +23,7 @@ import { useAppStores } from "../app-store-context";
 import { EndDayModal } from "../components/end-day-modal";
 import { ManagerPassTab, NewTaskButton, type PassMode } from "../components/manager-pass-tab";
 import { StaleDayNotice } from "../components/stale-day";
+import { SHIFT_SECTION_ENABLED } from "@/lib/shift-section";
 
 /** "7 AM": whole hours drop their minutes, as drawn. */
 const shortTime = (hm: string) => shownHM(hm, true);
@@ -104,7 +105,7 @@ export function ManagerPassPage({
   const rosaStatus = availability.status;
   // One helper's chip says nothing about a staff of forty: count who's on shift.
   const onShift =
-    activeHelpers.length > 1
+    SHIFT_SECTION_ENABLED && activeHelpers.length > 1
       ? {
           on: activeHelpers.filter((h) => {
             const row = staffProfiles.find((p) => p.id === h.id);
@@ -156,7 +157,7 @@ export function ManagerPassPage({
         o.endMin >= 24 * 60,
     );
     memberDays[h.id] = {
-      hours: shiftHours(schedule),
+      hours: SHIFT_SECTION_ENABLED ? shiftHours(schedule) : null,
       off:
         schedule && isRestDay(weekdayOf(shownDate), schedule) ? "rest" : onLeave ? "leave" : null,
     };

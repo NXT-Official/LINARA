@@ -17,6 +17,7 @@ import type { Task } from "../task.types";
 import { DayRows } from "./planner-day-column";
 import { HATCH } from "./planner-tone";
 import { dayItems } from "./planner-items";
+import { SHIFT_SECTION_ENABLED } from "@/lib/shift-section";
 
 /** One row: a helper, (null) the Unassigned tray, or a team's heading. */
 export type PeopleRow = { helper: Helper | null } | { heading: string; count: number };
@@ -149,11 +150,13 @@ export function PlannerPeople({
                   </span>
                   <span className="flex min-w-0 flex-col justify-center">
                     <span className="truncate text-item font-bold text-foreground">{name}</span>
-                    <span className="text-small text-muted-ink">
+                    <span className="text-small text-muted-ink empty:hidden">
                       {helper
-                        ? schedule
-                          ? summarizeSchedule(schedule, true)
-                          : t("tasks.noShiftSet")
+                        ? !SHIFT_SECTION_ENABLED
+                          ? null
+                          : schedule
+                            ? summarizeSchedule(schedule, true)
+                            : t("tasks.noShiftSet")
                         : t("tasks.planNobodyYet")}
                     </span>
                   </span>

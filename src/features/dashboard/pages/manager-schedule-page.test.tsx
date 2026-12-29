@@ -106,19 +106,18 @@ afterEach(() => {
 });
 
 describe("ManagerSchedulePage header", () => {
-  it("puts the title and the four tabs in the header, Plan selected", () => {
+  it("puts the title and the three tabs in the header, no Shifts, Plan selected", () => {
     page();
     const slot = within(screen.getByTestId("slot"));
     expect(slot.getByRole("heading", { level: 1, name: "Schedule" })).toBeTruthy();
     const tabs = slot.getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Plan", "Events", "Shifts", "Routines"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Plan", "Events", "Routines"]);
     expect(slot.getByRole("tab", { name: "Plan" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it.each([
-    ["plan", "About Schedule", "Shifts and appointments for the week."],
+    ["plan", "About Schedule", "Tasks, routines and appointments for the week."],
     ["events", "About Appointments", "Events and tasks set for a date and time"],
-    ["shifts", "About Shifts", "Each member's work hours."],
     ["routines", "About Routines", "Tasks that repeat"],
   ] as const)(
     "the header's ? on the %s tab explains that tab, not the general Schedule line",
@@ -138,9 +137,9 @@ describe("ManagerSchedulePage header", () => {
   it("changes tab on a tap and on the arrow key, and calls nothing twice for a double tap", () => {
     const onTabChange = vi.fn();
     page("plan", { onTabChange });
-    const tab = within(screen.getByTestId("slot")).getByRole("tab", { name: "Shifts" });
+    const tab = within(screen.getByTestId("slot")).getByRole("tab", { name: "Routines" });
     fireEvent.click(tab);
-    expect(onTabChange).toHaveBeenLastCalledWith("shifts");
+    expect(onTabChange).toHaveBeenLastCalledWith("routines");
     fireEvent.keyDown(within(screen.getByTestId("slot")).getByRole("tablist"), {
       key: "ArrowRight",
     });

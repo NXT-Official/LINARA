@@ -437,7 +437,6 @@
     "memberCount_one": "{count} miyembro",
     "memberCount_other": "{count} miyembro",
     "pendingWord": "Nakabinbin",
-    "assignAMember": "Mag-assign ng miyembro",
     "stationsNote": "Magdagdag ng bagong estasyon tulad ng Hardinero o Guwardiya. Puwede mo ring pindutin ang estasyon para i-edit o palitan ang pangalan.",
     "renameStation": "Palitan ang pangalan ng {name}",
     "removeStation": "Alisin ang {name}",
@@ -466,6 +465,8 @@
     "wageZero": "Dapat higit sa ₱0 ang sahod.",
     "wageTooHigh": "Masyadong mataas ang sahod. Maglagay ng buwanang halagang hanggang ₱1,000,000.",
     "cancelInviteConfirm": "Kanselahin ang imbitasyon ni {name}? Hindi na gagana ang code niya.",
-    "cancelInviteConfirmLabel": "Kumpirmahin ang pagkansela ng imbitasyon"
+    "cancelInviteConfirmLabel": "Kumpirmahin ang pagkansela ng imbitasyon",
+    "assignToStation": "Mag-assign ng miyembro sa istasyon",
+    "pickForStation": "Pindutin ang isang miyembro, tapos piliin ang istasyon nila."
   }
 }

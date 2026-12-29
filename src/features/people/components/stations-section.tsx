@@ -1,5 +1,5 @@
 import { currentT } from "@/lib/i18n/current-t";
-import { Check, ChevronRight, Info, Loader2, Plus, X } from "lucide-react";
+import { Check, ChevronRight, Info, Loader2, Plus, UserPlus, X } from "lucide-react";
 import { useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 
@@ -20,13 +20,21 @@ const ROW_FOCUS =
 
 /**
  * The household's stations, on People (hm-36): one card with a row per
- * station and "+ New station" last. Tapping a row opens it to rename or
+ * station, "+ New station" and "Assign member to station" last. The second
+ * goes to Members (`onAssign`), where a member's station is set. Tapping a row opens it to rename or
  * remove (KNOWN_GAPS O37, add-household-stations.sql). Renaming one renames
  * it on everyone who has it. A station anyone is on can't be removed until
  * they're given another (Station in Edit member). Read-only for a remote
  * admin, and until the SQL is applied, when it shows the five.
  */
-export function StationsSection({ canEdit }: { canEdit: boolean }) {
+export function StationsSection({
+  canEdit,
+  onAssign,
+}: {
+  canEdit: boolean;
+  /** Opens Members with the list marked. */
+  onAssign?: () => void;
+}) {
   const t = useT();
   const desktop = useIsDesktop();
   const { stations, invites } = useAppStores();
@@ -146,7 +154,7 @@ export function StationsSection({ canEdit }: { canEdit: boolean }) {
                     setDraft("");
                     setAdding(true);
                   }}
-                  className={`flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-b-card px-3 text-left text-item font-bold text-header-green transition-colors duration-200 hover:bg-background motion-reduce:transition-none lg:rounded-field lg:px-0 ${ROW_FOCUS}`}
+                  className={`flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 text-left text-item font-bold text-header-green transition-colors duration-200 hover:bg-background active:bg-grey-chip motion-reduce:transition-none lg:rounded-field lg:px-0 ${onAssign ? "" : "rounded-b-card"} ${ROW_FOCUS}`}
                 >
                   <span aria-hidden className="grid size-9 place-items-center">
                     <Plus className="size-4" />
@@ -154,6 +162,20 @@ export function StationsSection({ canEdit }: { canEdit: boolean }) {
                   {t("people.newStation")}
                 </button>
               )}
+            </li>
+          )}
+          {editable && onAssign && (
+            <li>
+              <button
+                type="button"
+                onClick={onAssign}
+                className={`flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-b-card px-3 text-left text-item font-bold text-header-green transition-colors duration-200 hover:bg-background active:bg-grey-chip motion-reduce:transition-none lg:rounded-field lg:px-0 ${ROW_FOCUS}`}
+              >
+                <span aria-hidden className="grid size-9 place-items-center">
+                  <UserPlus className="size-4" />
+                </span>
+                {t("people.assignToStation")}
+              </button>
             </li>
           )}
         </ul>
@@ -342,18 +364,14 @@ function StationItem({
         <span className="block truncate text-card-title font-bold text-foreground">
           {station.name}
         </span>
-        <span className="flex flex-wrap items-center gap-x-2 text-body tabular-nums text-muted-ink">
-          {count === 0 ? (
-            t("people.assignAMember")
-          ) : (
-            <>
-              {t("people.memberCount", { count })}
-              {pending > 0 && (
-                <span className="font-bold text-accent-word">{t("people.pendingWord")}</span>
-              )}
-            </>
-          )}
-        </span>
+        {count > 0 && (
+          <span className="flex flex-wrap items-center gap-x-2 text-body tabular-nums text-muted-ink">
+            {t("people.memberCount", { count })}
+            {pending > 0 && (
+              <span className="font-bold text-accent-word">{t("people.pendingWord")}</span>
+            )}
+          </span>
+        )}
       </span>
     </>
   );

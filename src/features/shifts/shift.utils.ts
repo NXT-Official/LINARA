@@ -1,5 +1,6 @@
 import { HR_SECTION_ENABLED } from "@/lib/hr-section";
 import { currentT } from "@/lib/i18n/current-t";
+import { SHIFT_SECTION_ENABLED } from "@/lib/shift-section";
 import { parseHM, shownHM, type Weekday } from "@/lib/time";
 import type { HelperSchedule } from "./shift.types";
 
@@ -36,13 +37,14 @@ export const summarizeSchedule = (schedule: HelperSchedule, compact = false): st
   return shift + brk;
 };
 
-/** Is this minute-of-day, on this weekday, inside the shift and outside any break? */
+/** Is this minute-of-day, on this weekday, inside the shift and outside any break? Always, while shifts are hidden. */
 export const isMinuteInShift = (
   minutes: number,
   weekday: Weekday,
   schedule: HelperSchedule,
 ): boolean => {
   if (isRestDay(weekday, schedule)) return false;
+  if (!SHIFT_SECTION_ENABLED) return true;
   const inShift = minutes >= parseHM(schedule.shiftStart) && minutes < parseHM(schedule.shiftEnd);
   if (!inShift) return false;
   if (schedule.breakStart && schedule.breakEnd) {

@@ -13,7 +13,6 @@ const LANGUAGES = LOCALES.map(({ code }) => localeLabel(code)).join(", ");
 const TABS: { screen: FeatureScreen; icon: IconName }[] = [
   { screen: "schedule", icon: "calendar" },
   { screen: "routines", icon: "repeat" },
-  { screen: "shifts", icon: "clock" },
   { screen: "pantry", icon: "box" },
   { screen: "people", icon: "users" },
   { screen: "member", icon: "phone" },

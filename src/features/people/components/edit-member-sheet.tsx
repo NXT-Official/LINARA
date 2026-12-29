@@ -36,6 +36,7 @@ import { PANTRY_ROLE_LABEL } from "./pantry-role-picker";
 import { RenewCodeButton, SheetSelect } from "./people-ui";
 import { flagFieldLabel, inviteExpiry, inviteExpiryText } from "./people-ui.utils";
 import { shownTime, weekdayFullName } from "@/lib/time";
+import { SHIFT_SECTION_ENABLED } from "@/lib/shift-section";
 
 /** Matches LIMITS.extraStations and the database's cap (add-extra-stations.sql). */
 const MAX_EXTRA_STATIONS = 4;
@@ -260,9 +261,9 @@ export function EditMemberSheet({
   };
 
   const facts =
-    shownTime(inv.shift) +
+    (SHIFT_SECTION_ENABLED ? shownTime(inv.shift) : "") +
     (HR_SECTION_ENABLED
-      ? ` · ${t("people.restLabel", { day: weekdayFullName(inv.restDay) })}${t("people.wageLabel", { amount: (inv.wagePHP || 0).toLocaleString() })}`
+      ? `${SHIFT_SECTION_ENABLED ? " · " : ""}${t("people.restLabel", { day: weekdayFullName(inv.restDay) })}${t("people.wageLabel", { amount: (inv.wagePHP || 0).toLocaleString() })}`
       : "");
 
   // Cancel invite (pending) or Remove from household (claimed). On a phone it sits under the
@@ -483,7 +484,7 @@ export function EditMemberSheet({
       </div>
 
       <div className="mt-3 space-y-1.5 text-small text-muted-ink">
-        <div className="tabular-nums">{facts}</div>
+        {facts && <div className="tabular-nums">{facts}</div>}
         {isActive && inv.noticeLastDay && (
           <div className="font-semibold text-foreground">
             {t("people.leavingOn", {

@@ -282,7 +282,7 @@
     "descPremium": "Lahat ng nasa Pro, dagdag pa ang mga advanced na feature.",
     "choosePlan": "Piliin ang {plan}",
     "everyPlanLead": "Kasama sa bawat plan:",
-    "everyPlanBody": "mga gawain, quick request at shift.",
+    "everyPlanBody": "mga gawain, quick request at routine.",
     "addsFeature": "+ {name}",
     "aboutYourPlan": "Tungkol sa iyong plan",
     "plansList": "Mga plan",
@@ -300,7 +300,7 @@
       },
       "schedule": {
         "name": "Iskedyul",
-        "desc": "Mga shift, appointment at availability."
+        "desc": "Ang plano sa linggo, mga appointment at routine."
       },
       "pantry": {
         "name": "Pantry at grocery",

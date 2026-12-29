@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setHouseholdTimeZone, toISODate } from "@/lib/time";
 
@@ -16,6 +16,10 @@ import {
 import type { TimeOff } from "@/features/shifts/time-off";
 
 import type { Routine, Task } from "./task.types";
+
+// Hours and shifts are hidden (lib/shift-section.ts). ON here keeps their rules
+// tested for the day they come back; shift-section.test.tsx covers OFF.
+vi.mock("@/lib/shift-section", () => ({ SHIFT_SECTION_ENABLED: true }));
 
 const day = (iso: string) => {
   const [y, m, d] = iso.split("-").map(Number);

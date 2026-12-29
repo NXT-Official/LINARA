@@ -324,18 +324,6 @@ function MemberToday() {
       header={
         <>
           <span className="text-[19px] font-extrabold">{t("landing.app.greeting")}</span>
-          <div className="flex gap-1.5 text-[9px] font-semibold *:rounded-[8px] *:bg-white/14 *:px-2 *:py-[5px]">
-            <span>{t("landing.app.shiftHours")}</span>
-          </div>
-          <div className="flex items-center justify-between gap-2 rounded-[10px] bg-white/10 px-2.5 py-2">
-            <span className="flex flex-col">
-              <span className="text-[10px] font-bold">{t("landing.app.available")}</span>
-              <span className="text-[8px] opacity-80">{t("landing.app.availableBody")}</span>
-            </span>
-            <span className="flex h-[17px] w-[30px] shrink-0 justify-end rounded-[9px] bg-ln-apricot p-0.5">
-              <span className="size-[13px] rounded-full bg-white" />
-            </span>
-          </div>
         </>
       }
     >
@@ -512,52 +500,6 @@ function RoutinesScreen() {
   );
 }
 
-function ShiftCard({
-  name,
-  job,
-  hours,
-  tint,
-}: {
-  name: string;
-  job: string;
-  hours: string;
-  tint: string;
-}) {
-  return (
-    <Card className="gap-2.5 p-3">
-      <span className="flex items-center gap-2">
-        <Initial letter={name.charAt(0)} className={cn("size-[26px] text-[10px]", tint)} />
-        <span className="flex flex-1 flex-col">
-          <span className="text-[11px] font-extrabold">{name}</span>
-          <span className="text-[9px] text-ln-muted">{job}</span>
-        </span>
-        <span className="text-[10px] font-bold">{hours}</span>
-      </span>
-    </Card>
-  );
-}
-
-function ShiftsScreen() {
-  const t = useT();
-  return (
-    <>
-      <span className="text-[10px] leading-[1.5] text-ln-body">{t("landing.app.shiftsIntro")}</span>
-      <ShiftCard
-        name="Lourdes"
-        job={t("landing.app.yayaStayOut")}
-        hours={t("landing.app.shiftHours")}
-        tint="bg-ln-mint"
-      />
-      <ShiftCard
-        name="Mang Rudy"
-        job={t("landing.app.driverStayOut")}
-        hours={t("landing.app.rudyHours")}
-        tint="bg-ln-cream"
-      />
-    </>
-  );
-}
-
 function GroceryRow({
   name,
   note,
@@ -673,7 +615,7 @@ function PeopleScreen() {
         />
         <StationRow
           name={t("landing.app.laundry")}
-          note={t("landing.app.assignMember")}
+          note={t("landing.app.member1")}
           dot="bg-[#6f86b0]"
         />
       </Card>
@@ -705,7 +647,6 @@ function MyWeekScreen() {
           <span className="text-[12px] font-extrabold">{t("landing.app.wednesday")}</span>
           <span className="text-[9px] text-ln-muted">{t("landing.app.tasks3")}</span>
         </span>
-        <span className="text-[9px] text-ln-muted">{t("landing.app.shiftLine")}</span>
         <span className="flex gap-2">
           <Time at="7:00 AM" />
           <span className="flex flex-col">
@@ -747,12 +688,11 @@ function MyWeekScreen() {
   );
 }
 
-export type FeatureScreen = "schedule" | "routines" | "shifts" | "pantry" | "people" | "member";
+export type FeatureScreen = "schedule" | "routines" | "pantry" | "people" | "member";
 
 const SCREENS: Record<FeatureScreen, () => ReactNode> = {
   schedule: ScheduleScreen,
   routines: RoutinesScreen,
-  shifts: ShiftsScreen,
   pantry: PantryScreen,
   people: PeopleScreen,
   member: MyWeekScreen,

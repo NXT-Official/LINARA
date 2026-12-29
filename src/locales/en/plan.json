@@ -282,7 +282,7 @@
     "descPremium": "Everything in Pro, plus the advanced features.",
     "choosePlan": "Choose {plan}",
     "everyPlanLead": "Every plan includes:",
-    "everyPlanBody": "tasks, quick requests and shifts.",
+    "everyPlanBody": "tasks, quick requests and routines.",
     "addsFeature": "+ {name}",
     "aboutYourPlan": "About your plan",
     "plansList": "Plans",
@@ -300,7 +300,7 @@
       },
       "schedule": {
         "name": "Schedule",
-        "desc": "Shifts, appointments and availability."
+        "desc": "The week's plan, appointments and routines."
       },
       "pantry": {
         "name": "Pantry and groceries",

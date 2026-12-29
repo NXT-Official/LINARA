@@ -437,7 +437,6 @@
     "memberCount_one": "{count} 名成员",
     "memberCount_other": "{count} 名成员",
     "pendingWord": "待接受",
-    "assignAMember": "分配成员",
     "stationsNote": "可以添加新岗位，如园丁或保安。也可以点击岗位进行编辑或重命名。",
     "renameStation": "重命名 {name}",
     "removeStation": "移除 {name}",
@@ -466,6 +465,8 @@
     "wageZero": "工资必须大于 ₱0。",
     "wageTooHigh": "工资过高。请输入不超过 ₱1,000,000 的月薪。",
     "cancelInviteConfirm": "取消 {name} 的邀请？其邀请码将失效。",
-    "cancelInviteConfirmLabel": "确认取消邀请"
+    "cancelInviteConfirmLabel": "确认取消邀请",
+    "assignToStation": "为岗位分配成员",
+    "pickForStation": "点击一位成员，然后选择其岗位。"
   }
 }

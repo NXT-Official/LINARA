@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { statusFor } from "@/features/availability/availability.utils";
 import type { LeaveRequest } from "@/features/leave/leave.types";
@@ -15,6 +15,10 @@ import {
   timeOffWindow,
   type TimeOff,
 } from "./time-off";
+
+// Hours and shifts are hidden (lib/shift-section.ts). ON here keeps their rules
+// tested for the day they come back; shift-section.test.tsx covers OFF.
+vi.mock("@/lib/shift-section", () => ({ SHIFT_SECTION_ENABLED: true }));
 
 const row = (over: Partial<RestOffRequestRow>): RestOffRequestRow => ({
   id: "r1",

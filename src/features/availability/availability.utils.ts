@@ -2,6 +2,7 @@ import { currentT } from "@/lib/i18n/current-t";
 import type { ScheduleStore } from "@/features/shifts/hooks/use-schedules";
 import { isMinuteInShift, isRestDay } from "@/features/shifts/shift.utils";
 import { approvedTimeOffAt, type TimeOff } from "@/features/shifts/time-off";
+import { SHIFT_SECTION_ENABLED } from "@/lib/shift-section";
 import { toHouseholdClock, toISODate, weekdayOf } from "@/lib/time";
 
 import { QUIET_END_HOUR, QUIET_START_HOUR } from "./availability.constants";
@@ -26,6 +27,10 @@ export function statusFor(
   manual?: ManualAvailability | null,
   timeOff: TimeOff[] = [],
 ): RosaStatus {
+  // While shifts are hidden nobody is off: everything reaches her, unmarked.
+  if (!SHIFT_SECTION_ENABLED) {
+    return { status: "on_shift", until: null, quiet: false, restDay: false };
+  }
   // Her shift, rest day and quiet hours are the household's clock (O9).
   const d = toHouseholdClock(nowTs);
   const h = d.getHours();

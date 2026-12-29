@@ -11,6 +11,10 @@ import { setHouseholdTimeZone } from "@/lib/time";
 import type { Task } from "../task.types";
 import { TaskPlanner } from "./task-planner";
 
+// Hours and shifts are hidden (lib/shift-section.ts). ON here keeps their rules
+// tested for the day they come back; shift-section.test.tsx covers OFF.
+vi.mock("@/lib/shift-section", () => ({ SHIFT_SECTION_ENABLED: true }));
+
 // The planner reads through usePlan here; the real server functions never load.
 vi.mock("../task.actions", () => ({ listTicketsBetweenFn: vi.fn(), searchTicketsFn: vi.fn() }));
 
